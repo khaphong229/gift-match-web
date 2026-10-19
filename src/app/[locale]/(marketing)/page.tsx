@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Sponsors } from '@/components/Sponsors';
+import { formatCurrencyVnd, GiftMatchLimits, GiftMatchModules } from '@/utils/GiftMatchConfig';
 
 type IndexPageProps = {
   params: Promise<{ locale: string }>;
@@ -19,7 +20,7 @@ export async function generateMetadata(props: IndexPageProps): Promise<Metadata>
   };
 }
 
-export default async function Index(props: IndexPageProps) {
+export default async function IndexPage(props: IndexPageProps) {
   const { locale } = await props.params;
   setRequestLocale(locale);
   const t = await getTranslations({
@@ -32,7 +33,7 @@ export default async function Index(props: IndexPageProps) {
       <p>
         {`Follow `}
         <a
-          className="text-blue-700 hover:border-b-2 hover:border-blue-700"
+          className="text-gm-primary hover:border-b-2 hover:border-gm-primary"
           href="https://twitter.com/ixartz"
           target="_blank"
           rel="noreferrer noopener"
@@ -59,7 +60,7 @@ export default async function Index(props: IndexPageProps) {
         <li>
           🔒 Authentication with{' '}
           <a
-            className="font-bold text-blue-700 hover:border-b-2 hover:border-blue-700"
+            className="font-bold text-gm-primary hover:border-b-2 hover:border-gm-primary"
             href="https://clerk.com?utm_source=github&amp;utm_medium=sponsorship&amp;utm_campaign=nextjs-boilerplate"
           >
             Clerk
@@ -70,7 +71,7 @@ export default async function Index(props: IndexPageProps) {
         <li>
           💽 Dev database with PGlite and production with{' '}
           <a
-            className="font-bold text-blue-700 hover:border-b-2 hover:border-blue-700"
+            className="font-bold text-gm-primary hover:border-b-2 hover:border-gm-primary"
             href="https://get.neon.com/BMFYNtx"
           >
             Neon
@@ -79,7 +80,7 @@ export default async function Index(props: IndexPageProps) {
         <li>
           🌐 Multi-language support (i18n) with next-intl and{' '}
           <a
-            className="font-bold text-blue-700 hover:border-b-2 hover:border-blue-700"
+            className="font-bold text-gm-primary hover:border-b-2 hover:border-gm-primary"
             href="https://l.crowdin.com/next-js"
           >
             Crowdin
@@ -93,7 +94,7 @@ export default async function Index(props: IndexPageProps) {
         <li>
           🐰 AI-powered code reviews with{' '}
           <a
-            className="font-bold text-blue-700 hover:border-b-2 hover:border-blue-700"
+            className="font-bold text-gm-primary hover:border-b-2 hover:border-gm-primary"
             href="https://www.coderabbit.ai?utm_source=next_js_starter&utm_medium=github&utm_campaign=next_js_starter_oss_2025"
           >
             CodeRabbit
@@ -102,7 +103,7 @@ export default async function Index(props: IndexPageProps) {
         <li>
           🚨 Error monitoring (
           <a
-            className="font-bold text-blue-700 hover:border-b-2 hover:border-blue-700"
+            className="font-bold text-gm-primary hover:border-b-2 hover:border-gm-primary"
             href="https://sentry.io/for/nextjs/?utm_source=github&amp;utm_medium=paid-community&amp;utm_campaign=general-fy25q1-nextjs&amp;utm_content=github-banner-nextjsboilerplate-logo"
           >
             Sentry
@@ -113,7 +114,7 @@ export default async function Index(props: IndexPageProps) {
         <li>
           🔐 Security and bot protection (
           <a
-            className="font-bold text-blue-700 hover:border-b-2 hover:border-blue-700"
+            className="font-bold text-gm-primary hover:border-b-2 hover:border-gm-primary"
             href="https://launch.arcjet.com/Q6eLbRE"
           >
             Arcjet
@@ -123,6 +124,34 @@ export default async function Index(props: IndexPageProps) {
         <li>🤖 SEO optimization (metadata, JSON-LD, Open Graph tags)</li>
         <li>⚙️ Development tools (VSCode config, bundler analyzer, changelog generation)</li>
       </ul>
+
+      <section className="mt-8 rounded-2xl border border-gm-outline bg-gm-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold text-gm-ink">{t('modules_section_title')}</h2>
+          <span className="rounded-full bg-gm-primary-soft px-3 py-1 text-xs font-medium text-gm-primary-ink">
+            {`${GiftMatchLimits.maxRecipientsPerUser} recipients · ${formatCurrencyVnd(409_000)}`}
+          </span>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {GiftMatchModules.map((moduleItem) => (
+            <div
+              key={moduleItem.code}
+              className="rounded-xl border border-gm-outline bg-gm-canvas p-3 text-sm"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-gm-primary">{moduleItem.code}</span>
+                <span className="rounded bg-gm-surface px-1.5 py-0.5 text-xs text-gm-ink-secondary">
+                  {moduleItem.sprint}
+                </span>
+              </div>
+              <div className="mt-1 text-xs text-gm-ink-secondary">
+                {`${moduleItem.pillar} · ${moduleItem.priority}`}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <p className="text-base">
         Our sponsors&apos; exceptional support has made this project possible. Their services
         integrate seamlessly with the boilerplate, and we recommend trying them out.

@@ -13,10 +13,11 @@
     "main_navigation_label": "Navigation principale"
   },
   "Index": {
-    "meta_title": "Présentation de Next.js Boilerplate",
-    "meta_description": "Next js Boilerplate est le code de démarrage parfait pour votre projet. Construisez votre application React avec le framework Next.js.",
+    "meta_title": "GiftMatch — Plateforme de recommandation de cadeaux",
+    "meta_description": "Découvrez des cadeaux personnalisés avec GiGi, gérez les profils des destinataires et comparez les prix.",
     "sponsors_title": "Partenaires",
-    "zap_emoji_label": "Éclair"
+    "zap_emoji_label": "Éclair",
+    "modules_section_title": "Modules MVP GiftMatch (M00–M11)"
   },
   "Counter": {
     "meta_title": "Compteur",

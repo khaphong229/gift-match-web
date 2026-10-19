@@ -1,3 +1,24 @@
 @layer theme, base, clerk, components, utilities; /* Ensure Clerk is compatible with Tailwind CSS v4 */
 
 @import 'tailwindcss';
+
+@theme {
+  --color-gm-primary: #0e7c6b;
+  --color-gm-primary-soft: #edf7f5;
+  --color-gm-primary-ink: #084c41;
+  --color-gm-coin: #f2b544;
+  --color-gm-coin-ink: #d99b26;
+  --color-gm-coin-soft: #fdf8ed;
+  --color-gm-canvas: #faf9f6;
+  --color-gm-surface: #ffffff;
+  --color-gm-surface-muted: #f3f1ec;
+  --color-gm-outline: #eae7e0;
+  --color-gm-ink: #18181b;
+  --color-gm-ink-secondary: #52525b;
+  --color-gm-ink-muted: #8e8d8a;
+  --color-gm-disabled: #efece6;
+  --color-gm-disabled-ink: #a9aeb8;
+  --color-gm-success: #15803d;
+  --color-gm-warning: #d97706;
+  --color-gm-error: #c83e3b;
+}

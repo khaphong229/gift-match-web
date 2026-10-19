@@ -1,16 +1,15 @@
-import { enUS, frFR } from '@clerk/localizations';
+import { enUS, frFR, viVN } from '@clerk/localizations';
 import type { LocalizationResource } from '@clerk/shared/types';
 import type { LocalePrefixMode } from 'next-intl/routing';
 
 /** Locale prefix strategy for next-intl routing. */
 const localePrefix: LocalePrefixMode = 'as-needed';
 
-// FIXME: Customize this configuration for your product
-/** Centralized application configuration */
+/** Centralized application configuration for GiftMatch Web. */
 export const AppConfig = {
-  name: 'Nextjs Starter',
+  name: 'GiftMatch',
   i18n: {
-    locales: ['en', 'fr'],
+    locales: ['en', 'fr', 'vi'],
     defaultLocale: 'en',
     localePrefix,
   },
@@ -19,6 +18,7 @@ export const AppConfig = {
 const supportedLocales: Record<string, LocalizationResource> = {
   en: enUS,
   fr: frFR,
+  vi: viVN,
 };
 
 export const ClerkLocalizations = {
