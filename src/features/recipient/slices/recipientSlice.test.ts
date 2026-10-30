@@ -1,0 +1,114 @@
+/**
+ * Unit tests cho recipientSlice.
+ *
+ * Kiểm tra các synchronous reducers và state transitions của extraReducers.
+ * Tuân thủ quy tắc: Top describe = subject; nested describe = scenarios/contexts.
+ * Title ngắn gọn: verb + object + context, sentence case, không dấu chấm cuối.
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { Recipient, RecipientState } from '../types';
+import {
+  clearSelection,
+  createRecipient,
+  deleteRecipient,
+  fetchRecipients,
+  recipientReducer,
+  selectRecipient,
+} from './recipientSlice';
+
+const mockRecipient: Recipient = {
+  id: 'rec_123',
+  name: 'Nguyễn Văn A',
+  relationship: 'friend',
+  birthday: '1995-10-15',
+  notes: 'Thích đồ công nghệ',
+  createdAt: '2026-10-30T00:00:00.000Z',
+  updatedAt: '2026-10-30T00:00:00.000Z',
+};
+
+const initialIdleState: RecipientState = {
+  items: [],
+  selectedId: null,
+  status: 'idle',
+  errorMessage: null,
+};
+
+describe('recipientSlice', () => {
+  describe('reducers', () => {
+    it('sets selected recipient id when selectRecipient is dispatched', () => {
+      const state = recipientReducer(initialIdleState, selectRecipient('rec_123'));
+      expect(state.selectedId).toBe('rec_123');
+    });
+
+    it('clears selected recipient id when clearSelection is dispatched', () => {
+      const stateWithSelection: RecipientState = {
+        ...initialIdleState,
+        selectedId: 'rec_123',
+      };
+      const state = recipientReducer(stateWithSelection, clearSelection());
+      expect(state.selectedId).toBeNull();
+    });
+  });
+
+  describe('extraReducers fetchRecipients', () => {
+    it('sets status to loading on fetchRecipients.pending', () => {
+      const action = { type: fetchRecipients.pending.type };
+      const state = recipientReducer(initialIdleState, action);
+      expect(state.status).toBe('loading');
+      expect(state.errorMessage).toBeNull();
+    });
+
+    it('populates items on fetchRecipients.fulfilled', () => {
+      const action = {
+        type: fetchRecipients.fulfilled.type,
+        payload: [mockRecipient],
+      };
+      const state = recipientReducer({ ...initialIdleState, status: 'loading' }, action);
+      expect(state.status).toBe('idle');
+      expect(state.items).toStrictEqual([mockRecipient]);
+    });
+
+    it('sets errorMessage on fetchRecipients.rejected', () => {
+      const action = {
+        type: fetchRecipients.rejected.type,
+        payload: 'Lỗi kết nối mạng',
+      };
+      const state = recipientReducer({ ...initialIdleState, status: 'loading' }, action);
+      expect(state.status).toBe('failed');
+      expect(state.errorMessage).toBe('Lỗi kết nối mạng');
+    });
+  });
+
+  describe('extraReducers createRecipient', () => {
+    it('prepends new item on createRecipient.fulfilled', () => {
+      const existingRecipient: Recipient = {
+        ...mockRecipient,
+        id: 'rec_999',
+        name: 'Trần Thị B',
+      };
+      const action = {
+        type: createRecipient.fulfilled.type,
+        payload: mockRecipient,
+      };
+      const state = recipientReducer({ ...initialIdleState, items: [existingRecipient] }, action);
+      expect(state.items).toHaveLength(2);
+      expect(state.items[0]).toStrictEqual(mockRecipient);
+    });
+  });
+
+  describe('extraReducers deleteRecipient', () => {
+    it('removes target item on deleteRecipient.fulfilled', () => {
+      const action = {
+        type: deleteRecipient.fulfilled.type,
+        payload: 'rec_123',
+      };
+      const state = recipientReducer(
+        { ...initialIdleState, items: [mockRecipient], selectedId: 'rec_123' },
+        action,
+      );
+      expect(state.items).toHaveLength(0);
+      expect(state.selectedId).toBeNull();
+    });
+  });
+});

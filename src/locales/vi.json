@@ -1,0 +1,125 @@
+{
+  "RootLayout": {
+    "home_link": "Trang chủ",
+    "about_link": "Giới thiệu",
+    "counter_link": "Bộ đếm",
+    "portfolio_link": "Danh mục",
+    "sign_in_link": "Đăng nhập",
+    "sign_up_link": "Đăng ký"
+  },
+  "BaseTemplate": {
+    "description": "Nền tảng gợi ý quà tặng có ý nghĩa cùng trợ lý GiGi",
+    "footer_text": "© {year} {name}. Phát triển cùng <author></author>.",
+    "main_navigation_label": "Điều hướng chính"
+  },
+  "Index": {
+    "meta_title": "GiftMatch — Nền tảng gợi ý quà tặng có ý nghĩa",
+    "meta_description": "Tìm món quà phù hợp nhanh chóng cùng GiGi, lưu hồ sơ người nhận, nhắc lịch Âm/Dương lịch và so sánh giá thông minh.",
+    "sponsors_title": "Đối tác công nghệ",
+    "zap_emoji_label": "Tia chớp",
+    "modules_section_title": "Danh mục 12 phân hệ GiftMatch MVP (M00–M11)"
+  },
+  "Counter": {
+    "meta_title": "Bộ đếm",
+    "meta_description": "Ví dụ thao tác cơ sở dữ liệu",
+    "security_powered_by": "Bảo mật, phát hiện bot và giới hạn tần suất được cung cấp bởi"
+  },
+  "CounterForm": {
+    "presentation": "Bộ đếm được lưu trong cơ sở dữ liệu và tăng theo giá trị bạn nhập.",
+    "label_increment": "Tăng thêm",
+    "button_increment": "Tăng",
+    "error_increment_range": "Giá trị phải nằm trong khoảng từ 1 đến 3"
+  },
+  "CurrentCount": {
+    "count": "Số đếm: {count}"
+  },
+  "About": {
+    "meta_title": "Giới thiệu",
+    "meta_description": "Trang giới thiệu hệ thống GiftMatch",
+    "about_paragraph": "Chào mừng bạn đến với GiftMatch! Chúng tôi xây dựng nền tảng gợi ý quà tặng mang ý nghĩa cá nhân hóa cho từng người nhận.",
+    "translation_powered_by": "Đa ngôn ngữ được hỗ trợ bởi"
+  },
+  "Portfolio": {
+    "meta_title": "Danh mục",
+    "meta_description": "Chào mừng đến với trang danh mục!",
+    "presentation": "Danh sách các bộ sưu tập và hạng mục mẫu trên hệ thống GiftMatch Web.",
+    "portfolio_name": "Danh mục {name}",
+    "error_reporting_powered_by": "Giám sát lỗi được cung cấp bởi"
+  },
+  "PortfolioSlug": {
+    "meta_title": "Danh mục {slug}",
+    "meta_description": "Mô tả danh mục {slug}",
+    "header": "Danh mục {slug}",
+    "content": "Chi tiết bộ sưu tập quà tặng và thông điệp ý nghĩa được tuyển chọn theo từng dịp đặc biệt.",
+    "code_review_powered_by": "Đánh giá mã nguồn được hỗ trợ bởi"
+  },
+  "SignIn": {
+    "meta_title": "Đăng nhập",
+    "meta_description": "Đăng nhập nhanh vào tài khoản GiftMatch của bạn."
+  },
+  "SignUp": {
+    "meta_title": "Đăng ký",
+    "meta_description": "Tạo tài khoản GiftMatch nhanh chóng để lưu hồ sơ người nhận và lịch nhắc quà."
+  },
+  "Dashboard": {
+    "hello_message": "Xin chào {email}!",
+    "alternative_message": "Cần thêm tính năng nâng cao? Đa tổ chức, phân quyền, Shadcn UI, oRPC, thanh toán Stripe. Tham khảo <url></url>.",
+    "max_message": "Hoặc sử dụng hệ thống xác thực tự chủ (Better Auth)? Tham khảo <url></url>."
+  },
+  "DashboardLayout": {
+    "meta_title": "Bảng điều khiển",
+    "meta_description": "Quản lý tài khoản và dữ liệu cá nhân của bạn.",
+    "dashboard_link": "Tổng quan",
+    "user_profile_link": "Tài khoản của tôi",
+    "sign_out": "Đăng xuất",
+    "recipients_link": "Người nhận quà"
+  },
+  "LocaleSwitcher": {
+    "change_language": "Đổi ngôn ngữ"
+  },
+  "ReduxCounter": {
+    "title": "Bộ đếm trạng thái Redux Toolkit",
+    "description": "Minh họa quản lý state theo cấu trúc feature-based kết hợp Redux Toolkit và Axios.",
+    "current_value": "Giá trị Redux hiện tại: {count}",
+    "button_decrement": "Giảm",
+    "button_increment": "Tăng",
+    "button_increment_async": "Tăng bất đồng bộ (+1) qua Axios",
+    "status_loading": "Đang đồng bộ với API...",
+    "status_failed": "Đồng bộ thất bại",
+    "button_reset": "Đặt lại"
+  },
+  "Recipient": {
+    "list_title": "Danh sách người nhận",
+    "count": "{count} người nhận",
+    "empty_title": "Chưa có người nhận nào",
+    "empty_description": "Hãy thêm người nhận đầu tiên của bạn bên trái.",
+    "error_title": "Không thể tải danh sách",
+    "retry_button": "Thử lại",
+    "delete_label": "Xóa {name}",
+    "birthday_label": "Sinh nhật",
+    "relationship_friend": "Bạn bè",
+    "relationship_family": "Gia đình",
+    "relationship_colleague": "Đồng nghiệp",
+    "relationship_other": "Khác"
+  },
+  "RecipientForm": {
+    "title": "Thêm người nhận mới",
+    "label_name": "Tên",
+    "placeholder_name": "Nhập tên người nhận...",
+    "label_relationship": "Mối quan hệ",
+    "relationship_friend": "Bạn bè",
+    "relationship_family": "Gia đình",
+    "relationship_colleague": "Đồng nghiệp",
+    "relationship_other": "Khác",
+    "label_birthday": "Ngày sinh",
+    "label_notes": "Ghi chú",
+    "placeholder_notes": "Thêm ghi chú về người nhận...",
+    "optional": "tùy chọn",
+    "button_submit": "Thêm người nhận",
+    "button_submitting": "Đang lưu..."
+  },
+  "RecipientPage": {
+    "meta_title": "Người nhận quà",
+    "meta_description": "Quản lý danh sách người nhận quà của bạn."
+  }
+}

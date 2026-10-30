@@ -1,0 +1,125 @@
+{
+  "RootLayout": {
+    "home_link": "Accueil",
+    "about_link": "A propos",
+    "counter_link": "Compteur",
+    "portfolio_link": "Portfolio",
+    "sign_in_link": "Se connecter",
+    "sign_up_link": "S'inscrire"
+  },
+  "BaseTemplate": {
+    "description": "Code de démarrage pour Next.js avec Tailwind CSS",
+    "footer_text": "© {year} {name}. Fait avec <author></author>.",
+    "main_navigation_label": "Navigation principale"
+  },
+  "Index": {
+    "meta_title": "GiftMatch — Plateforme de recommandation de cadeaux",
+    "meta_description": "Découvrez des cadeaux personnalisés avec GiGi, gérez les profils des destinataires et comparez les prix.",
+    "sponsors_title": "Partenaires",
+    "zap_emoji_label": "Éclair",
+    "modules_section_title": "Modules MVP GiftMatch (M00–M11)"
+  },
+  "Counter": {
+    "meta_title": "Compteur",
+    "meta_description": "Un exemple d'opération DB",
+    "security_powered_by": "Sécurité, détection de bot et rate limiting propulsés par"
+  },
+  "CounterForm": {
+    "presentation": "Le compteur est stocké dans la base de données et incrémenté par la valeur que vous fournissez.",
+    "label_increment": "Incrémenter de",
+    "button_increment": "Incrémenter",
+    "error_increment_range": "La valeur doit être entre 1 et 3"
+  },
+  "CurrentCount": {
+    "count": "Nombre : {count}"
+  },
+  "About": {
+    "meta_title": "A propos",
+    "meta_description": "A propos description",
+    "about_paragraph": "Bienvenue sur notre page À propos ! Nous sommes une équipe de passionnés et dévoués à la création de logiciels.",
+    "translation_powered_by": "Traduction propulsée par"
+  },
+  "Portfolio": {
+    "meta_title": "Portfolio",
+    "meta_description": "Bienvenue sur la page de mon portfolio !",
+    "presentation": "Bienvenue sur ma page portfolio ! Vous trouverez ici une collection soigneusement organisée de mon travail et de mes réalisations. À travers ce portfolio, je mets en valeur mon expertise, ma créativité et la valeur que je peux apporter à vos projets.",
+    "portfolio_name": "Portfolio {name}",
+    "error_reporting_powered_by": "Rapport d'erreur propulsé par"
+  },
+  "PortfolioSlug": {
+    "meta_title": "Portfolio {slug}",
+    "meta_description": "Description du Portfolio {slug}",
+    "header": "Portfolio {slug}",
+    "content": "Créé un ensemble de matériel promotionnel et d'éléments de marquage pour un événement d'entreprise. Conçu un thème visuellement unifié, englobant un logo, des affiches, des bannières et des actifs numériques. Intégrer l'identité de marque du client tout en l'insufflant à une approche contemporaine et innovante.",
+    "code_review_powered_by": "Code review propulsé par"
+  },
+  "SignIn": {
+    "meta_title": "Se connecter",
+    "meta_description": "Connectez-vous à votre compte avec facilité."
+  },
+  "SignUp": {
+    "meta_title": "S'inscrire",
+    "meta_description": "Créez un compte facilement grâce à notre processus d'inscription intuitif."
+  },
+  "Dashboard": {
+    "hello_message": "Bonjour {email}!",
+    "alternative_message": "Besoin de fonctionnalités avancées ? Multi-tenant et équipes, rôles et permissions, Shadcn UI, typage de bout en bout avec oRPC, paiement Stripe, mode clair / sombre. Essayez <url></url>.",
+    "max_message": "Ou, besoin d'une stack d'auth auto-hébergée (Better Auth) ? Essayez <url></url>."
+  },
+  "DashboardLayout": {
+    "meta_title": "Tableau de bord",
+    "meta_description": "Gérez votre compte depuis le tableau de bord.",
+    "dashboard_link": "Tableau de bord",
+    "user_profile_link": "Gérer votre compte",
+    "sign_out": "Se déconnecter",
+    "recipients_link": "Destinataires"
+  },
+  "LocaleSwitcher": {
+    "change_language": "Changer de langue"
+  },
+  "ReduxCounter": {
+    "title": "Compteur d'état Redux Toolkit",
+    "description": "Démonstration de la gestion d'état par fonctionnalité avec Redux Toolkit et Axios.",
+    "current_value": "Nombre Redux actuel : {count}",
+    "button_decrement": "Décrémenter",
+    "button_increment": "Incrémenter",
+    "button_increment_async": "Incrémentation asynchrone (+1) via Axios",
+    "status_loading": "Synchronisation avec l'API...",
+    "status_failed": "Échec de la synchronisation",
+    "button_reset": "Réinitialiser"
+  },
+  "RecipientPage": {
+    "meta_title": "Destinataires de cadeaux",
+    "meta_description": "Gérez votre liste de destinataires de cadeaux."
+  },
+  "RecipientForm": {
+    "title": "Ajouter un nouveau destinataire",
+    "label_name": "Nom",
+    "placeholder_name": "Entrez le nom du destinataire...",
+    "label_relationship": "Relation",
+    "relationship_friend": "Ami(e)",
+    "relationship_family": "Famille",
+    "relationship_colleague": "Collègue",
+    "relationship_other": "Autre",
+    "label_birthday": "Date de naissance",
+    "label_notes": "Remarques",
+    "placeholder_notes": "Ajoutez des remarques sur ce destinataire...",
+    "optional": "facultatif",
+    "button_submit": "Ajouter le destinataire",
+    "button_submitting": "Enregistrement..."
+  },
+  "Recipient": {
+    "list_title": "Destinataires",
+    "count": "{count} destinataires",
+    "empty_title": "Aucun destinataire pour l'instant",
+    "empty_description": "Ajoutez votre premier destinataire via le formulaire à gauche.",
+    "error_title": "Impossible de charger les destinataires",
+    "retry_button": "Réessayer",
+    "delete_label": "Supprimer {name}",
+    "birthday_label": "Date de naissance",
+    "relationship_friend": "Ami(e)",
+    "relationship_family": "Famille",
+    "relationship_colleague": "Collègue",
+    "relationship_other": "Autre"
+  }
+}
