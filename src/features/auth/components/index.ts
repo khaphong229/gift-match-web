@@ -1,0 +1,1 @@
+export { GiftMatchAuthCard } from './GiftMatchAuthCard';
