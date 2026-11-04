@@ -17,9 +17,9 @@
 # next.js
 /.next/
 /out/
-
 # production
 /build
+/docs
 
 # misc
 .DS_Store

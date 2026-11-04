@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GiftMatch – UI MVP v1</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #f7f5f0;
+        font-family: Inter, system-ui, sans-serif;
+        color: #1c1f26;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 28px 48px;
+        background: #0e7c6b;
+        color: #fff;
+      }
+      header img {
+        width: 44px;
+        height: 44px;
+        background: #fff;
+        border-radius: 12px;
+        padding: 4px;
+        box-sizing: border-box;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 26px;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: #e2f1ee;
+        font-size: 14px;
+      }
+      nav {
+        display: flex;
+        gap: 10px;
+        padding: 16px 48px;
+        background: #fff;
+        border-bottom: 1px solid #e2ded6;
+        position: sticky;
+        top: 0;
+      }
+      nav a {
+        padding: 9px 16px;
+        border-radius: 999px;
+        background: #f7f5f0;
+        color: #1c1f26;
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      main {
+        padding: 28px 48px 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        max-width: 1280px;
+      }
+      h2 {
+        margin: 18px 0 0;
+        font-size: 24px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      h2 span {
+        font-size: 12px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #f2b544;
+      }
+      h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+      }
+      section > p {
+        margin: 0 0 12px;
+        color: #5b6170;
+        font-size: 14px;
+        line-height: 21px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .s {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: #fff;
+        color: #1c1f26;
+        text-decoration: none;
+        box-shadow: 0 4px 14px rgba(28, 31, 38, 0.06);
+      }
+      .s:hover {
+        box-shadow: 0 0 0 2px #0e7c6b;
+      }
+      .s span {
+        font-size: 12px;
+        color: #5b6170;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="assets/gigi-mark.svg" alt="" />
+      <div>
+        <h1>GiftMatch – UI MVP v1</h1>
+        <p>42 màn người dùng · 8 màn quản trị · các nút đã nối luồng · khổ 1440px</p>
+      </div>
+    </header>
+    <nav>
+      <a href="#user">Người dùng (User)</a><a href="#admin">Quản trị (Admin)</a
+      ><a href="user/Main-xepf.html">▶ Bắt đầu luồng User</a
+      ><a href="admin/V1-Admin-Login.html">▶ Bắt đầu luồng Admin</a>
+    </nav>
+    <main>
+      <h2 id="user">Người dùng <span>USER</span></h2>
+      <section>
+        <h3>M00 · Nền tảng – trạng thái chung</h3>
+        <p>Bộ trạng thái chuẩn · mất mạng · 404 · 500 · phiên hết hạn</p>
+        <div class="grid">
+          <a class="s" href="user/V1-States-Kit.html"
+            ><b>Bộ trạng thái &amp; ca biên</b><span>V1-States-Kit.html</span></a
+          ><a class="s" href="user/V1-Offline-Full.html"
+            ><b>Mất kết nối (chưa có dữ liệu)</b><span>V1-Offline-Full.html</span></a
+          ><a class="s" href="user/V1-Error-404.html"
+            ><b>Không tìm thấy trang 404</b><span>V1-Error-404.html</span></a
+          ><a class="s" href="user/V1-Error-500.html"
+            ><b>Lỗi hệ thống 500</b><span>V1-Error-500.html</span></a
+          ><a class="s" href="user/V1-Session-Expired.html"
+            ><b>Phiên hết hạn</b><span>V1-Session-Expired.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>M01 · Auth &amp; Tài khoản</h3>
+        <p>
+          Landing → Đăng nhập 1 chạm → OTP → Hoàn tất → Gigi hỏi 3 câu → Hỏi từng người → Danh sách
+          hồ sơ → Quà từng người → Trang chủ. Bản lỗi đặt ngay sau bản thường.
+        </p>
+        <div class="grid">
+          <a class="s" href="user/Main-xepf.html"
+            ><b>GiftMatch – Trang giới thiệu</b><span>Main-xepf.html</span></a
+          ><a class="s" href="user/Auth-Login-cds9.html"
+            ><b>Đăng nhập</b><span>Auth-Login-cds9.html</span></a
+          ><a class="s" href="user/Auth-OTP-lg14.html"
+            ><b>Xác thực OTP</b><span>Auth-OTP-lg14.html</span></a
+          ><a class="s" href="user/Auth-OTP-Error-yox6.html"
+            ><b>Xác thực OTP – lỗi</b><span>Auth-OTP-Error-yox6.html</span></a
+          ><a class="s" href="user/Home-0lnj.html"><b>Trang chủ</b><span>Home-0lnj.html</span></a
+          ><a class="s" href="user/V1-Profile.html"
+            ><b>Tài khoản của tôi</b><span>V1-Profile.html</span></a
+          ><a class="s" href="user/V1-Profile-Edit.html"
+            ><b>Chỉnh sửa thông tin cá nhân</b><span>V1-Profile-Edit.html</span></a
+          ><a class="s" href="user/Auth-Login-Error-c4h1.html"
+            ><b>Đăng nhập – lỗi</b><span>Auth-Login-Error-c4h1.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>M02 · Gift CRM – Hồ sơ người nhận</h3>
+        <p>
+          Danh sách &amp; chi tiết · tạo/sửa/xoá · sở thích, size, ngân sách, điều cần tránh · ghi
+          chú · lịch sử quà · sản phẩm đã lưu
+        </p>
+        <div class="grid">
+          <a class="s" href="user/V1-People.html"
+            ><b>Người nhận – chị Lan</b><span>V1-People.html</span></a
+          ><a class="s" href="user/V1-People-Empty.html"
+            ><b>Người nhận – trống</b><span>V1-People-Empty.html</span></a
+          ><a class="s" href="user/V1-Recipient-Edit.html"
+            ><b>Sửa hồ sơ người nhận – theo phần</b><span>V1-Recipient-Edit.html</span></a
+          ><a class="s" href="user/V1-Recipient-Chat-Popup.html"
+            ><b>GiGi hỏi – popup thêm mục</b><span>V1-Recipient-Chat-Popup.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>M03 · Catalog sản phẩm &amp; Affiliate</h3>
+        <p>Thẻ &amp; chi tiết sản phẩm · mở link affiliate</p>
+        <div class="grid">
+          <a class="s" href="user/V1-Product-Detail.html"
+            ><b>Chi tiết sản phẩm</b><span>V1-Product-Detail.html</span></a
+          ><a class="s" href="user/V1-Product-Unavailable.html"
+            ><b>Chi tiết sản phẩm – hết hàng</b><span>V1-Product-Unavailable.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>M04 · Gift Matching</h3>
+        <p>
+          Chọn người nhận / tạo mới → dịp, quan hệ, ý nghĩa, ngân sách → chấm điểm 3 tầng → kết quả
+          có lý do &amp; ý nghĩa → lọc/sắp xếp → chi tiết, wishlist, link mua
+        </p>
+        <div class="grid">
+          <a class="s" href="user/V1-Recipient-Form-kivq.html"
+            ><b>GiGi hỏi – người mới, biết ít</b><span>V1-Recipient-Form-kivq.html</span></a
+          ><a class="s" href="user/V1-Recipient-Form-Error-86p2.html"
+            ><b>GiGi hỏi – lỗi nhập</b><span>V1-Recipient-Form-Error-86p2.html</span></a
+          ><a class="s" href="user/V1-Gift-Waiting-3y9o.html"
+            ><b>GiGi đang chọn quà (chờ)</b><span>V1-Gift-Waiting-3y9o.html</span></a
+          ><a class="s" href="user/V1-Match-Results.html"
+            ><b>Kết quả gợi ý</b><span>V1-Match-Results.html</span></a
+          ><a class="s" href="user/V1-Results-Filter.html"
+            ><b>Kết quả – bộ lọc</b><span>V1-Results-Filter.html</span></a
+          ><a class="s" href="user/V1-Match-NoResults.html"
+            ><b>Không có kết quả</b><span>V1-Match-NoResults.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>M06 · Lịch sự kiện &amp; Push nhắc quà</h3>
+        <p>
+          Lịch dương/âm · thêm/sửa sự kiện lặp năm · nhắc 7/3/1 ngày · xin quyền thông báo · trung
+          tâm thông báo
+        </p>
+        <div class="grid">
+          <a class="s" href="user/V1-Calendar.html"
+            ><b>Lịch nhắc quà</b><span>V1-Calendar.html</span></a
+          ><a class="s" href="user/V1-Calendar-Empty.html"
+            ><b>Lịch nhắc quà – trống</b><span>V1-Calendar-Empty.html</span></a
+          ><a class="s" href="user/V1-Event-Form.html"
+            ><b>Lịch – thêm ngày quan trọng</b><span>V1-Event-Form.html</span></a
+          ><a class="s" href="user/V1-Push-Permission.html"
+            ><b>Lịch – xin quyền thông báo</b><span>V1-Push-Permission.html</span></a
+          ><a class="s" href="user/V1-Notifications.html"
+            ><b>Thông báo</b><span>V1-Notifications.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>M07 · Daily Discovery – Trang chủ</h3>
+        <p>
+          Feed khám phá · deal · ý tưởng theo ngày · Ý nghĩa hôm nay · trending · bộ sưu tập theo
+          giá
+        </p>
+        <div class="grid">
+          <a class="s" href="user/V1-Home.html"><b>Trang chủ</b><span>V1-Home.html</span></a>
+        </div>
+      </section>
+      <section>
+        <h3>M08 · Wishlist</h3>
+        <div class="grid">
+          <a class="s" href="user/V1-Wishlist.html"><b>Wishlist</b><span>V1-Wishlist.html</span></a
+          ><a class="s" href="user/V1-Wishlist-Empty.html"
+            ><b>Wishlist – trống</b><span>V1-Wishlist-Empty.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>M09 · Thanh toán gói</h3>
+        <p>
+          Chọn gói → thanh toán chuyển khoản (VietQR) → chờ xác nhận → thành công · tự động gia hạn
+          &amp; quản lý gói
+        </p>
+        <div class="grid">
+          <a class="s" href="user/V1-Premium.html"><b>Premium</b><span>V1-Premium.html</span></a
+          ><a class="s" href="user/V1-Checkout.html"
+            ><b>Thanh toán gói – chuyển khoản</b><span>V1-Checkout.html</span></a
+          ><a class="s" href="user/V1-Payment-Pending.html"
+            ><b>Thanh toán – chờ xác nhận</b><span>V1-Payment-Pending.html</span></a
+          ><a class="s" href="user/V1-Payment-Success.html"
+            ><b>Thanh toán – thành công</b><span>V1-Payment-Success.html</span></a
+          ><a class="s" href="user/V1-Subscription.html"
+            ><b>Quản lý gói Premium</b><span>V1-Subscription.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>M10 · Gift Coin &amp; Gamification</h3>
+        <p>
+          Số dư · ledger · điểm danh/streak · thưởng hồ sơ · xác thực lượt xem · Lucky Spin · lịch
+          sử giao dịch
+        </p>
+        <div class="grid">
+          <a class="s" href="user/Coin-Wallet-yndy-ln09.html"
+            ><b>Ví Gift Coin</b><span>Coin-Wallet-yndy-ln09.html</span></a
+          ><a class="s" href="user/Lucky-Spin-bj0p.html"
+            ><b>Lucky Spin – popup</b><span>Lucky-Spin-bj0p.html</span></a
+          ><a class="s" href="user/Video-Coin-i2xx.html"
+            ><b>Xem video nhận Coin</b><span>Video-Coin-i2xx.html</span></a
+          ><a class="s" href="user/Swipe-Coin-ncj3.html"
+            ><b>Lướt quà nhận Coin</b><span>Swipe-Coin-ncj3.html</span></a
+          >
+        </div>
+      </section>
+      <h2 id="admin">Quản trị <span>ADMIN</span></h2>
+      <section>
+        <h3>Đăng nhập &amp; Catalog (M03)</h3>
+        <p>
+          Đăng nhập admin → danh sách sản phẩm → thêm/sửa (gắn tag) · import CSV (báo lỗi/trùng) ·
+          tag &amp; nội dung Ý nghĩa
+        </p>
+        <div class="grid">
+          <a class="s" href="admin/V1-Admin-Login.html"
+            ><b>Admin – Đăng nhập</b><span>V1-Admin-Login.html</span></a
+          ><a class="s" href="admin/V1-Admin-Products.html"
+            ><b>Admin – Sản phẩm</b><span>V1-Admin-Products.html</span></a
+          ><a class="s" href="admin/V1-Admin-Product-Form.html"
+            ><b>Admin – Thêm / sửa sản phẩm</b><span>V1-Admin-Product-Form.html</span></a
+          ><a class="s" href="admin/V1-Admin-Import.html"
+            ><b>Admin – Import CSV</b><span>V1-Admin-Import.html</span></a
+          ><a class="s" href="admin/V1-Admin-Tags.html"
+            ><b>Admin – Tag &amp; Ý nghĩa</b><span>V1-Admin-Tags.html</span></a
+          >
+        </div>
+      </section>
+      <section>
+        <h3>Nội dung, Coin &amp; Thanh toán (M07 · M10 · M09)</h3>
+        <p>
+          Lịch nội dung feed trang chủ · cấu hình Coin thưởng &amp; tỉ lệ Lucky Spin · đối soát giao
+          dịch chuyển khoản gói Premium
+        </p>
+        <div class="grid">
+          <a class="s" href="admin/V1-Admin-Feed.html"
+            ><b>Admin – Feed trang chủ</b><span>V1-Admin-Feed.html</span></a
+          ><a class="s" href="admin/V1-Admin-Coin.html"
+            ><b>Admin – Coin &amp; Lucky Spin</b><span>V1-Admin-Coin.html</span></a
+          ><a class="s" href="admin/V1-Admin-Payments.html"
+            ><b>Admin – Thanh toán gói</b><span>V1-Admin-Payments.html</span></a
+          >
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

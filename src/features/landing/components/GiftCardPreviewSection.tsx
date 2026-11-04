@@ -1,0 +1,279 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import Image from 'next/image';
+import { useState } from 'react';
+import { ArrowRightIcon } from '@/components/icons';
+import { Link } from '@/libs/I18nNavigation';
+
+type ThemeId = 'stars' | 'jade' | 'sun' | 'clay';
+
+type ThemeConfig = {
+  id: ThemeId;
+  bgCard: string;
+  textColor: string;
+  subtextColor: string;
+  borderColor: string;
+  accentBadge: string;
+  accentBadgeText: string;
+  thumbnailBg: string;
+  thumbnailCircleBg: string;
+};
+
+const DEFAULT_THEME: ThemeConfig = {
+  id: 'stars',
+  bgCard: 'bg-[#14213D]',
+  textColor: 'text-white',
+  subtextColor: 'text-[#DCE2F5]',
+  borderColor: 'border-[#F2B544]/70',
+  accentBadge: 'bg-[#F2B544]',
+  accentBadgeText: 'text-[#1C1F26]',
+  thumbnailBg: 'bg-[#14213D]',
+  thumbnailCircleBg: 'bg-[#F2B544]',
+};
+
+const THEMES: ThemeConfig[] = [
+  DEFAULT_THEME,
+  {
+    id: 'jade',
+    bgCard: 'bg-[#0E7C6B]',
+    textColor: 'text-white',
+    subtextColor: 'text-[#E2F1EE]',
+    borderColor: 'border-[#8FD3C7]/70',
+    accentBadge: 'bg-[#8FD3C7]',
+    accentBadgeText: 'text-[#0A5F52]',
+    thumbnailBg: 'bg-[#0E7C6B]',
+    thumbnailCircleBg: 'bg-[#8FD3C7]',
+  },
+  {
+    id: 'sun',
+    bgCard: 'bg-[#FBF0D9]',
+    textColor: 'text-[#1C1F26]',
+    subtextColor: 'text-[#5B6170]',
+    borderColor: 'border-[#E8A54B]/70',
+    accentBadge: 'bg-[#E8A54B]',
+    accentBadgeText: 'text-white',
+    thumbnailBg: 'bg-[#FBF0D9]',
+    thumbnailCircleBg: 'bg-[#E8A54B]',
+  },
+  {
+    id: 'clay',
+    bgCard: 'bg-[#FCE8E2]',
+    textColor: 'text-[#1C1F26]',
+    subtextColor: 'text-[#5B6170]',
+    borderColor: 'border-[#D9573D]/70',
+    accentBadge: 'bg-[#D9573D]',
+    accentBadgeText: 'text-white',
+    thumbnailBg: 'bg-[#FCE8E2]',
+    thumbnailCircleBg: 'bg-[#D9573D]',
+  },
+];
+
+// Interactive Gift Card section matching Main-xepf.html with 3D tilted card preview and theme switcher.
+export const GiftCardPreviewSection = (props: { className?: string }) => {
+  const t = useTranslations('LandingPage');
+  const [activeThemeId, setActiveThemeId] = useState<ThemeId>('stars');
+
+  const activeTheme = THEMES.find((theme) => theme.id === activeThemeId) ?? DEFAULT_THEME;
+
+  const getThemeLabel = (themeId: ThemeId): string => {
+    switch (themeId) {
+      case 'stars': {
+        return t('giftcard_theme_stars');
+      }
+      case 'jade': {
+        return t('giftcard_theme_jade');
+      }
+      case 'sun': {
+        return t('giftcard_theme_sun');
+      }
+      case 'clay': {
+        return t('giftcard_theme_clay');
+      }
+      default: {
+        return t('giftcard_theme_stars');
+      }
+    }
+  };
+
+  return (
+    <section
+      className={`mx-auto max-w-[1440px] px-6 py-6 sm:px-12 lg:px-20 ${props.className ?? ''}`}
+    >
+      <div className="flex flex-col items-center gap-12 rounded-[36px] bg-white p-8 shadow-[0_24px_60px_rgba(28,31,38,0.10)] lg:flex-row lg:gap-14 lg:p-12">
+        {/* Left: 3D Stacked Card Preview */}
+        <div className="relative h-[360px] w-full max-w-[570px] shrink-0 sm:h-[400px]">
+          {/* Back Card 1 (Yellow) */}
+          <div className="absolute top-10 left-8 h-[310px] w-full max-w-[520px] rotate-[5deg] rounded-[26px] bg-[#F2B544] shadow-[0_20px_50px_rgba(28,31,38,0.18)] sm:h-[350px] sm:max-w-[560px]" />
+
+          {/* Back Card 2 (White) */}
+          <div className="absolute top-6 left-4 h-[310px] w-full max-w-[520px] rotate-[2deg] rounded-[26px] bg-white shadow-[0_14px_34px_rgba(28,31,38,0.12)] sm:h-[350px] sm:max-w-[560px]" />
+
+          {/* Front Card (Active theme) */}
+          <div
+            className={`absolute top-2 left-0 h-[320px] w-full max-w-[530px] -rotate-[3deg] overflow-hidden rounded-[26px] p-6 shadow-[0_30px_70px_rgba(20,33,61,0.45)] transition-colors duration-500 sm:h-[360px] sm:max-w-[570px] sm:p-8 ${activeTheme.bgCard}`}
+          >
+            {/* Star Constellation Overlay */}
+            <svg
+              width="620"
+              height="380"
+              viewBox="0 0 620 380"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-80"
+            >
+              <circle cx="261" cy="379" r="1.4" fill="#FFFFFF" opacity="0.9" />
+              <circle cx="542" cy="14" r="1.8" fill="#FFFFFF" opacity="0.4" />
+              <circle cx="53" cy="80" r="0.8" fill="#FFFFFF" opacity="0.6" />
+              <circle cx="480" cy="126" r="1.8" fill="#FFFFFF" opacity="0.9" />
+              <circle cx="104" cy="293" r="1" fill="#FFFFFF" opacity="0.4" />
+              <circle cx="221" cy="208" r="1.4" fill="#FFFFFF" opacity="0.4" />
+              <circle cx="398" cy="81" r="0.8" fill="#FFFFFF" opacity="0.4" />
+              <circle cx="540" cy="60" r="34" fill="#F2B544" opacity="0.3" />
+              <path
+                d="M-20 330 C 140 270 260 360 420 300 S 620 300 660 260"
+                fill="none"
+                stroke="#F2B544"
+                strokeWidth="1.5"
+                opacity=".7"
+              />
+              <path
+                d="M-20 350 C 160 300 280 380 440 320 S 620 330 660 290"
+                fill="none"
+                stroke="#8FD3C7"
+                strokeWidth="1.2"
+                opacity=".5"
+              />
+            </svg>
+
+            {/* Inset Border */}
+            <div
+              className={`pointer-events-none absolute inset-3 rounded-[18px] border-[1.5px] ${activeTheme.borderColor}`}
+            />
+
+            {/* Card Content */}
+            <div
+              className={`relative z-10 flex flex-col gap-3 pr-28 sm:pr-32 ${activeTheme.textColor}`}
+            >
+              <span className="text-[11px] font-bold tracking-[0.18em] text-[#F2B544] uppercase sm:text-xs">
+                {t('giftcard_preview_recipient')}
+              </span>
+              <div className="text-2xl leading-tight font-bold tracking-tight sm:text-[32px]">
+                {t('giftcard_preview_heading')}
+              </div>
+              <div
+                className={`text-xs leading-relaxed italic sm:text-sm ${activeTheme.subtextColor}`}
+              >
+                {t('giftcard_preview_body')}
+              </div>
+              <div className="text-xs font-bold text-[#F2B544] sm:text-sm">
+                {t('giftcard_preview_sender')}
+              </div>
+            </div>
+
+            {/* Bottom Attached Gift Badge */}
+            <div className="absolute bottom-6 left-6 z-10 flex items-center gap-2.5 rounded-full bg-white/12 py-1.5 pr-3.5 pl-2 text-white">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FBF0D9] text-[#1C1F26]">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 10h12v4a6 6 0 0 1-12 0Z" />
+                  <path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17" />
+                  <path d="M9 7c0-1.5 1.5-1.5 1.5-3M13 7c0-1.5 1.5-1.5 1.5-3" />
+                </svg>
+              </span>
+              <span className="text-xs font-bold sm:text-[13px]">{t('giftcard_preview_gift')}</span>
+            </div>
+
+            {/* Circular Touch To Open Badge */}
+            <div
+              className={`absolute right-6 bottom-6 z-10 flex h-16 w-16 flex-col items-center justify-center rounded-full shadow-[0_0_0_4px_rgba(242,181,68,0.25)] sm:h-[72px] sm:w-[72px] ${activeTheme.accentBadge} ${activeTheme.accentBadgeText}`}
+            >
+              <span className="text-[11px] leading-none font-extrabold">CHẠM</span>
+              <span className="text-[11px] leading-none font-extrabold">ĐỂ MỞ</span>
+            </div>
+
+            {/* Mascot in the corner */}
+            <div className="absolute top-6 right-4 z-10 h-24 w-24 sm:h-28 sm:w-28">
+              <Image
+                src="/assets/gigi-happy.svg"
+                alt=""
+                width={112}
+                height={112}
+                className="h-full w-full"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Section Description & Theme Picker */}
+        <div className="flex flex-1 flex-col gap-5">
+          <span className="text-xs font-bold tracking-[0.12em] text-[#0E7C6B] uppercase sm:text-sm">
+            {t('giftcard_tag')}
+          </span>
+          <h2 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-4xl lg:text-[40px] lg:leading-[44px]">
+            {t('giftcard_title')}
+          </h2>
+          <p className="text-sm leading-relaxed font-medium text-[#5B6170] sm:text-base">
+            {t('giftcard_desc')}
+          </p>
+
+          {/* Theme Palette Buttons */}
+          <div className="flex flex-wrap gap-3.5 pt-1">
+            {THEMES.map((theme) => {
+              const isSelected = activeThemeId === theme.id;
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveThemeId(theme.id);
+                  }}
+                  className="group flex cursor-pointer flex-col items-center gap-1.5"
+                >
+                  <div
+                    className={`relative h-[56px] w-[80px] overflow-hidden rounded-xl transition-all ${
+                      isSelected
+                        ? 'ring-2 ring-[#0E7C6B] ring-offset-2'
+                        : 'shadow-md group-hover:scale-105'
+                    } ${theme.thumbnailBg}`}
+                  >
+                    <div className="absolute top-2.5 left-2 h-1.5 w-8 rounded-full bg-white/80" />
+                    <div className="absolute top-5 left-2 h-1 w-12 rounded-full bg-white/50" />
+                    <div
+                      className={`absolute -right-2 -bottom-2 h-7 w-7 rounded-full ${theme.thumbnailCircleBg}`}
+                    />
+                  </div>
+                  <span
+                    className={`text-xs font-bold ${
+                      isSelected ? 'text-[#0E7C6B]' : 'text-[#1C1F26]'
+                    }`}
+                  >
+                    {getThemeLabel(theme.id)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Action CTA */}
+          <div className="pt-2">
+            <Link
+              href="/sign-up"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white no-underline transition-all hover:bg-[#0A5F52]"
+            >
+              <span>{t('giftcard_cta')}</span>
+              <ArrowRightIcon size={16} />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};

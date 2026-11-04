@@ -9,19 +9,19 @@ const localePrefix: LocalePrefixMode = 'as-needed';
 export const AppConfig = {
   name: 'GiftMatch',
   i18n: {
-    locales: ['en', 'fr', 'vi'],
-    defaultLocale: 'en',
+    locales: ['vi', 'en', 'fr'],
+    defaultLocale: 'vi',
     localePrefix,
   },
 };
 
 const supportedLocales: Record<string, LocalizationResource> = {
+  vi: viVN,
   en: enUS,
   fr: frFR,
-  vi: viVN,
 };
 
 export const ClerkLocalizations = {
-  defaultLocale: enUS,
+  defaultLocale: viVN,
   supportedLocales,
 };

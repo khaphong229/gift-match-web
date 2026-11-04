@@ -1,0 +1,1439 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>Admin – Coin &amp; Lucky Spin – GiftMatch v1 Admin</title>
+
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #f7f5f0;
+      }
+      a {
+        color: #0b6b5d;
+      }
+      a:hover {
+        color: #1c1f26;
+      }
+      input::placeholder {
+        color: #a9aeb8;
+      }
+    </style>
+
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        display: flex;
+        justify-content: center;
+        background: #e9e6df;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      style="
+        width: 1440px;
+        height: 1500px;
+        background: #f7f5f0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        font-family: 'Inter', system-ui, sans-serif;
+        color: #1c1f26;
+        box-sizing: border-box;
+      "
+    >
+      <div style="display: flex; flex: 1">
+        <aside
+          style="
+            width: 248px;
+            background: #14213d;
+            padding: 22px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            box-sizing: border-box;
+            flex-shrink: 0;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 0 8px 18px;
+              color: #ffffff;
+              font-weight: 700;
+              font-size: 18px;
+            "
+          >
+            <img
+              src="../assets/gigi-mark.svg"
+              alt=""
+              width="30"
+              height="30"
+              style="
+                width: 30px;
+                height: 30px;
+                background: #ffffff;
+                border-radius: 9px;
+                padding: 3px;
+                box-sizing: border-box;
+              "
+            />GiftMatch
+            <span
+              style="
+                font-size: 11px;
+                font-weight: 700;
+                padding: 2px 8px;
+                border-radius: 999px;
+                background: #f2b544;
+                color: #1c1f26;
+              "
+              >ADMIN</span
+            >
+          </div>
+          <a
+            href="V1-Admin-Products.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M21 8 12 3 3 8v8l9 5 9-5Z" />
+              <path d="M3 8l9 5 9-5M12 13v8" /></svg
+            >Sản phẩm</a
+          ><a
+            href="V1-Admin-Import.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" />
+              <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" />
+              <path d="M21 3v5h-5M3 21v-5h5" /></svg
+            >Import CSV</a
+          ><a
+            href="V1-Admin-Tags.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+              <circle cx="7.5" cy="7.5" r="1.5" /></svg
+            >Tag & Ý nghĩa</a
+          ><a
+            href="V1-Admin-Feed.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M3 11 12 4l9 7" />
+              <path d="M5 10v10h14V10" />
+              <path d="M10 20v-6h4v6" /></svg
+            >Feed trang chủ</a
+          ><a
+            href="V1-Admin-Coin.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 600;
+              color: #ffffff;
+              background: rgba(255, 255, 255, 0.1);
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path
+                d="M14.8 9.2A3.4 3.4 0 0 0 12 8c-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2a3.4 3.4 0 0 1-2.8-1.2M12 6v2M12 16v2"
+              /></svg
+            >Coin & Lucky Spin</a
+          ><a
+            href="V1-Admin-Payments.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M3 7a2 2 0 0 1 2-2h12v4" />
+              <rect x="3" y="7" width="18" height="13" rx="2" />
+              <path d="M16 13.5h2" /></svg
+            >Thanh toán gói</a
+          >
+          <div style="flex: 1"></div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 10px;
+              border-radius: 12px;
+              background: rgba(255, 255, 255, 0.06);
+              color: #ffffff;
+              font-size: 13px;
+            "
+          >
+            <span
+              style="
+                width: 32px;
+                height: 32px;
+                border-radius: 999px;
+                background: #0e7c6b;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                flex-shrink: 0;
+              "
+              >PH</span
+            >
+            <div style="flex: 1">
+              <b>Phong</b>
+              <div style="color: #c9d1e8; font-size: 12px">Quản trị viên</div>
+            </div>
+            <a
+              href="V1-Admin-Login.html"
+              aria-label="Đăng xuất"
+              style="
+                width: 32px;
+                height: 32px;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.08);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+              ><svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#FFFFFF"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                style="flex-shrink: 0"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="m16 17 5-5-5-5M21 12H9" /></svg
+            ></a>
+          </div>
+        </aside>
+        <main
+          style="
+            flex: 1;
+            padding: 28px 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-sizing: border-box;
+            min-width: 0;
+          "
+        >
+          <div style="display: flex; align-items: flex-end; gap: 12px">
+            <div>
+              <div
+                style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #0e7c6b"
+              >
+                GIFT COIN
+              </div>
+              <h1
+                style="
+                  margin: 0;
+                  font-weight: 700;
+                  font-size: 30px;
+                  line-height: 36px;
+                  letter-spacing: -0.02em;
+                  color: #1c1f26;
+                "
+              >
+                Coin & Lucky Spin
+              </h1>
+              <div style="font-size: 14px; color: #5b6170">
+                Thay đổi áp dụng từ 00:00 ngày hôm sau · mọi thay đổi được ghi lịch sử
+              </div>
+            </div>
+            <div style="flex: 1"></div>
+            <button
+              type="button"
+              style="
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                height: 46px;
+                padding: 0 22px;
+                border-radius: 999px;
+                border: none;
+                background: #ffffff;
+                color: #1c1f26;
+                box-shadow: inset 0 0 0 1.5px #c9c5bd;
+                font-family: 'Inter', system-ui, sans-serif;
+                font-weight: 600;
+                font-size: 15px;
+                text-decoration: none;
+                white-space: nowrap;
+                cursor: pointer;
+              "
+            >
+              Huỷ thay đổi</button
+            ><button
+              type="button"
+              style="
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                height: 46px;
+                padding: 0 22px;
+                border-radius: 999px;
+                border: none;
+                background: #0e7c6b;
+                color: #ffffff;
+                font-family: 'Inter', system-ui, sans-serif;
+                font-weight: 600;
+                font-size: 15px;
+                text-decoration: none;
+                white-space: nowrap;
+                cursor: pointer;
+              "
+            >
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#FFFFFF"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                style="flex-shrink: 0"
+              >
+                <path d="M20 6 9 17l-5-5" /></svg
+              >Lưu cấu hình
+            </button>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start">
+            <div style="display: flex; flex-direction: column; gap: 20px">
+              <section
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  gap: 14px;
+                  padding: 20px;
+                  border-radius: 24px;
+                  background: #ffffff;
+                  box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+                "
+              >
+                <div style="display: flex; align-items: center">
+                  <div style="flex: 1">
+                    <h2
+                      style="
+                        margin: 0;
+                        font-weight: 700;
+                        font-size: 18px;
+                        line-height: 21px;
+                        letter-spacing: -0.02em;
+                        color: #1c1f26;
+                      "
+                    >
+                      Coin thưởng theo nguồn
+                    </h2>
+                  </div>
+                </div>
+                <table
+                  style="
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-family: 'Inter', system-ui, sans-serif;
+                  "
+                >
+                  <tr>
+                    <th
+                      scope="col"
+                      style="
+                        text-align: left;
+                        padding: 12px 14px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #5b6170;
+                        letter-spacing: 0.04em;
+                        background: #f7f5f0;
+                        border-bottom: 1px solid #e2ded6;
+                        width: 50%;
+                      "
+                    >
+                      NGUỒN
+                    </th>
+                    <th
+                      scope="col"
+                      style="
+                        text-align: left;
+                        padding: 12px 14px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #5b6170;
+                        letter-spacing: 0.04em;
+                        background: #f7f5f0;
+                        border-bottom: 1px solid #e2ded6;
+                      "
+                    >
+                      SỐ COIN
+                    </th>
+                    <th
+                      scope="col"
+                      style="
+                        text-align: left;
+                        padding: 12px 14px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        color: #5b6170;
+                        letter-spacing: 0.04em;
+                        background: #f7f5f0;
+                        border-bottom: 1px solid #e2ded6;
+                      "
+                    >
+                      GIỚI HẠN
+                    </th>
+                  </tr>
+                  <tr>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <b style="font-weight: 600">Điểm danh ngày 1–6</b>
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span
+                        style="
+                          display: inline-flex;
+                          align-items: center;
+                          height: 38px;
+                          padding: 0 12px;
+                          border-radius: 10px;
+                          border: 1.5px solid #c9c5bd;
+                          width: 80px;
+                          box-sizing: border-box;
+                          font-weight: 600;
+                        "
+                        >10</span
+                      >
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span style="color: #5b6170">1 lần/ngày</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <b style="font-weight: 600">Điểm danh ngày 7 (thưởng chuỗi)</b>
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span
+                        style="
+                          display: inline-flex;
+                          align-items: center;
+                          height: 38px;
+                          padding: 0 12px;
+                          border-radius: 10px;
+                          border: 1.5px solid #c9c5bd;
+                          width: 80px;
+                          box-sizing: border-box;
+                          font-weight: 600;
+                        "
+                        >30</span
+                      >
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span style="color: #5b6170">1 lần/chu kỳ</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <b style="font-weight: 600">Hoàn thiện hồ sơ người nhận ≥ 80%</b>
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span
+                        style="
+                          display: inline-flex;
+                          align-items: center;
+                          height: 38px;
+                          padding: 0 12px;
+                          border-radius: 10px;
+                          border: 1.5px solid #c9c5bd;
+                          width: 80px;
+                          box-sizing: border-box;
+                          font-weight: 600;
+                        "
+                        >15</span
+                      >
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span style="color: #5b6170">1 lần/hồ sơ · tối đa 5/ngày</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <b style="font-weight: 600">Lướt quà 30 giây (xác thực server)</b>
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span
+                        style="
+                          display: inline-flex;
+                          align-items: center;
+                          height: 38px;
+                          padding: 0 12px;
+                          border-radius: 10px;
+                          border: 1.5px solid #c9c5bd;
+                          width: 80px;
+                          box-sizing: border-box;
+                          font-weight: 600;
+                        "
+                        >10</span
+                      >
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span style="color: #5b6170">5 lượt/ngày</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <b style="font-weight: 600">Trần Coin nhận từ nhiệm vụ</b>
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span
+                        style="
+                          display: inline-flex;
+                          align-items: center;
+                          height: 38px;
+                          padding: 0 12px;
+                          border-radius: 10px;
+                          border: 1.5px solid #c9c5bd;
+                          width: 80px;
+                          box-sizing: border-box;
+                          font-weight: 600;
+                        "
+                        >150</span
+                      >
+                    </td>
+                    <td
+                      style="
+                        padding: 12px 14px;
+                        font-size: 14px;
+                        border-bottom: 1px solid #efece6;
+                        vertical-align: middle;
+                      "
+                    >
+                      <span style="color: #5b6170">mỗi ngày / tài khoản</span>
+                    </td>
+                  </tr>
+                </table>
+              </section>
+              <section
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  gap: 14px;
+                  padding: 20px;
+                  border-radius: 24px;
+                  background: #ffffff;
+                  box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+                "
+              >
+                <h2
+                  style="
+                    margin: 0;
+                    font-weight: 700;
+                    font-size: 18px;
+                    line-height: 21px;
+                    letter-spacing: -0.02em;
+                    color: #1c1f26;
+                  "
+                >
+                  Trừ Coin
+                </h2>
+                <div style="display: flex; gap: 14px">
+                  <label
+                    style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0"
+                    ><span style="font-size: 13px; font-weight: 600; color: #1c1f26"
+                      >Lượt so sánh miễn phí/ngày</span
+                    ><span
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        height: 46px;
+                        padding: 0 14px;
+                        border-radius: 12px;
+                        border: 1.5px solid #c9c5bd;
+                        background: #ffffff;
+                        box-sizing: border-box;
+                      "
+                      ><input
+                        type="text"
+                        value="3"
+                        placeholder=""
+                        style="
+                          flex: 1;
+                          min-width: 0;
+                          border: none;
+                          outline: none;
+                          font-family: 'Inter', system-ui, sans-serif;
+                          font-size: 15px;
+                          color: #1c1f26;
+                          background: transparent;
+                        " /></span></label
+                  ><label
+                    style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0"
+                    ><span style="font-size: 13px; font-weight: 600; color: #1c1f26"
+                      >Giá mỗi lượt vượt (Coin)</span
+                    ><span
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        height: 46px;
+                        padding: 0 14px;
+                        border-radius: 12px;
+                        border: 1.5px solid #c9c5bd;
+                        background: #ffffff;
+                        box-sizing: border-box;
+                      "
+                      ><input
+                        type="text"
+                        value="20"
+                        placeholder=""
+                        style="
+                          flex: 1;
+                          min-width: 0;
+                          border: none;
+                          outline: none;
+                          font-family: 'Inter', system-ui, sans-serif;
+                          font-size: 15px;
+                          color: #1c1f26;
+                          background: transparent;
+                        " /></span></label
+                  ><label
+                    style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0"
+                    ><span style="font-size: 13px; font-weight: 600; color: #1c1f26"
+                      >Coin hết hạn sau (tháng)</span
+                    ><span
+                      style="
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        height: 46px;
+                        padding: 0 14px;
+                        border-radius: 12px;
+                        border: 1.5px solid #c9c5bd;
+                        background: #ffffff;
+                        box-sizing: border-box;
+                      "
+                      ><input
+                        type="text"
+                        value="12"
+                        placeholder=""
+                        style="
+                          flex: 1;
+                          min-width: 0;
+                          border: none;
+                          outline: none;
+                          font-family: 'Inter', system-ui, sans-serif;
+                          font-size: 15px;
+                          color: #1c1f26;
+                          background: transparent;
+                        " /></span
+                  ></label>
+                </div>
+              </section>
+              <section
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  gap: 14px;
+                  padding: 20px;
+                  border-radius: 24px;
+                  background: #ffffff;
+                  box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+                "
+              >
+                <h2
+                  style="
+                    margin: 0;
+                    font-weight: 700;
+                    font-size: 18px;
+                    line-height: 21px;
+                    letter-spacing: -0.02em;
+                    color: #1c1f26;
+                  "
+                >
+                  Lịch sử thay đổi cấu hình
+                </h2>
+                <div
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    font-size: 14px;
+                    padding: 8px 0;
+                    border-bottom: 1px solid #efece6;
+                  "
+                >
+                  <span style="color: #5b6170; width: 130px">28/10 · 16:20</span
+                  ><span style="flex: 1">Tỉ lệ ô “+50 Coin”: 3% → 2%</span><b>Phong</b>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    gap: 12px;
+                    font-size: 14px;
+                    padding: 8px 0;
+                    border-bottom: 1px solid #efece6;
+                  "
+                >
+                  <span style="color: #5b6170; width: 130px">20/10 · 09:05</span
+                  ><span style="flex: 1">Trần Coin/ngày: 120 → 150</span><b>Phong</b>
+                </div>
+              </section>
+            </div>
+            <section
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                padding: 20px;
+                border-radius: 24px;
+                background: #ffffff;
+                box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+              "
+            >
+              <div style="display: flex; align-items: center">
+                <div style="flex: 1">
+                  <h2
+                    style="
+                      margin: 0;
+                      font-weight: 700;
+                      font-size: 18px;
+                      line-height: 21px;
+                      letter-spacing: -0.02em;
+                      color: #1c1f26;
+                    "
+                  >
+                    Lucky Spin – 8 ô thưởng
+                  </h2>
+                </div>
+                <span
+                  style="
+                    padding: 4px 10px;
+                    border-radius: 999px;
+                    background: #e2f1ee;
+                    color: #0a5f52;
+                    font-size: 13px;
+                    font-weight: 700;
+                  "
+                  >Tổng 100% ✓</span
+                >
+              </div>
+              <table
+                style="
+                  width: 100%;
+                  border-collapse: collapse;
+                  font-family: 'Inter', system-ui, sans-serif;
+                "
+              >
+                <tr>
+                  <th
+                    scope="col"
+                    style="
+                      text-align: left;
+                      padding: 12px 14px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #5b6170;
+                      letter-spacing: 0.04em;
+                      background: #f7f5f0;
+                      border-bottom: 1px solid #e2ded6;
+                      width: 60%;
+                    "
+                  >
+                    Ô THƯỞNG
+                  </th>
+                  <th
+                    scope="col"
+                    style="
+                      text-align: left;
+                      padding: 12px 14px;
+                      font-size: 12px;
+                      font-weight: 700;
+                      color: #5b6170;
+                      letter-spacing: 0.04em;
+                      background: #f7f5f0;
+                      border-bottom: 1px solid #e2ded6;
+                    "
+                  >
+                    TỈ LỆ
+                  </th>
+                </tr>
+                <tr>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span style="display: inline-flex; align-items: center; gap: 8px"
+                      ><span
+                        style="width: 14px; height: 14px; border-radius: 4px; background: #0e7c6b"
+                      ></span
+                      >+5 Coin</span
+                    >
+                  </td>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        height: 38px;
+                        padding: 0 12px;
+                        border-radius: 10px;
+                        border: 1.5px solid #c9c5bd;
+                        width: 80px;
+                        box-sizing: border-box;
+                        font-weight: 600;
+                      "
+                      >25%</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span style="display: inline-flex; align-items: center; gap: 8px"
+                      ><span
+                        style="width: 14px; height: 14px; border-radius: 4px; background: #f2b544"
+                      ></span
+                      >+10 Coin</span
+                    >
+                  </td>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        height: 38px;
+                        padding: 0 12px;
+                        border-radius: 10px;
+                        border: 1.5px solid #c9c5bd;
+                        width: 80px;
+                        box-sizing: border-box;
+                        font-weight: 600;
+                      "
+                      >25%</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span style="display: inline-flex; align-items: center; gap: 8px"
+                      ><span
+                        style="width: 14px; height: 14px; border-radius: 4px; background: #13886f"
+                      ></span
+                      >+15 Coin</span
+                    >
+                  </td>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        height: 38px;
+                        padding: 0 12px;
+                        border-radius: 10px;
+                        border: 1.5px solid #c9c5bd;
+                        width: 80px;
+                        box-sizing: border-box;
+                        font-weight: 600;
+                      "
+                      >15%</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span style="display: inline-flex; align-items: center; gap: 8px"
+                      ><span
+                        style="width: 14px; height: 14px; border-radius: 4px; background: #4f5bd5"
+                      ></span
+                      >+20 Coin</span
+                    >
+                  </td>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        height: 38px;
+                        padding: 0 12px;
+                        border-radius: 10px;
+                        border: 1.5px solid #c9c5bd;
+                        width: 80px;
+                        box-sizing: border-box;
+                        font-weight: 600;
+                      "
+                      >10%</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span style="display: inline-flex; align-items: center; gap: 8px"
+                      ><span
+                        style="width: 14px; height: 14px; border-radius: 4px; background: #0e7c6b"
+                      ></span
+                      >+30 Coin</span
+                    >
+                  </td>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        height: 38px;
+                        padding: 0 12px;
+                        border-radius: 10px;
+                        border: 1.5px solid #c9c5bd;
+                        width: 80px;
+                        box-sizing: border-box;
+                        font-weight: 600;
+                      "
+                      >6%</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span style="display: inline-flex; align-items: center; gap: 8px"
+                      ><span
+                        style="width: 14px; height: 14px; border-radius: 4px; background: #f2b544"
+                      ></span
+                      >+50 Coin</span
+                    >
+                  </td>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        height: 38px;
+                        padding: 0 12px;
+                        border-radius: 10px;
+                        border: 1.5px solid #c9c5bd;
+                        width: 80px;
+                        box-sizing: border-box;
+                        font-weight: 600;
+                      "
+                      >2%</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span style="display: inline-flex; align-items: center; gap: 8px"
+                      ><span
+                        style="width: 14px; height: 14px; border-radius: 4px; background: #4f5bd5"
+                      ></span
+                      >1 lượt so sánh giá</span
+                    >
+                  </td>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        height: 38px;
+                        padding: 0 12px;
+                        border-radius: 10px;
+                        border: 1.5px solid #c9c5bd;
+                        width: 80px;
+                        box-sizing: border-box;
+                        font-weight: 600;
+                      "
+                      >7%</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span style="display: inline-flex; align-items: center; gap: 8px"
+                      ><span
+                        style="width: 14px; height: 14px; border-radius: 4px; background: #fbf0d9"
+                      ></span
+                      >Chúc may mắn</span
+                    >
+                  </td>
+                  <td
+                    style="
+                      padding: 12px 14px;
+                      font-size: 14px;
+                      border-bottom: 1px solid #efece6;
+                      vertical-align: middle;
+                    "
+                  >
+                    <span
+                      style="
+                        display: inline-flex;
+                        align-items: center;
+                        height: 38px;
+                        padding: 0 12px;
+                        border-radius: 10px;
+                        border: 1.5px solid #c9c5bd;
+                        width: 80px;
+                        box-sizing: border-box;
+                        font-weight: 600;
+                      "
+                      >10%</span
+                    >
+                  </td>
+                </tr>
+              </table>
+              <div style="display: flex; gap: 14px">
+                <label
+                  style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0"
+                  ><span style="font-size: 13px; font-weight: 600; color: #1c1f26"
+                    >Lượt miễn phí/ngày</span
+                  ><span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      height: 46px;
+                      padding: 0 14px;
+                      border-radius: 12px;
+                      border: 1.5px solid #c9c5bd;
+                      background: #ffffff;
+                      box-sizing: border-box;
+                    "
+                    ><input
+                      type="text"
+                      value="1"
+                      placeholder=""
+                      style="
+                        flex: 1;
+                        min-width: 0;
+                        border: none;
+                        outline: none;
+                        font-family: 'Inter', system-ui, sans-serif;
+                        font-size: 15px;
+                        color: #1c1f26;
+                        background: transparent;
+                      " /></span></label
+                ><label
+                  style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0"
+                  ><span style="font-size: 13px; font-weight: 600; color: #1c1f26"
+                    >Lượt mua thêm tối đa/ngày</span
+                  ><span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      height: 46px;
+                      padding: 0 14px;
+                      border-radius: 12px;
+                      border: 1.5px solid #c9c5bd;
+                      background: #ffffff;
+                      box-sizing: border-box;
+                    "
+                    ><input
+                      type="text"
+                      value="3"
+                      placeholder=""
+                      style="
+                        flex: 1;
+                        min-width: 0;
+                        border: none;
+                        outline: none;
+                        font-family: 'Inter', system-ui, sans-serif;
+                        font-size: 15px;
+                        color: #1c1f26;
+                        background: transparent;
+                      " /></span></label
+                ><label
+                  style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0"
+                  ><span style="font-size: 13px; font-weight: 600; color: #1c1f26"
+                    >Giá lượt thêm (Coin)</span
+                  ><span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      height: 46px;
+                      padding: 0 14px;
+                      border-radius: 12px;
+                      border: 1.5px solid #c9c5bd;
+                      background: #ffffff;
+                      box-sizing: border-box;
+                    "
+                    ><input
+                      type="text"
+                      value="30"
+                      placeholder=""
+                      style="
+                        flex: 1;
+                        min-width: 0;
+                        border: none;
+                        outline: none;
+                        font-family: 'Inter', system-ui, sans-serif;
+                        font-size: 15px;
+                        color: #1c1f26;
+                        background: transparent;
+                      " /></span
+                ></label>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <a
+      href="../index.html"
+      style="
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 9999;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: #1c1f26;
+        color: #ffffff;
+        font:
+          600 13px Inter,
+          system-ui,
+          sans-serif;
+        text-decoration: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      "
+      >☰ Danh sách màn · Admin</a
+    >
+  </body>
+</html>

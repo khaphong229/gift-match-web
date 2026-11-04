@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>Thanh toán gói – chuyển khoản – GiftMatch v1 User</title>
+
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #f7f5f0;
+      }
+      a {
+        color: #0b6b5d;
+      }
+      a:hover {
+        color: #1c1f26;
+      }
+      input::placeholder {
+        color: #a9aeb8;
+      }
+    </style>
+
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        display: flex;
+        justify-content: center;
+        background: #e9e6df;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      style="
+        width: 1440px;
+        height: 960px;
+        background: #f7f5f0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        font-family: 'Inter', system-ui, sans-serif;
+        color: #1c1f26;
+        box-sizing: border-box;
+      "
+    >
+      <header
+        style="
+          display: flex;
+          align-items: center;
+          gap: 20px;
+          height: 76px;
+          padding: 0 48px;
+          background: #ffffff;
+          border-bottom: 1px solid #e2ded6;
+          box-sizing: border-box;
+          flex-shrink: 0;
+        "
+      >
+        <a
+          href="V1-Home.html"
+          aria-label="GiftMatch – Trang chủ"
+          style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 21px;
+            letter-spacing: -0.02em;
+            color: #1c1f26;
+            text-decoration: none;
+          "
+          ><img
+            src="../assets/gigi-mark.svg"
+            alt=""
+            width="34"
+            height="34"
+            style="width: 34px; height: 34px"
+          />Gift<span style="color: #0e7c6b">Match</span></a
+        >
+        <nav aria-label="Điều hướng chính" style="display: flex; gap: 2px">
+          <a
+            href="V1-Recipient-Form-kivq.html"
+            style="
+              font-size: 15px;
+              font-weight: 600;
+              text-decoration: none;
+              padding: 9px 16px;
+              border-radius: 999px;
+              white-space: nowrap;
+              color: #5b6170;
+            "
+            >Tặng quà</a
+          ><a
+            href="V1-People.html"
+            style="
+              font-size: 15px;
+              font-weight: 600;
+              text-decoration: none;
+              padding: 9px 16px;
+              border-radius: 999px;
+              white-space: nowrap;
+              color: #5b6170;
+            "
+            >Người nhận</a
+          ><a
+            href="V1-Calendar.html"
+            style="
+              font-size: 15px;
+              font-weight: 600;
+              text-decoration: none;
+              padding: 9px 16px;
+              border-radius: 999px;
+              white-space: nowrap;
+              color: #5b6170;
+            "
+            >Lịch</a
+          ><a
+            href="V1-Wishlist.html"
+            style="
+              font-size: 15px;
+              font-weight: 600;
+              text-decoration: none;
+              padding: 9px 16px;
+              border-radius: 999px;
+              white-space: nowrap;
+              color: #5b6170;
+            "
+            >Wishlist</a
+          ><a
+            href="Coin-Wallet-yndy-ln09.html"
+            style="
+              font-size: 15px;
+              font-weight: 600;
+              text-decoration: none;
+              padding: 9px 16px;
+              border-radius: 999px;
+              white-space: nowrap;
+              background: #e2f1ee;
+              color: #0a5f52;
+            "
+            aria-current="page"
+            >Gift Coin</a
+          >
+        </nav>
+        <div style="flex-grow: 1"></div>
+        <a
+          href="V1-Recipient-Form-kivq.html"
+          style="
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 42px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: #f7f5f0;
+            color: #5b6170;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            width: 220px;
+            box-sizing: border-box;
+          "
+          ><svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#5B6170"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            style="flex-shrink: 0"
+          >
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-4-4"></path></svg
+          >Tặng ai, dịp gì?</a
+        ><a
+          href="Coin-Wallet-yndy-ln09.html"
+          aria-label="Ví Gift Coin"
+          style="
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 42px;
+            padding: 0 14px 0 8px;
+            border-radius: 999px;
+            background: #fbf0d9;
+            color: #1c1f26;
+            font-weight: 700;
+            font-size: 15px;
+            text-decoration: none;
+          "
+          ><svg
+            width="24"
+            height="24"
+            viewBox="0 0 64 64"
+            aria-hidden="true"
+            style="flex-shrink: 0"
+          >
+            <circle
+              cx="32"
+              cy="32"
+              r="22"
+              fill="#F2B544"
+              stroke="#1C1F26"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            ></circle>
+            <circle
+              cx="32"
+              cy="32"
+              r="15"
+              fill="none"
+              stroke="#1C1F26"
+              stroke-width="1.4"
+              opacity=".4"
+            ></circle>
+            <path
+              d="M32 41c-9-6-7.5-13-3-13 2 0 3 1.6 3 2.4 0-.8 1-2.4 3-2.4 4.5 0 6 7-3 13Z"
+              fill="#0E7C6B"
+              stroke="#1C1F26"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            ></path></svg
+          >1.250</a
+        ><a
+          href="V1-Notifications.html"
+          aria-label="Thông báo"
+          style="
+            position: relative;
+            width: 42px;
+            height: 42px;
+            border-radius: 999px;
+            background: #f7f5f0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #1c1f26;
+            text-decoration: none;
+          "
+          ><svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#1C1F26"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            style="flex-shrink: 0"
+          >
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+            <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg
+          ><span
+            style="
+              position: absolute;
+              top: 8px;
+              right: 9px;
+              width: 8px;
+              height: 8px;
+              border-radius: 999px;
+              background: #d9573d;
+            "
+          ></span></a
+        ><a
+          href="V1-Profile.html"
+          aria-label="Tài khoản của bạn"
+          style="
+            width: 42px;
+            height: 42px;
+            border-radius: 999px;
+            background: #4f5bd5;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            text-decoration: none;
+          "
+          >VN</a
+        >
+      </header>
+      <main
+        style="
+          flex-grow: 1;
+          padding: 36px 80px 60px;
+          display: flex;
+          flex-direction: column;
+          gap: 24px;
+          box-sizing: border-box;
+        "
+      >
+        <a
+          href="V1-Premium.html"
+          style="
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            align-self: flex-start;
+            height: 38px;
+            padding: 0 14px 0 10px;
+            border-radius: 999px;
+            background: #ffffff;
+            box-shadow: inset 0 0 0 1px #e2ded6;
+            color: #1c1f26;
+            font-weight: 600;
+            font-size: 14px;
+            text-decoration: none;
+          "
+          ><svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#1C1F26"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            style="flex-shrink: 0"
+          >
+            <path d="M19 12H5M11 18l-6-6 6-6"></path></svg
+          >Quay lại · Chọn gói</a
+        >
+        <div>
+          <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #0e7c6b">
+            THANH TOÁN
+          </div>
+          <h1
+            style="
+              margin: 0;
+              font-weight: 700;
+              font-size: 34px;
+              line-height: 40px;
+              letter-spacing: -0.02em;
+              color: #1c1f26;
+            "
+          >
+            Thanh toán gói Premium
+          </h1>
+        </div>
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr) 340px;
+            gap: 20px;
+            align-items: start;
+          "
+        >
+          <section
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              padding: 24px;
+              border-radius: 24px;
+              background: #ffffff;
+              box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+            "
+          >
+            <h2
+              style="
+                margin: 0;
+                font-weight: 700;
+                font-size: 20px;
+                line-height: 24px;
+                letter-spacing: -0.02em;
+                color: #1c1f26;
+              "
+            >
+              Phương thức
+            </h2>
+            <label
+              style="
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 14px 16px;
+                border-radius: 16px;
+                background: #e2f1ee;
+                box-shadow: inset 0 0 0 1.5px #0e7c6b;
+              "
+              ><input
+                type="radio"
+                name="pm"
+                checked=""
+                style="accent-color: #0e7c6b; width: 18px; height: 18px"
+              />
+              <div style="flex: 1">
+                <b style="font-size: 15px">Chuyển khoản ngân hàng (VietQR)</b>
+                <div style="font-size: 13px; color: #5b6170">
+                  Quét QR bằng app ngân hàng · xác nhận tự động 1–5 phút
+                </div>
+              </div></label
+            ><label
+              style="
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 14px 16px;
+                border-radius: 16px;
+                background: #ffffff;
+                box-shadow: inset 0 0 0 1px #dad6ce;
+              "
+              ><input
+                type="radio"
+                name="pm"
+                style="accent-color: #0e7c6b; width: 18px; height: 18px"
+              />
+              <div style="flex: 1">
+                <b style="font-size: 15px">Ví MoMo / ZaloPay</b>
+                <div style="font-size: 13px; color: #5b6170">Hỗ trợ tự động gia hạn</div>
+              </div></label
+            ><label
+              style="
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 14px 16px;
+                border-radius: 16px;
+                background: #ffffff;
+                box-shadow: inset 0 0 0 1px #dad6ce;
+              "
+              ><input
+                type="radio"
+                name="pm"
+                style="accent-color: #0e7c6b; width: 18px; height: 18px"
+              />
+              <div style="flex: 1">
+                <b style="font-size: 15px">Thẻ ATM / Visa / Mastercard</b>
+                <div style="font-size: 13px; color: #5b6170">Hỗ trợ tự động gia hạn</div>
+              </div></label
+            >
+          </section>
+          <section
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              padding: 24px;
+              border-radius: 24px;
+              background: #ffffff;
+              box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+            "
+          >
+            <h2
+              style="
+                margin: 0;
+                font-weight: 700;
+                font-size: 20px;
+                line-height: 24px;
+                letter-spacing: -0.02em;
+                color: #1c1f26;
+              "
+            >
+              Quét mã để thanh toán
+            </h2>
+            <div style="display: flex; gap: 22px; align-items: flex-start">
+              <div style="padding: 10px; border-radius: 16px; box-shadow: inset 0 0 0 1px #dad6ce">
+                <svg width="184" height="184" viewBox="0 0 184 184" aria-label="Mã VietQR">
+                  <rect width="184" height="184" fill="#FFFFFF"></rect>
+                  <rect x="0" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="0" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="0" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="0" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="0" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="0" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="0" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="0" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="0" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="8" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="16" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="24" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="40" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="48" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="56" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="64" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="80" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="88" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="96" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="104" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="120" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="128" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="136" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="144" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="160" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="0" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="24" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="40" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="64" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="80" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="104" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="120" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="144" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="168" y="160" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="16" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="32" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="56" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="72" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="96" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="112" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="136" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="152" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect x="176" y="176" width="8" height="8" fill="#1C1F26"></rect>
+                  <rect
+                    x="0"
+                    y="0"
+                    width="48"
+                    height="48"
+                    fill="#FFFFFF"
+                    stroke="#1C1F26"
+                    stroke-width="8"
+                  ></rect>
+                  <rect
+                    x="136"
+                    y="0"
+                    width="48"
+                    height="48"
+                    fill="#FFFFFF"
+                    stroke="#1C1F26"
+                    stroke-width="8"
+                  ></rect>
+                  <rect
+                    x="0"
+                    y="136"
+                    width="48"
+                    height="48"
+                    fill="#FFFFFF"
+                    stroke="#1C1F26"
+                    stroke-width="8"
+                  ></rect>
+                  <rect x="16" y="16" width="16" height="16"></rect>
+                  <rect x="152" y="16" width="16" height="16"></rect>
+                  <rect x="16" y="152" width="16" height="16"></rect>
+                </svg>
+              </div>
+              <div style="flex: 1">
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 12px;
+                    padding: 10px 0;
+                    border-bottom: 1px solid #efece6;
+                    font-size: 14px;
+                  "
+                >
+                  <span style="color: #5b6170; white-space: nowrap">Ngân hàng</span
+                  ><span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      font-weight: 600;
+                      text-align: right;
+                      white-space: nowrap;
+                    "
+                    >Vietcombank</span
+                  >
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 12px;
+                    padding: 10px 0;
+                    border-bottom: 1px solid #efece6;
+                    font-size: 14px;
+                  "
+                >
+                  <span style="color: #5b6170; white-space: nowrap">Số tài khoản</span
+                  ><span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      font-weight: 600;
+                      text-align: right;
+                      white-space: nowrap;
+                    "
+                    >1031 2345 678<svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#5B6170"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      style="flex-shrink: 0"
+                    >
+                      <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                      <path
+                        d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"
+                      ></path></svg
+                  ></span>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 12px;
+                    padding: 10px 0;
+                    border-bottom: 1px solid #efece6;
+                    font-size: 14px;
+                  "
+                >
+                  <span style="color: #5b6170; white-space: nowrap">Chủ tài khoản</span
+                  ><span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      font-weight: 600;
+                      text-align: right;
+                      white-space: nowrap;
+                    "
+                    >CONG TY GIFTMATCH</span
+                  >
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 12px;
+                    padding: 10px 0;
+                    border-bottom: 1px solid #efece6;
+                    font-size: 14px;
+                  "
+                >
+                  <span style="color: #5b6170; white-space: nowrap">Số tiền</span
+                  ><span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      font-weight: 600;
+                      text-align: right;
+                      white-space: nowrap;
+                    "
+                    >79.000đ<svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#5B6170"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      style="flex-shrink: 0"
+                    >
+                      <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                      <path
+                        d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"
+                      ></path></svg
+                  ></span>
+                </div>
+                <div
+                  style="
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 12px;
+                    padding: 10px 0;
+                    border-bottom: 1px solid #efece6;
+                    font-size: 14px;
+                  "
+                >
+                  <span style="color: #5b6170; white-space: nowrap">Nội dung chuyển khoản</span
+                  ><span
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      font-weight: 600;
+                      text-align: right;
+                      white-space: nowrap;
+                    "
+                    >GM VN1250 PRE1M<svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#5B6170"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      style="flex-shrink: 0"
+                    >
+                      <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+                      <path
+                        d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"
+                      ></path></svg
+                  ></span>
+                </div>
+              </div>
+            </div>
+            <div
+              style="
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                padding: 12px 14px;
+                border-radius: 14px;
+                background: #fbf0d9;
+                font-size: 13px;
+                line-height: 19px;
+              "
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#7A5300"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                style="flex-shrink: 0"
+              >
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path></svg
+              ><span
+                >Mã QR hết hạn sau <b>14:52</b>. Ghi <b>đúng nội dung chuyển khoản</b> để hệ thống
+                tự xác nhận.</span
+              >
+            </div>
+            <a
+              href="V1-Payment-Pending.html"
+              style="
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                height: 52px;
+                padding: 0 22px;
+                border-radius: 999px;
+                border: none;
+                background: #0e7c6b;
+                color: #ffffff;
+                font-family: 'Inter', system-ui, sans-serif;
+                font-weight: 600;
+                font-size: 16px;
+                text-decoration: none;
+                white-space: nowrap;
+                cursor: pointer;
+                width: 100%;
+                box-sizing: border-box;
+              "
+              >Tôi đã chuyển khoản</a
+            >
+          </section>
+          <section
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              padding: 24px;
+              border-radius: 24px;
+              background: #ffffff;
+              box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+            "
+          >
+            <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #0e7c6b">
+              ĐƠN HÀNG
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px">
+              <svg
+                width="48"
+                height="48"
+                viewBox="0 0 64 64"
+                aria-hidden="true"
+                style="flex-shrink: 0"
+              >
+                <rect
+                  x="12"
+                  y="28"
+                  width="40"
+                  height="28"
+                  rx="6"
+                  fill="#8FD3C7"
+                  stroke="#1C1F26"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                ></rect>
+                <rect
+                  x="9"
+                  y="20"
+                  width="46"
+                  height="11"
+                  rx="4"
+                  fill="#0E7C6B"
+                  stroke="#1C1F26"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                ></rect>
+                <rect
+                  x="29"
+                  y="20"
+                  width="6"
+                  height="36"
+                  fill="#F2B544"
+                  stroke="#1C1F26"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                ></rect>
+                <path
+                  d="M32 20c-4-9-15-10-13-3 1 3 7 4 13 3Zm0 0c4-9 15-10 13-3-1 3-7 4-13 3Z"
+                  fill="#F2B544"
+                  stroke="#1C1F26"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                ></path>
+                <circle cx="48" cy="10" r="3" fill="#4F5BD5"></circle>
+                <path d="M14 10l1.5 3 3 1.5-3 1.5L14 19l-1.5-3-3-1.5 3-1.5Z" fill="#F2B544"></path>
+              </svg>
+              <div style="flex: 1">
+                <b style="font-size: 17px">GiftMatch Premium · 1 tháng</b>
+                <div style="font-size: 13px; color: #5b6170">19/10/2026 – 18/11/2026</div>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px">
+              <span style="color: #5b6170">Giá gói</span><b>79.000đ</b>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px">
+              <span style="color: #5b6170">Giảm giá</span><b>0đ</b>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 14px">
+              <span style="color: #5b6170">VAT (đã gồm)</span><b>—</b>
+            </div>
+            <div style="height: 1px; background: #efece6"></div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <b>Tổng thanh toán</b><span style="font-weight: 700; font-size: 26px">79.000đ</span>
+            </div>
+            <label style="display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0"
+              ><span style="font-size: 13px; font-weight: 600; color: #1c1f26">Mã giảm giá</span
+              ><span
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 8px;
+                  height: 46px;
+                  padding: 0 14px;
+                  border-radius: 12px;
+                  border: 1.5px solid #c9c5bd;
+                  background: #ffffff;
+                  box-sizing: border-box;
+                "
+                ><input
+                  type="text"
+                  value=""
+                  placeholder="Nhập mã"
+                  style="
+                    flex: 1;
+                    min-width: 0;
+                    border: none;
+                    outline: none;
+                    font-family: 'Inter', system-ui, sans-serif;
+                    font-size: 15px;
+                    color: #1c1f26;
+                    background: transparent;
+                  "
+                /><button
+                  type="button"
+                  style="
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 8px;
+                    height: 38px;
+                    padding: 0 16px;
+                    border-radius: 999px;
+                    border: none;
+                    background: transparent;
+                    color: #0e7c6b;
+                    font-family: 'Inter', system-ui, sans-serif;
+                    font-weight: 600;
+                    font-size: 14px;
+                    text-decoration: none;
+                    white-space: nowrap;
+                    cursor: pointer;
+                  "
+                >
+                  Áp dụng
+                </button></span
+              ></label
+            >
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 14px;
+                border-radius: 14px;
+                background: #f7f5f0;
+              "
+            >
+              <div>
+                <b style="font-size: 14px">Tự động gia hạn</b>
+                <div style="font-size: 12px; color: #5b6170; line-height: 17px">
+                  Chuyển khoản: GiGi gửi mã QR gia hạn trước 3 ngày. Ví/thẻ: tự trừ tiền ngày 18/11.
+                </div>
+              </div>
+              <span
+                role="switch"
+                aria-checked="true"
+                style="
+                  position: relative;
+                  display: inline-block;
+                  width: 44px;
+                  height: 26px;
+                  border-radius: 999px;
+                  background: #0e7c6b;
+                  flex-shrink: 0;
+                "
+                ><span
+                  style="
+                    position: absolute;
+                    top: 3px;
+                    left: 21px;
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 999px;
+                    background: #ffffff;
+                  "
+                ></span
+              ></span>
+            </div>
+            <div style="font-size: 12px; color: #5b6170; line-height: 18px">
+              Huỷ gia hạn bất cứ lúc nào trong Quản lý gói. Bấm thanh toán là đồng ý
+              <a href="#">Điều khoản Premium</a>.
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <a
+      href="../index.html"
+      style="
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 9999;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: #1c1f26;
+        color: #ffffff;
+        font:
+          600 13px Inter,
+          system-ui,
+          sans-serif;
+        text-decoration: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      "
+      >☰ Danh sách màn · User</a
+    >
+  </body>
+</html>

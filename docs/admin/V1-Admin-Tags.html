@@ -1,0 +1,1845 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1440" />
+    <title>Admin – Tag &amp; Ý nghĩa – GiftMatch v1 Admin</title>
+
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #f7f5f0;
+      }
+      a {
+        color: #0b6b5d;
+      }
+      a:hover {
+        color: #1c1f26;
+      }
+      input::placeholder {
+        color: #a9aeb8;
+      }
+    </style>
+
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        display: flex;
+        justify-content: center;
+        background: #e9e6df;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      style="
+        width: 1440px;
+        height: 1140px;
+        background: #f7f5f0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        font-family: 'Inter', system-ui, sans-serif;
+        color: #1c1f26;
+        box-sizing: border-box;
+      "
+    >
+      <div style="display: flex; flex: 1">
+        <aside
+          style="
+            width: 248px;
+            background: #14213d;
+            padding: 22px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            box-sizing: border-box;
+            flex-shrink: 0;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 0 8px 18px;
+              color: #ffffff;
+              font-weight: 700;
+              font-size: 18px;
+            "
+          >
+            <img
+              src="../assets/gigi-mark.svg"
+              alt=""
+              width="30"
+              height="30"
+              style="
+                width: 30px;
+                height: 30px;
+                background: #ffffff;
+                border-radius: 9px;
+                padding: 3px;
+                box-sizing: border-box;
+              "
+            />GiftMatch
+            <span
+              style="
+                font-size: 11px;
+                font-weight: 700;
+                padding: 2px 8px;
+                border-radius: 999px;
+                background: #f2b544;
+                color: #1c1f26;
+              "
+              >ADMIN</span
+            >
+          </div>
+          <a
+            href="V1-Admin-Products.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M21 8 12 3 3 8v8l9 5 9-5Z" />
+              <path d="M3 8l9 5 9-5M12 13v8" /></svg
+            >Sản phẩm</a
+          ><a
+            href="V1-Admin-Import.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" />
+              <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" />
+              <path d="M21 3v5h-5M3 21v-5h5" /></svg
+            >Import CSV</a
+          ><a
+            href="V1-Admin-Tags.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 600;
+              color: #ffffff;
+              background: rgba(255, 255, 255, 0.1);
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+              <circle cx="7.5" cy="7.5" r="1.5" /></svg
+            >Tag & Ý nghĩa</a
+          ><a
+            href="V1-Admin-Feed.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M3 11 12 4l9 7" />
+              <path d="M5 10v10h14V10" />
+              <path d="M10 20v-6h4v6" /></svg
+            >Feed trang chủ</a
+          ><a
+            href="V1-Admin-Coin.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path
+                d="M14.8 9.2A3.4 3.4 0 0 0 12 8c-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2a3.4 3.4 0 0 1-2.8-1.2M12 6v2M12 16v2"
+              /></svg
+            >Coin & Lucky Spin</a
+          ><a
+            href="V1-Admin-Payments.html"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 11px 14px;
+              border-radius: 12px;
+              text-decoration: none;
+              font-size: 14px;
+              font-weight: 500;
+              color: #c9d1e8;
+              background: transparent;
+            "
+            ><svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#C9D1E8"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <path d="M3 7a2 2 0 0 1 2-2h12v4" />
+              <rect x="3" y="7" width="18" height="13" rx="2" />
+              <path d="M16 13.5h2" /></svg
+            >Thanh toán gói</a
+          >
+          <div style="flex: 1"></div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              padding: 10px;
+              border-radius: 12px;
+              background: rgba(255, 255, 255, 0.06);
+              color: #ffffff;
+              font-size: 13px;
+            "
+          >
+            <span
+              style="
+                width: 32px;
+                height: 32px;
+                border-radius: 999px;
+                background: #0e7c6b;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                flex-shrink: 0;
+              "
+              >PH</span
+            >
+            <div style="flex: 1">
+              <b>Phong</b>
+              <div style="color: #c9d1e8; font-size: 12px">Quản trị viên</div>
+            </div>
+            <a
+              href="V1-Admin-Login.html"
+              aria-label="Đăng xuất"
+              style="
+                width: 32px;
+                height: 32px;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.08);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+              ><svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#FFFFFF"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                style="flex-shrink: 0"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="m16 17 5-5-5-5M21 12H9" /></svg
+            ></a>
+          </div>
+        </aside>
+        <main
+          style="
+            flex: 1;
+            padding: 28px 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-sizing: border-box;
+            min-width: 0;
+          "
+        >
+          <div>
+            <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #0e7c6b">
+              CATALOG
+            </div>
+            <h1
+              style="
+                margin: 0;
+                font-weight: 700;
+                font-size: 30px;
+                line-height: 36px;
+                letter-spacing: -0.02em;
+                color: #1c1f26;
+              "
+            >
+              Tag &amp; Ý nghĩa món quà
+            </h1>
+          </div>
+          <div
+            style="
+              display: flex;
+              gap: 10px;
+              align-items: center;
+              padding: 12px 16px;
+              border-radius: 14px;
+              background: #fbf0d9;
+              font-size: 13px;
+            "
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#7A5300"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style="flex-shrink: 0"
+            >
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 11v6M12 7.5v.5"></path></svg
+            >Không xoá được tag đang gắn với sản phẩm — hãy “Gộp tag” để chuyển toàn bộ sản phẩm
+            sang tag đích.
+          </div>
+          <section
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              padding: 20px;
+              border-radius: 24px;
+              background: #ffffff;
+              box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+            "
+          >
+            <div style="display: flex; align-items: center; gap: 10px">
+              <div style="flex: 1">
+                <h2
+                  style="
+                    margin: 0;
+                    font-weight: 700;
+                    font-size: 18px;
+                    line-height: 21px;
+                    letter-spacing: -0.02em;
+                    color: #1c1f26;
+                  "
+                >
+                  Người nhận
+                </h2>
+              </div>
+              <button
+                type="button"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  height: 38px;
+                  padding: 0 16px;
+                  border-radius: 999px;
+                  border: none;
+                  background: #ffffff;
+                  color: #1c1f26;
+                  box-shadow: inset 0 0 0 1.5px #c9c5bd;
+                  font-family: 'Inter', system-ui, sans-serif;
+                  font-weight: 600;
+                  font-size: 14px;
+                  text-decoration: none;
+                  white-space: nowrap;
+                  cursor: pointer;
+                "
+              >
+                Gộp tag</button
+              ><button
+                type="button"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  height: 38px;
+                  padding: 0 16px;
+                  border-radius: 999px;
+                  border: none;
+                  background: #0e7c6b;
+                  color: #ffffff;
+                  font-family: 'Inter', system-ui, sans-serif;
+                  font-weight: 600;
+                  font-size: 14px;
+                  text-decoration: none;
+                  white-space: nowrap;
+                  cursor: pointer;
+                "
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  style="flex-shrink: 0"
+                >
+                  <path d="M12 5v14M5 12h14"></path></svg
+                >Thêm tag
+              </button>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Mẹ<span style="font-size: 12px; color: #5b6170">412</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Mẹ"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Bố<span style="font-size: 12px; color: #5b6170">380</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Bố"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Sếp<span style="font-size: 12px; color: #5b6170">355</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Sếp"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Đồng nghiệp<span style="font-size: 12px; color: #5b6170">301</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Đồng nghiệp"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Người yêu<span style="font-size: 12px; color: #5b6170">520</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Người yêu"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Bạn thân<span style="font-size: 12px; color: #5b6170">288</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Bạn thân"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Thầy cô<span style="font-size: 12px; color: #5b6170">190</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Thầy cô"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Đối tác<span style="font-size: 12px; color: #5b6170">144</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Đối tác"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Con<span style="font-size: 12px; color: #5b6170">96</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Con"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button
+              ></span>
+            </div>
+          </section>
+          <section
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              padding: 20px;
+              border-radius: 24px;
+              background: #ffffff;
+              box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+            "
+          >
+            <div style="display: flex; align-items: center; gap: 10px">
+              <div style="flex: 1">
+                <h2
+                  style="
+                    margin: 0;
+                    font-weight: 700;
+                    font-size: 18px;
+                    line-height: 21px;
+                    letter-spacing: -0.02em;
+                    color: #1c1f26;
+                  "
+                >
+                  Dịp
+                </h2>
+              </div>
+              <button
+                type="button"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  height: 38px;
+                  padding: 0 16px;
+                  border-radius: 999px;
+                  border: none;
+                  background: #ffffff;
+                  color: #1c1f26;
+                  box-shadow: inset 0 0 0 1.5px #c9c5bd;
+                  font-family: 'Inter', system-ui, sans-serif;
+                  font-weight: 600;
+                  font-size: 14px;
+                  text-decoration: none;
+                  white-space: nowrap;
+                  cursor: pointer;
+                "
+              >
+                Gộp tag</button
+              ><button
+                type="button"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  height: 38px;
+                  padding: 0 16px;
+                  border-radius: 999px;
+                  border: none;
+                  background: #0e7c6b;
+                  color: #ffffff;
+                  font-family: 'Inter', system-ui, sans-serif;
+                  font-weight: 600;
+                  font-size: 14px;
+                  text-decoration: none;
+                  white-space: nowrap;
+                  cursor: pointer;
+                "
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  style="flex-shrink: 0"
+                >
+                  <path d="M12 5v14M5 12h14"></path></svg
+                >Thêm tag
+              </button>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Sinh nhật<span style="font-size: 12px; color: #5b6170">980</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Sinh nhật"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Kỷ niệm<span style="font-size: 12px; color: #5b6170">410</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Kỷ niệm"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >20/10<span style="font-size: 12px; color: #5b6170">520</span
+                ><button
+                  type="button"
+                  aria-label="Sửa 20/10"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >8/3<span style="font-size: 12px; color: #5b6170">470</span
+                ><button
+                  type="button"
+                  aria-label="Sửa 8/3"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >20/11<span style="font-size: 12px; color: #5b6170">300</span
+                ><button
+                  type="button"
+                  aria-label="Sửa 20/11"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Tết<span style="font-size: 12px; color: #5b6170">610</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Tết"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Tân gia<span style="font-size: 12px; color: #5b6170">120</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Tân gia"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Giáng sinh<span style="font-size: 12px; color: #5b6170">260</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Giáng sinh"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button
+              ></span>
+            </div>
+          </section>
+          <section
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              padding: 20px;
+              border-radius: 24px;
+              background: #ffffff;
+              box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+            "
+          >
+            <div style="display: flex; align-items: center; gap: 10px">
+              <div style="flex: 1">
+                <h2
+                  style="
+                    margin: 0;
+                    font-weight: 700;
+                    font-size: 18px;
+                    line-height: 21px;
+                    letter-spacing: -0.02em;
+                    color: #1c1f26;
+                  "
+                >
+                  Ý nghĩa
+                </h2>
+              </div>
+              <button
+                type="button"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  height: 38px;
+                  padding: 0 16px;
+                  border-radius: 999px;
+                  border: none;
+                  background: #ffffff;
+                  color: #1c1f26;
+                  box-shadow: inset 0 0 0 1.5px #c9c5bd;
+                  font-family: 'Inter', system-ui, sans-serif;
+                  font-weight: 600;
+                  font-size: 14px;
+                  text-decoration: none;
+                  white-space: nowrap;
+                  cursor: pointer;
+                "
+              >
+                Gộp tag</button
+              ><button
+                type="button"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  height: 38px;
+                  padding: 0 16px;
+                  border-radius: 999px;
+                  border: none;
+                  background: #0e7c6b;
+                  color: #ffffff;
+                  font-family: 'Inter', system-ui, sans-serif;
+                  font-weight: 600;
+                  font-size: 14px;
+                  text-decoration: none;
+                  white-space: nowrap;
+                  cursor: pointer;
+                "
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  style="flex-shrink: 0"
+                >
+                  <path d="M12 5v14M5 12h14"></path></svg
+                >Thêm tag
+              </button>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Biết ơn<span style="font-size: 12px; color: #5b6170">540</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Biết ơn"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Bình an<span style="font-size: 12px; color: #5b6170">380</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Bình an"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >May mắn<span style="font-size: 12px; color: #5b6170">290</span
+                ><button
+                  type="button"
+                  aria-label="Sửa May mắn"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Thăng tiến<span style="font-size: 12px; color: #5b6170">240</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Thăng tiến"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Sức khoẻ<span style="font-size: 12px; color: #5b6170">330</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Sức khoẻ"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Yêu thương<span style="font-size: 12px; color: #5b6170">610</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Yêu thương"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button></span
+              ><span
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 6px 8px 6px 14px;
+                  border-radius: 999px;
+                  background: #f7f5f0;
+                  font-size: 14px;
+                "
+                >Xin lỗi<span style="font-size: 12px; color: #5b6170">40</span
+                ><button
+                  type="button"
+                  aria-label="Sửa Xin lỗi"
+                  style="
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 999px;
+                    border: none;
+                    background: #ffffff;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                  "
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1C1F26"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    style="flex-shrink: 0"
+                  >
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg></button
+              ></span>
+            </div>
+          </section>
+          <section
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+              padding: 20px;
+              border-radius: 24px;
+              background: #ffffff;
+              box-shadow: 0 8px 24px rgba(28, 31, 38, 0.05);
+            "
+          >
+            <div style="display: flex; align-items: center">
+              <div style="flex: 1">
+                <h2
+                  style="
+                    margin: 0;
+                    font-weight: 700;
+                    font-size: 18px;
+                    line-height: 21px;
+                    letter-spacing: -0.02em;
+                    color: #1c1f26;
+                  "
+                >
+                  Nội dung Ý nghĩa món quà
+                </h2>
+                <div style="font-size: 13px; color: #5b6170">
+                  Câu mẫu hiển thị ở thẻ sản phẩm và khối “Ý nghĩa hôm nay”
+                </div>
+              </div>
+              <button
+                type="button"
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  height: 38px;
+                  padding: 0 16px;
+                  border-radius: 999px;
+                  border: none;
+                  background: #0e7c6b;
+                  color: #ffffff;
+                  font-family: 'Inter', system-ui, sans-serif;
+                  font-weight: 600;
+                  font-size: 14px;
+                  text-decoration: none;
+                  white-space: nowrap;
+                  cursor: pointer;
+                "
+              >
+                <svg
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  style="flex-shrink: 0"
+                >
+                  <path d="M12 5v14M5 12h14"></path></svg
+                >Thêm câu mẫu
+              </button>
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 14px;
+                border-radius: 14px;
+                background: #f7f5f0;
+              "
+            >
+              <span
+                style="
+                  padding: 4px 10px;
+                  border-radius: 999px;
+                  background: #eceefb;
+                  color: #3b44b0;
+                  font-size: 12px;
+                  font-weight: 700;
+                  white-space: nowrap;
+                "
+                >Biết ơn</span
+              ><span style="flex: 1; font-size: 14px"
+                >“Biết ơn người đã dẫn đường — chén trà ấm như lời cảm ơn chưa kịp nói.”</span
+              ><span style="font-size: 12px; color: #5b6170">69/160</span
+              ><svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#5B6170"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                style="flex-shrink: 0"
+              >
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 14px;
+                border-radius: 14px;
+                background: #f7f5f0;
+              "
+            >
+              <span
+                style="
+                  padding: 4px 10px;
+                  border-radius: 999px;
+                  background: #eceefb;
+                  color: #3b44b0;
+                  font-size: 12px;
+                  font-weight: 700;
+                  white-space: nowrap;
+                "
+                >Bình an</span
+              ><span style="flex: 1; font-size: 14px"
+                >“Mong mỗi ngày của Mẹ đều nhẹ nhàng như cành lan nở mãi.”</span
+              ><span style="font-size: 12px; color: #5b6170">55/160</span
+              ><svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#5B6170"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                style="flex-shrink: 0"
+              >
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 14px;
+                border-radius: 14px;
+                background: #f7f5f0;
+              "
+            >
+              <span
+                style="
+                  padding: 4px 10px;
+                  border-radius: 999px;
+                  background: #eceefb;
+                  color: #3b44b0;
+                  font-size: 12px;
+                  font-weight: 700;
+                  white-space: nowrap;
+                "
+                >Thăng tiến</span
+              ><span style="flex: 1; font-size: 14px">“Chúc bạn vững bước trên con đường mới.”</span
+              ><span style="font-size: 12px; color: #5b6170">38/160</span
+              ><svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#5B6170"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                style="flex-shrink: 0"
+              >
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <a
+      href="../index.html"
+      style="
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 9999;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: #1c1f26;
+        color: #ffffff;
+        font:
+          600 13px Inter,
+          system-ui,
+          sans-serif;
+        text-decoration: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      "
+      >☰ Danh sách màn · Admin</a
+    >
+  </body>
+</html>
