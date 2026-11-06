@@ -12,6 +12,7 @@ export const AppConfig = {
     locales: ['vi', 'en', 'fr'],
     defaultLocale: 'vi',
     localePrefix,
+    localeDetection: false,
   },
 };
 
