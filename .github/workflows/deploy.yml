@@ -24,8 +24,10 @@ jobs:
             echo "==> Di chuyển vào thư mục Frontend"
             cd /var/www/gift_match/gift-match-web
 
-            echo "==> Kéo code mới nhất từ nhánh main"
+            echo "==> Bảo lưu file .env và kéo code mới nhất từ nhánh main"
+            if [ -f .env ]; then cp -f .env /tmp/.env.giftmatch.backup && rm -f .env; fi
             git pull origin main
+            if [ -f /tmp/.env.giftmatch.backup ]; then cp -f /tmp/.env.giftmatch.backup .env; fi
 
             echo "==> Build và khởi động lại container Frontend"
             docker compose up -d --build
