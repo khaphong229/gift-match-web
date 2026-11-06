@@ -29,6 +29,14 @@ jobs:
             git pull origin main
             if [ -f /tmp/.env.giftmatch.backup ]; then cp -f /tmp/.env.giftmatch.backup .env; fi
 
+            echo "==> Đồng bộ file .env từ GitHub Secrets (nếu có)"
+            if [ -n "${{ secrets.PRODUCTION_ENV }}" ]; then
+              cat << '__EOF_ENV__' > .env
+${{ secrets.PRODUCTION_ENV }}
+__EOF_ENV__
+              echo "==> Đã cập nhật .env từ GitHub Secrets!"
+            fi
+
             echo "==> Build và khởi động lại container Frontend"
             docker compose up -d --build
 
