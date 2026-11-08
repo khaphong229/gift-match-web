@@ -1,7 +1,7 @@
 # 📘 Quy Chuẩn Kiến Trúc & Hướng Dẫn Code Frontend
 
 > **Dành cho:** Toàn bộ thành viên Frontend Team  
-> **Tech Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Redux Toolkit · Axios · Zod · next-intl
+> **Tech Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Redux Toolkit · Axios (API Gateway :8080/api/v1) · Zod · next-intl
 
 ---
 
@@ -10,48 +10,116 @@
 Dự án áp dụng mô hình **Feature-Based Architecture (Kiến trúc hướng tính năng)** kết hợp với **Next.js App Router (Server/Client Separation)** và **Unidirectional Data Flow (Luồng dữ liệu một chiều)**:
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    Next.js App Router                       │
-│  Page (Server Component) ──► Điều phối Route, SEO, i18n     │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ render
-┌──────────────────────────────▼──────────────────────────────┐
-│             Feature Module (Client Components)              │
-│                                                             │
-│   [UI Component] ◄────────(useAppSelector)────────┐         │
-│          │                                        │         │
-│          ▼ dispatch                               │         │
-│   [Async Thunk] ──► [API Service] ──► [Backend]   │         │
-│          │                                        │         │
-│          ▼ fulfilled / rejected                   │         │
-│   [Slice Reducer] ──► [Redux Store State] ────────┘         │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            Next.js App Router                               │
+│  Page (Server Component) ──► Điều phối Route phẳng, SEO Metadata            │
+└──────────────────────────────────────┬──────────────────────────────────────┘
+                                       │ render
+┌──────────────────────────────────────▼──────────────────────────────────────┐
+│                     Feature Module (Client Components)                      │
+│                                                                             │
+│   [UI Component] ◄────────(useAppSelector)────────┐                         │
+│          │                                        │                         │
+│          ▼ dispatch                               │                         │
+│   [Async Thunk] ──► [API Service] ──► [API Gateway :8080/api/v1] ──► Backend│
+│          │                                        │                         │
+│          ▼ fulfilled / rejected                   │                         │
+│   [Slice Reducer] ──► [Redux Store State] ────────┘                         │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 3 Trụ Cột Chính:
 1. **Vertical Slicing (Feature-Based):** Mỗi tính năng nghiệp vụ nằm trọn trong 1 thư mục riêng tại `src/features/<tên-feature>/`. Dev làm feature nào chỉ code trong feature đó, không đụng chạm chéo, tránh tối đa xung đột Git.
 2. **Server & Client Separation:** 
-   - **Page (Server Component):** Chỉ phụ trách SEO metadata, layout, bắt buộc gọi `setRequestLocale(locale)`, tuyệt đối **không chứa logic nghiệp vụ**, chỉ nạp các Client Components.
+   - **Page (Server Component):** Chỉ phụ trách SEO metadata, layout, tuyệt đối **không chứa logic nghiệp vụ**, chỉ nạp các Client Components.
    - **Feature Components (Client Component):** Đặt `'use client'` ở đầu file, xử lý form, tương tác, state, Redux hooks.
-3. **Luồng dữ liệu 1 chiều:** UI dispatch Redux action/thunk → Service gọi API bằng `axiosClient` → Reducer cập nhật Store → UI tự động re-render.
+3. **Luồng dữ liệu 1 chiều & API Gateway tập trung:** Toàn bộ HTTP request đều đi qua `axiosClient` trỏ trực tiếp và duy nhất vào **API Gateway cổng `:8080/api/v1`**, tự động xử lý và chuẩn hóa lỗi `ApiError`.
 
 ---
 
-## 2. Cấu Trúc Thư Mục Chuẩn (`src/`)
+## 2. Cấu Trúc Dự Án Chi Tiết & Nhiệm Vụ Từng Thư Mục
 
+Cấu trúc dự án được thiết kế phẳng, trực quan và loại bỏ hoàn toàn các tiền tố rườm rà (không dùng `[locale]` trên đường dẫn URL) giúp người mới dễ tiếp cận và phát triển tính năng nhanh chóng.
+
+### Sơ Đồ Cây Tổng Thể:
+
+```text
+gift-match-web/
+├── docs/                        # 📚 Tài liệu kỹ thuật, hướng dẫn code và quy chuẩn team
+├── public/                      # 🖼️ Tài nguyên tĩnh (ảnh preview, favicon, robots, icon gốc)
+│   └── assets/                  # Mascot GiGi, SVG biểu cảm và hình ảnh thương hiệu
+├── tests/                       # 🧪 Kiểm thử tự động hệ thống
+│   ├── e2e/                     # End-to-End tests với Playwright
+│   └── integration/             # Integration tests kiểm tra liên kết module
+├── src/                         # 💻 TOÀN BỘ MÃ NGUỒN CHÍNH CỦA ỨNG DỤNG
+│   ├── app/                     # 🌐 Hệ thống định tuyến phẳng (App Router) & Layouts
+│   │   ├── (admin)/             # Phân hệ Quản trị viên (/admin)
+│   │   ├── (auth)/              # Phân hệ Xác thực & Dashboard người dùng (/sign-in, /dashboard)
+│   │   ├── (client)/            # Phân hệ Giao diện khách hàng (/recipients, /calendar,...)
+│   │   ├── api/                 # Next.js Route Handlers nội bộ (nếu có)
+│   │   ├── layout.tsx           # Root Layout cấp cao nhất của toàn bộ trang web
+│   │   ├── global-error.tsx     # Bắt lỗi sập toàn cục (Global fallback error)
+│   │   ├── robots.ts            # Khai báo cấu hình SEO robots.txt
+│   │   └── sitemap.ts           # Khai báo cấu hình SEO sitemap.xml
+│   │
+│   ├── features/                # ⭐ TRUNG TÂM NGHIỆP VỤ (Feature-Based Architecture)
+│   │   ├── auth/                # Nghiệp vụ Đăng nhập, Đăng ký, OTP, thẻ Auth Card
+│   │   ├── counter/             # Module mẫu Redux Toolkit & Async Thunk API
+│   │   ├── landing/             # Toàn bộ Sections trang chủ (Hero, 3-Tier Match,...)
+│   │   └── recipient/           # Nghiệp vụ Hồ sơ Người Nhận Quà (Form, List, CRM)
+│   │
+│   ├── components/              # 🧩 UI Components tái sử dụng toàn dự án
+│   │   ├── admin/               # Khung giao diện quản trị dùng chung (AdminLayout, Sidebar, Header)
+│   │   ├── icons/               # Bộ Icon SVG thuần React (Sparkle, Gift, Coin,...)
+│   │   ├── ui/                  # Các phần tử giao diện nền tảng (Button, Badge, Card,...)
+│   │   └── user/                # Khung giao diện dùng chung cho trang cá nhân (UserLayout)
+│   │
+│   ├── libs/                    # ⚙️ Cấu hình hạ tầng & Thư viện dùng chung
+│   │   ├── AxiosClient.ts       # API Client duy nhất gọi qua API Gateway :8080/api/v1
+│   │   ├── Env.ts               # Validate biến môi trường bằng Zod & @t3-oss/env-nextjs
+│   │   ├── Logger.ts            # Hệ thống ghi log có cấu trúc (@logtape/logtape)
+│   │   ├── I18n.ts              # Nạp từ điển đa ngôn ngữ (mặc định vi.json)
+│   │   ├── I18nRouting.ts       # Cấu hình danh sách ngôn ngữ hỗ trợ
+│   │   └── I18nNavigation.ts    # Tiện ích điều hướng quốc tế hóa
+│   │
+│   ├── stores/                  # 🏪 Quản lý State toàn cục bằng Redux Toolkit
+│   │   ├── store.ts             # Khởi tạo Root Store và kết hợp rootReducers
+│   │   ├── hooks.ts             # Typed Hooks chuẩn (useAppDispatch, useAppSelector)
+│   │   └── StoreProvider.tsx    # Provider bọc State cho ứng dụng
+│   │
+│   ├── validations/             # 🛡️ Zod Validation Schemas (kiểm tra hợp lệ form/dữ liệu)
+│   ├── types/                   # 🏷️ Kiểu dữ liệu TypeScript dùng chung toàn hệ thống
+│   ├── utils/                   # 🛠️ Hàm tiện ích thuần túy (format VND, ngày âm lịch,...)
+│   ├── locales/                 # 📖 Từ điển câu chữ đa ngôn ngữ (vi.json, en.json, fr.json)
+│   ├── styles/                  # 🎨 CSS toàn cục (Tailwind CSS v4 trong global.css)
+│   └── proxy.ts                 # 🚪 Middleware kiểm soát đăng nhập & bảo vệ route (Clerk)
+│
+├── .env                         # Biến môi trường chạy máy local
+├── .env.production              # Biến môi trường chạy production
+├── next.config.ts               # Cấu hình Next.js (Standalone, Sentry, React Compiler)
+├── vitest.config.ts             # Cấu hình Unit Test Runner
+└── package.json                 # Khai báo scripts và dependencies
 ```
-src/
-├── app/                  # Routing & Pages (Server Components mỏng, SEO, Layout)
-├── features/             # ⭐ TRUNG TÂM NGHIỆP VỤ — từng module chức năng
-│   └── <feature-name>/   # Gồm: types/, services/, slices/, components/
-├── components/           # UI Component dùng chung toàn dự án (Button, Modal, Header,...)
-├── libs/                 # Cấu hình thư viện dùng chung (AxiosClient, Env, I18n)
-├── stores/               # Redux Root Store & Typed Hooks (useAppDispatch, useAppSelector)
-├── validations/          # Zod Validation Schemas cho form/input
-├── types/                # Types dùng chung toàn hệ thống
-├── utils/                # Hàm tiện ích thuần túy (format tiền tệ, ngày tháng)
-└── locales/              # Bản dịch đa ngôn ngữ: vi.json, en.json, fr.json
-```
+
+---
+
+### Bảng Giải Thích Chi Tiết Nhiệm Vụ Từng Thư Mục
+
+| Thư mục | Nhiệm vụ chính & Trách nhiệm | Bạn nên viết gì ở đây? |
+| :--- | :--- | :--- |
+| **`src/app/`** | **Định tuyến (Routing), SEO & Layout.** Mỗi thư mục con đại diện cho 1 đường dẫn URL. Áp dụng Route Groups dạng `(group)` để gom nhóm trang mà không làm dài URL. | Viết `page.tsx` (chỉ khai báo metadata và render component feature), `layout.tsx` phân vùng. |
+| **`src/app/(client)/`** | Các trang giao diện công khai dành cho người dùng cuối: Trang chủ (`/`), Quản lý người nhận (`/recipients`), Lịch sự kiện (`/calendar`), Ví xu (`/wallet`), Danh sách ước (`/wishlist`). | Nạp `UserLayout` và các màn hình chính của ứng dụng. |
+| **`src/app/(auth)/`** | Các trang yêu cầu xác thực Clerk: Đăng nhập (`/sign-in`), Đăng ký (`/sign-up`), Dashboard bảo vệ (`/dashboard`). | Giao diện đăng nhập, đăng ký và dashboard tài khoản. |
+| **`src/app/(admin)/`** | Các trang dành riêng cho Quản trị viên (`/admin`). | Bảng điều khiển admin, danh sách đối soát sản phẩm, người dùng. |
+| **`src/features/`** | **Trái tim nghiệp vụ của dự án.** Mỗi tính năng độc lập được đóng gói hoàn chỉnh thành 1 folder riêng gồm: types, API calls, Redux Slice, UI components. | Tạo thư mục mới theo tên chức năng (ví dụ `src/features/wishlist/`) khi phát triển màn hình mới. |
+| **`src/components/ui/`** | Thư viện UI Atoms cơ bản dùng chung khắp ứng dụng. Không chứa logic nghiệp vụ đặc thù của riêng màn hình nào. | Button, Badge, CoinBadge, Card, Modal, Input, EmptyState,... |
+| **`src/components/admin/`** | Khung giao diện Quản trị viên dùng chung (AdminLayout, AdminSidebar, AdminHeader) với mobile drawer, search, profile. | Dùng chung cho toàn bộ phân hệ trang `/admin` thông qua layout hoặc component. |
+| **`src/components/icons/`** | Bộ icon SVG chuẩn của dự án được viết dưới dạng React component thuần. | SparkleIcon, GiftIcon, CoinIcon, CalendarIcon, HeartIcon,... |
+| **`src/libs/`** | Nơi cấu hình và khởi tạo các Client/Thư viện nền tảng cốt lõi của ứng dụng. | `AxiosClient.ts` (API Gateway :8080), `Env.ts` (kiểm tra biến môi trường), `Logger.ts`. |
+| **`src/stores/`** | Trung tâm quản lý trạng thái (State) toàn cục sử dụng **Redux Toolkit**. | Đăng ký reducer mới vào `store.ts`, lấy `useAppDispatch` và `useAppSelector` từ `hooks.ts`. |
+| **`src/validations/`** | Chứa các Schema kiểm tra tính hợp lệ của dữ liệu đầu vào bằng thư viện **Zod v4**. | Định nghĩa rules xác thực form (độ dài tên, định dạng số điện thoại, ngân sách hợp lệ). |
+| **`src/locales/`** | Quản lý câu chữ hiển thị giao diện theo từng ngôn ngữ: [vi.json](file:///d:/workspace/web/gift_match/gift-match-web/src/locales/vi.json) (tiếng Việt), [en.json](file:///d:/workspace/web/gift_match/gift-match-web/src/locales/en.json) (tiếng Anh). | Khai báo key-value cho các đoạn văn bản hiển thị trên màn hình. |
+| **`src/utils/`** | Tập hợp các Pure Functions (hàm thuần túy) không phụ thuộc vào React Component. | Format tiền tệ `formatCurrencyVnd`, tính ngày âm lịch, cắt chuỗi an toàn. |
 
 ---
 
@@ -61,8 +129,9 @@ src/
 * **Import:** Luôn dùng alias tuyệt đối `@/...` khi import giữa các thư mục khác nhau.
 * **Props Component:** Nhận 1 param `props`, định nghĩa inline type, truy cập bằng `props.foo` (không destructure `{ foo }`).
 * **Không dùng `useMemo` / `useCallback`:** React Compiler của React 19 tự động tối ưu.
-* **TypeScript:** Tuyệt đối không dùng `any`. Không ép kiểu (`as Type`), ưu tiên type narrowing.
-* **Đa ngôn ngữ (i18n):** Tuyệt đối không hardcode text hiển thị. Phải định nghĩa trong `src/locales/` (`vi.json`, `en.json`, `fr.json`).
+* **TypeScript:** Tuyệt đối không dùng `any`. Không ép kiểu bừa bãi (`as Type`), ưu tiên type narrowing.
+* **Đa ngôn ngữ (i18n):** Không hardcode text hiển thị. Định nghĩa trong `src/locales/vi.json`.
+* **API Gateway :8080/api/v1:** Tất cả các cuộc gọi API nghiệp vụ đều thông qua `axiosClient` trong [src/libs/AxiosClient.ts](file:///d:/workspace/web/gift_match/gift-match-web/src/libs/AxiosClient.ts).
 * **Comment:** Comment tiếng Việt đầu file (mục đích file) và inline các đoạn logic quan trọng.
 
 ---
@@ -100,7 +169,7 @@ export type CreateWishlistPayload = {
 ---
 
 ### Bước 2: Viết API Service (`services/<name>Api.ts`)
-Giao tiếp HTTP tập trung qua `axiosClient`.
+Giao tiếp HTTP tập trung qua `axiosClient` (tự động gọi qua API Gateway `:8080/api/v1`).
 
 ```typescript
 // src/features/wishlist/services/wishlistApi.ts
@@ -265,24 +334,18 @@ export const WishlistList = () => {
 
 ### Bước 6: Khai Báo Page & Đa Ngôn Ngữ (i18n)
 
-1. **Page (`src/app/[locale]/(auth)/dashboard/wishlist/page.tsx`):**
+1. **Page chuẩn phẳng (ví dụ: `src/app/(client)/wishlist/page.tsx`):**
 ```tsx
-import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { WishlistList } from '@/features/wishlist/components/WishlistList';
 
-type Props = { params: Promise<{ locale: string }> };
-
-export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { locale } = await props.params;
-  const t = await getTranslations({ locale, namespace: 'WishlistPage' });
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('WishlistPage');
   return { title: t('meta_title'), description: t('meta_description') };
 }
 
-export default async function WishlistPage(props: Props) {
-  const { locale } = await props.params;
-  setRequestLocale(locale); // Bắt buộc cho Server Component
-
+export default function WishlistPage() {
   return (
     <div className="py-6">
       <WishlistList />
@@ -291,7 +354,7 @@ export default async function WishlistPage(props: Props) {
 }
 ```
 
-2. **Cập nhật từ điển (`src/locales/vi.json`, `en.json`, `fr.json`):**
+2. **Cập nhật từ điển (`src/locales/vi.json`):**
 ```json
 "WishlistPage": {
   "meta_title": "Danh sách mong muốn",
@@ -310,14 +373,15 @@ export default async function WishlistPage(props: Props) {
 | Thành phần | Đường dẫn file mẫu |
 | :--- | :--- |
 | **Types Module** | [`src/features/recipient/types/index.ts`](../src/features/recipient/types/index.ts) |
-| **API Service** | [`src/features/recipient/services/recipientApi.ts`](../src/features/recipient/services/recipientApi.ts) |
+| **API Service (API Gateway)** | [`src/features/recipient/services/recipientApi.ts`](../src/features/recipient/services/recipientApi.ts) |
 | **Redux Slice** | [`src/features/recipient/slices/recipientSlice.ts`](../src/features/recipient/slices/recipientSlice.ts) |
 | **Unit Test Slice** | [`src/features/recipient/slices/recipientSlice.test.ts`](../src/features/recipient/slices/recipientSlice.test.ts) |
 | **Validation Schema** | [`src/validations/RecipientValidation.ts`](../src/validations/RecipientValidation.ts) |
 | **Unit Test Validation** | [`src/validations/RecipientValidation.test.ts`](../src/validations/RecipientValidation.test.ts) |
 | **Form Component** | [`src/features/recipient/components/RecipientForm.tsx`](../src/features/recipient/components/RecipientForm.tsx) |
 | **List Component** | [`src/features/recipient/components/RecipientList.tsx`](../src/features/recipient/components/RecipientList.tsx) |
-| **Dashboard Page** | [`src/app/[locale]/(auth)/dashboard/recipients/page.tsx`](../src/app/%5Blocale%5D/(auth)/dashboard/recipients/page.tsx) |
+| **Client Page** | [`src/app/(client)/recipients/page.tsx`](../src/app/(client)/recipients/page.tsx) |
+| **Dashboard Page** | [`src/app/(auth)/dashboard/recipients/page.tsx`](../src/app/(auth)/dashboard/recipients/page.tsx) |
 
 ---
 
@@ -350,12 +414,12 @@ git commit -m "type: mô tả ngắn gọn bằng tiếng Anh hoặc tiếng Vi�
 
 ## 7. Checklist Bắt Buộc Trước Khi Tạo Pull Request (PR)
 
-Chạy bộ 5 lệnh kiểm thử sau trong terminal và đảm bảo **không có bất kỳ lỗi nào**:
+Chạy bộ lệnh kiểm thử sau trong terminal và đảm bảo **không có bất kỳ lỗi nào**:
 
 ```bash
-bun run check:types  # 1. Kiểm tra toàn bộ kiểu dữ liệu TypeScript
-bun run lint         # 2. Kiểm tra linter và định dạng code
-bun run check:deps   # 3. Kiểm tra code/dependencies thừa (Knip)
-bun run check:i18n   # 4. Kiểm tra thiếu/thừa key đa ngôn ngữ
-bun run test         # 5. Chạy toàn bộ Unit Tests (Vitest)
+npm run check:types  # 1. Kiểm tra toàn bộ kiểu dữ liệu TypeScript (0 lỗi)
+npm run lint         # 2. Kiểm tra linter và định dạng code
+npm run check:deps   # 3. Kiểm tra code/dependencies thừa (Knip)
+npm run check:i18n   # 4. Kiểm tra thiếu/thừa key đa ngôn ngữ
+npm run test         # 5. Chạy toàn bộ Unit Tests (Vitest)
 ```

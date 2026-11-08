@@ -9,7 +9,9 @@ const config: KnipConfig = {
     'src/components/icons/**',
     'src/components/ui/**',
     'src/components/user/**',
+    'src/components/admin/**',
     'src/features/counter/**',
+    'src/libs/I18nNavigation.ts',
   ],
   // Dependencies to ignore during analysis
   ignoreDependencies: ['@clerk/shared', 'semantic-release'],
