@@ -28,9 +28,9 @@ jobs:
             cd /var/www/gift_match/gift-match-web
 
             echo "==> Bảo lưu file .env và kéo code mới nhất từ nhánh main"
-            if [ -f .env ]; then cp -f .env /tmp/.env.giftmatch.backup && rm -f .env; fi
+            if [ -f .env ]; then cp -f .env "$HOME/.env.giftmatch.backup" && rm -f .env; fi
             git pull origin main
-            if [ -f /tmp/.env.giftmatch.backup ]; then cp -f /tmp/.env.giftmatch.backup .env; fi
+            if [ -f "$HOME/.env.giftmatch.backup" ]; then cp -f "$HOME/.env.giftmatch.backup" .env; fi
 
             echo "==> Đồng bộ file .env từ GitHub Secrets (nếu có)"
             if [ -n "$PRODUCTION_ENV" ]; then
@@ -39,7 +39,11 @@ jobs:
             fi
 
             echo "==> Build và khởi động lại container Frontend"
-            docker compose up -d --build
+            if docker compose version >/dev/null 2>&1; then
+              docker compose up -d --build
+            else
+              docker-compose up -d --build
+            fi
 
             echo "==> Dọn dẹp cache Docker để tiết kiệm ổ cứng"
             docker builder prune -f

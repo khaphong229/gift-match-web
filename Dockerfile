@@ -20,11 +20,13 @@ COPY . .
 
 # Environment variables needed during build
 ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_API_GATEWAY_URL=http://localhost:8080/api/v1
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_cmVsYXhlZC10dXJrZXktNjcuY2xlcmsuYWNjb3VudHMuZGV2JA
 ARG CLERK_SECRET_KEY=your_clerk_secret_key
 ARG NEXT_PUBLIC_LOGGING_LEVEL=info
 
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
+ENV NEXT_PUBLIC_API_GATEWAY_URL=${NEXT_PUBLIC_API_GATEWAY_URL}
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
 ENV CLERK_SECRET_KEY=${CLERK_SECRET_KEY}
 ENV NEXT_PUBLIC_LOGGING_LEVEL=${NEXT_PUBLIC_LOGGING_LEVEL}
@@ -34,7 +36,8 @@ ENV NODE_ENV=production
 # Disable Sentry during docker build if not configured
 ENV NEXT_PUBLIC_SENTRY_DISABLED=true
 
-RUN npm run build
+# Run build (retry once if stopped by Next.js security advisory prompt)
+RUN npm run build || npm run build
 
 # Stage 4: Production Runner
 FROM node:22-alpine AS runner
