@@ -1,174 +1,458 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { BellIcon, CloseIcon, GigiMark, SearchIcon } from '@/components/icons';
+import {
+  BellIcon,
+  CalendarIcon,
+  CloseIcon,
+  CoinIcon,
+  GigiMark,
+  HeartIcon,
+  SearchIcon,
+  SettingsIcon,
+  UserIcon,
+  UsersIcon,
+} from '@/components/icons';
 import { CoinBadge } from '@/components/ui/CoinBadge';
 import { InitialsAvatar } from '@/components/ui/InitialsAvatar';
-import { Link } from '@/libs/I18nNavigation';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import type { AuthNotification, AuthUser } from '@/features/auth/types';
 
 export type UserNavSection = 'gift' | 'recipients' | 'calendar' | 'wishlist' | 'coin';
 
-// Standard User Header for GiftMatch user-facing pages conforming to HTML mocks. / export const
-export const UserHeader = (props: {
+type NavItemConfig = {
+  id: UserNavSection;
+  label: string;
+  href: string;
+};
+
+const navItems: NavItemConfig[] = [
+  { id: 'gift', label: 'Gợi ý quà', href: '/' },
+  { id: 'recipients', label: 'Người nhận quà', href: '/recipients' },
+  { id: 'calendar', label: 'Lịch sự kiện', href: '/calendar' },
+  { id: 'wishlist', label: 'Danh sách ước', href: '/wishlist' },
+  { id: 'coin', label: 'Ví xu thưởng', href: '/wallet' },
+];
+
+const UserNotificationsDropdown = (props: {
+  notifications: AuthNotification[];
+  isOpen: boolean;
+  onToggle: () => void;
+  onReadAll: () => void;
+}) => {
+  const unreadCount = props.notifications.filter((item) => !item.isRead).length;
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={props.onToggle}
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+        aria-label="Thông báo người dùng"
+      >
+        <BellIcon size={19} />
+        {unreadCount > 0 && (
+          <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-[#E5484D] ring-2 ring-white" />
+        )}
+      </button>
+
+      {props.isOpen && (
+        <div className="absolute right-0 z-50 mt-3 w-80 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-2xl sm:w-92">
+          <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-black text-[#1C1F26]">Thông báo</span>
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-[#E2F1EE] px-2 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
+                  {unreadCount} mới
+                </span>
+              )}
+            </div>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={props.onReadAll}
+                className="text-xs font-semibold text-[#0E7C6B] hover:underline"
+              >
+                Đã đọc tất cả
+              </button>
+            )}
+          </div>
+
+          <div className="mt-3 flex max-h-72 flex-col gap-2.5 overflow-y-auto">
+            {props.notifications.map((item) => (
+              <div
+                key={item.id}
+                className={`rounded-xl p-3 text-left transition-colors ${
+                  item.isRead ? 'bg-transparent' : 'bg-[#F7F5F0]'
+                }`}
+              >
+                <p className="text-xs font-bold text-[#1C1F26]">{item.title}</p>
+                <p className="mt-0.5 text-xs text-[#5B6170]">{item.message}</p>
+                <span className="mt-1 block text-[10px] font-medium text-[#7C8293]">
+                  {item.createdAt}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const UserProfileDropdown = (props: {
+  user: AuthUser;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onLogout: () => void;
+}) => (
+  <div className="relative">
+    <button
+      type="button"
+      onClick={props.onToggle}
+      className="flex items-center gap-2 rounded-full p-0.5 transition-transform active:scale-95"
+      aria-label="Menu tài khoản cá nhân"
+    >
+      <InitialsAvatar
+        initials={props.user.initials}
+        size="md"
+        bgColor="#0E7C6B"
+        textColor="#FFFFFF"
+      />
+    </button>
+
+    {props.isOpen && (
+      <div className="absolute right-0 z-50 mt-3 w-64 rounded-2xl border border-[#DAD6CE] bg-white p-3 shadow-2xl">
+        <div className="border-b border-[#E2DED6] px-3 pb-3">
+          <p className="text-sm font-black text-[#1C1F26]">{props.user.name}</p>
+          <p className="truncate text-xs text-[#7C8293]">{props.user.email}</p>
+          <span className="mt-1.5 inline-block rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-extrabold text-[#E0A334]">
+            {props.user.tier}
+          </span>
+        </div>
+
+        <div className="my-2 flex flex-col gap-1 text-sm font-semibold text-[#1C1F26]">
+          <Link
+            href="/dashboard/user-profile"
+            onClick={props.onClose}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+          >
+            <UserIcon size={16} />
+            <span>Hồ sơ tài khoản</span>
+          </Link>
+          <Link
+            href="/recipients"
+            onClick={props.onClose}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+          >
+            <UsersIcon size={16} />
+            <span>Quản lý người nhận</span>
+          </Link>
+          <Link
+            href="/calendar"
+            onClick={props.onClose}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+          >
+            <CalendarIcon size={16} />
+            <span>Lịch sự kiện</span>
+          </Link>
+          <Link
+            href="/wishlist"
+            onClick={props.onClose}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+          >
+            <HeartIcon size={16} />
+            <span>Danh sách mong muốn</span>
+          </Link>
+          <Link
+            href="/wallet"
+            onClick={props.onClose}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+          >
+            <CoinIcon size={16} />
+            <span>Ví xu quà tặng</span>
+          </Link>
+          <Link
+            href="/admin"
+            onClick={props.onClose}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
+          >
+            <SettingsIcon size={16} />
+            <span>Trang Quản trị Admin</span>
+          </Link>
+        </div>
+
+        <div className="border-t border-[#E2DED6] pt-2">
+          <button
+            type="button"
+            onClick={props.onLogout}
+            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#E5484D] transition-colors hover:bg-[#FEECEC]"
+          >
+            <span>Đăng xuất (Về Khách)</span>
+            <span className="text-[10px] text-[#A6ABB8]">Dev Mock</span>
+          </button>
+        </div>
+      </div>
+    )}
+  </div>
+);
+
+type UserHeaderProps = {
   activeNav?: UserNavSection;
   coinBalance?: number;
   hasUnreadNotification?: boolean;
   userInitials?: string;
   className?: string;
   onSearchClick?: () => void;
-}) => {
-  const t = useTranslations('UserHeader');
+};
+
+/**
+ * Standard User Header for GiftMatch client pages supporting both authenticated
+ * and guest states with mock auth simulation for seamless team development.
+ *
+ * @param props - Component parameters including active navigation section.
+ * @returns Responsive client portal header bar.
+ */
+export const UserHeader = (props: UserHeaderProps) => {
+  const pathname = usePathname();
+  const { user, isAuthenticated, notifications, login, logout, readAllNotifications } = useAuth();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  const { activeNav } = props;
-  const coinBalance = props.coinBalance ?? 1250;
-  const hasUnread = props.hasUnreadNotification ?? true;
-  const userInitials = props.userInitials ?? 'VN';
+  const coinBalance = props.coinBalance ?? user?.coinBalance ?? 1250;
 
-  const navItems: { id: UserNavSection; label: string; href: string }[] = [
-    { id: 'gift', label: t('nav_gift'), href: '/dashboard/recipients/form' },
-    { id: 'recipients', label: t('nav_recipients'), href: '/dashboard/recipients' },
-    { id: 'calendar', label: t('nav_calendar'), href: '/dashboard/calendar' },
-    { id: 'wishlist', label: t('nav_wishlist'), href: '/dashboard/wishlist' },
-    { id: 'coin', label: t('nav_coin'), href: '/dashboard/wallet' },
-  ];
+  const isCurrentActive = (item: NavItemConfig) => {
+    if (props.activeNav) {
+      return props.activeNav === item.id;
+    }
+    if (item.href === '/') {
+      return pathname === '/';
+    }
+    return pathname.startsWith(item.href);
+  };
 
   return (
     <header
-      className={`sticky top-0 z-30 flex h-[76px] shrink-0 items-center gap-5 border-b border-[#E2DED6] bg-white px-6 sm:px-12 ${
+      className={`sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between gap-4 border-b border-[#E2DED6] bg-white/95 px-4 backdrop-blur-md sm:px-8 lg:px-12 ${
         props.className ?? ''
       }`}
     >
-      {/* Brand Logo */}
-      <Link
-        href="/dashboard"
-        aria-label={t('home_label')}
-        className="flex shrink-0 items-center gap-2.5 text-[21px] font-bold tracking-[-0.02em] text-[#1C1F26] no-underline select-none"
-      >
-        <GigiMark size={34} className="shrink-0" />
-        <span>
-          Gift<span className="text-[#0E7C6B]">Match</span>
-        </span>
-      </Link>
-
-      {/* Desktop Main Navigation */}
-      <nav aria-label={t('home_label')} className="hidden items-center gap-1 lg:flex">
-        {navItems.map((item) => {
-          const isActive = activeNav === item.id;
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={isActive ? 'page' : undefined}
-              className={`rounded-full px-4 py-2 text-[15px] font-semibold whitespace-nowrap transition-colors ${
-                isActive
-                  ? 'bg-[#E2F1EE] text-[#0A5F52]'
-                  : 'text-[#5B6170] hover:bg-[#F7F5F0] hover:text-[#1C1F26]'
-              }`}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="flex-1" />
-
-      {/* Search Trigger Button */}
-      <div className="hidden md:block">
+      {/* 1. Brand Logo */}
+      <div className="flex items-center gap-6">
         <Link
-          href="/dashboard/match"
-          onClick={props.onSearchClick}
-          className="flex h-10.5 w-[220px] items-center gap-2 rounded-full bg-[#F7F5F0] px-4 text-sm font-medium text-[#5B6170] transition-colors hover:bg-[#EFECE6]"
+          href="/"
+          className="flex shrink-0 items-center gap-2.5 text-[22px] font-black tracking-tight text-[#1C1F26] no-underline select-none"
         >
-          <SearchIcon size={17} className="shrink-0 text-[#5B6170]" />
-          <span className="truncate">{t('search_placeholder')}</span>
+          <GigiMark size={36} className="shrink-0" />
+          <span>
+            Gift<span className="text-[#0E7C6B]">Match</span>
+          </span>
         </Link>
-      </div>
 
-      {/* Gift Coin Pill */}
-      <CoinBadge amount={coinBalance} href="/dashboard/wallet" aria-label={t('wallet_aria')} />
-
-      {/* Notifications Button */}
-      <Link
-        href="/dashboard/notifications"
-        aria-label={t('notifications_aria')}
-        className="relative inline-flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full bg-[#F7F5F0] text-[#1C1F26] transition-colors hover:bg-[#EFECE6]"
-      >
-        <BellIcon size={19} />
-        {hasUnread && (
-          <span className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-[#D9573D] ring-2 ring-white" />
-        )}
-      </Link>
-
-      {/* User Avatar */}
-      <Link
-        href="/dashboard/user-profile"
-        aria-label={t('profile_aria')}
-        className="shrink-0 transition-transform active:scale-95"
-      >
-        <InitialsAvatar initials={userInitials} size="md" bgColor="#4F5BD5" textColor="#FFFFFF" />
-      </Link>
-
-      {/* Mobile Menu Hamburger */}
-      <button
-        type="button"
-        onClick={() => {
-          setMobileMenuOpen(!mobileMenuOpen);
-        }}
-        aria-label={mobileMenuOpen ? t('mobile_menu_close') : t('mobile_menu_open')}
-        className="inline-flex h-10.5 w-10.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#F7F5F0] text-[#1C1F26] lg:hidden"
-      >
-        {mobileMenuOpen ? (
-          <CloseIcon size={20} />
-        ) : (
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          >
-            <line x1="4" y1="6" x2="20" y2="6" />
-            <line x1="4" y1="12" x2="20" y2="12" />
-            <line x1="4" y1="18" x2="20" y2="18" />
-          </svg>
-        )}
-      </button>
-
-      {/* Mobile Drawer Dropdown */}
-      {mobileMenuOpen && (
-        <div className="absolute top-[76px] right-0 left-0 z-50 flex flex-col gap-2 border-b border-[#E2DED6] bg-white p-5 shadow-xl lg:hidden">
-          <Link
-            href="/dashboard/match"
-            onClick={() => {
-              setMobileMenuOpen(false);
-            }}
-            className="mb-2 flex h-11 items-center gap-2.5 rounded-full bg-[#F7F5F0] px-4 text-sm font-medium text-[#5B6170]"
-          >
-            <SearchIcon size={18} />
-            <span>{t('search_placeholder')}</span>
-          </Link>
+        {/* 2. Desktop Navigation Links */}
+        <nav aria-label="Main Navigation" className="hidden items-center gap-1 xl:flex">
           {navItems.map((item) => {
-            const isActive = activeNav === item.id;
+            const active = isCurrentActive(item);
             return (
               <Link
                 key={item.id}
                 href={item.href}
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                }}
-                className={`rounded-2xl px-4 py-3 text-base font-semibold transition-colors ${
-                  isActive ? 'bg-[#E2F1EE] text-[#0A5F52]' : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                className={`rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors ${
+                  active
+                    ? 'bg-[#E2F1EE] text-[#0E7C6B]'
+                    : 'text-[#5B6170] hover:bg-[#F7F5F0] hover:text-[#1C1F26]'
                 }`}
               >
                 {item.label}
               </Link>
             );
           })}
+        </nav>
+      </div>
+
+      {/* 3. Center Search Input */}
+      <div className="hidden max-w-xs flex-1 lg:block">
+        <div className="relative">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7C8293]">
+            <SearchIcon size={16} />
+          </div>
+          <input
+            type="text"
+            readOnly
+            onClick={props.onSearchClick}
+            placeholder="Tìm kiếm gợi ý quà, người nhận..."
+            className="h-10 w-full cursor-pointer rounded-full border border-[#DAD6CE] bg-[#F7F5F0] pr-4 pl-9 text-xs font-medium text-[#1C1F26] placeholder-[#7C8293] transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#EFECE6] focus:outline-hidden"
+          />
+        </div>
+      </div>
+
+      {/* 4. Right Controls */}
+      <div className="flex items-center gap-2.5 sm:gap-3.5">
+        {isAuthenticated && user ? (
+          <>
+            <CoinBadge amount={coinBalance} href="/wallet" />
+
+            <UserNotificationsDropdown
+              notifications={notifications}
+              isOpen={notificationsOpen}
+              onToggle={() => {
+                setNotificationsOpen(!notificationsOpen);
+                setProfileDropdownOpen(false);
+              }}
+              onReadAll={readAllNotifications}
+            />
+
+            <UserProfileDropdown
+              user={user}
+              isOpen={profileDropdownOpen}
+              onToggle={() => {
+                setProfileDropdownOpen(!profileDropdownOpen);
+                setNotificationsOpen(false);
+              }}
+              onClose={() => {
+                setProfileDropdownOpen(false);
+              }}
+              onLogout={() => {
+                logout();
+                setProfileDropdownOpen(false);
+              }}
+            />
+          </>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={login}
+              className="hidden rounded-full border border-[#0E7C6B] bg-[#E2F1EE] px-3 py-1.5 text-xs font-extrabold text-[#0E7C6B] hover:bg-[#0E7C6B] hover:text-white sm:inline-flex"
+            >
+              Giả lập Đăng nhập (Dev)
+            </button>
+            <Link
+              href="/sign-in"
+              className="rounded-full px-3 py-1.5 text-sm font-bold text-[#1C1F26] hover:bg-[#F7F5F0]"
+            >
+              Đăng nhập
+            </Link>
+            <Link
+              href="/sign-up"
+              className="rounded-full bg-[#0E7C6B] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#0A5F52]"
+            >
+              Đăng ký
+            </Link>
+          </div>
+        )}
+
+        {/* Mobile Menu Hamburger */}
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(!mobileMenuOpen);
+          }}
+          aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] xl:hidden"
+        >
+          {mobileMenuOpen ? (
+            <CloseIcon size={18} />
+          ) : (
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            >
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          )}
+        </button>
+      </div>
+
+      {/* Mobile Drawer Dropdown */}
+      {mobileMenuOpen && (
+        <div className="absolute top-[76px] right-0 left-0 z-50 flex flex-col gap-2 border-b border-[#E2DED6] bg-white p-5 shadow-2xl xl:hidden">
+          {isAuthenticated && user && (
+            <div className="flex items-center justify-between rounded-2xl bg-[#F7F5F0] p-3">
+              <div className="flex items-center gap-3">
+                <InitialsAvatar
+                  initials={user.initials}
+                  size="sm"
+                  bgColor="#0E7C6B"
+                  textColor="#FFFFFF"
+                />
+                <div>
+                  <p className="text-sm font-bold text-[#1C1F26]">{user.name}</p>
+                  <p className="text-xs text-[#7C8293]">{user.tier}</p>
+                </div>
+              </div>
+              <CoinBadge amount={user.coinBalance} href="/wallet" />
+            </div>
+          )}
+
+          <div className="mt-2 flex flex-col gap-1">
+            {navItems.map((item) => {
+              const active = isCurrentActive(item);
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
+                    active ? 'bg-[#E2F1EE] text-[#0E7C6B]' : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="mt-2 border-t border-[#E2DED6] pt-3">
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full rounded-xl bg-[#FEECEC] py-2.5 text-center text-sm font-bold text-[#E5484D]"
+              >
+                Đăng xuất tài khoản
+              </button>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    login();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="rounded-xl bg-[#0E7C6B] py-2.5 text-center text-sm font-bold text-white"
+                >
+                  Giả lập Đăng nhập (Dev)
+                </button>
+                <Link
+                  href="/sign-in"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                  }}
+                  className="rounded-xl border border-[#DAD6CE] py-2 text-center text-sm font-bold text-[#1C1F26]"
+                >
+                  Đăng nhập
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </header>

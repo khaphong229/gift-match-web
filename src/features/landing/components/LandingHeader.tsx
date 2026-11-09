@@ -1,15 +1,17 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRightIcon, GigiMark } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 
 // Landing page navigation header matching Main-xepf.html.
 // Features translucent white links over emerald hero and quick auth triggers.
 export const LandingHeader = (props: { className?: string }) => {
   const t = useTranslations('LandingPage');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isAuthenticated, user } = useAuth();
 
   return (
     <header
@@ -59,19 +61,31 @@ export const LandingHeader = (props: { className?: string }) => {
 
       {/* Desktop Auth Actions */}
       <div className="hidden items-center gap-4 sm:flex">
-        <Link
-          href="/sign-in"
-          className="text-[15px] font-bold text-white no-underline transition-opacity hover:opacity-80"
-        >
-          {t('sign_in')}
-        </Link>
-        <Link
-          href="/sign-up"
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F2B544] px-4 text-sm font-bold text-[#1C1F26] no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-transform hover:scale-105"
-        >
-          <span>{t('start_free')}</span>
-          <ArrowRightIcon size={16} />
-        </Link>
+        {isAuthenticated ? (
+          <Link
+            href="/recipients"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#0E7C6B] px-4 text-sm font-bold text-white no-underline shadow-sm transition-transform hover:scale-105"
+          >
+            <span>Vào ứng dụng ({user?.name ?? 'Nguyễn An'})</span>
+            <ArrowRightIcon size={16} />
+          </Link>
+        ) : (
+          <>
+            <Link
+              href="/sign-in"
+              className="text-[15px] font-bold text-white no-underline transition-opacity hover:opacity-80"
+            >
+              {t('sign_in')}
+            </Link>
+            <Link
+              href="/sign-up"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F2B544] px-4 text-sm font-bold text-[#1C1F26] no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-transform hover:scale-105"
+            >
+              <span>{t('start_free')}</span>
+              <ArrowRightIcon size={16} />
+            </Link>
+          </>
+        )}
       </div>
 
       {/* Mobile Menu Button */}
