@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   BellIcon,
@@ -29,11 +29,11 @@ type NavItemConfig = {
 };
 
 const navItems: NavItemConfig[] = [
-  { id: 'gift', label: 'Gợi ý quà', href: '/' },
-  { id: 'recipients', label: 'Người nhận quà', href: '/recipients' },
-  { id: 'calendar', label: 'Lịch sự kiện', href: '/calendar' },
-  { id: 'wishlist', label: 'Danh sách ước', href: '/wishlist' },
-  { id: 'coin', label: 'Ví xu thưởng', href: '/wallet' },
+  { id: 'gift', label: 'Gợi ý quà', href: '/trang-chu' },
+  { id: 'recipients', label: 'Người nhận quà', href: '/nguoi-nhan' },
+  { id: 'calendar', label: 'Lịch sự kiện', href: '/lich' },
+  { id: 'wishlist', label: 'Danh sách ước', href: '/danh-sach-uoc' },
+  { id: 'coin', label: 'Ví xu thưởng', href: '/vi-xu' },
 ];
 
 const UserNotificationsDropdown = (props: {
@@ -113,15 +113,35 @@ const UserProfileDropdown = (props: {
     <button
       type="button"
       onClick={props.onToggle}
-      className="flex items-center gap-2 rounded-full p-0.5 transition-transform active:scale-95"
+      className="flex items-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F7F5F0] py-1 pr-3 pl-1.5 transition-all hover:border-[#0E7C6B]/40 hover:bg-[#EFECE6] active:scale-98"
       aria-label="Menu tài khoản cá nhân"
     >
       <InitialsAvatar
         initials={props.user.initials}
-        size="md"
+        size="sm"
         bgColor="#0E7C6B"
         textColor="#FFFFFF"
       />
+      <div className="hidden flex-col text-left sm:flex">
+        <span className="max-w-[130px] truncate text-xs font-black text-[#1C1F26] sm:max-w-[170px]">
+          {props.user.name}
+        </span>
+        <span className="text-[10px] font-bold text-[#0E7C6B]">{props.user.tier}</span>
+      </div>
+      <svg
+        className={`text-[#7C8293] transition-transform ${props.isOpen ? 'rotate-180' : ''}`}
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
     </button>
 
     {props.isOpen && (
@@ -144,7 +164,7 @@ const UserProfileDropdown = (props: {
             <span>Hồ sơ tài khoản</span>
           </Link>
           <Link
-            href="/recipients"
+            href="/nguoi-nhan"
             onClick={props.onClose}
             className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
           >
@@ -152,7 +172,7 @@ const UserProfileDropdown = (props: {
             <span>Quản lý người nhận</span>
           </Link>
           <Link
-            href="/calendar"
+            href="/lich"
             onClick={props.onClose}
             className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
           >
@@ -160,7 +180,7 @@ const UserProfileDropdown = (props: {
             <span>Lịch sự kiện</span>
           </Link>
           <Link
-            href="/wishlist"
+            href="/danh-sach-uoc"
             onClick={props.onClose}
             className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
           >
@@ -168,7 +188,7 @@ const UserProfileDropdown = (props: {
             <span>Danh sách mong muốn</span>
           </Link>
           <Link
-            href="/wallet"
+            href="/vi-xu"
             onClick={props.onClose}
             className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
           >
@@ -191,8 +211,22 @@ const UserProfileDropdown = (props: {
             onClick={props.onLogout}
             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#E5484D] transition-colors hover:bg-[#FEECEC]"
           >
-            <span>Đăng xuất (Về Khách)</span>
-            <span className="text-[10px] text-[#A6ABB8]">Dev Mock</span>
+            <span>Đăng xuất tài khoản</span>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
           </button>
         </div>
       </div>
@@ -218,7 +252,8 @@ type UserHeaderProps = {
  */
 export const UserHeader = (props: UserHeaderProps) => {
   const pathname = usePathname();
-  const { user, isAuthenticated, notifications, login, logout, readAllNotifications } = useAuth();
+  const router = useRouter();
+  const { user, isAuthenticated, notifications, logout, readAllNotifications } = useAuth();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -230,10 +265,17 @@ export const UserHeader = (props: UserHeaderProps) => {
     if (props.activeNav) {
       return props.activeNav === item.id;
     }
-    if (item.href === '/') {
-      return pathname === '/';
+    if (item.href === '/trang-chu') {
+      return pathname === '/trang-chu';
     }
     return pathname.startsWith(item.href);
+  };
+
+  const handleLogout = () => {
+    logout();
+    setProfileDropdownOpen(false);
+    setMobileMenuOpen(false);
+    router.push('/dang-nhap');
   };
 
   return (
@@ -245,7 +287,7 @@ export const UserHeader = (props: UserHeaderProps) => {
       {/* 1. Brand Logo */}
       <div className="flex items-center gap-6">
         <Link
-          href="/"
+          href={isAuthenticated ? '/trang-chu' : '/'}
           className="flex shrink-0 items-center gap-2.5 text-[22px] font-black tracking-tight text-[#1C1F26] no-underline select-none"
         >
           <GigiMark size={36} className="shrink-0" />
@@ -295,7 +337,7 @@ export const UserHeader = (props: UserHeaderProps) => {
       <div className="flex items-center gap-2.5 sm:gap-3.5">
         {isAuthenticated && user ? (
           <>
-            <CoinBadge amount={coinBalance} href="/wallet" />
+            <CoinBadge amount={coinBalance} href="/vi-xu" />
 
             <UserNotificationsDropdown
               notifications={notifications}
@@ -317,29 +359,44 @@ export const UserHeader = (props: UserHeaderProps) => {
               onClose={() => {
                 setProfileDropdownOpen(false);
               }}
-              onLogout={() => {
-                logout();
-                setProfileDropdownOpen(false);
-              }}
+              onLogout={handleLogout}
             />
+
+            {/* Nút Đăng xuất nhanh trên Header Desktop */}
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Đăng xuất tài khoản"
+              className="hidden items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-xs font-bold text-[#E5484D] shadow-2xs transition-colors hover:border-[#E5484D]/40 hover:bg-[#FEECEC] md:inline-flex"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Đăng xuất</span>
+            </button>
           </>
         ) : (
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={login}
-              className="hidden rounded-full border border-[#0E7C6B] bg-[#E2F1EE] px-3 py-1.5 text-xs font-extrabold text-[#0E7C6B] hover:bg-[#0E7C6B] hover:text-white sm:inline-flex"
-            >
-              Giả lập Đăng nhập (Dev)
-            </button>
             <Link
-              href="/sign-in"
+              href="/dang-nhap"
               className="rounded-full px-3 py-1.5 text-sm font-bold text-[#1C1F26] hover:bg-[#F7F5F0]"
             >
               Đăng nhập
             </Link>
             <Link
-              href="/sign-up"
+              href="/dang-ky"
               className="rounded-full bg-[#0E7C6B] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#0A5F52]"
             >
               Đăng ký
@@ -393,7 +450,7 @@ export const UserHeader = (props: UserHeaderProps) => {
                   <p className="text-xs text-[#7C8293]">{user.tier}</p>
                 </div>
               </div>
-              <CoinBadge amount={user.coinBalance} href="/wallet" />
+              <CoinBadge amount={user.coinBalance} href="/vi-xu" />
             </div>
           )}
 
@@ -421,34 +478,30 @@ export const UserHeader = (props: UserHeaderProps) => {
             {isAuthenticated ? (
               <button
                 type="button"
-                onClick={() => {
-                  logout();
-                  setMobileMenuOpen(false);
-                }}
+                onClick={handleLogout}
                 className="w-full rounded-xl bg-[#FEECEC] py-2.5 text-center text-sm font-bold text-[#E5484D]"
               >
                 Đăng xuất tài khoản
               </button>
             ) : (
               <div className="flex flex-col gap-2">
-                <button
-                  type="button"
+                <Link
+                  href="/dang-nhap"
                   onClick={() => {
-                    login();
                     setMobileMenuOpen(false);
                   }}
-                  className="rounded-xl bg-[#0E7C6B] py-2.5 text-center text-sm font-bold text-white"
+                  className="rounded-xl bg-[#0E7C6B] py-2.5 text-center text-sm font-bold text-white shadow-sm"
                 >
-                  Giả lập Đăng nhập (Dev)
-                </button>
+                  Đăng nhập
+                </Link>
                 <Link
-                  href="/sign-in"
+                  href="/dang-ky"
                   onClick={() => {
                     setMobileMenuOpen(false);
                   }}
                   className="rounded-xl border border-[#DAD6CE] py-2 text-center text-sm font-bold text-[#1C1F26]"
                 >
-                  Đăng nhập
+                  Đăng ký
                 </Link>
               </div>
             )}

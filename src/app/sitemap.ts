@@ -6,12 +6,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const routes = [
     '',
-    '/recipients',
-    '/calendar',
-    '/wallet',
-    '/wishlist',
-    '/sign-in',
-    '/sign-up',
+    '/trang-chu',
+    '/nguoi-nhan',
+    '/lich',
+    '/vi-xu',
+    '/danh-sach-uoc',
+    '/dang-nhap',
+    '/dang-ky',
     '/dashboard',
     '/admin',
   ];

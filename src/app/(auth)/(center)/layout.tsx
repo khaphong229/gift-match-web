@@ -1,3 +1,3 @@
 export default function CenteredLayout(props: { children: React.ReactNode }) {
-  return <main className="min-h-screen w-full">{props.children}</main>;
+  return <div className="min-h-screen w-full">{props.children}</div>;
 }
