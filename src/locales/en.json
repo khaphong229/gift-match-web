@@ -352,6 +352,23 @@
     "btn_confirm": "Confirm",
     "otp_help_sms": "Didn't receive SMS? Check spam or wait for the countdown to resend.",
     "otp_help_attempts": "After 5 failed attempts, please wait 15 minutes to try again.",
-    "home_back_label": "Back to home"
+    "home_back_label": "Back to home",
+    "login_heading": "Sign in",
+    "signup_heading": "Sign up",
+    "input_identifier_placeholder": "Phone number or email",
+    "input_password_placeholder": "Password",
+    "remember_me": "Remember me",
+    "forgot_password": "Forgot password?",
+    "btn_login": "Sign in",
+    "btn_logging_in": "Signing in...",
+    "btn_signup": "Sign up",
+    "divider_or_quick": "or quick sign in with",
+    "btn_google": "Google",
+    "btn_facebook": "Facebook",
+    "no_account_prompt": "Don't have an account?",
+    "register_now": "Register now",
+    "has_account_prompt": "Already have an account?",
+    "login_now": "Log in now",
+    "error_missing_fields": "Please enter both identifier and password"
   }
 }
