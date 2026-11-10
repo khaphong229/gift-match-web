@@ -352,6 +352,23 @@
     "btn_confirm": "Confirmer",
     "otp_help_sms": "SMS non reçu ? Vérifiez vos spams ou attendez la fin du compte à rebours.",
     "otp_help_attempts": "Après 5 tentatives infructueuses, veuillez patienter 15 minutes.",
-    "home_back_label": "Retour à l'accueil"
+    "home_back_label": "Retour à l'accueil",
+    "login_heading": "Connexion",
+    "signup_heading": "Inscription",
+    "input_identifier_placeholder": "Numéro de téléphone ou e-mail",
+    "input_password_placeholder": "Mot de passe",
+    "remember_me": "Se souvenir de moi",
+    "forgot_password": "Mot de passe oublié ?",
+    "btn_login": "Connexion",
+    "btn_logging_in": "Connexion en cours...",
+    "btn_signup": "Inscription",
+    "divider_or_quick": "ou connexion rapide avec",
+    "btn_google": "Google",
+    "btn_facebook": "Facebook",
+    "no_account_prompt": "Vous n'avez pas de compte ?",
+    "register_now": "Inscrivez-vous",
+    "has_account_prompt": "Vous avez déjà un compte ?",
+    "login_now": "Connectez-vous",
+    "error_missing_fields": "Veuillez remplir tous les champs obligatoires"
   }
 }

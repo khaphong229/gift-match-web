@@ -207,7 +207,7 @@ export const SmartPriceScanSection = (props: { className?: string }) => {
             <span className="text-base font-bold sm:text-lg">{t('pricescan_conclusion_text')}</span>
           </div>
           <Link
-            href="/sign-up"
+            href="/dang-ky"
             className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#1C1F26] no-underline transition-transform hover:scale-105"
           >
             <span>{t('pricescan_conclusion_cta')}</span>

@@ -27,7 +27,7 @@ export const UserBottomNav = (props: UserBottomNavProps) => {
     >
       {/* 1. Recipients */}
       <Link
-        href="/recipients"
+        href="/nguoi-nhan"
         className={`flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
           activeNav === 'recipients' ? 'text-[#0E7C6B]' : 'text-[#5B6170] hover:text-[#1C1F26]'
         }`}
@@ -38,7 +38,7 @@ export const UserBottomNav = (props: UserBottomNavProps) => {
 
       {/* 2. Calendar */}
       <Link
-        href="/calendar"
+        href="/lich"
         className={`flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
           activeNav === 'calendar' ? 'text-[#0E7C6B]' : 'text-[#5B6170] hover:text-[#1C1F26]'
         }`}
@@ -48,7 +48,11 @@ export const UserBottomNav = (props: UserBottomNavProps) => {
       </Link>
 
       {/* 3. Center CTA: Gift Matching */}
-      <Link href="/" className="-mt-5 flex flex-col items-center" aria-label="Gợi ý quà tặng">
+      <Link
+        href="/trang-chu"
+        className="-mt-5 flex flex-col items-center"
+        aria-label="Gợi ý quà tặng"
+      >
         <div className="flex h-13 w-13 items-center justify-center rounded-full border-3 border-white bg-[#0E7C6B] text-white shadow-[0_6px_20px_rgba(14,124,107,0.35)] transition-transform active:scale-95">
           <GiftIcon size={24} strokeWidth={2.4} />
         </div>
@@ -57,7 +61,7 @@ export const UserBottomNav = (props: UserBottomNavProps) => {
 
       {/* 4. Wishlist */}
       <Link
-        href="/wishlist"
+        href="/danh-sach-uoc"
         className={`flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
           activeNav === 'wishlist' ? 'text-[#0E7C6B]' : 'text-[#5B6170] hover:text-[#1C1F26]'
         }`}
@@ -68,7 +72,7 @@ export const UserBottomNav = (props: UserBottomNavProps) => {
 
       {/* 5. Coin Wallet */}
       <Link
-        href="/wallet"
+        href="/vi-xu"
         className={`flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
           activeNav === 'coin' ? 'text-[#0E7C6B]' : 'text-[#5B6170] hover:text-[#1C1F26]'
         }`}

@@ -41,8 +41,8 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
   const messages = await getMessages();
 
   return (
-    <html lang="vi">
-      <body>
+    <html lang="vi" suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <StoreProvider>
           <NextIntlClientProvider messages={messages}>{props.children}</NextIntlClientProvider>
         </StoreProvider>

@@ -63,7 +63,7 @@ export const LandingHeader = (props: { className?: string }) => {
       <div className="hidden items-center gap-4 sm:flex">
         {isAuthenticated ? (
           <Link
-            href="/recipients"
+            href="/nguoi-nhan"
             className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#0E7C6B] px-4 text-sm font-bold text-white no-underline shadow-sm transition-transform hover:scale-105"
           >
             <span>Vào ứng dụng ({user?.name ?? 'Nguyễn An'})</span>
@@ -72,13 +72,13 @@ export const LandingHeader = (props: { className?: string }) => {
         ) : (
           <>
             <Link
-              href="/sign-in"
+              href="/dang-nhap"
               className="text-[15px] font-bold text-white no-underline transition-opacity hover:opacity-80"
             >
               {t('sign_in')}
             </Link>
             <Link
-              href="/sign-up"
+              href="/dang-ky"
               className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F2B544] px-4 text-sm font-bold text-[#1C1F26] no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-transform hover:scale-105"
             >
               <span>{t('start_free')}</span>
@@ -157,7 +157,7 @@ export const LandingHeader = (props: { className?: string }) => {
           <div className="my-1 border-t border-white/15" />
           <div className="flex flex-col gap-2 pt-1">
             <Link
-              href="/sign-in"
+              href="/dang-nhap"
               onClick={() => {
                 setMobileMenuOpen(false);
               }}
@@ -166,7 +166,7 @@ export const LandingHeader = (props: { className?: string }) => {
               {t('sign_in')}
             </Link>
             <Link
-              href="/sign-up"
+              href="/dang-ky"
               onClick={() => {
                 setMobileMenuOpen(false);
               }}

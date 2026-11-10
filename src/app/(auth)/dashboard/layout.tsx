@@ -27,7 +27,7 @@ export default async function DashboardLayout(props: { children: React.ReactNode
           </li>
           <li>
             <Link
-              href="/dashboard/recipients/"
+              href="/dashboard/nguoi-nhan/"
               className="border-none text-gray-700 hover:text-gray-900"
             >
               {t('recipients_link')}

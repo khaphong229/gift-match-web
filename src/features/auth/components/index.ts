@@ -1,2 +1,1 @@
-export { DevAuthSwitcher } from './DevAuthSwitcher';
-export { GiftMatchAuthCard } from './GiftMatchAuthCard';
+export { AuthCard } from './AuthCard';

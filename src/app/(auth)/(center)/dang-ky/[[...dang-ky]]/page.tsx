@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { GiftMatchAuthCard } from '@/features/auth/components';
+import { AuthCard } from '@/features/auth/components';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('SignUp');
@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// GiftMatch Sign Up Page matching Auth-Login-cds9.html and Auth-OTP-lg14.html.
+// Trang Đăng ký GiftMatch (khớp giao diện Auth-Login-cds9.html).
 export default function SignUpPage() {
-  return <GiftMatchAuthCard initialMode="sign-up" />;
+  return <AuthCard initialMode="sign-up" />;
 }
