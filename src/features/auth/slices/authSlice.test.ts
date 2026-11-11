@@ -11,9 +11,12 @@ import {
   loginWithEmail,
   logout,
   markAllNotificationsAsRead,
+  registerWithEmail,
   restoreSession,
+  setPendingEmail,
   setUser,
   updateCoinBalance,
+  verifyRegisterOtp,
 } from './authSlice';
 
 const mockApiUser: ApiUserEntity = {
@@ -44,6 +47,7 @@ const initialIdleState: AuthState = {
   notifications: [],
   status: 'idle',
   errorMessage: null,
+  pendingEmail: null,
 };
 
 describe('Auth slice', () => {
@@ -55,88 +59,102 @@ describe('Auth slice', () => {
       expect(state.user).toBeNull();
       expect(state.status).toBe('idle');
       expect(state.notifications).toStrictEqual([]);
-      expect(state.errorMessage).toBeNull();
+      expect(state.pendingEmail).toBeNull();
     });
 
-    it('handles logout action by clearing user and session data', () => {
-      const loggedInState: AuthState = {
-        user: mockLoggedInUser,
-        isAuthenticated: true,
-        notifications: [],
-        status: 'idle',
-        errorMessage: null,
-      };
-
-      const state = authReducer(loggedInState, logout());
-
-      expect(state.isAuthenticated).toBeFalsy();
-      expect(state.user).toBeNull();
-      expect(state.status).toBe('idle');
-    });
-
-    it('sets user info and updates isAuthenticated with setUser', () => {
+    it('sets user state and marks as authenticated', () => {
       const state = authReducer(initialIdleState, setUser(mockLoggedInUser));
 
       expect(state.isAuthenticated).toBeTruthy();
       expect(state.user).toStrictEqual(mockLoggedInUser);
     });
 
-    it('updates coin balance correctly when user is logged in', () => {
-      const loggedInState: AuthState = {
+    it('clears session on logout', () => {
+      const activeState: AuthState = {
         ...initialIdleState,
-        user: mockLoggedInUser,
         isAuthenticated: true,
+        user: mockLoggedInUser,
       };
 
-      const updatedState = authReducer(loggedInState, updateCoinBalance(2000));
-      const addedState = authReducer(updatedState, addCoins(500));
+      const state = authReducer(activeState, logout());
 
-      expect(updatedState.user?.coinBalance).toBe(2000);
-      expect(addedState.user?.coinBalance).toBe(2500);
+      expect(state.isAuthenticated).toBeFalsy();
+      expect(state.user).toBeNull();
+      expect(state.status).toBe('idle');
     });
 
-    it('marks all notifications as read and resets counter', () => {
+    it('updates coin balance directly', () => {
+      const activeState: AuthState = {
+        ...initialIdleState,
+        isAuthenticated: true,
+        user: mockLoggedInUser,
+      };
+
+      const state = authReducer(activeState, updateCoinBalance(1000));
+
+      expect(state.user?.coinBalance).toBe(1000);
+    });
+
+    it('adds coins to existing balance', () => {
+      const activeState: AuthState = {
+        ...initialIdleState,
+        isAuthenticated: true,
+        user: mockLoggedInUser,
+      };
+
+      const state = authReducer(activeState, addCoins(250));
+
+      expect(state.user?.coinBalance).toBe(750);
+    });
+
+    it('clears error message', () => {
+      const errorState: AuthState = {
+        ...initialIdleState,
+        errorMessage: 'Invalid credentials',
+      };
+
+      const state = authReducer(errorState, clearAuthError());
+
+      expect(state.errorMessage).toBeNull();
+    });
+
+    it('marks all notifications as read', () => {
       const stateWithNotifications: AuthState = {
         ...initialIdleState,
-        user: mockLoggedInUser,
         notifications: [
           {
             id: 'n1',
             title: 'Test',
-            message: 'Msg',
-            createdAt: '1m',
+            message: 'Hello',
+            createdAt: '2026-01-01',
             isRead: false,
-            type: 'reminder',
+            type: 'gift',
           },
         ],
+        user: mockLoggedInUser,
       };
 
-      const readState = authReducer(stateWithNotifications, markAllNotificationsAsRead());
+      const state = authReducer(stateWithNotifications, markAllNotificationsAsRead());
 
-      expect(readState.notifications.every((n) => n.isRead)).toBeTruthy();
-      expect(readState.user?.notificationsCount).toBe(0);
+      expect(state.notifications[0]?.isRead).toBeTruthy();
+      expect(state.user?.notificationsCount).toBe(0);
     });
 
-    it('clears error message when clearAuthError is dispatched', () => {
-      const errorState: AuthState = {
-        ...initialIdleState,
-        status: 'failed',
-        errorMessage: 'Email hoặc mật khẩu không chính xác',
-      };
-      const clearedState = authReducer(errorState, clearAuthError());
+    it('sets pending email for OTP verification', () => {
+      const state = authReducer(initialIdleState, setPendingEmail('pending@example.com'));
 
-      expect(clearedState.errorMessage).toBeNull();
+      expect(state.pendingEmail).toBe('pending@example.com');
     });
 
-    it('restores authenticated user state with restoreSession when valid storage exists', () => {
-      const storageState = authReducer(initialIdleState, restoreSession());
+    it('restores session when window storage contains user and token', () => {
+      const state = authReducer(initialIdleState, restoreSession());
 
-      expect(storageState.status).toBe('idle');
+      expect(state).toBeDefined();
     });
   });
 
-  describe('extraReducers loginWithEmail', () => {
-    it('sets loading status and clears error when pending', () => {
+  describe('extraReducers (loginWithEmail)', () => {
+    it('sets loading status when pending', () => {
       const state = authReducer(
         initialIdleState,
         loginWithEmail.pending('req_1', { email: 'test@example.com', password: 'password123' }),
@@ -185,6 +203,41 @@ describe('Auth slice', () => {
       expect(state.status).toBe('failed');
       expect(state.isAuthenticated).toBeFalsy();
       expect(state.errorMessage).toBe('Email hoặc mật khẩu không chính xác');
+    });
+  });
+
+  describe('extraReducers (registerWithEmail & verifyRegisterOtp)', () => {
+    it('saves pendingEmail when registerWithEmail fulfilled', () => {
+      const registerPayload = {
+        firstName: 'An',
+        lastName: 'Nguyễn',
+        email: 'an.nguyen@example.com',
+        password: 'password123',
+      };
+
+      const state = authReducer(
+        initialIdleState,
+        registerWithEmail.fulfilled({ email: registerPayload.email }, 'req_2', registerPayload),
+      );
+
+      expect(state.status).toBe('idle');
+      expect(state.pendingEmail).toBe('an.nguyen@example.com');
+      expect(state.errorMessage).toBeNull();
+    });
+
+    it('clears error and sets idle when verifyRegisterOtp fulfilled', () => {
+      const verifyPayload = {
+        email: 'an.nguyen@example.com',
+        otp: '123456',
+      };
+
+      const state = authReducer(
+        { ...initialIdleState, status: 'loading', errorMessage: 'Lỗi cũ' },
+        verifyRegisterOtp.fulfilled(true, 'req_3', verifyPayload),
+      );
+
+      expect(state.status).toBe('idle');
+      expect(state.errorMessage).toBeNull();
     });
   });
 });

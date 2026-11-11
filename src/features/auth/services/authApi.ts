@@ -3,7 +3,13 @@
  */
 
 import { axiosClient } from '@/libs/AxiosClient';
-import type { LoginPayload, LoginResponse } from '../types';
+import type {
+  LoginPayload,
+  LoginResponse,
+  RegisterPayload,
+  ResendOtpPayload,
+  VerifyOtpPayload,
+} from '../types';
 
 export const authApi = {
   /**
@@ -15,5 +21,32 @@ export const authApi = {
   async login(payload: LoginPayload): Promise<LoginResponse> {
     const response = await axiosClient.post<LoginResponse>('/auth/email/login', payload);
     return response.data;
+  },
+
+  /**
+   * Đăng ký tài khoản mới bằng Email (trả về 204 No Content).
+   *
+   * @param payload - Thông tin đăng ký gồm email, password, firstName, lastName.
+   */
+  async register(payload: RegisterPayload): Promise<void> {
+    await axiosClient.post('/auth/email/register', payload);
+  },
+
+  /**
+   * Xác thực OTP 6 số để kích hoạt tài khoản.
+   *
+   * @param payload - Thông tin xác thực gồm email và mã otp.
+   */
+  async verifyOtp(payload: VerifyOtpPayload): Promise<void> {
+    await axiosClient.post('/auth/email/verify-otp', payload);
+  },
+
+  /**
+   * Gửi lại mã OTP qua email.
+   *
+   * @param payload - Địa chỉ email cần nhận lại mã OTP.
+   */
+  async resendOtp(payload: ResendOtpPayload): Promise<void> {
+    await axiosClient.post('/auth/email/resend-otp', payload);
   },
 };
