@@ -1,9 +1,9 @@
 /**
- * Bộ kiểm thử đơn vị cho schema xác thực form đăng nhập LoginValidation.
+ * Bộ kiểm thử đơn vị cho schema xác thực form đăng nhập và đăng ký.
  */
 
 import { assert, describe, expect, it } from 'vitest';
-import { LoginValidation } from './AuthValidation';
+import { LoginValidation, OtpValidation, RegisterValidation } from './AuthValidation';
 
 describe('LoginValidation schema', () => {
   describe('valid input', () => {
@@ -61,5 +61,61 @@ describe('LoginValidation schema', () => {
       assert(!result.success);
       expect(result.error.issues[0]?.message).toBe('Mật khẩu phải từ 6 ký tự');
     });
+  });
+});
+
+describe('RegisterValidation schema', () => {
+  describe('valid input', () => {
+    it('accepts valid registration data', () => {
+      const result = RegisterValidation.safeParse({
+        firstName: 'An',
+        lastName: 'Nguyễn',
+        email: 'an.nguyen@example.com',
+        password: 'securePassword123',
+        confirmPassword: 'securePassword123',
+      });
+
+      expect(result.success).toBeTruthy();
+    });
+  });
+
+  describe('invalid input', () => {
+    it('rejects mismatched password and confirmPassword', () => {
+      const result = RegisterValidation.safeParse({
+        firstName: 'An',
+        lastName: 'Nguyễn',
+        email: 'an.nguyen@example.com',
+        password: 'securePassword123',
+        confirmPassword: 'differentPassword456',
+      });
+
+      expect(result.success).toBeFalsy();
+      assert(!result.success);
+      expect(result.error.issues[0]?.message).toBe('Mật khẩu xác nhận không khớp');
+    });
+
+    it('rejects missing first name or last name', () => {
+      const result = RegisterValidation.safeParse({
+        firstName: '',
+        lastName: '   ',
+        email: 'an.nguyen@example.com',
+        password: 'securePassword123',
+        confirmPassword: 'securePassword123',
+      });
+
+      expect(result.success).toBeFalsy();
+    });
+  });
+});
+
+describe('OtpValidation schema', () => {
+  it('accepts 6-digit OTP code', () => {
+    const result = OtpValidation.safeParse({ otp: '123456' });
+    expect(result.success).toBeTruthy();
+  });
+
+  it('rejects OTP code with length different from 6', () => {
+    const result = OtpValidation.safeParse({ otp: '123' });
+    expect(result.success).toBeFalsy();
   });
 });

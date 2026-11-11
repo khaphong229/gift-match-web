@@ -9,7 +9,15 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { removeAuthCookie, setAuthCookie } from '@/libs/AuthCookie';
 import { ApiError } from '@/libs/AxiosClient';
 import { authApi } from '../services/authApi';
-import type { AuthState, AuthUser, LoginPayload, LoginResponse } from '../types';
+import type {
+  AuthState,
+  AuthUser,
+  LoginPayload,
+  LoginResponse,
+  RegisterPayload,
+  ResendOtpPayload,
+  VerifyOtpPayload,
+} from '../types';
 
 const isAuthUser = (value: unknown): value is AuthUser =>
   typeof value === 'object' && value !== null && 'id' in value && 'email' in value;
@@ -20,6 +28,7 @@ const initialState: AuthState = {
   notifications: [],
   status: 'idle',
   errorMessage: null,
+  pendingEmail: null,
 };
 
 /**
@@ -38,6 +47,63 @@ export const loginWithEmail = createAsyncThunk<
       return rejectWithValue(error.message);
     }
     return rejectWithValue(error instanceof Error ? error.message : 'Đăng nhập thất bại');
+  }
+});
+
+/**
+ * Thunk bất đồng bộ thực hiện đăng ký tài khoản bằng email qua API Gateway.
+ */
+export const registerWithEmail = createAsyncThunk<
+  { email: string },
+  RegisterPayload,
+  { rejectValue: string }
+>('auth/registerWithEmail', async (payload, { rejectWithValue }) => {
+  try {
+    await authApi.register(payload);
+    return { email: payload.email };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return rejectWithValue(error.message);
+    }
+    return rejectWithValue(error instanceof Error ? error.message : 'Đăng ký thất bại');
+  }
+});
+
+/**
+ * Thunk bất đồng bộ xác thực mã OTP 6 số để kích hoạt tài khoản.
+ */
+export const verifyRegisterOtp = createAsyncThunk<
+  boolean,
+  VerifyOtpPayload,
+  { rejectValue: string }
+>('auth/verifyRegisterOtp', async (payload, { rejectWithValue }) => {
+  try {
+    await authApi.verifyOtp(payload);
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return rejectWithValue(error.message);
+    }
+    return rejectWithValue(error instanceof Error ? error.message : 'Xác thực mã OTP thất bại');
+  }
+});
+
+/**
+ * Thunk bất đồng bộ gửi lại mã OTP qua email.
+ */
+export const resendRegisterOtp = createAsyncThunk<
+  boolean,
+  ResendOtpPayload,
+  { rejectValue: string }
+>('auth/resendRegisterOtp', async (payload, { rejectWithValue }) => {
+  try {
+    await authApi.resendOtp(payload);
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return rejectWithValue(error.message);
+    }
+    return rejectWithValue(error instanceof Error ? error.message : 'Gửi lại mã OTP thất bại');
   }
 });
 
@@ -127,6 +193,15 @@ const authSlice = createSlice({
       }
     },
     /**
+     * Cập nhật địa chỉ email đang chờ xác thực OTP.
+     *
+     * @param state - Trạng thái auth hiện tại.
+     * @param action - Email hoặc null.
+     */
+    setPendingEmail: (state, action: PayloadAction<string | null>) => {
+      state.pendingEmail = action.payload;
+    },
+    /**
      * Đánh dấu tất cả thông báo là đã đọc.
      *
      * @param state - Trạng thái auth hiện tại.
@@ -184,6 +259,52 @@ const authSlice = createSlice({
       .addCase(loginWithEmail.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? 'Đăng nhập thất bại';
+      })
+      // Đang gửi request đăng ký
+      .addCase(registerWithEmail.pending, (state) => {
+        state.status = 'loading';
+        state.errorMessage = null;
+      })
+      // Đăng ký thành công: lưu pendingEmail để chuyển sang bước nhập OTP
+      .addCase(registerWithEmail.fulfilled, (state, action) => {
+        state.status = 'idle';
+        state.errorMessage = null;
+        state.pendingEmail = action.payload.email;
+      })
+      // Đăng ký thất bại
+      .addCase(registerWithEmail.rejected, (state, action) => {
+        state.status = 'failed';
+        state.errorMessage = action.payload ?? 'Đăng ký thất bại';
+      })
+      // Đang xác thực OTP
+      .addCase(verifyRegisterOtp.pending, (state) => {
+        state.status = 'loading';
+        state.errorMessage = null;
+      })
+      // Xác thực OTP thành công
+      .addCase(verifyRegisterOtp.fulfilled, (state) => {
+        state.status = 'idle';
+        state.errorMessage = null;
+      })
+      // Xác thực OTP thất bại
+      .addCase(verifyRegisterOtp.rejected, (state, action) => {
+        state.status = 'failed';
+        state.errorMessage = action.payload ?? 'Mã OTP không hợp lệ hoặc đã hết hạn';
+      })
+      // Đang gửi lại mã OTP
+      .addCase(resendRegisterOtp.pending, (state) => {
+        state.status = 'loading';
+        state.errorMessage = null;
+      })
+      // Gửi lại mã OTP thành công
+      .addCase(resendRegisterOtp.fulfilled, (state) => {
+        state.status = 'idle';
+        state.errorMessage = null;
+      })
+      // Gửi lại mã OTP thất bại
+      .addCase(resendRegisterOtp.rejected, (state, action) => {
+        state.status = 'failed';
+        state.errorMessage = action.payload ?? 'Không thể gửi lại mã OTP';
       });
   },
 });
@@ -193,6 +314,7 @@ export const {
   restoreSession,
   clearAuthError,
   setUser,
+  setPendingEmail,
   updateCoinBalance,
   addCoins,
   markAllNotificationsAsRead,
