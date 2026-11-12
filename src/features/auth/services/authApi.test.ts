@@ -1,5 +1,5 @@
 /**
- * Bộ kiểm thử đơn vị cho API Service authApi (kết nối /auth/email/login).
+ * Bộ kiểm thử đơn vị cho API Service authApi (kết nối /auth/email/login, register, verify-otp, resend-otp).
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -36,5 +36,45 @@ describe('authApi service', () => {
       password: 'password123',
     });
     expect(result).toStrictEqual(mockResponse.data);
+  });
+
+  it('posts registration data to /auth/email/register', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
+
+    const payload = {
+      firstName: 'An',
+      lastName: 'Nguyễn',
+      email: 'an.nguyen@example.com',
+      password: 'password123',
+    };
+
+    await authApi.register(payload);
+
+    expect(postSpy).toHaveBeenCalledWith('/auth/email/register', payload);
+  });
+
+  it('posts OTP to /auth/email/verify-otp', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
+
+    const payload = {
+      email: 'an.nguyen@example.com',
+      otp: '123456',
+    };
+
+    await authApi.verifyOtp(payload);
+
+    expect(postSpy).toHaveBeenCalledWith('/auth/email/verify-otp', payload);
+  });
+
+  it('posts email to /auth/email/resend-otp', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
+
+    const payload = {
+      email: 'an.nguyen@example.com',
+    };
+
+    await authApi.resendOtp(payload);
+
+    expect(postSpy).toHaveBeenCalledWith('/auth/email/resend-otp', payload);
   });
 });

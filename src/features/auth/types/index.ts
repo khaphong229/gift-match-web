@@ -103,4 +103,20 @@ export type AuthState = {
   notifications: AuthNotification[];
   status: 'idle' | 'loading' | 'failed';
   errorMessage: string | null;
+  pendingEmail: string | null;
+};
+
+export type RegisterPayload = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+};
+
+export type VerifyOtpPayload = {
+  email: string;
+  otp: string;
+};
+export type ResendOtpPayload = {
+  email: string;
 };

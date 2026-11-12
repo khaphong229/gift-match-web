@@ -10,9 +10,20 @@ import {
   loginWithEmail as loginWithEmailAction,
   logout as logoutAction,
   markAllNotificationsAsRead,
+  registerWithEmail as registerWithEmailAction,
+  resendRegisterOtp as resendRegisterOtpAction,
+  setPendingEmail as setPendingEmailAction,
   updateCoinBalance as updateCoinBalanceAction,
+  verifyRegisterOtp as verifyRegisterOtpAction,
 } from '@/features/auth/slices/authSlice';
-import type { AuthNotification, AuthUser, LoginPayload } from '@/features/auth/types';
+import type {
+  AuthNotification,
+  AuthUser,
+  LoginPayload,
+  RegisterPayload,
+  ResendOtpPayload,
+  VerifyOtpPayload,
+} from '@/features/auth/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 
 export type UseAuthReturn = {
@@ -21,7 +32,12 @@ export type UseAuthReturn = {
   notifications: AuthNotification[];
   status: 'idle' | 'loading' | 'failed';
   errorMessage: string | null;
+  pendingEmail: string | null;
   loginWithEmail: (payload: LoginPayload) => Promise<boolean>;
+  registerWithEmail: (payload: RegisterPayload) => Promise<boolean>;
+  verifyRegisterOtp: (payload: VerifyOtpPayload) => Promise<boolean>;
+  resendRegisterOtp: (payload: ResendOtpPayload) => Promise<boolean>;
+  setPendingEmail: (email: string | null) => void;
   logout: () => void;
   clearError: () => void;
   addCoins: (amount: number) => void;
@@ -44,9 +60,25 @@ export const useAuth = (): UseAuthReturn => {
     notifications: auth.notifications,
     status: auth.status,
     errorMessage: auth.errorMessage,
+    pendingEmail: auth.pendingEmail,
     loginWithEmail: async (payload: LoginPayload) => {
       const result = await dispatch(loginWithEmailAction(payload));
       return loginWithEmailAction.fulfilled.match(result);
+    },
+    registerWithEmail: async (payload: RegisterPayload) => {
+      const result = await dispatch(registerWithEmailAction(payload));
+      return registerWithEmailAction.fulfilled.match(result);
+    },
+    verifyRegisterOtp: async (payload: VerifyOtpPayload) => {
+      const result = await dispatch(verifyRegisterOtpAction(payload));
+      return verifyRegisterOtpAction.fulfilled.match(result);
+    },
+    resendRegisterOtp: async (payload: ResendOtpPayload) => {
+      const result = await dispatch(resendRegisterOtpAction(payload));
+      return resendRegisterOtpAction.fulfilled.match(result);
+    },
+    setPendingEmail: (email: string | null) => {
+      dispatch(setPendingEmailAction(email));
     },
     logout: () => {
       dispatch(logoutAction());
