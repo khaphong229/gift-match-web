@@ -19,8 +19,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Environment variables needed during build
-ARG NEXT_PUBLIC_APP_URL
-ARG NEXT_PUBLIC_API_GATEWAY_URL
+ARG NEXT_PUBLIC_APP_URL=https://giftmatch.io.vn
+ARG NEXT_PUBLIC_API_GATEWAY_URL=https://gateway.giftmatch.io.vn/api/v1
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_cmVsYXhlZC10dXJrZXktNjcuY2xlcmsuYWNjb3VudHMuZGV2JA
 ARG CLERK_SECRET_KEY=your_clerk_secret_key
 ARG NEXT_PUBLIC_LOGGING_LEVEL=info
