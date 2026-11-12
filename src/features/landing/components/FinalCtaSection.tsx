@@ -43,7 +43,7 @@ export const FinalCtaSection = (props: { className?: string }) => {
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2 lg:justify-start">
               <Link
-                href="/sign-up"
+                href="/dang-ky"
                 className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F2B544] px-8 text-base font-bold text-[#1C1F26] no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-transform hover:scale-105"
               >
                 <span>{t('final_cta_btn_primary')}</span>

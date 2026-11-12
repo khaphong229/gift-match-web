@@ -10,6 +10,7 @@ const config: KnipConfig = {
     'src/components/ui/**',
     'src/components/user/**',
     'src/components/admin/**',
+    'src/assets/**',
     'src/features/counter/**',
     'src/libs/I18nNavigation.ts',
   ],

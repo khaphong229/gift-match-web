@@ -44,7 +44,7 @@ export const UserFooter = (props: { className?: string }) => {
               {t('link_gift_matching')}
             </Link>
             <Link
-              href="/dashboard/recipients"
+              href="/dashboard/nguoi-nhan"
               className="text-sm font-medium text-[#A9AEB8] transition-colors hover:text-white"
             >
               {t('link_gift_crm')}
@@ -129,7 +129,7 @@ export const UserFooter = (props: { className?: string }) => {
 
       {/* Bottom Sub-bar */}
       <div className="mx-auto mt-10 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-[#2C313E] pt-6 text-xs text-[#8E94A0] sm:flex-row">
-        <div>{t('copyright', { year: currentYear })}</div>
+        <div suppressHydrationWarning>{t('copyright', { year: currentYear })}</div>
         <div>Made with ❤️ for Vietnam</div>
       </div>
     </footer>

@@ -105,14 +105,14 @@ export const FateDiscoverySection = (props: { className?: string }) => {
             {/* Actions */}
             <div className="mt-3 flex flex-wrap gap-3">
               <Link
-                href="/sign-up"
+                href="/dang-ky"
                 className="inline-flex h-12 items-center gap-2 rounded-full bg-[#F2B544] px-6 text-sm font-bold text-[#1C1F26] no-underline transition-transform hover:scale-105"
               >
                 <span>{t('destiny_cta_12')}</span>
                 <ArrowRightIcon size={16} />
               </Link>
               <Link
-                href="/sign-up"
+                href="/dang-ky"
                 className="inline-flex h-12 items-center rounded-full border-[1.5px] border-white/35 px-6 text-sm font-bold text-white no-underline transition-colors hover:bg-white/10"
               >
                 <span>{t('destiny_cta_numerology')}</span>
@@ -313,7 +313,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
 
               {/* Link */}
               <Link
-                href="/sign-up"
+                href="/dang-ky"
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#F2B544] hover:underline sm:text-sm"
               >
                 <span>{t('zodiac_read_full')}</span>

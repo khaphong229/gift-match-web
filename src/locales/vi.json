@@ -352,6 +352,23 @@
     "btn_confirm": "Xác nhận",
     "otp_help_sms": "Không thấy SMS? Kiểm tra hộp tin nhắn rác hoặc chờ hết thời gian để gửi lại.",
     "otp_help_attempts": "Sai quá 5 lần, bạn cần đợi 15 phút để nhập lại.",
-    "home_back_label": "Về trang chủ"
+    "home_back_label": "Về trang chủ",
+    "login_heading": "Đăng nhập",
+    "signup_heading": "Đăng ký",
+    "input_identifier_placeholder": "Số điện thoại hoặc email",
+    "input_password_placeholder": "Mật khẩu",
+    "remember_me": "Ghi nhớ đăng nhập",
+    "forgot_password": "Quên mật khẩu?",
+    "btn_login": "Đăng nhập",
+    "btn_logging_in": "Đang đăng nhập...",
+    "btn_signup": "Đăng ký",
+    "divider_or_quick": "hoặc đăng nhập nhanh",
+    "btn_google": "Google",
+    "btn_facebook": "Facebook",
+    "no_account_prompt": "Bạn chưa có tài khoản?",
+    "register_now": "Đăng ký ngay",
+    "has_account_prompt": "Bạn đã có tài khoản?",
+    "login_now": "Đăng nhập ngay",
+    "error_missing_fields": "Vui lòng nhập đầy đủ thông tin"
   }
 }

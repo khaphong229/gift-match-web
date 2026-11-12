@@ -8,8 +8,8 @@ export default function AuthLayout(props: { children: React.ReactNode }) {
         cssLayerName: 'clerk', // Ensure Clerk is compatible with Tailwind CSS v4
       }}
       localization={ClerkLocalizations.defaultLocale}
-      signInUrl="/sign-in"
-      signUpUrl="/sign-up"
+      signInUrl="/dang-nhap"
+      signUpUrl="/dang-ky"
       signInFallbackRedirectUrl="/dashboard"
       signUpFallbackRedirectUrl="/dashboard"
       afterSignOutUrl="/"

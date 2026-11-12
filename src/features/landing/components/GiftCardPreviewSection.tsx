@@ -265,7 +265,7 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
           {/* Action CTA */}
           <div className="pt-2">
             <Link
-              href="/sign-up"
+              href="/dang-ky"
               className="inline-flex h-12 items-center gap-2 rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white no-underline transition-all hover:bg-[#0A5F52]"
             >
               <span>{t('giftcard_cta')}</span>

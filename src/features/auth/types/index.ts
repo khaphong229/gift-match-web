@@ -1,19 +1,78 @@
 /**
- * Type definitions for the Authentication module and Mock User state.
+ * Định nghĩa kiểu dữ liệu cho phân hệ Xác thực (Authentication) khớp với API Gateway.
  */
 
-export type AuthUser = {
-  id: string;
+/** Thực thể vai trò người dùng (Role) trả về từ Backend */
+type RoleEntity = {
+  id: number;
   name: string;
-  email: string;
-  avatarUrl?: string;
-  initials: string;
-  coinBalance: number;
-  role: 'user' | 'admin';
-  tier: string;
-  notificationsCount: number;
+  __entity?: string;
 };
 
+/** Thực thể trạng thái tài khoản (Status) trả về từ Backend */
+type StatusEntity = {
+  id: number;
+  name: string;
+  __entity?: string;
+};
+
+/**
+ * Thực thể User gốc trả về trực tiếp từ API Gateway (/auth/email/login).
+ */
+export type ApiUserEntity = {
+  id: number | string;
+  email: string;
+  provider?: string;
+  socialId?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  birthDate?: string | null;
+  gender?: string | null;
+  isOnboarded?: boolean;
+  subscriptionTier?: string;
+  maxRecipientsQuota?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  deletedAt?: string | null;
+  photo?: string | null;
+  role?: RoleEntity;
+  status?: StatusEntity;
+  __entity?: string;
+};
+
+/**
+ * Thông tin User đã được chuẩn hóa để lưu trong Redux Store và hiển thị trên giao diện (UI).
+ */
+export type AuthUser = {
+  id: number | string;
+  email: string;
+  name: string;
+  initials: string;
+  coinBalance: number;
+  tier: string;
+  notificationsCount: number;
+  provider?: string;
+  socialId?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  birthDate?: string | null;
+  gender?: string | null;
+  isOnboarded?: boolean;
+  subscriptionTier?: string;
+  maxRecipientsQuota?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  deletedAt?: string | null;
+  photo?: string | null;
+  avatarUrl?: string;
+  role?: RoleEntity | string;
+  status?: StatusEntity | string;
+  __entity?: string;
+};
+
+/** Thông báo nội bộ cho người dùng */
 export type AuthNotification = {
   id: string;
   title: string;
@@ -23,9 +82,25 @@ export type AuthNotification = {
   type: 'gift' | 'reminder' | 'coin';
 };
 
+/** Dữ liệu gửi lên khi đăng nhập bằng email */
+export type LoginPayload = {
+  email: string;
+  password: string;
+};
+
+/** Phản hồi nhận về từ API đăng nhập */
+export type LoginResponse = {
+  token: string;
+  refreshToken?: string;
+  tokenExpires?: number;
+  user: ApiUserEntity;
+};
+
+/** Trạng thái quản lý trong Redux authSlice */
 export type AuthState = {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  isDevMock: boolean;
   notifications: AuthNotification[];
+  status: 'idle' | 'loading' | 'failed';
+  errorMessage: string | null;
 };

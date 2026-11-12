@@ -31,7 +31,7 @@ export const GiftMatchModules: readonly GiftMatchModuleDescriptor[] = [
     pillar: 'Core',
     priority: 'P0',
     sprint: 'S1',
-    routePath: '/sign-in',
+    routePath: '/dang-nhap',
   },
   {
     code: 'M02',

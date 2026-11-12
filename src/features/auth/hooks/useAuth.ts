@@ -1,33 +1,38 @@
+/**
+ * Custom Hook useAuth cung cấp giao diện truy cập tập trung vào Redux auth state.
+ */
+
 'use client';
 
 import {
   addCoins as addCoinsAction,
-  loginAsMockUser,
+  clearAuthError as clearAuthErrorAction,
+  loginWithEmail as loginWithEmailAction,
   logout as logoutAction,
   markAllNotificationsAsRead,
-  toggleMockAuth,
   updateCoinBalance as updateCoinBalanceAction,
 } from '@/features/auth/slices/authSlice';
-import type { AuthNotification, AuthUser } from '@/features/auth/types';
+import type { AuthNotification, AuthUser, LoginPayload } from '@/features/auth/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 
 export type UseAuthReturn = {
   user: AuthUser | null;
   isAuthenticated: boolean;
-  isDevMock: boolean;
   notifications: AuthNotification[];
-  login: () => void;
+  status: 'idle' | 'loading' | 'failed';
+  errorMessage: string | null;
+  loginWithEmail: (payload: LoginPayload) => Promise<boolean>;
   logout: () => void;
-  toggleAuth: () => void;
+  clearError: () => void;
   addCoins: (amount: number) => void;
   setCoins: (amount: number) => void;
   readAllNotifications: () => void;
 };
 
 /**
- * Custom hook providing centralized access to authentication state and mock simulation controls.
+ * Hook quản lý trạng thái xác thực và các hành động đăng nhập/đăng xuất.
  *
- * @returns Object containing user state, flags, and authentication control actions.
+ * @returns Đối tượng chứa thông tin user, trạng thái xác thực và các hàm điều khiển.
  */
 export const useAuth = (): UseAuthReturn => {
   const dispatch = useAppDispatch();
@@ -36,16 +41,18 @@ export const useAuth = (): UseAuthReturn => {
   return {
     user: auth.user,
     isAuthenticated: auth.isAuthenticated,
-    isDevMock: auth.isDevMock,
     notifications: auth.notifications,
-    login: () => {
-      dispatch(loginAsMockUser());
+    status: auth.status,
+    errorMessage: auth.errorMessage,
+    loginWithEmail: async (payload: LoginPayload) => {
+      const result = await dispatch(loginWithEmailAction(payload));
+      return loginWithEmailAction.fulfilled.match(result);
     },
     logout: () => {
       dispatch(logoutAction());
     },
-    toggleAuth: () => {
-      dispatch(toggleMockAuth());
+    clearError: () => {
+      dispatch(clearAuthErrorAction());
     },
     addCoins: (amount: number) => {
       dispatch(addCoinsAction(amount));

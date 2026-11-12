@@ -215,7 +215,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
             {/* Action Button */}
             <div className="pt-2">
               <Link
-                href="/sign-up"
+                href="/dang-ky"
                 className="inline-flex h-13 items-center gap-2 rounded-full bg-[#0E7C6B] px-7 text-sm font-bold text-white no-underline transition-transform hover:scale-105"
               >
                 <span>{t('crm_cta')}</span>
