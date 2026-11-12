@@ -1,4 +1,4 @@
-name: Deploy Frontend to Production Server
+name: Deploy Frontend to Production Server (GHCR)
 
 on:
   push:
@@ -6,46 +6,108 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
+  build-and-push:
+    name: Build & Push Docker Image to GHCR
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Repository Name Lowercase
+        id: prep
+        run: |
+          echo "image_name=ghcr.io/${GITHUB_REPOSITORY,,}" >> $GITHUB_OUTPUT
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.prep.outputs.image_name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   deploy:
     name: Deploy to Cloud Linux Server
+    needs: build-and-push
     runs-on: ubuntu-latest
     steps:
       - name: Executing remote SSH commands using ssh-action
         uses: appleboy/ssh-action@v1.0.3
         env:
           PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          REPO_NAME: ${{ github.repository }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           password: ${{ secrets.SERVER_PASSWORD }}
           port: ${{ secrets.SERVER_PORT || 22 }}
-          envs: PRODUCTION_ENV
+          envs: PRODUCTION_ENV,GITHUB_TOKEN,GITHUB_ACTOR,REPO_NAME
           script_stop: true
           script: |
-            echo "==> Di chuyển vào thư mục Frontend"
+            IMAGE_NAME="ghcr.io/$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]')"
+
+            echo "==> Tạo thư mục Frontend trên Server (nếu chưa có)"
+            mkdir -p /var/www/gift_match/gift-match-web
             cd /var/www/gift_match/gift-match-web
 
-            echo "==> Bảo lưu file .env và kéo code mới nhất từ nhánh main"
-            if [ -f .env ]; then cp -f .env "$HOME/.env.giftmatch.backup" && rm -f .env; fi
-            git pull origin main
-            if [ -f "$HOME/.env.giftmatch.backup" ]; then cp -f "$HOME/.env.giftmatch.backup" .env; fi
+            echo "==> Dọn dẹp mã nguồn cũ trên server (xóa src, .git để bảo mật)"
+            rm -rf .git src apps libs test public node_modules .github Dockerfile .dockerignore package*.json tsconfig* next.config* 2>/dev/null || true
 
-            echo "==> Đồng bộ file .env từ GitHub Secrets (nếu có)"
+            echo "==> Đồng bộ file .env từ GitHub Secrets"
             if [ -n "$PRODUCTION_ENV" ]; then
               printf '%s\n' "$PRODUCTION_ENV" > .env
               echo "==> Đã cập nhật .env từ GitHub Secrets!"
             fi
 
-            echo "==> Build và khởi động lại container Frontend"
-            if docker compose version >/dev/null 2>&1; then
-              docker compose up -d --build
-            else
-              docker-compose up -d --build
-            fi
+            echo "==> Tạo file docker-compose.yaml chạy Image từ GHCR"
+            printf '%s\n' \
+              "services:" \
+              "  frontend:" \
+              "    image: ${IMAGE_NAME}:latest" \
+              "    container_name: giftmatch-frontend" \
+              "    restart: unless-stopped" \
+              "    ports:" \
+              "      - '\${FRONTEND_PORT:-3000}:3000'" \
+              "    env_file:" \
+              "      - .env" \
+              "    environment:" \
+              "      - NODE_ENV=production" \
+              "      - PORT=3000" \
+              "      - HOSTNAME=0.0.0.0" \
+              "    healthcheck:" \
+              "      test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1:3000 || exit 1']" \
+              "      interval: 15s" \
+              "      timeout: 5s" \
+              "      retries: 3" \
+              "      start_period: 20s" > docker-compose.yaml
 
-            echo "==> Dọn dẹp cache Docker để tiết kiệm ổ cứng"
-            docker builder prune -f
+            echo "==> Đăng nhập vào GHCR"
+            echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-            echo "==> Frontend đã được deploy thành công!"
+            echo "==> Kéo Image mới nhất từ GHCR về và khởi động lại container"
+            docker compose pull
+            docker compose up -d --remove-orphans
+
+            echo "==> Dọn dẹp image cũ để giải phóng dung lượng ổ cứng"
+            docker image prune -f
+
+            echo "==> Frontend đã được deploy thành công từ GHCR! KHÔNG LƯU MÃ NGUỒN TRÊN SERVER!"
