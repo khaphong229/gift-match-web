@@ -19,7 +19,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import {
   cancelUserSubscription,
   clearBillingError,
-  fetchBillingOverview,
+  fetchMySubscription,
   toggleSubscriptionAutoRenew,
 } from '@/features/billing/slices/billingSlice';
 import type {
@@ -51,7 +51,7 @@ export const SubscriptionManageView = () => {
   const isLoading = status === 'loading';
 
   useEffect(() => {
-    void dispatch(fetchBillingOverview());
+    void dispatch(fetchMySubscription());
   }, [dispatch]);
 
   const effectiveSubscription: UserSubscription = subscription ?? {

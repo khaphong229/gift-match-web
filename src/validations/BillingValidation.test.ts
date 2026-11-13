@@ -1,12 +1,12 @@
 /**
- * Unit tests cho BillingCheckoutValidation schema.
+ * Unit tests cho BillingCheckoutValidation và StartTrialValidation schemas.
  */
 
 import { describe, expect, it } from 'vitest';
-import { BillingCheckoutValidation } from './BillingValidation';
+import { BillingCheckoutValidation, StartTrialValidation } from './BillingValidation';
 
-describe('billing checkout validation schema', () => {
-  describe('valid payloads', () => {
+describe('BillingValidation schemas', () => {
+  describe('checkout form schema', () => {
     it('accepts valid monthly VietQR checkout payload with coupon', () => {
       const result = BillingCheckoutValidation.safeParse({
         planId: 'monthly',
@@ -27,9 +27,7 @@ describe('billing checkout validation schema', () => {
 
       expect(result.success).toBeTruthy();
     });
-  });
 
-  describe('invalid payloads', () => {
     it('rejects free plan in checkout payload', () => {
       const result = BillingCheckoutValidation.safeParse({
         planId: 'free',
@@ -60,6 +58,67 @@ describe('billing checkout validation schema', () => {
       });
 
       expect(result.success).toBeFalsy();
+    });
+  });
+
+  describe('start trial form schema', () => {
+    it('accepts paid plan trial when autoRenewAfterTrial is disabled', () => {
+      const result = StartTrialValidation.safeParse({
+        planCode: 'PLUS_MONTHLY',
+        autoRenewAfterTrial: false,
+        trialAutoRenewConsent: false,
+        mandateId: '',
+      });
+
+      expect(result.success).toBeTruthy();
+    });
+
+    it('accepts trial with autoRenewAfterTrial enabled when consent and active mandateId exist', () => {
+      const result = StartTrialValidation.safeParse({
+        planCode: 'PRO_MONTHLY',
+        autoRenewAfterTrial: true,
+        trialAutoRenewConsent: true,
+        mandateId: 'MND-ACTIVE-2026',
+      });
+
+      expect(result.success).toBeTruthy();
+    });
+
+    it('rejects FREE planCode in start trial payload', () => {
+      const result = StartTrialValidation.safeParse({
+        planCode: 'FREE',
+        autoRenewAfterTrial: false,
+        trialAutoRenewConsent: false,
+      });
+
+      expect(result.success).toBeFalsy();
+    });
+
+    it('rejects empty planCode in start trial payload', () => {
+      const result = StartTrialValidation.safeParse({
+        planCode: '   ',
+        autoRenewAfterTrial: false,
+        trialAutoRenewConsent: false,
+      });
+
+      expect(result.success).toBeFalsy();
+    });
+
+    it('rejects autoRenewAfterTrial without explicit consent and mandateId', () => {
+      const result = StartTrialValidation.safeParse({
+        planCode: 'PLUS_MONTHLY',
+        autoRenewAfterTrial: true,
+        trialAutoRenewConsent: false,
+        mandateId: '',
+      });
+
+      const issuePaths = result.success
+        ? []
+        : result.error.issues.map((issue) => issue.path.join('.'));
+
+      expect(result.success).toBeFalsy();
+      expect(issuePaths).toContain('trialAutoRenewConsent');
+      expect(issuePaths).toContain('mandateId');
     });
   });
 });

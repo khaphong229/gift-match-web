@@ -1,28 +1,60 @@
 /**
- * Dịch vụ HTTP API cho feature Billing (Gói thành viên & Thanh toán — M09).
+ * Dịch vụ HTTP API cho feature Billing & Subscription (SVC-5 qua API Gateway :8080/api/v1).
  *
- * Toàn bộ các cuộc gọi đều đi qua axiosClient tập trung (:8080/api/v1).
- * TODO: [Team] Đồng bộ lại đường dẫn endpoint cụ thể khi Backend hoàn tất Swagger M09.
+ * Toàn bộ cuộc gọi đi qua axiosClient tập trung, tự động đính kèm Bearer JWT
+ * và hỗ trợ header Idempotency-Key cho các thao tác ghi trạng thái.
  */
 
 import type {
-  BillingOverviewResponse,
   BillingTransaction,
   CheckoutSession,
   CreateCheckoutPayload,
+  StartSubscriptionTrialRequestDto,
+  SubscriptionMeResponseDto,
+  SubscriptionPlanDto,
+  SubscriptionTrialResponseDto,
   UserSubscription,
 } from '@/features/billing/types';
+import { buildIdempotentConfig } from '@/features/billing/utils/billingHttp';
 import { axiosClient } from '@/libs/AxiosClient';
 
-/** Tập hợp các phương thức gọi API quản lý gói thành viên và giao dịch thanh toán */
+/** Tập hợp các phương thức gọi API quản lý gói thành viên, dùng thử và thanh toán */
 export const billingApi = {
   /**
-   * Lấy tổng quan gói cước, gói hiện tại và lịch sử thanh toán của người dùng.
+   * Lấy danh sách tất cả gói thành viên công khai (`FREE` / `PLUS` / `PRO`).
    *
-   * @returns Dữ liệu tổng hợp gồm danh sách gói, gói đang dùng và danh sách giao dịch.
+   * @returns Mảng các gói thành viên đang mở trên hệ thống.
    */
-  async getOverview(): Promise<{ data: BillingOverviewResponse }> {
-    const response = await axiosClient.get<{ data: BillingOverviewResponse }>('/billing/overview');
+  async getPlans(): Promise<SubscriptionPlanDto[]> {
+    const response = await axiosClient.get<SubscriptionPlanDto[]>('/subscriptions/plans');
+    return response.data;
+  },
+
+  /**
+   * Lấy thông tin gói đăng ký, trạng thái đồng bộ, quyền lợi và đơn chờ thanh toán của người dùng hiện tại.
+   *
+   * @returns Chi tiết trạng thái gói và quyền lợi `entitlement` của người dùng.
+   */
+  async getMySubscription(): Promise<SubscriptionMeResponseDto> {
+    const response = await axiosClient.get<SubscriptionMeResponseDto>('/subscriptions/me');
+    return response.data;
+  },
+
+  /**
+   * Kích hoạt gói dùng thử miễn phí cho người dùng đủ điều kiện kèm khóa chống gửi trùng `Idempotency-Key`.
+   *
+   * @param payload - Tùy chọn mã gói dùng thử, cấu hình gia hạn tự động, sự đồng thuận và mã Mandate.
+   * @returns Thông tin gói dùng thử vừa kích hoạt kèm quyền lợi mới.
+   */
+  async startTrial(
+    payload: StartSubscriptionTrialRequestDto = {},
+  ): Promise<SubscriptionTrialResponseDto> {
+    const config = buildIdempotentConfig(payload.idempotencyKey);
+    const response = await axiosClient.post<SubscriptionTrialResponseDto>(
+      '/subscriptions/trial',
+      payload,
+      config,
+    );
     return response.data;
   },
 

@@ -517,9 +517,13 @@ export const BillingCheckoutView = (props: { initialPlanId: PaidBillingPlanId })
   const couponInput = useWatch({ control: form.control, name: 'couponCode' });
 
   const isLoading = status === 'loading';
-  const currentPlan = plans.find((item) => item.id === selectedPlanId);
+  const currentPlan = plans.find((item) =>
+    selectedPlanId === 'yearly'
+      ? item.billingCycleDays >= 365
+      : item.tier !== 'FREE' && item.billingCycleDays < 365,
+  );
   const defaultPriceVnd = selectedPlanId === 'yearly' ? 629_000 : 79_000;
-  const planPriceVnd = currentPlan?.priceVnd ?? defaultPriceVnd;
+  const planPriceVnd = currentPlan?.price ?? defaultPriceVnd;
   const qrInfo: VietQrTransferInfo =
     activeCheckout?.qrInfo ?? buildDefaultVietQrInfo(selectedPlanId);
 
