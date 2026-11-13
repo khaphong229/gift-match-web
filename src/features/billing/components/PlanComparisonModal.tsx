@@ -145,13 +145,6 @@ export const PlanComparisonModal = (props: {
       size="xl"
       title={t('compare_modal_title')}
       subtitle={t('compare_modal_subtitle')}
-      footer={
-        <div className="flex items-center justify-end">
-          <Button variant="secondary" size="md" onClick={props.onClose}>
-            {t('compare_close_btn')}
-          </Button>
-        </div>
-      }
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
