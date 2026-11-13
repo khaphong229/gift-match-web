@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppIcon, FeatureIcon, GigiMascot } from '@/components/icons';
-import { BackButton, Badge, Button, CoinBadge, EmptyState, InlineAlert } from '@/components/ui';
+import { Badge, Button, CoinBadge, EmptyState, InlineAlert } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { SUBSCRIPTION_FEATURE_FLAGS } from '@/features/billing/constants/billingPlans';
 import {
@@ -177,9 +177,9 @@ const CurrentEntitlementBanner = (props: {
   return (
     <section className="flex flex-col gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-5 shadow-[0_8px_24px_rgba(28,31,38,0.05)] sm:p-6">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <div className="flex items-start gap-3.5 sm:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center">
           <FeatureIcon name="gift-card" size={52} className="shrink-0" />
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold tracking-[0.1em] text-[#0E7C6B] uppercase">
                 {t('entitlement_eyebrow')}
@@ -209,36 +209,42 @@ const CurrentEntitlementBanner = (props: {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {props.hasPlans && (
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<AppIcon name="compare" size={15} />}
-              onClick={props.onOpenComparison}
-            >
-              {t('open_comparison_btn')}
-            </Button>
-          )}
+        <div className="flex items-center justify-between gap-5 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2.5 lg:flex-col lg:items-start">
+            {props.hasPlans && (
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<AppIcon name="compare" size={15} />}
+                onClick={props.onOpenComparison}
+              >
+                {t('open_comparison_btn')}
+              </Button>
+            )}
 
-          {props.canStartTrial && (
-            <Button
-              variant="accent"
-              size="sm"
-              leftIcon={<AppIcon name="sparkle" size={15} />}
-              onClick={props.onOpenTrial}
-            >
-              {t('cta_start_trial')}
-            </Button>
-          )}
+            {props.canStartTrial && (
+              <Button
+                variant="accent"
+                size="sm"
+                leftIcon={<AppIcon name="sparkle" size={15} />}
+                onClick={props.onOpenTrial}
+              >
+                {t('cta_start_trial')}
+              </Button>
+            )}
 
-          <Link
-            href="/quan-ly-goi"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-3.5 text-xs font-bold text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
-          >
-            <AppIcon name="wallet" size={14} />
-            <span>{t('manage_subscription_link')}</span>
-          </Link>
+            <Link
+              href="/quan-ly-goi"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-3.5 text-xs font-bold text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
+            >
+              <AppIcon name="wallet" size={14} />
+              <span>{t('manage_subscription_link')}</span>
+            </Link>
+          </div>
+
+          <div className="hidden shrink-0 sm:block">
+            <GigiMascot variant="coin" size={96} />
+          </div>
         </div>
       </div>
 
@@ -445,23 +451,15 @@ export const BillingPlansView = () => {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-8 lg:py-10">
-      <BackButton fallbackHref="/trang-chu" label={t('back_to_home')} />
-
-      {/* Header + Mascot */}
-      <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-bold tracking-[0.1em] text-[#0B6B5D] uppercase">
-            {t('plans_eyebrow')}
-          </span>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-5xl">
-            {t('plans_title')}
-          </h1>
-          <p className="text-base font-semibold text-[#5B6170]">{t('plans_subtitle')}</p>
-        </div>
-
-        <div className="hidden shrink-0 sm:block">
-          <GigiMascot variant="coin" size={132} />
-        </div>
+      {/* Header */}
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-bold tracking-[0.1em] text-[#0B6B5D] uppercase">
+          {t('plans_eyebrow')}
+        </span>
+        <h1 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-5xl">
+          {t('plans_title')}
+        </h1>
+        <p className="text-base font-semibold text-[#5B6170]">{t('plans_subtitle')}</p>
       </div>
 
       {/* Cảnh báo lỗi tải dữ liệu */}
