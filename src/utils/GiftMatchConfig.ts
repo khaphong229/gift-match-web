@@ -87,7 +87,7 @@ export const GiftMatchModules: readonly GiftMatchModuleDescriptor[] = [
     pillar: 'Discover',
     priority: 'P1',
     sprint: 'S4',
-    routePath: '/dashboard',
+    routePath: '/goi-cao-cap',
   },
   {
     code: 'M10',

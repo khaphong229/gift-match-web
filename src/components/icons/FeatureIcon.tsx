@@ -16,6 +16,7 @@ export type FeatureIconName =
   | 'reminder'
   | 'streak'
   | 'swipe'
+  | 'video'
   | 'wishlist';
 
 const featureIconMap: Record<FeatureIconName, React.ReactNode> = {
@@ -542,6 +543,41 @@ const featureIconMap: Record<FeatureIconName, React.ReactNode> = {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+    </>
+  ),
+  video: (
+    <>
+      <rect
+        x="8"
+        y="14"
+        width="48"
+        height="34"
+        rx="8"
+        fill="#FFFFFF"
+        stroke="#1C1F26"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <circle
+        cx="32"
+        cy="29"
+        r="9"
+        fill="#F2B544"
+        stroke="#1C1F26"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <path
+        d="m30 25 6 4-6 4Z"
+        fill="#1C1F26"
+        stroke="#1C1F26"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M16 42h32" stroke="#E2DED6" strokeWidth="3" strokeLinecap="round" />
+      <path d="M16 42h18" stroke="#0E7C6B" strokeWidth="3" strokeLinecap="round" />
     </>
   ),
   wishlist: (
