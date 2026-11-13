@@ -1,5 +1,10 @@
 import { ApiError } from '@/libs/AxiosClient';
 
+/**
+ * Normalized Billing API error details shared across Billing and Wallet features.
+ *
+ * @public
+ */
 export type BillingApiErrorInfo = {
   status: number;
   errorCode: string;
@@ -95,6 +100,7 @@ export const extractBillingError = (
 /**
  * Generates a unique idempotency key for mutating Billing and Wallet requests.
  *
+ * @public
  * @param prefix - Optional namespace prefix prepended before the random UUID.
  * @returns Unique idempotency key string.
  */
@@ -108,6 +114,7 @@ export const createIdempotencyKey = (prefix?: string): string => {
 /**
  * Builds an Axios-compatible header config containing an Idempotency-Key.
  *
+ * @public
  * @param idempotencyKey - Optional pre-generated idempotency key; generates a new UUID when omitted.
  * @returns Request configuration object with the Idempotency-Key header.
  */
@@ -127,6 +134,7 @@ export const buildIdempotentConfig = (
 /**
  * Formats a numeric Gift Coin amount using Vietnamese dot thousand separators.
  *
+ * @public
  * @param amount - Raw coin quantity (positive, zero, or negative).
  * @returns Formatted coin string without currency suffix.
  */
@@ -151,6 +159,7 @@ export const formatCoinAmount = (amount: number): string => {
 /**
  * Formats an ISO-8601 timestamp into Vietnamese date-time display (`HH:mm dd/MM/yyyy`).
  *
+ * @public
  * @param iso - ISO timestamp string or nullable value from the API.
  * @returns Formatted Vietnam-timezone string, or em-dash when empty or invalid.
  */
