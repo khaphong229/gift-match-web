@@ -116,6 +116,8 @@
   "CommonUI": {
     "retry": "Thử lại",
     "cancel": "Hủy",
+    "close": "Đóng",
+    "back": "Quay lại",
     "view": "Xem",
     "save_to_wishlist": "Lưu vào wishlist",
     "match_score_format": "{score}/10 hợp",
@@ -158,11 +160,16 @@
     "invite_friend_action": "Mời bạn ngay"
   },
   "AdminLayout": {
-    "nav_dashboard": "Tổng quan",
-    "nav_products": "Quà & Affiliate",
-    "nav_users": "Người dùng",
-    "nav_campaigns": "Sự kiện & Xu",
-    "nav_settings": "Cài đặt hệ thống",
+    "section_main": "Quản lý chính",
+    "nav_dashboard": "Bảng điều khiển",
+    "nav_products": "Quản lý sản phẩm & Quà",
+    "nav_users": "Quản lý người dùng",
+    "nav_payments": "Thanh toán & Gói cước",
+    "nav_campaigns": "Chiến dịch & Gift Coin",
+    "nav_settings": "Cấu hình hệ thống",
+    "badge_new": "Mới",
+    "close_sidebar_aria": "Đóng thanh điều hướng",
+    "close_menu_aria": "Đóng menu điều hướng",
     "back_to_client": "Về trang người dùng"
   },
   "AdminDashboardPage": {

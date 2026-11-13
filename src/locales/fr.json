@@ -116,6 +116,8 @@
   "CommonUI": {
     "retry": "Réessayer",
     "cancel": "Annuler",
+    "close": "Fermer",
+    "back": "Retour",
     "view": "Voir",
     "save_to_wishlist": "Ajouter à la liste",
     "match_score_format": "{score}/10 compatible",
@@ -158,11 +160,16 @@
     "invite_friend_action": "Inviter un ami"
   },
   "AdminLayout": {
+    "section_main": "Gestion principale",
     "nav_dashboard": "Tableau de bord",
-    "nav_products": "Cadeaux & Affiliation",
-    "nav_users": "Utilisateurs",
-    "nav_campaigns": "Événements & Coins",
-    "nav_settings": "Paramètres",
+    "nav_products": "Cadeaux et affiliation",
+    "nav_users": "Gestion des utilisateurs",
+    "nav_payments": "Paiements et forfaits",
+    "nav_campaigns": "Campagnes et Gift Coin",
+    "nav_settings": "Paramètres système",
+    "badge_new": "Nouveau",
+    "close_sidebar_aria": "Fermer la barre latérale",
+    "close_menu_aria": "Fermer le menu de navigation",
     "back_to_client": "Retour boutique"
   },
   "AdminDashboardPage": {
