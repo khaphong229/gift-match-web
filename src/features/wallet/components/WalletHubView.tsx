@@ -26,20 +26,21 @@ import type {
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { parseWalletModalParam } from '@/validations/WalletValidation';
 import { DailyCheckinCalendarModal } from './DailyCheckinCalendarModal';
+import { LuckySpinModal } from './lucky-spin/LuckySpinModal';
 import { WalletBalanceHeroCard } from './WalletBalanceHeroCard';
 import { WalletLedgerModal, WalletRecentLedgerSection } from './WalletLedgerModal';
 import { WalletQuestCardsGrid } from './WalletQuestCardsGrid';
 
-type ExtensionModalSlug = Exclude<WalletModalType, 'checkin' | 'ledger'>;
+type ExtensionModalSlug = Exclude<WalletModalType, 'checkin' | 'ledger' | 'lucky-spin'>;
 
 /**
- * Checks whether the active modal slug belongs to one of the M10 extension slots.
+ * Checks whether the active modal slug belongs to one of the remaining M10 extension slots.
  *
  * @param modal - Validated modal slug or `null`.
  * @returns `true` when `modal` is a non-null M10 extension modal slug.
  */
 const isExtensionModalSlug = (modal: WalletModalType | null): modal is ExtensionModalSlug =>
-  modal !== null && modal !== 'checkin' && modal !== 'ledger';
+  modal !== null && modal !== 'checkin' && modal !== 'ledger' && modal !== 'lucky-spin';
 
 /**
  * Computes derived balance display numbers from an optional wallet response.
@@ -103,7 +104,6 @@ const WalletExtensionSlotModal = (props: {
   }
 
   const slotMeta: Record<ExtensionModalSlug, { icon: FeatureIconName; title: string }> = {
-    'lucky-spin': { icon: 'lucky-spin', title: t('quest_spin_title') },
     swipe: { icon: 'swipe', title: t('quest_swipe_title') },
     video: { icon: 'video', title: t('quest_video_title') },
     referral: { icon: 'people', title: t('quest_referral_title') },
@@ -220,6 +220,8 @@ const WalletFeedbackBanners = (props: {
  */
 const WalletModalCoordinator = (props: {
   activeModal: WalletModalType | null;
+  availableCoin: number;
+  todaySpinsLeft: number;
   fallbackCurrentStreak: number;
   fallbackTodayCheckedIn: boolean;
   isSubmittingCheckin: boolean;
@@ -281,6 +283,13 @@ const WalletModalCoordinator = (props: {
         onRetry={() => {
           void dispatch(fetchWalletLedger(ledgerFilters));
         }}
+        onClose={props.onClose}
+      />
+
+      <LuckySpinModal
+        isOpen={props.activeModal === 'lucky-spin'}
+        availableCoin={props.availableCoin}
+        fallbackTodaySpinsLeft={props.todaySpinsLeft}
         onClose={props.onClose}
       />
 
@@ -423,6 +432,8 @@ export const WalletHubView = () => {
 
       <WalletModalCoordinator
         activeModal={activeModal}
+        availableCoin={balances.resolvedAvailableCoin}
+        todaySpinsLeft={balances.todaySpinsLeft}
         fallbackCurrentStreak={streak.currentStreak}
         fallbackTodayCheckedIn={streak.todayCheckedIn}
         isSubmittingCheckin={isSubmittingCheckin}

@@ -11,6 +11,7 @@ import type {
   WalletLedgerFiltersState,
   WalletLedgerQueryParams,
   WalletLedgerResponseDto,
+  WalletLuckySpinSyncPayload,
   WalletResponseDto,
   WalletState,
 } from '@/features/wallet/types/wallet.types';
@@ -225,6 +226,25 @@ const walletSlice = createSlice({
     },
 
     /**
+     * Synchronizes wallet balances and daily free spin quota after a Lucky Spin completes.
+     *
+     * @param state - Current wallet Redux state.
+     * @param action - Updated coin balances and remaining free spins from `POST /wallet/lucky-spin`.
+     */
+    syncWalletFromLuckySpin: (state, action: PayloadAction<WalletLuckySpinSyncPayload>) => {
+      if (!state.wallet) {
+        return;
+      }
+
+      const next = action.payload;
+      state.wallet.coinBalance = next.coinBalance;
+      state.wallet.availableCoin = next.availableCoin;
+      state.wallet.lockedCoin = next.lockedCoin;
+      state.wallet.totalCoin = next.availableCoin + next.lockedCoin;
+      state.wallet.todaySpinsLeft = next.remainingFreeSpinsToday;
+    },
+
+    /**
      * Resets the wallet slice back to its initial unauthenticated state.
      *
      * @returns Fresh initial `WalletState`.
@@ -382,7 +402,12 @@ const walletSlice = createSlice({
   },
 });
 
-export const { clearWalletFeedback, setCheckinSelectedMonth, setLedgerFilters, resetWalletState } =
-  walletSlice.actions;
+export const {
+  clearWalletFeedback,
+  setCheckinSelectedMonth,
+  setLedgerFilters,
+  syncWalletFromLuckySpin,
+  resetWalletState,
+} = walletSlice.actions;
 
 export const walletReducer = walletSlice.reducer;

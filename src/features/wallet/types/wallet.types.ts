@@ -235,6 +235,18 @@ export type WalletLedgerFiltersState = {
 };
 
 /**
+ * Payload used to synchronize `state.wallet.wallet` after a Lucky Spin animation completes.
+ *
+ * @public
+ */
+export type WalletLuckySpinSyncPayload = {
+  coinBalance: number;
+  availableCoin: number;
+  lockedCoin: number;
+  remainingFreeSpinsToday: number;
+};
+
+/**
  * Redux state shape for the Gift Coin Wallet feature (`state.wallet`).
  */
 export type WalletState = {
