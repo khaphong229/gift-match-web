@@ -7,6 +7,7 @@ import { earnMediaReducer } from '@/features/wallet/slices/earnMediaSlice';
 import { luckySpinReducer } from '@/features/wallet/slices/luckySpinSlice';
 import { referralVoucherReducer } from '@/features/wallet/slices/referralVoucherSlice';
 import { walletReducer } from '@/features/wallet/slices/walletSlice';
+import { withdrawalReducer } from '@/features/wallet/slices/withdrawalSlice';
 
 const rootReducer = combineReducers({
   auth: authReducer,
@@ -18,6 +19,7 @@ const rootReducer = combineReducers({
   luckySpin: luckySpinReducer,
   earnMedia: earnMediaReducer,
   referralVoucher: referralVoucherReducer,
+  withdrawal: withdrawalReducer,
 });
 
 /**

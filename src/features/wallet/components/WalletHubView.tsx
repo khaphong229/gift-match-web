@@ -3,9 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import type { FeatureIconName } from '@/components/icons';
-import { FeatureIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
+import { InlineAlert } from '@/components/ui';
 import { UserLayout } from '@/components/user';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import {
@@ -34,20 +32,7 @@ import { VoucherExchangeModal } from './referral-voucher/VoucherExchangeModal';
 import { WalletBalanceHeroCard } from './WalletBalanceHeroCard';
 import { WalletLedgerModal, WalletRecentLedgerSection } from './WalletLedgerModal';
 import { WalletQuestCardsGrid } from './WalletQuestCardsGrid';
-
-type ExtensionModalSlug = Exclude<
-  WalletModalType,
-  'checkin' | 'ledger' | 'lucky-spin' | 'swipe' | 'video' | 'referral' | 'vouchers'
->;
-
-/**
- * Checks whether the active modal slug belongs to one of the remaining M10 extension slots.
- *
- * @param modal - Validated modal slug or `null`.
- * @returns `true` when `modal` is a non-null M10 extension modal slug.
- */
-const isExtensionModalSlug = (modal: WalletModalType | null): modal is ExtensionModalSlug =>
-  modal === 'withdrawal';
+import { CoinWithdrawalModal } from './withdrawal/CoinWithdrawalModal';
 
 /**
  * Computes derived balance display numbers from an optional wallet response.
@@ -91,58 +76,6 @@ const resolveStreakMetrics = (
     streakBroken,
     todayRewardCoins,
   };
-};
-
-/**
- * Renders the M10 extension modal slot (`referral`, `vouchers`, `withdrawal`)
- * so subsequent M10 feature branches can plug dedicated modals into `/vi-xu?modal=<slug>` without creating pages.
- *
- * @param props - Active extension slug and close handler.
- * @returns Kit Modal placeholder for the requested M10 module.
- */
-const WalletExtensionSlotModal = (props: {
-  slug: ExtensionModalSlug | null;
-  onClose: () => void;
-}) => {
-  const t = useTranslations('Wallet');
-
-  if (!props.slug) {
-    return null;
-  }
-
-  const slotMeta: Record<ExtensionModalSlug, { icon: FeatureIconName; title: string }> = {
-    withdrawal: { icon: 'coin', title: t('slot_withdrawal_title') },
-  };
-
-  const currentMeta = slotMeta[props.slug];
-
-  return (
-    <Modal
-      isOpen
-      onClose={props.onClose}
-      size="md"
-      title={currentMeta.title}
-      footer={
-        <div className="flex justify-end">
-          <Button variant="primary" size="md" onClick={props.onClose}>
-            {t('slot_close_action')}
-          </Button>
-        </div>
-      }
-    >
-      <div className="flex flex-col items-center gap-4 py-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#FBF0D9]">
-          <FeatureIcon name={currentMeta.icon} size={42} />
-        </div>
-
-        <Badge variant="primary">{t('slot_modal_badge')}</Badge>
-
-        <p className="max-w-md text-sm leading-relaxed font-medium text-[#5B6170]">
-          {t('slot_modal_desc', { slug: props.slug })}
-        </p>
-      </div>
-    </Modal>
-  );
 };
 
 /**
@@ -316,8 +249,9 @@ const WalletModalCoordinator = (props: {
         onClose={props.onClose}
       />
 
-      <WalletExtensionSlotModal
-        slug={isExtensionModalSlug(props.activeModal) ? props.activeModal : null}
+      <CoinWithdrawalModal
+        isOpen={props.activeModal === 'withdrawal'}
+        availableCoin={props.availableCoin}
         onClose={props.onClose}
       />
     </>
