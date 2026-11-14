@@ -245,6 +245,23 @@ const walletSlice = createSlice({
     },
 
     /**
+     * Synchronizes wallet balances after a swipe or video reward credits Gift Coin.
+     *
+     * @param state - Current wallet Redux state.
+     * @param action - New total coin balance returned by the reward endpoint.
+     */
+    syncWalletCoinBalance: (state, action: PayloadAction<number>) => {
+      if (!state.wallet || !Number.isFinite(action.payload)) {
+        return;
+      }
+
+      const { lockedCoin } = state.wallet;
+      state.wallet.coinBalance = action.payload;
+      state.wallet.availableCoin = Math.max(0, action.payload - lockedCoin);
+      state.wallet.totalCoin = action.payload;
+    },
+
+    /**
      * Resets the wallet slice back to its initial unauthenticated state.
      *
      * @returns Fresh initial `WalletState`.
@@ -407,6 +424,7 @@ export const {
   setCheckinSelectedMonth,
   setLedgerFilters,
   syncWalletFromLuckySpin,
+  syncWalletCoinBalance,
   resetWalletState,
 } = walletSlice.actions;
 

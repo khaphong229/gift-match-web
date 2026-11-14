@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { FeatureIconName } from '@/components/icons';
 import { FeatureIcon } from '@/components/icons';
 import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
@@ -26,12 +26,17 @@ import type {
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { parseWalletModalParam } from '@/validations/WalletValidation';
 import { DailyCheckinCalendarModal } from './DailyCheckinCalendarModal';
+import { ShortVideoCoinModal } from './earn-media/ShortVideoCoinModal';
+import { SwipeProductCoinModal } from './earn-media/SwipeProductCoinModal';
 import { LuckySpinModal } from './lucky-spin/LuckySpinModal';
 import { WalletBalanceHeroCard } from './WalletBalanceHeroCard';
 import { WalletLedgerModal, WalletRecentLedgerSection } from './WalletLedgerModal';
 import { WalletQuestCardsGrid } from './WalletQuestCardsGrid';
 
-type ExtensionModalSlug = Exclude<WalletModalType, 'checkin' | 'ledger' | 'lucky-spin'>;
+type ExtensionModalSlug = Exclude<
+  WalletModalType,
+  'checkin' | 'ledger' | 'lucky-spin' | 'swipe' | 'video'
+>;
 
 /**
  * Checks whether the active modal slug belongs to one of the remaining M10 extension slots.
@@ -40,7 +45,7 @@ type ExtensionModalSlug = Exclude<WalletModalType, 'checkin' | 'ledger' | 'lucky
  * @returns `true` when `modal` is a non-null M10 extension modal slug.
  */
 const isExtensionModalSlug = (modal: WalletModalType | null): modal is ExtensionModalSlug =>
-  modal !== null && modal !== 'checkin' && modal !== 'ledger' && modal !== 'lucky-spin';
+  modal === 'referral' || modal === 'vouchers' || modal === 'withdrawal';
 
 /**
  * Computes derived balance display numbers from an optional wallet response.
@@ -87,7 +92,7 @@ const resolveStreakMetrics = (
 };
 
 /**
- * Renders the M10 extension modal slot (`lucky-spin`, `swipe`, `video`, `referral`, `vouchers`, `withdrawal`)
+ * Renders the M10 extension modal slot (`referral`, `vouchers`, `withdrawal`)
  * so subsequent M10 feature branches can plug dedicated modals into `/vi-xu?modal=<slug>` without creating pages.
  *
  * @param props - Active extension slug and close handler.
@@ -104,8 +109,6 @@ const WalletExtensionSlotModal = (props: {
   }
 
   const slotMeta: Record<ExtensionModalSlug, { icon: FeatureIconName; title: string }> = {
-    swipe: { icon: 'swipe', title: t('quest_swipe_title') },
-    video: { icon: 'video', title: t('quest_video_title') },
     referral: { icon: 'people', title: t('quest_referral_title') },
     vouchers: { icon: 'gift-card', title: t('slot_vouchers_title') },
     withdrawal: { icon: 'coin', title: t('slot_withdrawal_title') },
@@ -293,6 +296,18 @@ const WalletModalCoordinator = (props: {
         onClose={props.onClose}
       />
 
+      <SwipeProductCoinModal
+        isOpen={props.activeModal === 'swipe'}
+        availableCoin={props.availableCoin}
+        onClose={props.onClose}
+      />
+
+      <ShortVideoCoinModal
+        isOpen={props.activeModal === 'video'}
+        availableCoin={props.availableCoin}
+        onClose={props.onClose}
+      />
+
       <WalletExtensionSlotModal
         slug={isExtensionModalSlug(props.activeModal) ? props.activeModal : null}
         onClose={props.onClose}
@@ -312,6 +327,7 @@ export const WalletHubView = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
+  const openedFromHubRef = useRef(false);
 
   const wallet = useAppSelector((state) => state.wallet.wallet);
   const overviewStatus = useAppSelector((state) => state.wallet.overviewStatus);
@@ -343,11 +359,25 @@ export const WalletHubView = () => {
     }
   }, [activeModal, dispatch, ledgerFilters]);
 
+  useEffect(() => {
+    // Đóng bằng nút Back trình duyệt: lịch sử đã lùi, không cần router.back() lần nữa
+    if (activeModal === null) {
+      openedFromHubRef.current = false;
+    }
+  }, [activeModal]);
+
   const handleOpenModal = (slug: WalletModalType) => {
+    openedFromHubRef.current = true;
     router.push(`/vi-xu?modal=${slug}`, { scroll: false });
   };
 
   const handleCloseModal = () => {
+    // Mở từ hub thì lùi lịch sử (đồng bộ nút Back trình duyệt); vào thẳng URL sâu thì thay thế về /vi-xu
+    if (openedFromHubRef.current) {
+      openedFromHubRef.current = false;
+      router.back();
+      return;
+    }
     router.replace('/vi-xu', { scroll: false });
   };
 
