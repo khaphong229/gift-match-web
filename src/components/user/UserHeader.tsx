@@ -12,6 +12,7 @@ import {
   HeartIcon,
   SearchIcon,
   SettingsIcon,
+  SparkleIcon,
   UserIcon,
   UsersIcon,
 } from '@/components/icons';
@@ -162,6 +163,21 @@ const UserProfileDropdown = (props: {
           >
             <UserIcon size={16} />
             <span>Hồ sơ tài khoản</span>
+          </Link>
+          <Link
+            href="/goi-cao-cap"
+            onClick={props.onClose}
+            className="flex items-center justify-between rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+          >
+            <span className="flex items-center gap-3">
+              <SparkleIcon size={16} className="text-[#E0A334]" />
+              <span>Gói cao cấp</span>
+            </span>
+            {props.user.tier === 'FREE' && (
+              <span className="rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-extrabold text-[#7A5300]">
+                PRO
+              </span>
+            )}
           </Link>
           <Link
             href="/nguoi-nhan"
@@ -472,6 +488,29 @@ export const UserHeader = (props: UserHeaderProps) => {
                 </Link>
               );
             })}
+            {isAuthenticated && (
+              <Link
+                href="/goi-cao-cap"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
+                  pathname.startsWith('/goi-cao-cap')
+                    ? 'bg-[#E2F1EE] text-[#0E7C6B]'
+                    : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <SparkleIcon size={18} className="text-[#E0A334]" />
+                  <span>Gói cao cấp</span>
+                </span>
+                {user?.tier === 'FREE' && (
+                  <span className="rounded-full bg-[#FBF0D9] px-2.5 py-0.5 text-xs font-extrabold text-[#7A5300]">
+                    PRO
+                  </span>
+                )}
+              </Link>
+            )}
           </div>
 
           <div className="mt-2 border-t border-[#E2DED6] pt-3">

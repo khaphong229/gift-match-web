@@ -90,6 +90,42 @@ export default async function WalletPage() {
               {t('spin_action')}
             </Button>
           </div>
+
+          {/* Watch Video for Coins Card */}
+          <div className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-sm">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FBF0D9]">
+                <FeatureIcon name="video" size={32} />
+              </div>
+              <div>
+                <h3 className="text-lg font-extrabold text-[#1C1F26]">{t('watch_video_title')}</h3>
+                <p className="mt-0.5 text-sm font-medium text-[#5B6170]">{t('watch_video_desc')}</p>
+              </div>
+            </div>
+            <Button variant="secondary" size="md" fullWidth>
+              {t('watch_video_action')}
+            </Button>
+          </div>
+
+          {/* Invite Friends for Coins Card */}
+          <div className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-sm">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E8F4EC]">
+                <FeatureIcon name="people" size={32} />
+              </div>
+              <div>
+                <h3 className="text-lg font-extrabold text-[#1C1F26]">
+                  {t('invite_friend_title')}
+                </h3>
+                <p className="mt-0.5 text-sm font-medium text-[#5B6170]">
+                  {t('invite_friend_desc')}
+                </p>
+              </div>
+            </div>
+            <Button variant="primary" size="md" fullWidth>
+              {t('invite_friend_action')}
+            </Button>
+          </div>
         </div>
       </div>
     </UserLayout>
