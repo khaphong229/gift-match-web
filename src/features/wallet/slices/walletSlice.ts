@@ -262,6 +262,27 @@ const walletSlice = createSlice({
     },
 
     /**
+     * Synchronizes available, locked, and total Gift Coin balances after a voucher redemption.
+     *
+     * @param state - Current wallet Redux state.
+     * @param action - Real-time `walletBalance` snapshot returned by `POST /vouchers/:id/redeem`.
+     */
+    syncWalletBalances: (
+      state,
+      action: PayloadAction<{ availableCoin: number; lockedCoin: number; totalCoin: number }>,
+    ) => {
+      if (!state.wallet) {
+        return;
+      }
+
+      const next = action.payload;
+      state.wallet.availableCoin = next.availableCoin;
+      state.wallet.lockedCoin = next.lockedCoin;
+      state.wallet.totalCoin = next.totalCoin;
+      state.wallet.coinBalance = next.totalCoin;
+    },
+
+    /**
      * Resets the wallet slice back to its initial unauthenticated state.
      *
      * @returns Fresh initial `WalletState`.
@@ -425,6 +446,7 @@ export const {
   setLedgerFilters,
   syncWalletFromLuckySpin,
   syncWalletCoinBalance,
+  syncWalletBalances,
   resetWalletState,
 } = walletSlice.actions;
 

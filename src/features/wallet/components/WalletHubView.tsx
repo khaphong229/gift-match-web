@@ -29,13 +29,15 @@ import { DailyCheckinCalendarModal } from './DailyCheckinCalendarModal';
 import { ShortVideoCoinModal } from './earn-media/ShortVideoCoinModal';
 import { SwipeProductCoinModal } from './earn-media/SwipeProductCoinModal';
 import { LuckySpinModal } from './lucky-spin/LuckySpinModal';
+import { ReferralModal } from './referral-voucher/ReferralModal';
+import { VoucherExchangeModal } from './referral-voucher/VoucherExchangeModal';
 import { WalletBalanceHeroCard } from './WalletBalanceHeroCard';
 import { WalletLedgerModal, WalletRecentLedgerSection } from './WalletLedgerModal';
 import { WalletQuestCardsGrid } from './WalletQuestCardsGrid';
 
 type ExtensionModalSlug = Exclude<
   WalletModalType,
-  'checkin' | 'ledger' | 'lucky-spin' | 'swipe' | 'video'
+  'checkin' | 'ledger' | 'lucky-spin' | 'swipe' | 'video' | 'referral' | 'vouchers'
 >;
 
 /**
@@ -45,7 +47,7 @@ type ExtensionModalSlug = Exclude<
  * @returns `true` when `modal` is a non-null M10 extension modal slug.
  */
 const isExtensionModalSlug = (modal: WalletModalType | null): modal is ExtensionModalSlug =>
-  modal === 'referral' || modal === 'vouchers' || modal === 'withdrawal';
+  modal === 'withdrawal';
 
 /**
  * Computes derived balance display numbers from an optional wallet response.
@@ -109,8 +111,6 @@ const WalletExtensionSlotModal = (props: {
   }
 
   const slotMeta: Record<ExtensionModalSlug, { icon: FeatureIconName; title: string }> = {
-    referral: { icon: 'people', title: t('quest_referral_title') },
-    vouchers: { icon: 'gift-card', title: t('slot_vouchers_title') },
     withdrawal: { icon: 'coin', title: t('slot_withdrawal_title') },
   };
 
@@ -304,6 +304,14 @@ const WalletModalCoordinator = (props: {
 
       <ShortVideoCoinModal
         isOpen={props.activeModal === 'video'}
+        availableCoin={props.availableCoin}
+        onClose={props.onClose}
+      />
+
+      <ReferralModal isOpen={props.activeModal === 'referral'} onClose={props.onClose} />
+
+      <VoucherExchangeModal
+        isOpen={props.activeModal === 'vouchers'}
         availableCoin={props.availableCoin}
         onClose={props.onClose}
       />
