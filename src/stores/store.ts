@@ -3,6 +3,7 @@ import { authReducer } from '@/features/auth/slices/authSlice';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
 import { recipientReducer } from '@/features/recipient/slices/recipientSlice';
+import { walletReducer } from '@/features/wallet/slices/walletSlice';
 
 const rootReducer = combineReducers({
   auth: authReducer,
@@ -10,6 +11,7 @@ const rootReducer = combineReducers({
   counter: counterReducer,
   // Đăng ký reducer của feature recipient vào store toàn cục
   recipient: recipientReducer,
+  wallet: walletReducer,
 });
 
 /**
