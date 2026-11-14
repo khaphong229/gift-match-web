@@ -116,6 +116,8 @@
   "CommonUI": {
     "retry": "Retry",
     "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
     "view": "View",
     "save_to_wishlist": "Save to wishlist",
     "match_score_format": "{score}/10 match",
@@ -158,11 +160,16 @@
     "invite_friend_action": "Invite friends"
   },
   "AdminLayout": {
+    "section_main": "Main management",
     "nav_dashboard": "Dashboard",
-    "nav_products": "Gifts & Affiliates",
-    "nav_users": "Users",
-    "nav_campaigns": "Events & Coins",
-    "nav_settings": "Settings",
+    "nav_products": "Gifts & affiliates",
+    "nav_users": "User management",
+    "nav_payments": "Payments & plans",
+    "nav_campaigns": "Campaigns & Gift Coin",
+    "nav_settings": "System settings",
+    "badge_new": "New",
+    "close_sidebar_aria": "Close navigation sidebar",
+    "close_menu_aria": "Close navigation menu",
     "back_to_client": "Back to store"
   },
   "AdminDashboardPage": {

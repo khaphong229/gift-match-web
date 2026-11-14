@@ -21,7 +21,7 @@ import type {
   PaidBillingPlanId,
   UserSubscription,
 } from '@/features/billing/types';
-import { ApiError } from '@/libs/AxiosClient';
+import { extractBillingError } from '@/features/billing/utils/billingHttp';
 
 const initialState: BillingState = {
   plans: DEFAULT_BILLING_PLANS,
@@ -40,12 +40,8 @@ const initialState: BillingState = {
  * @param fallback - Chuỗi thông báo mặc định nếu không đọc được message.
  * @returns Chuỗi thông báo lỗi an toàn lưu vào Redux state.
  */
-const extractErrorMessage = (error: unknown, fallback: string): string => {
-  if (error instanceof ApiError || error instanceof Error) {
-    return error.message;
-  }
-  return fallback;
-};
+const extractErrorMessage = (error: unknown, fallback: string): string =>
+  extractBillingError(error, fallback).message;
 
 /** Thunk tải thông tin tổng quan gói cước và giao dịch của người dùng */
 export const fetchBillingOverview = createAsyncThunk<
