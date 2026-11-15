@@ -20,6 +20,7 @@ import {
   clearWithdrawalFeedback,
   fetchBankAccounts,
   fetchConversionRate,
+  fetchSupportedUserBanks,
   fetchWithdrawalDetail,
   fetchWithdrawals,
   navigateWithdrawalBack,
@@ -887,6 +888,7 @@ export const CoinWithdrawalModal = (props: {
   const selectedBankAccountId = useAppSelector((state) => state.withdrawal.selectedBankAccountId);
   const banksStatus = useAppSelector((state) => state.withdrawal.banksStatus);
   const banksError = useAppSelector((state) => state.withdrawal.banksError);
+  const supportedBanks = useAppSelector((state) => state.withdrawal.supportedBanks);
 
   const bankMutationStatus = useAppSelector((state) => state.withdrawal.bankMutationStatus);
   const bankMutationError = useAppSelector((state) => state.withdrawal.bankMutationError);
@@ -926,6 +928,14 @@ export const CoinWithdrawalModal = (props: {
 
     void dispatch(fetchBankAccounts({ includeDisabled: includeDisabledBanks }));
   }, [dispatch, includeDisabledBanks, props.isOpen]);
+
+  useEffect(() => {
+    if (!props.isOpen || step.mode !== 'bank-add') {
+      return;
+    }
+
+    void dispatch(fetchSupportedUserBanks());
+  }, [dispatch, props.isOpen, step.mode]);
 
   useEffect(() => {
     if (!props.isOpen || step.mode !== 'tabs' || activeTab !== 'history') {
@@ -1055,6 +1065,7 @@ export const CoinWithdrawalModal = (props: {
           <WithdrawalBankAccountsStep
             mode="form"
             items={bankAccounts}
+            supportedBanks={supportedBanks}
             activeCount={bankActiveCount}
             maxAllowed={bankMaxAllowed}
             includeDisabled={includeDisabledBanks}

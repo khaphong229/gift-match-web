@@ -22,6 +22,7 @@ import type {
   DeleteBankAccountInput,
   DeleteBankAccountResponseDto,
   SubmitWithdrawalInput,
+  SupportedUserBankDto,
   WithdrawalHistoryFiltersState,
   WithdrawalItemDto,
   WithdrawalListQueryParams,
@@ -31,6 +32,7 @@ import type {
   WithdrawalState,
 } from '@/features/wallet/types/withdrawal.types';
 import { resolveWithdrawalErrorCode } from '@/features/wallet/types/withdrawal.types';
+import { POPULAR_VIETNAM_BANKS } from '@/validations/WithdrawalValidation';
 import { syncWalletBalances } from './walletSlice';
 
 /**
@@ -129,6 +131,9 @@ const createInitialWithdrawalState = (): WithdrawalState => ({
   banksStatus: 'idle',
   banksError: null,
 
+  supportedBanks: [...POPULAR_VIETNAM_BANKS],
+  supportedBanksStatus: 'idle',
+
   bankMutationStatus: 'idle',
   bankMutationError: null,
   bankMutationErrorCode: null,
@@ -212,6 +217,24 @@ export const fetchBankAccounts = createAsyncThunk<
   } catch (error) {
     return thunkApi.rejectWithValue(
       extractBillingError(error, 'Không thể tải danh sách ngân hàng nhận tiền'),
+    );
+  }
+});
+
+/**
+ * Fetches Admin-supported beneficiary banks (`GET /wallet/bank-accounts/supported-banks`)
+ * with safe fallback to `POPULAR_VIETNAM_BANKS`.
+ */
+export const fetchSupportedUserBanks = createAsyncThunk<
+  SupportedUserBankDto[],
+  undefined,
+  { rejectValue: BillingApiErrorInfo }
+>('withdrawal/fetchSupportedUserBanks', async (_arg, thunkApi) => {
+  try {
+    return await withdrawalService.getSupportedBanks();
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      extractBillingError(error, 'Không thể tải danh sách ngân hàng được hỗ trợ'),
     );
   }
 });
@@ -562,6 +585,20 @@ const withdrawalSlice = createSlice({
           action.payload?.message ??
           action.error.message ??
           'Không thể tải danh sách ngân hàng nhận tiền';
+      })
+      .addCase(fetchSupportedUserBanks.pending, (state) => {
+        state.supportedBanksStatus = 'loading';
+      })
+      .addCase(fetchSupportedUserBanks.fulfilled, (state, action) => {
+        state.supportedBanksStatus = 'succeeded';
+        state.supportedBanks =
+          action.payload.length > 0 ? action.payload : [...POPULAR_VIETNAM_BANKS];
+      })
+      .addCase(fetchSupportedUserBanks.rejected, (state) => {
+        state.supportedBanksStatus = 'failed';
+        if (state.supportedBanks.length === 0) {
+          state.supportedBanks = [...POPULAR_VIETNAM_BANKS];
+        }
       })
       .addCase(addBankAccount.pending, (state) => {
         state.bankMutationStatus = 'loading';

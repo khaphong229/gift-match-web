@@ -14,12 +14,63 @@ import type {
   CreateConversionQuoteInput,
   DeleteBankAccountInput,
   DeleteBankAccountResponseDto,
+  SupportedUserBankDto,
   WithdrawalItemDto,
   WithdrawalListQueryParams,
   WithdrawalListResponseDto,
 } from '@/features/wallet/types/withdrawal.types';
 import { axiosClient } from '@/libs/AxiosClient';
 import { AddBankAccountValidation } from '@/validations/WithdrawalValidation';
+
+/**
+ * Checks whether an unknown payload is a plain object record.
+ *
+ * @param value - Unknown candidate value.
+ * @returns `true` when value is a non-null object.
+ */
+const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Parses a single supported bank item while preserving leading zeros on `bankBin`.
+ *
+ * @param raw - Unknown item from `GET /wallet/bank-accounts/supported-banks`.
+ * @returns Normalized `SupportedUserBankDto` or `null` when invalid or disabled.
+ */
+const parseSupportedBankItem = (raw: unknown): SupportedUserBankDto | null => {
+  if (!isPlainRecord(raw)) {
+    return null;
+  }
+
+  if (raw.enabled === false || raw.supportsWithdrawal === false) {
+    return null;
+  }
+
+  const rawBin = typeof raw.bankBin === 'string' ? raw.bankBin : raw.bankBIN;
+  if (typeof rawBin !== 'string' || !/^\d{6,12}$/u.test(rawBin.trim())) {
+    return null;
+  }
+
+  const bankBin = rawBin.trim();
+  const bankCode = typeof raw.bankCode === 'string' ? raw.bankCode.trim() : undefined;
+  const bankName =
+    typeof raw.bankName === 'string' && raw.bankName.trim().length > 0
+      ? raw.bankName.trim()
+      : (bankCode ?? bankBin);
+  const shortName =
+    typeof raw.shortName === 'string' && raw.shortName.trim().length > 0
+      ? raw.shortName.trim()
+      : (bankCode ?? bankName);
+  const logoUrl = typeof raw.logoUrl === 'string' ? raw.logoUrl : null;
+
+  return {
+    bankBin,
+    bankCode,
+    bankName,
+    shortName,
+    logoUrl,
+  };
+};
 
 /**
  * Resolves a positive integer pagination parameter or falls back to a default value.
@@ -92,6 +143,39 @@ export const withdrawalService = {
       buildIdempotentConfig(idempotencyKey),
     );
     return response.data;
+  },
+
+  /**
+   * Fetches Admin-enabled beneficiary banks allowed for user cashout (`GET /wallet/bank-accounts/supported-banks`).
+   *
+   * @returns Normalized list of supported user banks preserving string `bankBin` leading zeros.
+   */
+  async getSupportedBanks(): Promise<SupportedUserBankDto[]> {
+    const response = await axiosClient.get<unknown>('/wallet/bank-accounts/supported-banks');
+    const payload = response.data;
+    let rawList: unknown[] = [];
+
+    if (Array.isArray(payload)) {
+      rawList = payload;
+    } else if (isPlainRecord(payload)) {
+      if (Array.isArray(payload.items)) {
+        rawList = payload.items;
+      } else if (Array.isArray(payload.banks)) {
+        rawList = payload.banks;
+      } else if (Array.isArray(payload.data)) {
+        rawList = payload.data;
+      }
+    }
+
+    const parsedItems: SupportedUserBankDto[] = [];
+    for (const entry of rawList) {
+      const normalized = parseSupportedBankItem(entry);
+      if (normalized) {
+        parsedItems.push(normalized);
+      }
+    }
+
+    return parsedItems;
   },
 
   /**

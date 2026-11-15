@@ -181,6 +181,50 @@ describe('withdrawal HTTP service', () => {
   });
 
   describe('beneficiary bank account endpoints', () => {
+    it('fetches supported user banks and preserves leading zero in bankBin', async () => {
+      const spy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: {
+          items: [
+            {
+              bankBin: '01201001',
+              bankCode: 'SBV',
+              bankName: 'Ngân hàng Nhà nước UAT',
+              shortName: 'SBV UAT',
+              enabled: true,
+              supportsWithdrawal: true,
+            },
+            {
+              bankBin: '970436',
+              bankCode: 'VCB',
+              bankName: 'Vietcombank',
+              enabled: true,
+              supportsWithdrawal: false,
+            },
+            {
+              bankBin: '970407',
+              bankCode: 'TCB',
+              bankName: 'Techcombank',
+              enabled: false,
+              supportsWithdrawal: true,
+            },
+          ],
+        },
+      });
+
+      const result = await withdrawalService.getSupportedBanks();
+
+      expect(spy).toHaveBeenCalledWith('/wallet/bank-accounts/supported-banks');
+      expect(result).toStrictEqual([
+        {
+          bankBin: '01201001',
+          bankCode: 'SBV',
+          bankName: 'Ngân hàng Nhà nước UAT',
+          shortName: 'SBV UAT',
+          logoUrl: null,
+        },
+      ]);
+    });
+
     it('passes includeDisabled query param on GET /wallet/bank-accounts when provided', async () => {
       const mockList: BankAccountListResponseDto = {
         userId: 42,

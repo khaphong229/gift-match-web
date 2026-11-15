@@ -16,11 +16,13 @@ import {
 } from '@/features/wallet/types/withdrawal.types';
 import { ApiError } from '@/libs/AxiosClient';
 import { makeStore } from '@/stores/store';
+import { POPULAR_VIETNAM_BANKS } from '@/validations/WithdrawalValidation';
 import {
   addBankAccount,
   clearWithdrawalFeedback,
   fetchBankAccounts,
   fetchConversionRate,
+  fetchSupportedUserBanks,
   fetchWithdrawalDetail,
   fetchWithdrawals,
   navigateWithdrawalBack,
@@ -232,6 +234,14 @@ describe('conversion preview math and withdrawal error resolvers', () => {
         message: 'Daily limit reached',
       }),
     ).toBe('DAILY_WITHDRAWAL_QUOTA_EXCEEDED');
+
+    expect(
+      resolveWithdrawalErrorCode({
+        status: 422,
+        errorCode: 'UNSUPPORTED_USER_BANK_BIN',
+        message: 'Bank BIN is not enabled for user cashout',
+      }),
+    ).toBe('UNSUPPORTED_USER_BANK_BIN');
   });
 });
 
@@ -434,6 +444,30 @@ describe('withdrawal Redux slice', () => {
       await store.dispatch(fetchWithdrawals({ page: 1 }));
       await store.dispatch(fetchWithdrawalDetail('wd-901'));
       expect(store.getState().withdrawal.selectedWithdrawalDetail?.withdrawalId).toBe('wd-901');
+    });
+
+    it('loads supported user banks and falls back to POPULAR_VIETNAM_BANKS on empty or error', async () => {
+      vi.spyOn(withdrawalService, 'getSupportedBanks')
+        .mockResolvedValueOnce([
+          {
+            bankBin: '01201001',
+            bankCode: 'SBV',
+            bankName: 'Ngân hàng UAT',
+            shortName: 'SBV UAT',
+            logoUrl: null,
+          },
+        ])
+        .mockRejectedValueOnce(new Error('Gateway timeout'));
+
+      const store = makeStore();
+      await store.dispatch(fetchSupportedUserBanks());
+      expect(store.getState().withdrawal.supportedBanks[0]?.bankBin).toBe('01201001');
+
+      const fallbackStore = makeStore();
+      await fallbackStore.dispatch(fetchSupportedUserBanks());
+      expect(fallbackStore.getState().withdrawal.supportedBanks).toHaveLength(
+        POPULAR_VIETNAM_BANKS.length,
+      );
     });
   });
 });

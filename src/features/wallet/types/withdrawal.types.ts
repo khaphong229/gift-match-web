@@ -363,6 +363,20 @@ export type SubmitWithdrawalInput = {
 };
 
 /**
+ * Supported beneficiary bank option returned by `GET /wallet/bank-accounts/supported-banks`.
+ * Always preserves `bankBin` as a string (including leading `'0'`).
+ *
+ * @public
+ */
+export type SupportedUserBankDto = {
+  bankBin: string;
+  bankCode?: string;
+  bankName: string;
+  shortName: string;
+  logoUrl?: string | null;
+};
+
+/**
  * Domain error codes returned by `SVC-5` conversion, bank-account, and withdrawal endpoints.
  *
  * @public
@@ -378,6 +392,7 @@ export type WithdrawalErrorCode =
   | 'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED'
   | 'DUPLICATE_BANK_ACCOUNT'
   | 'INVALID_BANK_BIN'
+  | 'UNSUPPORTED_USER_BANK_BIN'
   | 'UNKNOWN';
 
 /**
@@ -449,6 +464,9 @@ export type WithdrawalState = {
   banksStatus: WithdrawalAsyncStatus;
   banksError: string | null;
 
+  supportedBanks: SupportedUserBankDto[];
+  supportedBanksStatus: WithdrawalAsyncStatus;
+
   bankMutationStatus: WithdrawalAsyncStatus;
   bankMutationError: string | null;
   bankMutationErrorCode: WithdrawalErrorCode | null;
@@ -480,6 +498,7 @@ const KNOWN_WITHDRAWAL_ERROR_CODES: readonly Exclude<WithdrawalErrorCode, 'UNKNO
   'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED',
   'DUPLICATE_BANK_ACCOUNT',
   'INVALID_BANK_BIN',
+  'UNSUPPORTED_USER_BANK_BIN',
 ];
 
 /**

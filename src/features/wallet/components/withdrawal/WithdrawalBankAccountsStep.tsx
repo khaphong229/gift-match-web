@@ -200,12 +200,13 @@ const BankAccountListCard = (props: {
 };
 
 /**
- * Renders the Add Beneficiary Bank Account form (`POST /wallet/bank-accounts`) with popular Vietnam bank presets.
+ * Renders the Add Beneficiary Bank Account form (`POST /wallet/bank-accounts`) with supported or popular Vietnam bank presets.
  *
- * @param props - Mutation state, error codes, and form submit handler.
+ * @param props - Bank options, mutation state, error codes, and form submit handler.
  * @returns Validated bank registration form preserving leading zeros in `bankBin` & `accountNumber`.
  */
 const BankAccountCreateForm = (props: {
+  bankOptions: readonly PopularVietnamBankOption[];
   isMutating: boolean;
   mutationError: string | null;
   mutationErrorCode: WithdrawalErrorCode | null;
@@ -218,8 +219,8 @@ const BankAccountCreateForm = (props: {
   const form = useForm<AddBankAccountFormValues>({
     resolver: zodResolver(AddBankAccountValidation),
     defaultValues: {
-      bankBin: POPULAR_VIETNAM_BANKS[0]?.bankBin ?? '',
-      bankName: POPULAR_VIETNAM_BANKS[0]?.bankName ?? '',
+      bankBin: props.bankOptions[0]?.bankBin ?? '',
+      bankName: props.bankOptions[0]?.bankName ?? '',
       accountNumber: '',
       accountName: '',
     },
@@ -249,6 +250,9 @@ const BankAccountCreateForm = (props: {
     }
     if (props.mutationErrorCode === 'DUPLICATE_BANK_ACCOUNT') {
       return t('wd_err_bank_duplicate');
+    }
+    if (props.mutationErrorCode === 'UNSUPPORTED_USER_BANK_BIN') {
+      return t('wd_err_bank_unsupported_bin');
     }
     if (props.mutationErrorCode === 'INVALID_BANK_BIN') {
       return t('wd_err_bank_invalid_bin');
@@ -285,7 +289,7 @@ const BankAccountCreateForm = (props: {
       <div>
         <p className="mb-2 text-xs font-bold text-[#1C1F26]">{t('wd_bank_preset_label')}</p>
         <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-2.5">
-          {POPULAR_VIETNAM_BANKS.map((bank) => {
+          {props.bankOptions.map((bank) => {
             const isSelected = !customBankMode && watchedBankBin === bank.bankBin;
             return (
               <button
@@ -504,6 +508,7 @@ const BankAccountsListContent = (props: {
 export const WithdrawalBankAccountsStep = (props: {
   mode: 'list' | 'form';
   items: BankAccountItemDto[];
+  supportedBanks?: readonly PopularVietnamBankOption[];
   activeCount: number;
   maxAllowed: number;
   includeDisabled: boolean;
@@ -522,10 +527,15 @@ export const WithdrawalBankAccountsStep = (props: {
 }) => {
   const t = useTranslations('Wallet');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const resolvedBanks =
+    props.supportedBanks && props.supportedBanks.length > 0
+      ? props.supportedBanks
+      : POPULAR_VIETNAM_BANKS;
 
   if (props.mode === 'form') {
     return (
       <BankAccountCreateForm
+        bankOptions={resolvedBanks}
         isMutating={props.isMutating}
         mutationError={props.mutationError}
         mutationErrorCode={props.mutationErrorCode}

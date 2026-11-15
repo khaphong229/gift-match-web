@@ -1,4 +1,5 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import { adminBillingReducer } from '@/features/admin-billing/slices/adminBillingSlice';
 import { authReducer } from '@/features/auth/slices/authSlice';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
@@ -20,6 +21,7 @@ const rootReducer = combineReducers({
   earnMedia: earnMediaReducer,
   referralVoucher: referralVoucherReducer,
   withdrawal: withdrawalReducer,
+  adminBilling: adminBillingReducer,
 });
 
 /**
