@@ -1,18 +1,23 @@
 /**
- * Component AuthOtpForm: Biểu mẫu nhập và xác thực mã OTP 6 số để kích hoạt tài khoản.
+ * Component AuthOtpForm: Biểu mẫu nhập và xác thực mã OTP 6 số khớp giao diện Auth-OTP-lg14.html.
  */
 
 'use client';
 
-import { useEffect, useState } from 'react';
-import { ArrowRightIcon } from '@/components/icons';
+import { useEffect, useRef, useState } from 'react';
 import { OtpValidation } from '@/validations/AuthValidation';
 
+const formatCountdown = (seconds: number): string => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+};
+
 /**
- * Biểu mẫu xác thực mã OTP.
+ * Biểu mẫu xác thực mã OTP 6 ô nhập chuẩn mẫu thiết kế Auth-OTP-lg14.
  *
- * @param props - Thuộc tính component.
- * @returns Component React hiển thị form OTP.
+ * @param props - Thuộc tính component gồm email, loading, error, các hàm callback verify/resend/back.
+ * @returns Component React hiển thị form OTP 6 chữ số.
  */
 export const AuthOtpForm = (props: {
   email: string;
@@ -22,12 +27,14 @@ export const AuthOtpForm = (props: {
   onResend: () => Promise<boolean>;
   onBack: () => void;
 }) => {
-  const [otp, setOtp] = useState('');
+  const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(60);
 
-  // Đếm ngược 60 giây cho nút gửi lại OTP
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
+  // Đếm ngược thời gian cho phép gửi lại OTP
   useEffect(() => {
     const timer =
       countdown > 0
@@ -43,13 +50,63 @@ export const AuthOtpForm = (props: {
     };
   }, [countdown]);
 
+  const handleDigitChange = (index: number, value: string) => {
+    if (validationError) {
+      setValidationError(null);
+    }
+
+    // Nếu người dùng dán hoặc nhập chuỗi nhiều ký tự
+    const cleanNumeric = value.replaceAll(/\D/gu, '');
+    if (cleanNumeric.length > 1) {
+      const newDigits = [...digits];
+      for (let i = 0; i < 6; i += 1) {
+        newDigits[i] = cleanNumeric[i] ?? '';
+      }
+      setDigits(newDigits);
+      const nextIdx = Math.min(cleanNumeric.length, 5);
+      inputRefs.current[nextIdx]?.focus();
+      return;
+    }
+
+    const singleDigit = cleanNumeric.slice(-1);
+    const newDigits = [...digits];
+    newDigits[index] = singleDigit;
+    setDigits(newDigits);
+
+    if (singleDigit && index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !digits[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replaceAll(/\D/gu, '').slice(0, 6);
+    if (!pasted) {
+      return;
+    }
+
+    const newDigits = [...digits];
+    for (let i = 0; i < 6; i += 1) {
+      newDigits[i] = pasted[i] ?? '';
+    }
+    setDigits(newDigits);
+    const focusIdx = Math.min(pasted.length, 5);
+    inputRefs.current[focusIdx]?.focus();
+  };
+
   const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     setValidationError(null);
     setSuccessMessage(null);
 
-    const cleanOtp = otp.trim();
-    const result = OtpValidation.safeParse({ otp: cleanOtp });
+    const fullOtp = digits.join('').trim();
+    const result = OtpValidation.safeParse({ otp: fullOtp });
 
     if (!result.success) {
       const firstIssue = result.error.issues[0]?.message;
@@ -57,7 +114,7 @@ export const AuthOtpForm = (props: {
       return;
     }
 
-    await props.onVerify(cleanOtp);
+    await props.onVerify(fullOtp);
   };
 
   const handleResend = async () => {
@@ -75,56 +132,19 @@ export const AuthOtpForm = (props: {
   };
 
   const displayError = validationError ?? props.activeError;
+  const isComplete = digits.every((d) => d.length === 1);
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:gap-3.5">
-      <div className="text-center">
-        <h2 className="text-lg font-bold text-[#1c1f26] sm:text-xl">Xác thực OTP</h2>
-        <p className="mt-0.5 text-[11px] text-[#5b6170] sm:text-xs">
-          Mã xác nhận 6 số đã được gửi tới:
-          <br />
-          <span className="font-bold text-[#0b6b5d]">{props.email}</span>
-        </p>
-      </div>
-
-      {/* Ô nhập mã OTP 6 số */}
-      <div className="relative mt-1 flex justify-center">
-        <input
-          id="auth-otp-input"
-          name="otp"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={otp}
-          onChange={(e) => {
-            const val = e.target.value.replaceAll(/\D/gu, '').slice(0, 6);
-            setOtp(val);
-            if (validationError) {
-              setValidationError(null);
-            }
-          }}
-          placeholder="______"
-          className="h-12 w-full rounded-xl border-2 border-[#dad6ce] bg-[#f9f8f6] text-center text-2xl font-black tracking-[0.35em] text-[#0b6b5d] transition-all outline-none focus:border-[#0b6b5d] focus:bg-white focus:ring-3 focus:ring-[#0b6b5d]/15 sm:h-13 sm:rounded-2xl sm:text-3xl sm:tracking-[0.4em]"
-        />
-      </div>
-
-      {/* Thông báo gửi lại thành công */}
-      {successMessage && (
-        <div className="rounded-xl bg-[#0b6b5d]/10 px-3 py-1.5 text-center text-xs font-semibold text-[#0b6b5d]">
-          {successMessage}
-        </div>
-      )}
-
-      {/* Thông báo lỗi */}
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 sm:gap-4">
+      {/* Thông báo lỗi chuẩn Auth-OTP-Error-yox6.html */}
       {displayError && (
         <div
           role="alert"
-          className="flex items-center justify-center gap-1.5 text-xs font-semibold text-red-500"
+          className="flex items-center justify-center gap-2 rounded-xl border border-red-500 bg-[#fce8e2] px-3.5 py-2 text-xs font-bold text-[#c2321f] sm:text-sm"
         >
           <svg
-            width="14"
-            height="14"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -132,6 +152,7 @@ export const AuthOtpForm = (props: {
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
+            className="shrink-0"
           >
             <circle cx="12" cy="12" r="9" />
             <path d="M12 8v5M12 16h.01" />
@@ -140,49 +161,111 @@ export const AuthOtpForm = (props: {
         </div>
       )}
 
-      {/* Nút gửi xác thực OTP */}
+      {/* Thông báo gửi lại thành công */}
+      {successMessage && (
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-[#0e7c6b] bg-[#e8f4ec] px-3.5 py-2 text-xs font-bold text-[#0e7c6b] sm:text-sm">
+          <span>{successMessage}</span>
+        </div>
+      )}
+
+      {/* 6 ô nhập mã OTP riêng biệt chuẩn Auth-OTP-lg14.html */}
+      <div className="flex items-center justify-center gap-2 sm:gap-2.5">
+        {digits.map((digit, idx) => (
+          <input
+            key={`otp-digit-${idx}`}
+            ref={(el) => {
+              inputRefs.current[idx] = el;
+            }}
+            type="text"
+            inputMode="numeric"
+            autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+            maxLength={1}
+            aria-label={`Chữ số ${idx + 1}`}
+            value={digit}
+            onChange={(e) => {
+              handleDigitChange(idx, e.target.value);
+            }}
+            onKeyDown={(e) => {
+              handleKeyDown(idx, e);
+            }}
+            onPaste={handlePaste}
+            className={`h-12 w-11 rounded-xl border bg-white text-center text-xl font-bold text-[#1c1f26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all outline-none focus:-translate-y-1 focus:border-[#0e7c6b] focus:ring-3 focus:ring-[#8fd3c7] sm:h-15 sm:w-13 sm:rounded-2xl sm:text-2xl ${
+              displayError ? 'border-red-500 shadow-[0_0_0_2px_#c2321f]' : 'border-[#dad6ce]'
+            }`}
+          />
+        ))}
+      </div>
+
+      {/* Hàng đếm ngược gửi lại chuẩn Auth-OTP-lg14.html */}
+      <div className="flex items-center justify-center">
+        {countdown > 0 ? (
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#dad6ce] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1c1f26] shadow-xs sm:text-sm">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="shrink-0 text-[#5b6170]"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <span>Gửi lại sau {formatCountdown(countdown)}</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleResend}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#0e7c6b] bg-[#eef2f1] px-4 py-1.5 text-xs font-bold text-[#0e7c6b] shadow-xs transition-colors hover:bg-[#0e7c6b] hover:text-white sm:text-sm"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" />
+              <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" />
+              <path d="M21 3v5h-5M3 21v-5h5" />
+            </svg>
+            <span>Gửi lại mã OTP</span>
+          </button>
+        )}
+      </div>
+
+      {/* Nút bấm Xác nhận form OTP */}
       <button
         type="submit"
-        disabled={props.isLoading || otp.length < 6}
-        className="mt-1 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[#0b6b5d] text-sm font-bold text-white shadow-[0_2px_8px_rgba(11,107,93,0.25)] transition-all hover:bg-[#085448] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:text-base"
+        disabled={props.isLoading || !isComplete}
+        className="mt-1 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#dad6ce] bg-[#0e7c6b] text-base font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#085448] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:text-lg"
       >
         {props.isLoading ? (
           <>
-            <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent sm:h-4 sm:w-4" />
-            <span>Đang xác thực...</span>
+            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            <span>Đang xác nhận...</span>
           </>
         ) : (
-          <>
-            <span>Xác nhận & Hoàn tất</span>
-            <ArrowRightIcon size={17} />
-          </>
+          <span>Xác nhận</span>
         )}
       </button>
 
-      {/* Gửi lại OTP & Quay lại */}
-      <div className="flex flex-col items-center gap-2 pt-1 text-xs">
-        <div className="text-[#5b6170]">
-          Không nhận được mã?{' '}
-          {countdown > 0 ? (
-            <span className="font-semibold text-[#0b6b5d]">Gửi lại sau {countdown}s</span>
-          ) : (
-            <button
-              type="button"
-              onClick={handleResend}
-              className="cursor-pointer font-bold text-[#0b6b5d] underline underline-offset-2 hover:text-[#085448]"
-            >
-              Gửi lại mã OTP
-            </button>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={props.onBack}
-          className="cursor-pointer font-semibold text-[#8f8c85] transition-colors hover:text-[#1c1f26]"
-        >
-          ← Quay lại chỉnh sửa thông tin
-        </button>
+      {/* Hộp ghi chú hướng dẫn chuẩn Auth-OTP-lg14.html */}
+      <div className="rounded-2xl bg-[#efece6] p-3 sm:p-3.5">
+        <ul className="list-disc pl-4 text-[11px] leading-relaxed font-semibold text-[#1c1f26] sm:text-xs">
+          <li>Không thấy mã? Kiểm tra hộp thư rác hoặc chờ hết thời gian để gửi lại.</li>
+          <li>Sai quá 5 lần, bạn cần đợi 15 phút để nhập lại.</li>
+        </ul>
       </div>
     </form>
   );

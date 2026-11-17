@@ -25,27 +25,17 @@ export type AuthEmailFormData = {
 };
 
 const resolveConfirmBorderClass = (isEntered: boolean, isMatch: boolean) => {
-  if (!isEntered) {
-    return 'border-[#dad6ce] focus:border-[#0b6b5d] focus:ring-[#0b6b5d]/15';
-  }
-  if (isMatch) {
-    return 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/15';
-  }
-  return 'border-red-500 focus:border-red-500 focus:ring-red-500/15';
-};
-
-const resolvePasswordBorderClass = (isSignUp: boolean, pwdLength: number, isAllMet: boolean) => {
-  if (isSignUp && pwdLength > 0 && isAllMet) {
-    return 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/15';
+  if (isEntered && !isMatch) {
+    return 'border-red-500 focus:border-red-500 focus:ring-red-500/15';
   }
   return 'border-[#dad6ce] focus:border-[#0b6b5d] focus:ring-[#0b6b5d]/15';
 };
 
-const resolvePasswordNoteClass = (isEntered: boolean, isAllMet: boolean) => {
-  if (isEntered && isAllMet) {
-    return 'text-emerald-600';
+const resolvePasswordBorderClass = (isSignUp: boolean, pwdLength: number, isAllMet: boolean) => {
+  if (isSignUp && pwdLength > 0 && !isAllMet) {
+    return 'border-red-500 focus:border-red-500 focus:ring-red-500/15';
   }
-  return 'text-red-500';
+  return 'border-[#dad6ce] focus:border-[#0b6b5d] focus:ring-[#0b6b5d]/15';
 };
 
 /**
@@ -263,14 +253,9 @@ export const AuthEmailForm = (props: {
           )}
         />
 
-        {/* Ràng buộc mật khẩu */}
-        {props.isSignUp && (
-          <p
-            className={`px-3 text-[11px] leading-tight transition-colors ${resolvePasswordNoteClass(
-              password.length > 0,
-              passwordStrength.isAllMet,
-            )}`}
-          >
+        {/* Ràng buộc mật khẩu (chỉ hiển thị khi đã nhập nhưng chưa hợp lệ) */}
+        {props.isSignUp && password.length > 0 && !passwordStrength.isAllMet && (
+          <p className="px-3 text-[11px] leading-tight text-red-500">
             Mật khẩu tối thiểu 8 ký tự, gồm ít nhất 1 chữ cái và 1 chữ số.
           </p>
         )}
