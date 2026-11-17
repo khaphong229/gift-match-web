@@ -15,6 +15,34 @@ export type ApiErrorOptions<T = unknown> = {
   details?: T;
 };
 
+type ApiEnvelope = {
+  success: boolean;
+  statusCode: number;
+  message: string;
+  data: unknown;
+};
+
+const isApiEnvelope = (data: unknown): data is ApiEnvelope =>
+  data !== null &&
+  typeof data === 'object' &&
+  'success' in data &&
+  typeof data.success === 'boolean' &&
+  'statusCode' in data &&
+  typeof data.statusCode === 'number' &&
+  'message' in data &&
+  typeof data.message === 'string' &&
+  'data' in data;
+
+export const unwrapApiResponse = (data: unknown): unknown => {
+  if (!isApiEnvelope(data)) {
+    return data;
+  }
+  if (!data.success) {
+    throw new Error(data.message || `API request failed (${data.statusCode})`);
+  }
+  return data.data;
+};
+
 /**
  * Lớp lỗi chuẩn hóa đại diện cho các lỗi trả về từ API Gateway.
  */
@@ -93,6 +121,13 @@ export type CreateAxiosClientOptions = {
   withCredentials?: boolean;
 };
 
+const normalizeBaseUrl = (rawUrl?: string): string => {
+  if (!rawUrl) {
+    return '/api';
+  }
+  return rawUrl.replace(/\/+$/, '').replace(/\/v1$/, '');
+};
+
 /**
  * Khởi tạo và cấu hình Axios HTTP client kết nối API Gateway.
  *
@@ -101,7 +136,7 @@ export type CreateAxiosClientOptions = {
  */
 export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInstance => {
   const instance = create({
-    baseURL: options?.baseURL ?? Env.NEXT_PUBLIC_API_GATEWAY_URL,
+    baseURL: normalizeBaseUrl(options?.baseURL ?? Env.NEXT_PUBLIC_API_GATEWAY_URL),
     timeout: options?.timeout ?? 15_000,
     headers: {
       'Content-Type': 'application/json',
@@ -113,6 +148,9 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
   // Request Interceptor: Tự động đính kèm token xác thực nếu có trong bộ nhớ trình duyệt
   instance.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
+      if (config.url?.startsWith('/api/v1/')) {
+        config.url = config.url.replace('/api/v1/', '/v1/');
+      }
       if (typeof window !== 'undefined') {
         const token =
           localStorage.getItem('token') ??
@@ -131,7 +169,10 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
 
   // Response Interceptor: Chuẩn hóa mọi lỗi trả về thành ApiError
   instance.interceptors.response.use(
-    (response: AxiosResponse) => response,
+    (response: AxiosResponse) => {
+      response.data = unwrapApiResponse(response.data);
+      return response;
+    },
     (error: unknown) => {
       throw normalizeApiError(error);
     },

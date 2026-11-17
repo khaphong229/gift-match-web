@@ -51,6 +51,7 @@
     "relationship_friend": "Friend",
     "relationship_family": "Family",
     "relationship_colleague": "Colleague",
+    "relationship_teacher": "Teacher",
     "relationship_other": "Other"
   },
   "RecipientForm": {
@@ -61,8 +62,14 @@
     "relationship_friend": "Friend",
     "relationship_family": "Family",
     "relationship_colleague": "Colleague",
+    "relationship_teacher": "Teacher",
     "relationship_other": "Other",
     "label_birthday": "Birthday",
+    "label_gender": "Gender",
+    "gender_unspecified": "Not specified",
+    "gender_female": "Female",
+    "gender_male": "Male",
+    "gender_other": "Other",
     "label_notes": "Notes",
     "placeholder_notes": "Add notes about this recipient...",
     "optional": "optional",
@@ -126,8 +133,10 @@
     "meta_title": "Gift Occasion Calendar — GiftMatch",
     "meta_description": "Track birthdays, anniversaries, and holidays so you never miss an occasion.",
     "title": "Special Occasion Calendar",
-    "subtitle": "GiGi syncs solar and lunar dates and notifies you 3-7 days in advance.",
-    "add_event_button": "Add special date"
+    "subtitle": "Keep track of birthdays, anniversaries, and special occasions.",
+    "add_event_button": "Add special date",
+    "empty_title": "No special dates added yet",
+    "empty_desc": "Only general holidays are shown. Add birthdays and anniversaries for the people you care about."
   },
   "WishlistPage": {
     "meta_title": "Saved Wishlist — GiftMatch",

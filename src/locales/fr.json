@@ -51,8 +51,14 @@
     "relationship_friend": "Ami(e)",
     "relationship_family": "Famille",
     "relationship_colleague": "Collègue",
+    "relationship_teacher": "Enseignant(e)",
     "relationship_other": "Autre",
     "label_birthday": "Date de naissance",
+    "label_gender": "Genre",
+    "gender_unspecified": "Non précisé",
+    "gender_female": "Femme",
+    "gender_male": "Homme",
+    "gender_other": "Autre",
     "label_notes": "Remarques",
     "placeholder_notes": "Ajoutez des remarques sur ce destinataire...",
     "optional": "facultatif",
@@ -71,6 +77,7 @@
     "relationship_friend": "Ami(e)",
     "relationship_family": "Famille",
     "relationship_colleague": "Collègue",
+    "relationship_teacher": "Enseignant(e)",
     "relationship_other": "Autre"
   },
   "UserHeader": {
@@ -126,8 +133,10 @@
     "meta_title": "Calendrier des événements — GiftMatch",
     "meta_description": "Suivez les anniversaires et fêtes pour ne jamais manquer une date clé.",
     "title": "Calendrier des occasions",
-    "subtitle": "GiGi synchronise les dates et vous alerte 3 à 7 jours à l'avance.",
-    "add_event_button": "Ajouter un événement"
+    "subtitle": "Suivez les anniversaires, les fêtes et les dates importantes.",
+    "add_event_button": "Ajouter un événement",
+    "empty_title": "Aucune date ajoutée pour le moment",
+    "empty_desc": "Ajoutez les anniversaires et les dates importantes de vos proches."
   },
   "WishlistPage": {
     "meta_title": "Liste d'envies — GiftMatch",

@@ -266,7 +266,10 @@ export const UserHeader = (props: UserHeaderProps) => {
       return props.activeNav === item.id;
     }
     if (item.href === '/trang-chu') {
-      return pathname === '/trang-chu';
+      return pathname === '/trang-chu' || pathname === '/';
+    }
+    if (item.id === 'calendar') {
+      return pathname.startsWith('/lich') || pathname.startsWith('/calendar');
     }
     return pathname.startsWith(item.href);
   };

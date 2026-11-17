@@ -1,13 +1,14 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { authReducer } from '@/features/auth/slices/authSlice';
+import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
 import { recipientReducer } from '@/features/recipient/slices/recipientSlice';
 
 const rootReducer = combineReducers({
   auth: authReducer,
   counter: counterReducer,
-  // Đăng ký reducer của feature recipient vào store toàn cục
   recipient: recipientReducer,
+  calendar: calendarReducer,
 });
 
 /**

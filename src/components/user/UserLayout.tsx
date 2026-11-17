@@ -34,7 +34,11 @@ export const UserLayout = (props: {
         />
 
         {/* 2. Main Page Content */}
-        <main className={`flex-1 pb-20 lg:pb-12 ${props.className ?? ''}`}>{props.children}</main>
+        <main
+          className={`flex-1 ${showFooter ? 'pb-20 lg:pb-12' : 'pb-6 lg:pb-6'} ${props.className ?? ''}`}
+        >
+          {props.children}
+        </main>
 
         {/* 3. Footer */}
         {showFooter && <UserFooter />}

@@ -1,9 +1,15 @@
 /**
- * Bộ kiểm thử đơn vị cho AxiosClient và ApiError.
+ * Bộ kiểm thử đơn vị cho AxiosClient, ApiError và unwrapApiResponse.
  */
 
 import { describe, expect, it } from 'vitest';
-import { ApiError, axiosClient, createAxiosClient, normalizeApiError } from './AxiosClient';
+import {
+  ApiError,
+  axiosClient,
+  createAxiosClient,
+  normalizeApiError,
+  unwrapApiResponse,
+} from './AxiosClient';
 
 describe('AxiosClient', () => {
   describe(ApiError, () => {
@@ -59,17 +65,49 @@ describe('AxiosClient', () => {
   describe(createAxiosClient, () => {
     it('creates an axios instance with custom baseURL override', () => {
       const customClient = createAxiosClient({
-        baseURL: 'http://custom-api:9000/api/v1',
+        baseURL: 'http://custom-api:9000/api',
         timeout: 5000,
       });
 
-      expect(customClient.defaults.baseURL).toBe('http://custom-api:9000/api/v1');
+      expect(customClient.defaults.baseURL).toBe('http://custom-api:9000/api');
       expect(customClient.defaults.timeout).toBe(5000);
     });
 
     it('provides a default singleton instance configured with API Gateway URL', () => {
       expect(axiosClient.defaults.baseURL).toBeDefined();
       expect(axiosClient.defaults.headers['Content-Type']).toBe('application/json');
+    });
+  });
+
+  describe(unwrapApiResponse, () => {
+    it('unwraps successful API envelopes', () => {
+      const data = [{ id: 1 }];
+
+      expect(
+        unwrapApiResponse({
+          success: true,
+          statusCode: 200,
+          message: 'Thành công',
+          data,
+        }),
+      ).toBe(data);
+    });
+
+    it('preserves non-envelope response bodies', () => {
+      const data = [{ id: 1 }];
+
+      expect(unwrapApiResponse(data)).toBe(data);
+    });
+
+    it('surfaces failed API envelopes as errors', () => {
+      expect(() =>
+        unwrapApiResponse({
+          success: false,
+          statusCode: 400,
+          message: 'Yêu cầu không hợp lệ',
+          data: null,
+        }),
+      ).toThrow('Yêu cầu không hợp lệ');
     });
   });
 });
