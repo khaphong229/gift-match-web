@@ -26,6 +26,7 @@ export type ApiUserEntity = {
   socialId?: string | null;
   firstName?: string | null;
   lastName?: string | null;
+  fullName?: string | null;
   phone?: string | null;
   birthDate?: string | null;
   gender?: string | null;
@@ -56,6 +57,7 @@ export type AuthUser = {
   socialId?: string | null;
   firstName?: string | null;
   lastName?: string | null;
+  fullName?: string | null;
   phone?: string | null;
   birthDate?: string | null;
   gender?: string | null;
@@ -109,8 +111,9 @@ export type AuthState = {
 export type RegisterPayload = {
   email: string;
   password: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
+  firstName?: string;
+  lastName?: string;
 };
 
 export type VerifyOtpPayload = {

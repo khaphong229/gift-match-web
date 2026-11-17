@@ -1,2 +1,3 @@
 export { AccountProfileView } from './AccountProfileView';
-export { AuthCard } from './AuthCard';
+export { SignInCard } from './SignInCard';
+export { SignUpCard } from './SignUpCard';

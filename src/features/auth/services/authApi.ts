@@ -26,7 +26,7 @@ export const authApi = {
   /**
    * Đăng ký tài khoản mới bằng Email (trả về 204 No Content).
    *
-   * @param payload - Thông tin đăng ký gồm email, password, firstName, lastName.
+   * @param payload - Thông tin đăng ký gồm email, password, fullName.
    */
   async register(payload: RegisterPayload): Promise<void> {
     await axiosClient.post('/auth/email/register', payload);

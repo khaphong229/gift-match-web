@@ -1,12 +1,74 @@
 /**
- * Zod validation schema cho form đăng nhập bằng email và mật khẩu.
+ * Zod validation schema cho form đăng nhập và đăng ký tài khoản.
  */
 
 import * as z from 'zod';
 
+export type PasswordRequirement = {
+  id: 'length' | 'letter' | 'number';
+  label: string;
+  test: (password: string) => boolean;
+};
+
+/**
+ * Tiêu chí mật khẩu: tối thiểu 8 ký tự, gồm ít nhất 1 chữ cái và 1 chữ số.
+ */
+export const PASSWORD_REQUIREMENTS: readonly PasswordRequirement[] = [
+  {
+    id: 'length',
+    label: 'Tối thiểu 8 ký tự',
+    test: (pwd: string) => pwd.length >= 8 && pwd.length <= 64,
+  },
+  {
+    id: 'letter',
+    label: 'Ít nhất 1 chữ cái',
+    test: (pwd: string) => /[A-Za-z]/u.test(pwd),
+  },
+  {
+    id: 'number',
+    label: 'Ít nhất 1 chữ số',
+    test: (pwd: string) => /\d/u.test(pwd),
+  },
+] as const;
+
+/**
+ * Đánh giá tính hợp lệ của mật khẩu.
+ *
+ * @param password - Chuỗi mật khẩu người dùng đang nhập.
+ * @returns Thông số kiểm tra tính hợp lệ của mật khẩu.
+ */
+export const evaluatePasswordStrength = (password: string) => {
+  if (!password) {
+    return {
+      score: 0,
+      status: 'empty' as const,
+      label: '',
+      colorClass: '',
+      barWidthClass: 'w-0',
+      isAllMet: false,
+    };
+  }
+
+  const isLengthMet = password.length >= 8 && password.length <= 64;
+  const isLetterMet = /[A-Za-z]/u.test(password);
+  const isNumberMet = /\d/u.test(password);
+
+  const isAllMet = isLengthMet && isLetterMet && isNumberMet;
+  const score = (isLengthMet ? 1 : 0) + (isLetterMet ? 1 : 0) + (isNumberMet ? 1 : 0);
+
+  return {
+    score,
+    status: isAllMet ? ('strong' as const) : ('weak' as const),
+    label: isAllMet ? 'Hợp lệ' : 'Chưa đạt',
+    colorClass: isAllMet ? 'text-emerald-600' : 'text-amber-500',
+    barWidthClass: isAllMet ? 'w-full bg-emerald-600' : 'w-1/2 bg-amber-500',
+    isAllMet,
+  };
+};
+
 export const LoginValidation = z.object({
   /**
-   * Địa chỉ email người dùng — bắt buộc, đúng định dạng email.
+   * Địa chỉ email người dùng — bắt buộc, đúng định dạng RFC.
    */
   email: z
     .string()
@@ -15,22 +77,31 @@ export const LoginValidation = z.object({
     .pipe(z.email({ message: 'Email không đúng định dạng' })),
 
   /**
-   * Mật khẩu đăng nhập — bắt buộc, tối thiểu 6 ký tự.
+   * Mật khẩu đăng nhập — bắt buộc, tối thiểu 8 ký tự.
    */
-  password: z.string().min(6, { message: 'Mật khẩu phải từ 6 ký tự' }),
+  password: z
+    .string()
+    .min(8, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
+    .max(64, { message: 'Mật khẩu tối đa 64 ký tự' }),
 });
 
 export const RegisterValidation = z
   .object({
-    firstName: z.string().trim().min(1, { message: 'Vui lòng nhập Tên' }),
-    lastName: z.string().trim().min(1, { message: 'Vui lòng nhập Họ' }),
+    fullName: z.string().trim().min(1, { message: 'Vui lòng nhập họ và tên' }),
+    firstName: z.string().trim().optional(),
+    lastName: z.string().trim().optional(),
     email: z
       .string()
       .trim()
       .min(1, { message: 'Vui lòng nhập email' })
       .pipe(z.email({ message: 'Email không đúng định dạng' })),
-    password: z.string().min(6, { message: 'Mật khẩu phải từ 6 ký tự' }),
-    confirmPassword: z.string().min(6, { message: 'Vui lòng xác nhận mật khẩu' }),
+    password: z
+      .string()
+      .min(8, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
+      .max(64, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
+      .regex(/[A-Za-z]/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ cái' })
+      .regex(/\d/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ số' }),
+    confirmPassword: z.string().min(1, { message: 'Vui lòng xác nhận mật khẩu' }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Mật khẩu xác nhận không khớp',
