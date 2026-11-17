@@ -37,6 +37,8 @@ const isAuthRoute = (pathname: string): boolean => {
     path.startsWith('/sign-in/') ||
     path === '/dang-ky' ||
     path.startsWith('/dang-ky/') ||
+    path === '/dang-ki' ||
+    path.startsWith('/dang-ki/') ||
     path === '/sign-up' ||
     path.startsWith('/sign-up/')
   );

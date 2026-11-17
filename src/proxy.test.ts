@@ -29,6 +29,13 @@ describe('Proxy Route Guard', () => {
       expect(response.headers.get('location')).toBeNull();
     });
 
+    it('allows access to register page via dang-ki alias', () => {
+      const req = new NextRequest('http://localhost:3000/dang-ki');
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBeNull();
+    });
+
     it('redirects to /dang-nhap when accessing protected /trang-chu', () => {
       const req = new NextRequest('http://localhost:3000/trang-chu');
       const response = proxy(req);
@@ -58,6 +65,17 @@ describe('Proxy Route Guard', () => {
 
     it('redirects from /dang-nhap to /trang-chu', () => {
       const req = new NextRequest('http://localhost:3000/dang-nhap', {
+        headers: {
+          cookie: 'auth_token=valid-jwt-token-xyz',
+        },
+      });
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBe('http://localhost:3000/trang-chu');
+    });
+
+    it('redirects from /dang-ki to /trang-chu', () => {
+      const req = new NextRequest('http://localhost:3000/dang-ki', {
         headers: {
           cookie: 'auth_token=valid-jwt-token-xyz',
         },
