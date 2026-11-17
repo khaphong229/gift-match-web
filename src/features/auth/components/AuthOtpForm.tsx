@@ -77,10 +77,10 @@ export const AuthOtpForm = (props: {
   const displayError = validationError ?? props.activeError;
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:gap-3.5">
       <div className="text-center">
-        <h2 className="text-2xl font-bold text-[#1c1f26]">Xác thực OTP</h2>
-        <p className="mt-1 text-xs text-[#5b6170]">
+        <h2 className="text-lg font-bold text-[#1c1f26] sm:text-xl">Xác thực OTP</h2>
+        <p className="mt-0.5 text-[11px] text-[#5b6170] sm:text-xs">
           Mã xác nhận 6 số đã được gửi tới:
           <br />
           <span className="font-bold text-[#0b6b5d]">{props.email}</span>
@@ -88,7 +88,7 @@ export const AuthOtpForm = (props: {
       </div>
 
       {/* Ô nhập mã OTP 6 số */}
-      <div className="relative mt-2 flex justify-center">
+      <div className="relative mt-1 flex justify-center">
         <input
           id="auth-otp-input"
           name="otp"
@@ -105,13 +105,13 @@ export const AuthOtpForm = (props: {
             }
           }}
           placeholder="______"
-          className="h-14 w-full rounded-2xl border-2 border-[#dad6ce] bg-[#f9f8f6] text-center text-3xl font-black tracking-[0.4em] text-[#0b6b5d] transition-all outline-none focus:border-[#0b6b5d] focus:bg-white focus:ring-4 focus:ring-[#0b6b5d]/15"
+          className="h-12 w-full rounded-xl border-2 border-[#dad6ce] bg-[#f9f8f6] text-center text-2xl font-black tracking-[0.35em] text-[#0b6b5d] transition-all outline-none focus:border-[#0b6b5d] focus:bg-white focus:ring-3 focus:ring-[#0b6b5d]/15 sm:h-13 sm:rounded-2xl sm:text-3xl sm:tracking-[0.4em]"
         />
       </div>
 
       {/* Thông báo gửi lại thành công */}
       {successMessage && (
-        <div className="rounded-xl bg-[#0b6b5d]/10 px-3 py-2 text-center text-xs font-semibold text-[#0b6b5d]">
+        <div className="rounded-xl bg-[#0b6b5d]/10 px-3 py-1.5 text-center text-xs font-semibold text-[#0b6b5d]">
           {successMessage}
         </div>
       )}
@@ -120,7 +120,7 @@ export const AuthOtpForm = (props: {
       {displayError && (
         <div
           role="alert"
-          className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#c2321f]"
+          className="flex items-center justify-center gap-1.5 text-xs font-semibold text-red-500"
         >
           <svg
             width="14"
@@ -144,23 +144,23 @@ export const AuthOtpForm = (props: {
       <button
         type="submit"
         disabled={props.isLoading || otp.length < 6}
-        className="mt-2 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[#0b6b5d] text-base font-bold text-white shadow-[0_2px_8px_rgba(11,107,93,0.25)] transition-all hover:bg-[#085448] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-1 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[#0b6b5d] text-sm font-bold text-white shadow-[0_2px_8px_rgba(11,107,93,0.25)] transition-all hover:bg-[#085448] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:text-base"
       >
         {props.isLoading ? (
           <>
-            <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent sm:h-4 sm:w-4" />
             <span>Đang xác thực...</span>
           </>
         ) : (
           <>
             <span>Xác nhận & Hoàn tất</span>
-            <ArrowRightIcon size={18} />
+            <ArrowRightIcon size={17} />
           </>
         )}
       </button>
 
       {/* Gửi lại OTP & Quay lại */}
-      <div className="flex flex-col items-center gap-2.5 pt-2 text-xs">
+      <div className="flex flex-col items-center gap-2 pt-1 text-xs">
         <div className="text-[#5b6170]">
           Không nhận được mã?{' '}
           {countdown > 0 ? (

@@ -25,7 +25,7 @@ export const AuthLayoutWrapper = (props: {
   const t = useTranslations('AuthPage');
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-x-hidden bg-gradient-to-b from-[#eef2f1] via-[#f3f1ec] to-[#f7f5f0] font-sans text-[#1c1f26]">
+    <div className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden bg-gradient-to-b from-[#eef2f1] via-[#f3f1ec] to-[#f7f5f0] font-sans text-[#1c1f26]">
       {/* Hình nền minh họa lễ hội */}
       <div
         aria-hidden="true"
@@ -33,12 +33,12 @@ export const AuthLayoutWrapper = (props: {
       />
 
       {/* Header đầu trang với Logo GiftMatch */}
-      <header className="absolute top-0 right-0 left-0 z-20 mx-auto flex w-full max-w-[1440px] items-center justify-between px-6 py-6 sm:px-12">
+      <header className="absolute top-0 right-0 left-0 z-20 mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3 sm:px-8 sm:py-4 lg:px-12">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[#1c1f26] no-underline transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-[#1c1f26] no-underline transition-opacity hover:opacity-90 sm:gap-2.5 sm:text-2xl"
         >
-          <GigiMark size={36} />
+          <GigiMark size={32} />
           <span>
             Gift
             <span className="text-[#0b6b5d]">Match</span>
@@ -47,39 +47,39 @@ export const AuthLayoutWrapper = (props: {
       </header>
 
       {/* Khu vực xác thực trung tâm căn giữa màn hình */}
-      <section className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 py-20 sm:px-6">
-        <div className="relative flex w-full flex-col items-center gap-5 sm:gap-6">
+      <section className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 pt-14 pb-4 sm:pt-16 sm:pb-6 md:py-6">
+        <div className="relative flex w-full flex-col items-center gap-3 sm:gap-4 md:gap-4.5">
           {/* Tiêu đề với huy hiệu nổi */}
-          <div className="relative flex flex-col items-center gap-2 text-center">
+          <div className="relative flex flex-col items-center gap-1 text-center sm:gap-1.5">
             <div
               aria-hidden="true"
-              className="absolute -top-1.5 -left-24 hidden rounded-[22px_22px_22px_6px] border border-[#dad6ce] bg-[#f2b544] px-4 py-2 text-base leading-6 font-bold text-[#1c1f26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] md:block lg:-left-28"
+              className="absolute -top-1 -left-20 hidden rounded-[18px_18px_18px_4px] border border-[#dad6ce] bg-[#f2b544] px-3 py-1 text-xs font-bold text-[#1c1f26] shadow-xs md:block lg:-left-24 lg:text-sm"
             >
               {t('badge_welcome')}
             </div>
 
             <div
               aria-hidden="true"
-              className="absolute -top-1.5 -right-28 hidden rounded-[22px_22px_6px_22px] border border-[#dad6ce] bg-[#4f5bd5] px-4 py-2 text-base leading-6 font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] md:block lg:-right-32"
+              className="absolute -top-1 -right-24 hidden rounded-[18px_18px_4px_18px] border border-[#dad6ce] bg-[#4f5bd5] px-3 py-1 text-xs font-bold text-white shadow-xs md:block lg:-right-28 lg:text-sm"
             >
               {t('badge_birthday')}
             </div>
 
-            <div className="text-xs font-bold tracking-[0.1em] text-[#0b6b5d] uppercase">
+            <div className="text-[10px] font-bold tracking-[0.08em] text-[#0b6b5d] uppercase sm:text-xs sm:tracking-[0.1em]">
               {props.eyebrow}
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight whitespace-pre-line text-[#1c1f26] sm:text-4xl sm:leading-tight lg:text-[40px]">
+            <h1 className="text-xl font-bold tracking-tight whitespace-pre-line text-[#1c1f26] sm:text-2xl sm:leading-snug md:text-3xl">
               {props.title}
             </h1>
 
-            <p className="max-w-[460px] text-xs font-medium text-[#5b6170] sm:text-sm">
+            <p className="max-w-[420px] text-[11px] font-medium text-[#5b6170] sm:text-xs">
               {props.subtitle}
             </p>
           </div>
 
           {/* Khung Card xác thực chính */}
-          <div className="relative flex w-full max-w-[440px] flex-col rounded-[32px] border border-[#dad6ce] bg-white p-6 shadow-[0_12px_36px_rgba(28,31,38,0.08)] sm:p-8">
+          <div className="relative flex w-full max-w-[420px] flex-col rounded-2xl border border-[#dad6ce] bg-white px-5 py-4 shadow-[0_8px_30px_rgba(28,31,38,0.06)] sm:rounded-3xl sm:px-7 sm:py-5.5">
             {props.children}
           </div>
         </div>
@@ -87,14 +87,14 @@ export const AuthLayoutWrapper = (props: {
         {/* Linh vật GiGi trang trí */}
         <aside
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-4 left-4 z-10 hidden sm:bottom-6 sm:left-8 md:block lg:bottom-8 lg:left-12 xl:left-16"
+          className="pointer-events-none absolute bottom-3 left-4 z-10 hidden md:block lg:bottom-4 lg:left-8 xl:bottom-6 xl:left-12"
         >
           <Image
             src={gigiDefault}
             alt="GiGi Mascot"
-            width={170}
-            height={170}
-            className="w-[120px] drop-shadow-md sm:w-[140px] lg:w-[160px]"
+            width={140}
+            height={140}
+            className="w-[90px] drop-shadow-md sm:w-[110px] lg:w-[130px] xl:w-[145px]"
           />
         </aside>
       </section>

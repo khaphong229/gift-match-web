@@ -4,7 +4,7 @@
 
 'use client';
 
-import { facebookLogo, googleLogo } from '@assets';
+import { googleLogo } from '@assets';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -42,7 +42,7 @@ export const SignInCard = () => {
       title={t('login_title')}
       subtitle={t('login_subtitle')}
     >
-      <h2 className="mb-5 text-center text-2xl font-bold tracking-tight text-[#1c1f26] sm:text-[26px]">
+      <h2 className="mb-3 text-center text-lg font-bold tracking-tight text-[#1c1f26] sm:mb-4 sm:text-xl">
         {t('login_heading')}
       </h2>
 
@@ -56,38 +56,27 @@ export const SignInCard = () => {
       />
 
       {/* Đường kẻ phân cách */}
-      <div className="relative my-5 flex items-center justify-center">
+      <div className="relative my-3 flex items-center justify-center sm:my-3.5">
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-[#e5e2dc]" />
         </div>
-        <span className="relative bg-white px-3.5 text-xs font-medium text-[#8f8c85]">
+        <span className="relative bg-white px-3 text-[11px] font-medium text-[#8f8c85] sm:px-3.5 sm:text-xs">
           {t('divider_or_quick')}
         </span>
       </div>
 
-      {/* Nút đăng nhập mạng xã hội */}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={clearError}
-          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#dad6ce] bg-white px-4 text-sm font-bold text-[#1c1f26] shadow-sm transition-colors hover:bg-[#f7f5f0]"
-        >
-          <Image src={googleLogo} alt="Google" width={20} height={20} className="shrink-0" />
-          <span>{t('btn_google')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={clearError}
-          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-[#dad6ce] bg-white px-4 text-sm font-bold text-[#1c1f26] shadow-sm transition-colors hover:bg-[#f7f5f0]"
-        >
-          <Image src={facebookLogo} alt="Facebook" width={20} height={20} className="shrink-0" />
-          <span>{t('btn_facebook')}</span>
-        </button>
-      </div>
+      {/* Nút đăng nhập nhanh bằng Google */}
+      <button
+        type="button"
+        onClick={clearError}
+        className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#dad6ce] bg-white px-3 text-xs font-bold text-[#1c1f26] shadow-xs transition-colors hover:bg-[#f7f5f0] sm:h-11 sm:gap-2.5 sm:text-sm"
+      >
+        <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
+        <span>{t('btn_google')}</span>
+      </button>
 
       {/* Chuyển hướng sang route đăng ký */}
-      <div className="mt-5 text-center text-sm font-medium text-[#1c1f26]">
+      <div className="mt-3.5 text-center text-xs font-medium text-[#1c1f26] sm:mt-4 sm:text-sm">
         <span className="text-[#5b6170]">{t('no_account_prompt')} </span>
         <Link
           href="/dang-ky"
