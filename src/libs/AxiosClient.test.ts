@@ -54,6 +54,34 @@ describe('AxiosClient', () => {
       expect(result.message).toBe('Something went wrong');
       expect(result.status).toBe(500);
     });
+
+    it('extracts errorCode, message, and details from unified backend error payload', () => {
+      const fakeAxiosError = {
+        isAxiosError: true,
+        message: 'Request failed with status code 409',
+        response: {
+          status: 409,
+          data: {
+            success: false,
+            statusCode: 409,
+            error: {
+              errorCode: 'DUPLICATE_SKU',
+              message: 'SKU đã tồn tại trong catalog',
+              details: { sku: 'GM-TEA-101' },
+            },
+            path: '/api/v1/products',
+          },
+        },
+      };
+
+      const result = normalizeApiError(fakeAxiosError);
+
+      expect(result).toBeInstanceOf(ApiError);
+      expect(result.status).toBe(409);
+      expect(result.code).toBe('DUPLICATE_SKU');
+      expect(result.message).toBe('SKU đã tồn tại trong catalog');
+      expect(result.details).toStrictEqual({ sku: 'GM-TEA-101' });
+    });
   });
 
   describe(createAxiosClient, () => {
