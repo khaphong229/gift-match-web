@@ -3,12 +3,16 @@ commit-msg:
   jobs:
     - name: commitlint
       run: npx --no -- commitlint --edit {1}
+      env:
+        NODE_OPTIONS: '--experimental-strip-types --no-warnings'
 
 # Validate content before committing
 pre-commit:
   jobs:
     - name: ultracite
       run: npx ultracite fix --type-aware --type-check
+      env:
+        NODE_OPTIONS: '--experimental-strip-types --no-warnings'
       glob:
         - '**/*.js'
         - '**/*.jsx'
