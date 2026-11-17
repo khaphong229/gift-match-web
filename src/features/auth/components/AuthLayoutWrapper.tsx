@@ -19,8 +19,9 @@ import { Link } from '@/libs/I18nNavigation';
 export const AuthLayoutWrapper = (props: {
   eyebrow: string;
   title: string;
-  subtitle: string;
+  subtitle: React.ReactNode;
   children: React.ReactNode;
+  cardClassName?: string;
 }) => {
   const t = useTranslations('AuthPage');
 
@@ -73,13 +74,17 @@ export const AuthLayoutWrapper = (props: {
               {props.title}
             </h1>
 
-            <p className="max-w-[420px] text-[11px] font-medium text-[#5b6170] sm:text-xs">
+            <div className="max-w-[480px] text-[11px] font-medium text-[#5b6170] sm:text-xs">
               {props.subtitle}
-            </p>
+            </div>
           </div>
 
           {/* Khung Card xác thực chính */}
-          <div className="relative flex w-full max-w-[420px] flex-col rounded-2xl border border-[#dad6ce] bg-white px-5 py-4 shadow-[0_8px_30px_rgba(28,31,38,0.06)] sm:rounded-3xl sm:px-7 sm:py-5.5">
+          <div
+            className={`relative flex w-full flex-col rounded-2xl border border-[#dad6ce] bg-white px-5 py-4.5 shadow-[0_8px_30px_rgba(28,31,38,0.06)] sm:rounded-3xl sm:px-7 sm:py-6 ${
+              props.cardClassName ?? 'max-w-[420px]'
+            }`}
+          >
             {props.children}
           </div>
         </div>

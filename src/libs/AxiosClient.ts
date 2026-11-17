@@ -170,7 +170,12 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
   instance.interceptors.response.use(
     (response: AxiosResponse) => {
       if (isRecord(response.data) && response.data.success === true && 'data' in response.data) {
+        const envelopeMessage =
+          typeof response.data.message === 'string' ? response.data.message : undefined;
         response.data = response.data.data;
+        if (isRecord(response.data) && envelopeMessage && !('message' in response.data)) {
+          response.data.message = envelopeMessage;
+        }
       }
       return response;
     },

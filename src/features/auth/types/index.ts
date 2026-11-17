@@ -96,6 +96,14 @@ export type LoginResponse = {
   refreshToken?: string;
   tokenExpires?: number;
   user: ApiUserEntity;
+  message?: string;
+};
+
+/** Kết quả xử lý đăng nhập trả về cho UI */
+export type LoginResult = {
+  success: boolean;
+  message?: string;
+  user?: ApiUserEntity;
 };
 
 /** Trạng thái quản lý trong Redux authSlice */

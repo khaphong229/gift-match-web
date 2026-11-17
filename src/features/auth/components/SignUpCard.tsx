@@ -66,12 +66,12 @@ export const SignUpCard = () => {
     });
 
     if (ok) {
-      const loginOk = await loginWithEmail({
+      const loginRes = await loginWithEmail({
         email: targetEmail,
         password: userPassword,
       });
 
-      if (loginOk) {
+      if (loginRes.success) {
         router.push('/trang-chu');
       } else {
         router.push('/dang-nhap');
@@ -86,11 +86,29 @@ export const SignUpCard = () => {
 
   const isOtpStep = step === 'otp';
 
+  const otpSubtitle = (
+    <span>
+      Mã 6 số đã gửi tới{' '}
+      <strong className="font-bold text-[#1c1f26]">{pendingEmail ?? userEmail}</strong> qua email.{' '}
+      <button
+        type="button"
+        onClick={() => {
+          setStep('form');
+          clearError();
+        }}
+        className="cursor-pointer font-bold text-[#0e7c6b] underline underline-offset-2 hover:text-[#1c1f26]"
+      >
+        Đổi email
+      </button>
+    </span>
+  );
+
   return (
     <AuthLayoutWrapper
-      eyebrow={isOtpStep ? t('otp_eyebrow') : t('signup_eyebrow')}
-      title={isOtpStep ? t('otp_heading') : t('signup_title')}
-      subtitle={isOtpStep ? t('otp_subtitle') : t('signup_subtitle')}
+      eyebrow={isOtpStep ? 'BƯỚC 2/3 · XÁC THỰC' : t('signup_eyebrow')}
+      title={isOtpStep ? 'Nhập mã GiGi vừa gửi' : t('signup_title')}
+      subtitle={isOtpStep ? otpSubtitle : t('signup_subtitle')}
+      cardClassName={isOtpStep ? 'max-w-[460px] sm:max-w-[500px]' : 'max-w-[420px]'}
     >
       {isOtpStep ? (
         <AuthOtpForm

@@ -329,7 +329,7 @@
     "otp_heading": "Kích hoạt tài khoản",
     "otp_subtitle": "Nhập mã OTP 6 số để hoàn tất kích hoạt tài khoản",
     "input_fullname_placeholder": "Họ và tên",
-    "input_identifier_placeholder": "Số điện thoại hoặc email",
+    "input_identifier_placeholder": "Email",
     "input_password_placeholder": "Mật khẩu",
     "remember_me": "Ghi nhớ đăng nhập",
     "forgot_password": "Quên mật khẩu?",
