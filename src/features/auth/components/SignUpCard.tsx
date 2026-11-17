@@ -49,8 +49,7 @@ export const SignUpCard = () => {
     const ok = await registerWithEmail({
       email: data.email,
       password: data.password,
-      firstName: data.firstName ?? '',
-      lastName: data.lastName ?? '',
+      fullName: data.fullName ?? '',
     });
 
     if (ok) {

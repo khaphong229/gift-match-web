@@ -328,6 +328,7 @@
     "otp_eyebrow": "EMAIL VERIFICATION",
     "otp_heading": "Activate Account",
     "otp_subtitle": "Enter the 6-digit OTP code to complete account activation",
+    "input_fullname_placeholder": "Full name",
     "input_identifier_placeholder": "Phone number or email",
     "input_password_placeholder": "Password",
     "remember_me": "Remember me",

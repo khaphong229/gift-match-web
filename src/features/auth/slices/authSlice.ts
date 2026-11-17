@@ -10,6 +10,7 @@ import { removeAuthCookie, setAuthCookie } from '@/libs/AuthCookie';
 import { ApiError } from '@/libs/AxiosClient';
 import { authApi } from '../services/authApi';
 import type {
+  ApiUserEntity,
   AuthState,
   AuthUser,
   LoginPayload,
@@ -18,6 +19,25 @@ import type {
   ResendOtpPayload,
   VerifyOtpPayload,
 } from '../types';
+
+const resolveUserName = (user: ApiUserEntity): string => {
+  if (user.fullName && user.fullName.trim().length > 0) {
+    return user.fullName.trim();
+  }
+  const nameParts = [user.firstName, user.lastName].filter(Boolean).join(' ');
+  if (nameParts.length > 0) {
+    return nameParts;
+  }
+  return user.email;
+};
+
+const resolveUserInitials = (user: ApiUserEntity, resolvedName: string): string => {
+  const rawInitials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`;
+  if (rawInitials.length > 0) {
+    return rawInitials;
+  }
+  return resolvedName.slice(0, 2).toUpperCase();
+};
 
 const isAuthUser = (value: unknown): value is AuthUser =>
   typeof value === 'object' && value !== null && 'id' in value && 'email' in value;
@@ -228,11 +248,8 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
 
         const rawUser = action.payload.user;
-        const nameParts = [rawUser.firstName, rawUser.lastName].filter(Boolean).join(' ');
-        const fullName = nameParts.length > 0 ? nameParts : rawUser.email;
-        const rawInitials = `${rawUser.firstName?.[0] ?? ''}${rawUser.lastName?.[0] ?? ''}`;
-        const initials =
-          rawInitials.length > 0 ? rawInitials : rawUser.email.slice(0, 2).toUpperCase();
+        const fullName = resolveUserName(rawUser);
+        const initials = resolveUserInitials(rawUser, fullName);
 
         state.user = {
           ...rawUser,

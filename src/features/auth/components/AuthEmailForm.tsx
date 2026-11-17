@@ -13,6 +13,7 @@ import { LoginValidation, RegisterValidation } from '@/validations/AuthValidatio
 export type AuthEmailFormData = {
   email: string;
   password: string;
+  fullName?: string;
   firstName?: string;
   lastName?: string;
 };
@@ -33,8 +34,7 @@ export const AuthEmailForm = (props: {
 }) => {
   const t = useTranslations('AuthPage');
 
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -52,13 +52,11 @@ export const AuthEmailForm = (props: {
     const cleanPass = password.trim();
 
     if (props.isSignUp) {
-      const cleanFirst = firstName.trim();
-      const cleanLast = lastName.trim();
+      const cleanFullName = fullName.trim();
       const cleanConfirm = confirmPassword.trim();
 
       const result = RegisterValidation.safeParse({
-        firstName: cleanFirst,
-        lastName: cleanLast,
+        fullName: cleanFullName,
         email: cleanEmail,
         password: cleanPass,
         confirmPassword: cleanConfirm,
@@ -73,8 +71,7 @@ export const AuthEmailForm = (props: {
       await props.onSubmit({
         email: cleanEmail,
         password: cleanPass,
-        firstName: cleanFirst,
-        lastName: cleanLast,
+        fullName: cleanFullName,
       });
       return;
     }
@@ -100,44 +97,41 @@ export const AuthEmailForm = (props: {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-      {/* Nếu là Đăng ký: Nhập Họ và Tên */}
+      {/* Nếu là Đăng ký: Nhập Họ và tên */}
       {props.isSignUp && (
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="relative flex items-center">
-            <input
-              id="auth-last-name"
-              name="lastName"
-              suppressHydrationWarning
-              type="text"
-              value={lastName}
-              onChange={(e) => {
-                setLastName(e.target.value);
-                if (validationError) {
-                  setValidationError(null);
-                }
-              }}
-              placeholder="Họ (vd: Nguyễn)"
-              className="h-[50px] w-full rounded-2xl border border-[#dad6ce] bg-white px-4 text-sm font-medium text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none focus:border-[#0b6b5d] focus:ring-3 focus:ring-[#0b6b5d]/15"
-            />
-          </div>
-
-          <div className="relative flex items-center">
-            <input
-              id="auth-first-name"
-              name="firstName"
-              suppressHydrationWarning
-              type="text"
-              value={firstName}
-              onChange={(e) => {
-                setFirstName(e.target.value);
-                if (validationError) {
-                  setValidationError(null);
-                }
-              }}
-              placeholder="Tên (vd: An)"
-              className="h-[50px] w-full rounded-2xl border border-[#dad6ce] bg-white px-4 text-sm font-medium text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none focus:border-[#0b6b5d] focus:ring-3 focus:ring-[#0b6b5d]/15"
-            />
-          </div>
+        <div className="relative flex items-center">
+          <svg
+            className="pointer-events-none absolute left-4.5 text-[#6b7280]"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <input
+            id="auth-full-name"
+            name="fullName"
+            autoComplete="name"
+            suppressHydrationWarning
+            type="text"
+            value={fullName}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              if (validationError) {
+                setValidationError(null);
+              }
+              props.onClearError();
+            }}
+            placeholder={t('input_fullname_placeholder')}
+            className="h-[50px] w-full rounded-full border border-[#dad6ce] bg-white pr-4 pl-12 text-sm font-medium text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none focus:border-[#0b6b5d] focus:ring-3 focus:ring-[#0b6b5d]/15"
+          />
         </div>
       )}
 

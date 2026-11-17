@@ -22,8 +22,9 @@ export const LoginValidation = z.object({
 
 export const RegisterValidation = z
   .object({
-    firstName: z.string().trim().min(1, { message: 'Vui lòng nhập Tên' }),
-    lastName: z.string().trim().min(1, { message: 'Vui lòng nhập Họ' }),
+    fullName: z.string().trim().min(1, { message: 'Vui lòng nhập họ và tên' }),
+    firstName: z.string().trim().optional(),
+    lastName: z.string().trim().optional(),
     email: z
       .string()
       .trim()

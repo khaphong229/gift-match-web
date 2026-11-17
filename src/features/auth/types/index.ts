@@ -111,9 +111,9 @@ export type AuthState = {
 export type RegisterPayload = {
   email: string;
   password: string;
-  firstName: string;
-  lastName: string;
-  fullName?: string;
+  fullName: string;
+  firstName?: string;
+  lastName?: string;
 };
 
 export type VerifyOtpPayload = {

@@ -68,8 +68,7 @@ describe('RegisterValidation schema', () => {
   describe('valid input', () => {
     it('accepts valid registration data', () => {
       const result = RegisterValidation.safeParse({
-        firstName: 'An',
-        lastName: 'Nguyễn',
+        fullName: 'Nguyễn Văn An',
         email: 'an.nguyen@example.com',
         password: 'securePassword123',
         confirmPassword: 'securePassword123',
@@ -82,8 +81,7 @@ describe('RegisterValidation schema', () => {
   describe('invalid input', () => {
     it('rejects mismatched password and confirmPassword', () => {
       const result = RegisterValidation.safeParse({
-        firstName: 'An',
-        lastName: 'Nguyễn',
+        fullName: 'Nguyễn Văn An',
         email: 'an.nguyen@example.com',
         password: 'securePassword123',
         confirmPassword: 'differentPassword456',
@@ -94,16 +92,17 @@ describe('RegisterValidation schema', () => {
       expect(result.error.issues[0]?.message).toBe('Mật khẩu xác nhận không khớp');
     });
 
-    it('rejects missing first name or last name', () => {
+    it('rejects missing full name', () => {
       const result = RegisterValidation.safeParse({
-        firstName: '',
-        lastName: '   ',
+        fullName: '   ',
         email: 'an.nguyen@example.com',
         password: 'securePassword123',
         confirmPassword: 'securePassword123',
       });
 
       expect(result.success).toBeFalsy();
+      assert(!result.success);
+      expect(result.error.issues[0]?.message).toBe('Vui lòng nhập họ và tên');
     });
   });
 });
