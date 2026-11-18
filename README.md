@@ -20,7 +20,7 @@
 ## 🚀 Hướng Dẫn Cài Đặt & Chạy Dự Án
 
 ### 1. Yêu cầu môi trường
-* **Node.js:** phiên bản `20.x` hoặc `22.x` trở lên (hoặc [Bun](https://bun.sh/))
+* **Node.js:** phiên bản `24.x` trở lên (hoặc [Bun](https://bun.sh/))
 * **Trình quản lý gói:** `bun` (khuyên dùng) hoặc `npm` / `pnpm`
 
 ### 2. Cài đặt các thư viện (Dependencies)
@@ -41,12 +41,22 @@ Tạo file `.env` tại thư mục gốc dựa trên mẫu `.env.example`:
 # App URL
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 
+# API Gateway URL (GiftMatch backend)
+# Chỉ nhập origin, không thêm /api hoặc /api/v1; Next.js tự proxy các request /api/*.
+API_GATEWAY_URL=http://localhost:8080
+
 # Clerk Authentication (Lấy từ dashboard Clerk)
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
 ```
 
 ### 4. Khởi chạy môi trường phát triển (Dev Server)
+
+Đảm bảo API Gateway backend đang chạy tại `http://localhost:8080` trước khi gọi API.
+Trong thư mục `gift-match-back-end`, chạy `npm run start:dev` để khởi động gateway;
+các microservice tương ứng cũng cần được chạy để xử lý request.
+Khi chạy frontend trong Docker, mặc định gateway được truy cập qua
+`http://host.docker.internal:8080`; có thể đổi bằng biến `DOCKER_API_GATEWAY_URL`.
 
 ```bash
 # Khởi chạy bằng bun

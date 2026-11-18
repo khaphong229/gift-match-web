@@ -48,6 +48,7 @@
     "relationship_friend": "Bạn bè",
     "relationship_family": "Gia đình",
     "relationship_colleague": "Đồng nghiệp",
+    "relationship_teacher": "Thầy / Cô",
     "relationship_other": "Khác"
   },
   "RecipientForm": {
@@ -58,8 +59,14 @@
     "relationship_friend": "Bạn bè",
     "relationship_family": "Gia đình",
     "relationship_colleague": "Đồng nghiệp",
+    "relationship_teacher": "Thầy / Cô",
     "relationship_other": "Khác",
     "label_birthday": "Ngày sinh",
+    "label_gender": "Giới tính",
+    "gender_unspecified": "Chưa chọn",
+    "gender_female": "Nữ",
+    "gender_male": "Nam",
+    "gender_other": "Khác",
     "label_notes": "Ghi chú",
     "placeholder_notes": "Thêm ghi chú về người nhận...",
     "optional": "tùy chọn",
@@ -104,8 +111,10 @@
     "meta_title": "Lịch nhắc ngày đặc biệt — GiftMatch",
     "meta_description": "Theo dõi ngày kỷ niệm, sinh nhật và dịp lễ Âm/Dương để không bao giờ lỡ hẹn.",
     "title": "Lịch nhắc ngày đặc biệt",
-    "subtitle": "GiGi tự động đồng bộ ngày Âm/Dương và nhắc trước 3-7 ngày để bạn kịp chuẩn bị quà.",
-    "add_event_button": "Thêm ngày kỷ niệm"
+    "subtitle": "Theo dõi sinh nhật, ngày kỷ niệm và dịp đặc biệt.",
+    "add_event_button": "Thêm ngày quan trọng",
+    "empty_title": "Chưa có ngày nào của riêng bạn",
+    "empty_desc": "Mới chỉ có các ngày lễ chung. Thêm sinh nhật và ngày kỷ niệm của người thân nhé."
   },
   "WishlistPage": {
     "meta_title": "Danh sách mong muốn — GiftMatch",

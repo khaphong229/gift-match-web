@@ -9,6 +9,7 @@
  */
 
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { isAxiosError } from 'axios';
 import { recipientApi } from '../services/recipientApi';
 import type { Recipient, RecipientState, CreateRecipientPayload } from '../types';
 
@@ -21,6 +22,24 @@ const initialState: RecipientState = {
   selectedId: null,
   status: 'idle',
   errorMessage: null,
+};
+
+type ApiErrorResponse = {
+  message?: string | string[];
+};
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (isAxiosError<ApiErrorResponse>(error)) {
+    const message = error.response?.data?.message;
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
+    if (Array.isArray(message) && message.length > 0) {
+      return message.join(' ');
+    }
+  }
+
+  return error instanceof Error && error.message ? error.message : fallback;
 };
 
 // ─────────────────────────────────────────
@@ -36,13 +55,9 @@ export const fetchRecipients = createAsyncThunk<Recipient[], undefined, { reject
   async (_arg, { rejectWithValue }) => {
     try {
       const data = await recipientApi.getAll();
-      return data.data;
+      return data;
     } catch (error) {
-      // Chuẩn hóa lỗi thành string để lưu vào state
-      if (error instanceof Error) {
-        return rejectWithValue(error.message);
-      }
-      return rejectWithValue('Không thể tải danh sách người nhận');
+      return rejectWithValue(getErrorMessage(error, 'Không thể tải danh sách người nhận'));
     }
   },
 );
@@ -59,12 +74,9 @@ export const createRecipient = createAsyncThunk<
 >('recipient/createRecipient', async (payload, { rejectWithValue }) => {
   try {
     const data = await recipientApi.create(payload);
-    return data.data;
+    return data;
   } catch (error) {
-    if (error instanceof Error) {
-      return rejectWithValue(error.message);
-    }
-    return rejectWithValue('Không thể tạo người nhận');
+    return rejectWithValue(getErrorMessage(error, 'Không thể tạo người nhận'));
   }
 });
 
@@ -81,10 +93,7 @@ export const deleteRecipient = createAsyncThunk<string, string, { rejectValue: s
       // Trả về id để slice biết cần xóa item nào khỏi danh sách
       return id;
     } catch (error) {
-      if (error instanceof Error) {
-        return rejectWithValue(error.message);
-      }
-      return rejectWithValue('Không thể xóa người nhận');
+      return rejectWithValue(getErrorMessage(error, 'Không thể xóa người nhận'));
     }
   },
 );
