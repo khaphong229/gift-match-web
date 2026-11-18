@@ -72,6 +72,37 @@ export class ApiError<T = unknown> extends Error {
 const isRecord = (val: unknown): val is Record<string, unknown> =>
   typeof val === 'object' && val !== null;
 
+type ParsedErrorPayload = {
+  message?: string;
+  code?: string;
+  details?: unknown;
+};
+
+const extractBackendError = (data: Record<string, unknown>): ParsedErrorPayload => {
+  if (isRecord(data.error)) {
+    const { message: errMessage, errorCode, details } = data.error;
+    return {
+      message: typeof errMessage === 'string' && errMessage.length > 0 ? errMessage : undefined,
+      code: typeof errorCode === 'string' && errorCode.length > 0 ? errorCode : undefined,
+      details,
+    };
+  }
+
+  const { message: apiMessage, error: apiError, code: apiCode } = data;
+  let message: string | undefined;
+  if (typeof apiMessage === 'string' && apiMessage.length > 0) {
+    message = apiMessage;
+  } else if (typeof apiError === 'string' && apiError.length > 0) {
+    message = apiError;
+  }
+
+  return {
+    message,
+    code: typeof apiCode === 'string' && apiCode.length > 0 ? apiCode : undefined,
+    details: data,
+  };
+};
+
 /**
  * Chuẩn hóa lỗi chưa biết hoặc lỗi Axios thành đối tượng ApiError đồng nhất.
  *
@@ -88,23 +119,29 @@ export const normalizeApiError = (error: unknown): ApiError => {
     const responseData = error.response?.data;
     let message = error.message ?? 'Lỗi kết nối tới API Gateway';
     let { code } = error;
+    let details: unknown = responseData;
 
     if (isRecord(responseData)) {
-      const { message: apiMessage, error: apiError, code: apiCode } = responseData;
-      if (typeof apiMessage === 'string' && apiMessage.length > 0) {
-        message = apiMessage;
-      } else if (typeof apiError === 'string' && apiError.length > 0) {
-        message = apiError;
+      const {
+        message: parsedMessage,
+        code: parsedCode,
+        details: parsedDetails,
+      } = extractBackendError(responseData);
+      if (parsedMessage) {
+        message = parsedMessage;
       }
-      if (typeof apiCode === 'string' && apiCode.length > 0) {
-        code = apiCode;
+      if (parsedCode) {
+        code = parsedCode;
+      }
+      if (parsedDetails !== undefined) {
+        details = parsedDetails;
       }
     }
 
     return new ApiError(message, {
       status,
       code,
-      details: responseData,
+      details,
     });
   }
 
@@ -167,10 +204,18 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
     },
   );
 
-  // Response Interceptor: Chuẩn hóa mọi lỗi trả về thành ApiError
+  // Response Interceptor: Tự động unwrap envelope ApiResponse { success: true, data } và chuẩn hóa lỗi
   instance.interceptors.response.use(
     (response: AxiosResponse) => {
       response.data = unwrapApiResponse(response.data);
+      if (isRecord(response.data) && response.data.success === true && 'data' in response.data) {
+        const envelopeMessage =
+          typeof response.data.message === 'string' ? response.data.message : undefined;
+        response.data = response.data.data;
+        if (isRecord(response.data) && envelopeMessage && !('message' in response.data)) {
+          response.data.message = envelopeMessage;
+        }
+      }
       return response;
     },
     (error: unknown) => {

@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  AppIcon,
   ArrowLeftIcon,
   CloseIcon,
   CoinIcon,
@@ -18,45 +20,28 @@ type AdminSidebarProps = {
   onClose?: () => void;
 };
 
+type IconComponentProps = {
+  size?: number | string;
+  className?: string;
+  strokeWidth?: number;
+};
+
+const WalletNavIcon = (props: IconComponentProps) => (
+  <AppIcon
+    name="wallet"
+    size={props.size}
+    className={props.className}
+    strokeWidth={props.strokeWidth}
+  />
+);
+
 type NavItem = {
   label: string;
   href: string;
-  icon: typeof SparkleIcon;
+  icon: (props: IconComponentProps) => React.ReactNode;
   badge?: string;
   badgeVariant?: 'primary' | 'warning' | 'neutral';
 };
-
-const navItems: NavItem[] = [
-  {
-    label: 'Bảng điều khiển',
-    href: '/admin',
-    icon: SparkleIcon,
-  },
-  {
-    label: 'Quản lý sản phẩm & Quà',
-    href: '/admin/products',
-    icon: GiftIcon,
-    badge: '1.2k',
-    badgeVariant: 'primary',
-  },
-  {
-    label: 'Quản lý người dùng',
-    href: '/admin/users',
-    icon: UsersIcon,
-    badge: 'Mới',
-    badgeVariant: 'warning',
-  },
-  {
-    label: 'Chiến dịch & Voucher',
-    href: '/admin/campaigns',
-    icon: CoinIcon,
-  },
-  {
-    label: 'Cấu hình hệ thống',
-    href: '/admin/settings',
-    icon: SettingsIcon,
-  },
-];
 
 const getBadgeClasses = (active: boolean, variant?: 'primary' | 'warning' | 'neutral'): string => {
   if (active) {
@@ -76,6 +61,44 @@ const getBadgeClasses = (active: boolean, variant?: 'primary' | 'warning' | 'neu
  */
 export const AdminSidebar = (props: AdminSidebarProps) => {
   const pathname = usePathname();
+  const t = useTranslations('AdminLayout');
+
+  const navItems: NavItem[] = [
+    {
+      label: t('nav_dashboard'),
+      href: '/admin',
+      icon: SparkleIcon,
+    },
+    {
+      label: t('nav_products'),
+      href: '/admin/products',
+      icon: GiftIcon,
+      badge: '1.2k',
+      badgeVariant: 'primary',
+    },
+    {
+      label: t('nav_users'),
+      href: '/admin/users',
+      icon: UsersIcon,
+      badge: t('badge_new'),
+      badgeVariant: 'warning',
+    },
+    {
+      label: t('nav_payments'),
+      href: '/admin/payments',
+      icon: WalletNavIcon,
+    },
+    {
+      label: t('nav_campaigns'),
+      href: '/admin/campaigns',
+      icon: CoinIcon,
+    },
+    {
+      label: t('nav_settings'),
+      href: '/admin/settings',
+      icon: SettingsIcon,
+    },
+  ];
 
   const isCurrentActive = (href: string) => {
     if (href === '/admin') {
@@ -105,7 +128,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
               type="button"
               onClick={props.onClose}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A6ABB8] hover:bg-[#202530] hover:text-white lg:hidden"
-              aria-label="Đóng thanh điều hướng"
+              aria-label={t('close_sidebar_aria')}
             >
               <CloseIcon size={18} />
             </button>
@@ -114,7 +137,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
 
         {/* Section Label */}
         <div className="mt-6 px-3 text-[11px] font-bold tracking-wider text-[#6F768A] uppercase">
-          Quản lý chính
+          {t('section_main')}
         </div>
 
         {/* Navigation items */}
@@ -169,7 +192,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
         >
           <div className="flex items-center gap-2">
             <ArrowLeftIcon size={16} />
-            <span>Về trang người dùng</span>
+            <span>{t('back_to_client')}</span>
           </div>
           <span className="rounded bg-[#2A2E39] px-1.5 py-0.5 text-[10px] text-[#A6ABB8]">
             Client
@@ -192,7 +215,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
           type="button"
           onClick={props.onClose}
           className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-opacity lg:hidden"
-          aria-label="Đóng menu điều hướng"
+          aria-label={t('close_menu_aria')}
         />
       )}
 

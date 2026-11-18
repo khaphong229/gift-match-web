@@ -42,8 +42,7 @@ describe('authApi service', () => {
     const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
 
     const payload = {
-      firstName: 'An',
-      lastName: 'Nguyễn',
+      fullName: 'Nguyễn Văn An',
       email: 'an.nguyen@example.com',
       password: 'password123',
     };

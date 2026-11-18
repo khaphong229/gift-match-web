@@ -1,0 +1,260 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import type * as React from 'react';
+import { useEffect, useId } from 'react';
+import { ArrowLeftIcon, CloseIcon } from '@/components/icons';
+
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'fullscreen';
+export type ModalSurfaceVariant = 'light' | 'navy';
+
+export type ModalProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  onBack?: () => void;
+  backLabel?: string;
+  title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  headerExtra?: React.ReactNode;
+  footer?: React.ReactNode;
+  size?: ModalSize;
+  surface?: ModalSurfaceVariant;
+  closeOnBackdrop?: boolean;
+  children: React.ReactNode;
+};
+
+const sizeClasses: Record<ModalSize, string> = {
+  sm: 'max-h-[calc(100dvh-2rem)] w-full max-w-md rounded-3xl',
+  md: 'max-h-[calc(100dvh-2rem)] w-full max-w-xl rounded-3xl',
+  lg: 'max-h-[calc(100dvh-2rem)] w-full max-w-3xl rounded-3xl',
+  xl: 'max-h-[calc(100dvh-2rem)] w-full max-w-5xl rounded-3xl',
+  fullscreen: 'h-[100dvh] w-screen max-w-none rounded-none',
+};
+
+const getPanelSurfaceClasses = (surface: ModalSurfaceVariant, isFullscreen: boolean): string => {
+  if (surface === 'navy') {
+    const borderClass = isFullscreen ? 'border-0' : 'border border-[#F2B544]/35';
+    return `${borderClass} bg-[#14213D] bg-linear-to-b from-[#1F2F55] via-[#14213D] to-[#0F1A30] text-white shadow-[0_40px_100px_rgba(0,0,0,0.5)]`;
+  }
+
+  const borderClass = isFullscreen ? 'border-0' : 'border border-[#DAD6CE]';
+  return `${borderClass} bg-white text-[#1C1F26] shadow-[0_24px_64px_rgba(28,31,38,0.18)]`;
+};
+
+const getActionIconButtonClasses = (isNavy: boolean): string =>
+  isNavy
+    ? 'border border-white/15 bg-white/10 text-white hover:bg-white/20'
+    : 'border border-[#E2DED6] bg-[#F7F5F0] text-[#1C1F26] hover:bg-[#EFECE6]';
+
+const useModalLockAndEscape = (onClose: () => void) => {
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+};
+
+type ModalHeaderProps = {
+  titleId: string;
+  subtitleId: string;
+  title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  headerExtra?: React.ReactNode;
+  onBack?: () => void;
+  backLabel?: string;
+  defaultBackAriaLabel: string;
+  closeAriaLabel: string;
+  onClose: () => void;
+  isNavy: boolean;
+};
+
+const ModalHeader = (props: ModalHeaderProps) => {
+  const hasTitle = props.title !== undefined && props.title !== null;
+  const hasSubtitle = props.subtitle !== undefined && props.subtitle !== null;
+  const hasHeaderContent =
+    Boolean(props.onBack) || hasTitle || hasSubtitle || Boolean(props.headerExtra);
+  const iconButtonClasses = getActionIconButtonClasses(props.isNavy);
+
+  if (!hasHeaderContent) {
+    return (
+      <button
+        type="button"
+        onClick={props.onClose}
+        aria-label={props.closeAriaLabel}
+        className={`absolute top-4 right-4 z-20 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors ${iconButtonClasses}`}
+      >
+        <CloseIcon size={18} />
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className={`flex shrink-0 items-start justify-between gap-3 px-5 py-4 sm:px-6 ${
+        props.isNavy ? 'border-b border-white/10' : 'border-b border-[#E2DED6]'
+      }`}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        {props.onBack && (
+          <button
+            type="button"
+            onClick={props.onBack}
+            aria-label={props.backLabel ?? props.defaultBackAriaLabel}
+            className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${iconButtonClasses}`}
+          >
+            <ArrowLeftIcon size={16} />
+            {props.backLabel && <span>{props.backLabel}</span>}
+          </button>
+        )}
+
+        {(hasTitle || hasSubtitle) && (
+          <div className="min-w-0 flex-1">
+            {hasTitle && (
+              <h2 id={props.titleId} className="text-lg font-extrabold tracking-tight sm:text-xl">
+                {props.title}
+              </h2>
+            )}
+            {hasSubtitle && (
+              <p
+                id={props.subtitleId}
+                className={`mt-0.5 text-sm ${props.isNavy ? 'text-white/75' : 'text-[#5B6170]'}`}
+              >
+                {props.subtitle}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        {props.headerExtra}
+        <button
+          type="button"
+          onClick={props.onClose}
+          aria-label={props.closeAriaLabel}
+          className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors ${iconButtonClasses}`}
+        >
+          <CloseIcon size={18} />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const OpenModalOverlay = (props: ModalProps) => {
+  const t = useTranslations('CommonUI');
+  const titleId = useId();
+  const subtitleId = useId();
+
+  useModalLockAndEscape(props.onClose);
+
+  const size = props.size ?? 'md';
+  const surface = props.surface ?? 'light';
+  const closeOnBackdrop = props.closeOnBackdrop ?? true;
+  const isFullscreen = size === 'fullscreen';
+  const isNavy = surface === 'navy';
+  const hasTitle = props.title !== undefined && props.title !== null;
+  const hasSubtitle = props.subtitle !== undefined && props.subtitle !== null;
+  const closeLabel = t('close');
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center ${
+        isFullscreen ? 'p-0' : 'p-4 sm:p-6'
+      }`}
+    >
+      {closeOnBackdrop ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label={closeLabel}
+          onClick={props.onClose}
+          className="fixed inset-0 cursor-pointer bg-[#1C1F26]/55 backdrop-blur-xs"
+        />
+      ) : (
+        <div aria-hidden="true" className="fixed inset-0 bg-[#1C1F26]/55 backdrop-blur-xs" />
+      )}
+
+      <dialog
+        open
+        aria-modal="true"
+        aria-labelledby={hasTitle ? titleId : undefined}
+        aria-describedby={hasSubtitle ? subtitleId : undefined}
+        className={`relative z-10 m-0 flex flex-col overflow-hidden p-0 ${sizeClasses[size]} ${getPanelSurfaceClasses(
+          surface,
+          isFullscreen,
+        )}`}
+      >
+        <ModalHeader
+          titleId={titleId}
+          subtitleId={subtitleId}
+          title={props.title}
+          subtitle={props.subtitle}
+          headerExtra={props.headerExtra}
+          onBack={props.onBack}
+          backLabel={props.backLabel}
+          defaultBackAriaLabel={t('back')}
+          closeAriaLabel={closeLabel}
+          onClose={props.onClose}
+          isNavy={isNavy}
+        />
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{props.children}</div>
+
+        {props.footer !== undefined && props.footer !== null && (
+          <div
+            className={`shrink-0 px-5 py-4 sm:px-6 ${
+              isNavy
+                ? 'border-t border-white/10 bg-[#0F1A30]/70'
+                : 'border-t border-[#E2DED6] bg-[#F7F5F0]'
+            }`}
+          >
+            {props.footer}
+          </div>
+        )}
+      </dialog>
+    </div>
+  );
+};
+
+/**
+ * Renders an accessible multi-step modal dialog supporting size and surface variants.
+ *
+ * @param props - Configuration controlling visibility, header actions, surface style, and content.
+ * @returns Dialog overlay element when open, or null when closed.
+ */
+export const Modal = (props: ModalProps) => {
+  if (!props.isOpen) {
+    return null;
+  }
+
+  return (
+    <OpenModalOverlay
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      onBack={props.onBack}
+      backLabel={props.backLabel}
+      title={props.title}
+      subtitle={props.subtitle}
+      headerExtra={props.headerExtra}
+      footer={props.footer}
+      size={props.size}
+      surface={props.surface}
+      closeOnBackdrop={props.closeOnBackdrop}
+    >
+      {props.children}
+    </OpenModalOverlay>
+  );
+};

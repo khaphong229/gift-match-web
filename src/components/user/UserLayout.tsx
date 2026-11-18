@@ -1,4 +1,5 @@
 import { AuthGuard } from '@/components/auth/AuthGuard';
+import { GlobalToastListener } from '@/components/ui';
 import { UserBottomNav } from './UserBottomNav';
 import { UserFooter } from './UserFooter';
 import { UserHeader } from './UserHeader';
@@ -24,6 +25,7 @@ export const UserLayout = (props: {
 
   return (
     <AuthGuard>
+      <GlobalToastListener />
       <div className="flex min-h-screen flex-col bg-[#F7F5F0] font-sans text-[#1C1F26] antialiased selection:bg-[#CFE8D8] selection:text-[#1C1F26]">
         {/* 1. Header (Authenticated / Guest) */}
         <UserHeader

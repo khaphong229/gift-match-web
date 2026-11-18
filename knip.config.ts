@@ -5,6 +5,7 @@ const config: KnipConfig = {
   ignore: [
     'src/libs/I18n.ts',
     'src/types/I18n.ts',
+    'src/types/ApiResponse.ts',
     'src/models/Schema.ts',
     'src/components/icons/**',
     'src/components/ui/**',
