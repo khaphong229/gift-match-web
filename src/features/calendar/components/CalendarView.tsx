@@ -11,6 +11,7 @@ import {
 } from '../slices/calendarSlice';
 import type { ReminderEvent } from '../types';
 import { getLunarDate } from '../utils/lunarCalendar';
+import { getRecipientBirthdayEvents } from '../utils/recipientBirthdayEvents';
 import { getSpecialDates } from '../utils/specialDates';
 import { getCalendarMonthEvents } from '../utils/upcomingEvents';
 
@@ -20,9 +21,20 @@ export const CalendarView = () => {
   const selectedMonth = useAppSelector((state) => state.calendar.selectedMonth);
   const selectedYear = useAppSelector((state) => state.calendar.selectedYear);
   const recipients = useAppSelector((state) => state.recipient.items);
+
+  const profileBirthdays = useMemo(
+    () => getRecipientBirthdayEvents(recipients, selectedYear, events),
+    [recipients, selectedYear, events],
+  );
+
+  const combinedEvents = useMemo(
+    () => [...events, ...profileBirthdays],
+    [events, profileBirthdays],
+  );
+
   const eventsInSelectedMonth = useMemo(
-    () => getCalendarMonthEvents(events, selectedMonth, selectedYear).map(({ event }) => event),
-    [events, selectedMonth, selectedYear],
+    () => getCalendarMonthEvents(combinedEvents, selectedMonth, selectedYear).map(({ event }) => event),
+    [combinedEvents, selectedMonth, selectedYear],
   );
 
   const handlePrevMonth = () => {

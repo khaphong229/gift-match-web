@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EditIcon, TrashIcon } from '@/components/icons';
+import { SparkleIcon, TrashIcon } from '@/components/icons';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { deleteEventThunk, openEditModal } from '../slices/calendarSlice';
 import type { ReminderEvent } from '../types';
+import { getRecipientBirthdayEvents } from '../utils/recipientBirthdayEvents';
 import { getSpecialDates } from '../utils/specialDates';
 import { getCalendarDayOffset, getCalendarMonthEvents } from '../utils/upcomingEvents';
 
@@ -80,8 +82,13 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
     for (const event of [...events, ...upcomingEvents]) {
       eventsById.set(event.id, event);
     }
+    const manualList = [...eventsById.values()];
+    const profileBirthdays = getRecipientBirthdayEvents(recipients, selectedYear, manualList);
+    for (const bday of profileBirthdays) {
+      eventsById.set(bday.id, bday);
+    }
     return [...eventsById.values()];
-  }, [events, upcomingEvents]);
+  }, [events, upcomingEvents, recipients, selectedYear]);
   const items = useMemo<SidebarItem[]>(() => {
     const userEvents: SidebarItem[] = getCalendarMonthEvents(
       allUserEvents,
@@ -200,76 +207,72 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
 
                     {/* Action Buttons */}
                     {item.kind === 'event' && (
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label="Sửa sự kiện"
-                          disabled={isBusy}
-                          onClick={() => {
-                            handleEdit(item.event);
-                          }}
-                          className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-[#DAD6CE] bg-white px-2.5 text-[12px] font-semibold text-[#1C1F26] transition-colors hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0A5F52] disabled:cursor-not-allowed disabled:opacity-60"
-                          title="Sửa sự kiện"
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Link
+                          href={`/trang-chu?recipientId=${item.event.recipientId}`}
+                          className="inline-flex h-8 items-center justify-center gap-1 rounded-full bg-[#0E7C6B] px-3 text-[12px] font-bold text-white shadow-sm transition-colors hover:bg-[#0A5F52]"
+                          title="Gợi ý quà tặng cho dịp này"
                         >
-                          <EditIcon size={13} />
-                          <span>Sửa</span>
-                        </button>
+                          <SparkleIcon size={12} />
+                          <span>Gợi ý</span>
+                        </Link>
 
-                        <div
-                          ref={isConfirmingDelete ? deleteTooltipRef : null}
-                          className="relative"
-                        >
-                          <button
-                            type="button"
-                            aria-label="Xóa sự kiện"
-                            aria-expanded={isConfirmingDelete}
-                            aria-controls={`delete-tooltip-${item.event.id}`}
-                            disabled={isBusy}
-                            onClick={() => {
-                              setConfirmingDeleteEventId(item.event.id);
-                            }}
-                            className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-[#F0D5D0] bg-white px-2.5 text-[12px] font-semibold text-[#B5432C] transition-colors hover:bg-[#FCE8E2] disabled:cursor-not-allowed disabled:opacity-60"
-                            title="Xóa sự kiện"
+                        {item.event.id > 0 && (
+                          <div
+                            ref={isConfirmingDelete ? deleteTooltipRef : null}
+                            className="relative"
                           >
-                            <TrashIcon size={13} />
-                            <span>{isDeleting ? 'Đang xóa...' : 'Xóa'}</span>
-                          </button>
-                          {isConfirmingDelete && (
-                            <fieldset
-                              id={`delete-tooltip-${item.event.id}`}
-                              className={`absolute right-0 z-30 flex w-[228px] flex-col gap-2 rounded-2xl border border-[#F0D5D0] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)] ${
-                                index === 0 ? 'top-full mt-2' : 'bottom-full mb-2'
-                              }`}
+                            <button
+                              type="button"
+                              aria-label="Xóa sự kiện"
+                              aria-expanded={isConfirmingDelete}
+                              aria-controls={`delete-tooltip-${item.event.id}`}
+                              disabled={isBusy}
+                              onClick={() => {
+                                setConfirmingDeleteEventId(item.event.id);
+                              }}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-all hover:bg-[#FCE8E2] hover:text-[#B5432C] group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-60"
+                              title="Xóa sự kiện"
                             >
-                              <legend className="sr-only">Xác nhận xóa {item.title}</legend>
-                              <span className="text-[12px] font-semibold text-[#7C3022]">
-                                Xóa sự kiện này?
-                              </span>
-                              <div className="flex justify-end gap-2">
-                                <button
-                                  type="button"
-                                  disabled={isDeleting}
-                                  onClick={() => {
-                                    setConfirmingDeleteEventId(null);
-                                  }}
-                                  className="rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1C1F26] disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                  Hủy
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isDeleting}
-                                  onClick={() => {
-                                    void handleConfirmDelete(item.event.id);
-                                  }}
-                                  className="rounded-full bg-[#B5432C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                  {isDeleting ? 'Đang xóa...' : 'Xác nhận xóa'}
-                                </button>
-                              </div>
-                            </fieldset>
-                          )}
-                        </div>
+                              <TrashIcon size={14} />
+                            </button>
+                            {isConfirmingDelete && (
+                              <fieldset
+                                id={`delete-tooltip-${item.event.id}`}
+                                className={`absolute right-0 z-30 flex w-[228px] flex-col gap-2 rounded-2xl border border-[#F0D5D0] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)] ${
+                                  index === 0 ? 'top-full mt-2' : 'bottom-full mb-2'
+                                }`}
+                              >
+                                <legend className="sr-only">Xác nhận xóa {item.title}</legend>
+                                <span className="text-[12px] font-semibold text-[#7C3022]">
+                                  Xóa sự kiện này?
+                                </span>
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={isDeleting}
+                                    onClick={() => {
+                                      setConfirmingDeleteEventId(null);
+                                    }}
+                                    className="rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1C1F26] disabled:cursor-not-allowed disabled:opacity-60"
+                                  >
+                                    Hủy
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isDeleting}
+                                    onClick={() => {
+                                      void handleConfirmDelete(item.event.id);
+                                    }}
+                                    className="rounded-full bg-[#B5432C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                  >
+                                    {isDeleting ? 'Đang xóa...' : 'Xóa'}
+                                  </button>
+                                </div>
+                              </fieldset>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

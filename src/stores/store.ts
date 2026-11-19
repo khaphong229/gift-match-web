@@ -3,6 +3,7 @@ import { authReducer } from '@/features/auth/slices/authSlice';
 import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
+import { notificationReducer } from '@/features/notification/slices/notificationSlice';
 import { recipientReducer } from '@/features/recipient/slices/recipientSlice';
 
 const rootReducer = combineReducers({
@@ -11,6 +12,7 @@ const rootReducer = combineReducers({
   counter: counterReducer,
   recipient: recipientReducer,
   calendar: calendarReducer,
+  notification: notificationReducer,
 });
 
 /**
