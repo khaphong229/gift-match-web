@@ -41,7 +41,8 @@ export const RecipientList = () => {
   const dispatch = useAppDispatch();
 
   // Lấy dữ liệu từ Redux store
-  const items = useAppSelector((state) => state.recipient.items);
+  const rawItems = useAppSelector((state) => state.recipient.items);
+  const items = Array.isArray(rawItems) ? rawItems : [];
   const status = useAppSelector((state) => state.recipient.status);
   const selectedId = useAppSelector((state) => state.recipient.selectedId);
   const errorMessage = useAppSelector((state) => state.recipient.errorMessage);

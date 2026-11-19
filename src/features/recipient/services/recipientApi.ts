@@ -14,6 +14,30 @@ import type {
   RecipientListApiResponse,
 } from '../types';
 
+/**
+ * Lấy User ID đã lưu trong localStorage hoặc mặc định là 1.
+ */
+export const getStoredUserId = (): number => {
+  if (typeof window === 'undefined') {
+    return 1;
+  }
+  try {
+    const raw = localStorage.getItem('auth_user') ?? localStorage.getItem('user');
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === 'object' && parsed !== null && 'id' in parsed) {
+        const idVal = parsed.id;
+        if (typeof idVal === 'number' || typeof idVal === 'string') {
+          return Number(idVal) || 1;
+        }
+      }
+    }
+  } catch {
+    // Ignore JSON error
+  }
+  return 1;
+};
+
 /** Tập hợp các hàm gọi API liên quan đến người nhận quà */
 export const recipientApi = {
   /**
@@ -22,8 +46,8 @@ export const recipientApi = {
    * @returns Danh sách người nhận kèm thông tin phân trang.
    */
   async getAll(): Promise<RecipientListApiResponse> {
-    // TODO: [Team] Thêm query params phân trang nếu cần (page, limit)
-    const response = await axiosClient.get<RecipientListApiResponse>('/recipients');
+    const userId = getStoredUserId();
+    const response = await axiosClient.get<RecipientListApiResponse>(`/recipients?userId=${userId}`);
     return response.data;
   },
 
@@ -45,7 +69,15 @@ export const recipientApi = {
    * @returns Người nhận vừa được tạo từ server.
    */
   async create(payload: CreateRecipientPayload): Promise<RecipientApiResponse> {
-    const response = await axiosClient.post<RecipientApiResponse>('/recipients', payload);
+    const userId = getStoredUserId();
+    const body = {
+      userId,
+      name: payload.name,
+      relationship: payload.relationship.toUpperCase(),
+      birthday: payload.birthday,
+      notes: payload.notes,
+    };
+    const response = await axiosClient.post<RecipientApiResponse>('/recipients', body);
     return response.data;
   },
 

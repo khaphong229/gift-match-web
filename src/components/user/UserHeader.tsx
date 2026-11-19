@@ -30,7 +30,7 @@ type NavItemConfig = {
 };
 
 const navItems: NavItemConfig[] = [
-  { id: 'gift', label: 'Gợi ý quà', href: '/trang-chu' },
+  { id: 'gift', label: 'Gợi ý quà', href: '/goi-y-qua' },
   { id: 'recipients', label: 'Người nhận quà', href: '/nguoi-nhan' },
   { id: 'calendar', label: 'Lịch sự kiện', href: '/lich' },
   { id: 'wishlist', label: 'Danh sách ước', href: '/danh-sach-uoc' },

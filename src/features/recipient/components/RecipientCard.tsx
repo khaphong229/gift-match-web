@@ -11,11 +11,52 @@ import { useTranslations } from 'next-intl';
 import type { Recipient } from '../types';
 
 /** Map mối quan hệ sang emoji để hiển thị trực quan */
-const RELATIONSHIP_EMOJI: Record<Recipient['relationship'], string> = {
+const RELATIONSHIP_EMOJI: Record<string, string> = {
   friend: '👫',
   family: '👨‍👩‍👧',
   colleague: '💼',
   other: '🤝',
+  mother: '👩‍👧',
+  father: '👨‍👧',
+  parent: '👨‍👩‍👧',
+  lover: '❤️',
+  partner: '🤝',
+  boss: '👔',
+  child: '👶',
+  MOTHER: '👩‍👧',
+  FATHER: '👨‍👧',
+  PARENT: '👨‍👩‍👧',
+  LOVER: '❤️',
+  PARTNER: '🤝',
+  BOSS: '👔',
+  COLLEAGUE: '💼',
+  FRIEND: '👫',
+  CHILD: '👶',
+  OTHER: '🤝',
+};
+
+const RELATIONSHIP_LABELS: Record<string, string> = {
+  friend: 'Bạn bè',
+  family: 'Gia đình',
+  colleague: 'Đồng nghiệp',
+  other: 'Khác',
+  mother: 'Mẹ',
+  father: 'Bố',
+  parent: 'Bố mẹ',
+  lover: 'Người yêu',
+  partner: 'Đối tác / Bạn đời',
+  boss: 'Sếp',
+  child: 'Trẻ em / Bé yêu',
+  MOTHER: 'Mẹ',
+  FATHER: 'Bố',
+  PARENT: 'Bố mẹ',
+  LOVER: 'Người yêu',
+  PARTNER: 'Đối tác / Bạn đời',
+  BOSS: 'Sếp',
+  COLLEAGUE: 'Đồng nghiệp',
+  FRIEND: 'Bạn bè',
+  CHILD: 'Trẻ em / Bé yêu',
+  OTHER: 'Khác',
 };
 
 type RecipientCardProps = {
@@ -38,7 +79,24 @@ type RecipientCardProps = {
  */
 export const RecipientCard = (props: RecipientCardProps) => {
   const t = useTranslations('Recipient');
-  const emoji = RELATIONSHIP_EMOJI[props.recipient.relationship];
+  const relKey = (props.recipient.relationship ?? 'other').toLowerCase();
+  const emoji =
+    RELATIONSHIP_EMOJI[props.recipient.relationship] ?? RELATIONSHIP_EMOJI[relKey] ?? '🎁';
+
+  let relationshipLabel =
+    RELATIONSHIP_LABELS[props.recipient.relationship] ??
+    RELATIONSHIP_LABELS[relKey] ??
+    props.recipient.relationship;
+
+  if (relKey === 'friend') {
+    relationshipLabel = t('relationship_friend');
+  } else if (relKey === 'family') {
+    relationshipLabel = t('relationship_family');
+  } else if (relKey === 'colleague') {
+    relationshipLabel = t('relationship_colleague');
+  } else if (relKey === 'other') {
+    relationshipLabel = t('relationship_other');
+  }
 
   return (
     <div
@@ -54,7 +112,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
         <button
           type="button"
           onClick={() => {
-            props.onSelect(props.recipient.id);
+            props.onSelect(String(props.recipient.id));
           }}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left focus:outline-none"
         >
@@ -64,7 +122,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">{props.recipient.name}</p>
             <span className="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-              {t(`relationship_${props.recipient.relationship}`)}
+              {relationshipLabel}
             </span>
           </div>
         </button>
@@ -75,7 +133,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
           onClick={(e) => {
             e.stopPropagation();
             // TODO: [Team] Thêm dialog xác nhận trước khi xóa
-            props.onDelete(props.recipient.id);
+            props.onDelete(String(props.recipient.id));
           }}
           aria-label={t('delete_label', { name: props.recipient.name })}
           className="shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 focus:ring-2 focus:ring-red-400 focus:outline-none"

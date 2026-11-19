@@ -70,6 +70,13 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       icon: SparkleIcon,
     },
     {
+      label: 'Gợi ý & AI Matching',
+      href: '/admin/matching',
+      icon: SparkleIcon,
+      badge: 'SVC-3',
+      badgeVariant: 'primary',
+    },
+    {
       label: t('nav_products'),
       href: '/admin/products',
       icon: GiftIcon,
