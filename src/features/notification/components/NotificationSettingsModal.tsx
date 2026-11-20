@@ -2,6 +2,10 @@
 
 import { useState, type FC } from 'react';
 import type { NotificationSettings } from '../types';
+import {
+  subscribeToPushNotifications,
+  unsubscribeFromPushNotifications,
+} from '../services/pushNotification';
 
 export type NotificationSettingsModalProps = {
   isOpen: boolean;
@@ -105,6 +109,20 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
       ...prev,
       [key]: value,
     }));
+
+    if (key === 'channelWebPush') {
+      if (value) {
+        void subscribeToPushNotifications().then((res) => {
+          if (!res.success && res.permission === 'denied') {
+            console.warn(
+              'Trình duyệt đang chặn thông báo. Vui lòng bật lại quyền Thông báo trên thanh địa chỉ trình duyệt để kích hoạt.',
+            );
+          }
+        });
+      } else {
+        void unsubscribeFromPushNotifications();
+      }
+    }
   };
 
   const handleSave = async () => {
