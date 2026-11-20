@@ -151,6 +151,7 @@
     "nav_users": "User management",
     "nav_payments": "Payments & plans",
     "nav_campaigns": "Campaigns & Gift Coin",
+    "nav_notification_logs": "Notification Logs",
     "nav_settings": "System settings",
     "badge_new": "New",
     "close_sidebar_aria": "Close navigation sidebar",

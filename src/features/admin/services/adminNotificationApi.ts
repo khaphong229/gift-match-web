@@ -1,0 +1,88 @@
+import type {
+  AdminNotificationLogItem,
+  AdminNotificationLogsResponse,
+  QueryAdminNotificationLogParams,
+  TestDispatchNotificationPayload,
+} from '../types/notificationLog';
+
+const REMINDER_API_URL =
+  process.env.NEXT_PUBLIC_REMINDER_API_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  'http://localhost:3004';
+
+export async function fetchAdminNotificationLogs(
+  params?: QueryAdminNotificationLogParams,
+): Promise<AdminNotificationLogsResponse> {
+  const query = new URLSearchParams();
+  if (params?.channel && params.channel !== 'ALL') {
+    query.set('channel', params.channel);
+  }
+  if (params?.sendStatus && params.sendStatus !== 'ALL') {
+    query.set('sendStatus', params.sendStatus);
+  }
+  if (params?.search) {
+    query.set('search', params.search);
+  }
+  if (params?.page) {
+    query.set('page', String(params.page));
+  }
+  if (params?.limit) {
+    query.set('limit', String(params.limit));
+  }
+
+  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs?${query.toString()}`);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: Không thể tải nhật ký thông báo`);
+  }
+  return res.json();
+}
+
+export async function resendNotification(
+  id: number,
+  customTargetEmail?: string,
+): Promise<{ success: boolean; message: string; log: AdminNotificationLogItem }> {
+  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs/${id}/resend`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customTargetEmail }),
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message ?? `Lỗi gửi lại thông báo (#${res.status})`);
+  }
+  return res.json();
+}
+
+export async function testDispatchNotification(
+  payload: TestDispatchNotificationPayload,
+): Promise<{ success: boolean; message: string; log: AdminNotificationLogItem }> {
+  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs/test-dispatch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message ?? `Lỗi gửi thử nghiệm (#${res.status})`);
+  }
+  return res.json();
+}
+
+export async function triggerCronScan(forceAll = false): Promise<{
+  success: boolean;
+  message: string;
+  scannedEventsCount: number;
+  triggeredCount: number;
+  logsCreated: number;
+}> {
+  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs/trigger-cron`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ forceAll }),
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message ?? `Lỗi quét lịch (#${res.status})`);
+  }
+  return res.json();
+}

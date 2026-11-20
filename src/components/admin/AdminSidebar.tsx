@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   AppIcon,
   ArrowLeftIcon,
+  BellIcon,
   CloseIcon,
   CoinIcon,
   GiftIcon,
@@ -92,6 +93,11 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       label: t('nav_campaigns'),
       href: '/admin/campaigns',
       icon: CoinIcon,
+    },
+    {
+      label: t('nav_notification_logs'),
+      href: '/admin/notification-logs',
+      icon: BellIcon,
     },
     {
       label: t('nav_settings'),
