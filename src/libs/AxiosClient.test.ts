@@ -1,9 +1,15 @@
 /**
- * Bộ kiểm thử đơn vị cho AxiosClient và ApiError.
+ * Bộ kiểm thử đơn vị cho AxiosClient, ApiError và unwrapApiResponse.
  */
 
 import { describe, expect, it } from 'vitest';
-import { ApiError, axiosClient, createAxiosClient, normalizeApiError } from './AxiosClient';
+import {
+  ApiError,
+  axiosClient,
+  createAxiosClient,
+  normalizeApiError,
+  unwrapApiResponse,
+} from './AxiosClient';
 
 describe('AxiosClient', () => {
   describe(ApiError, () => {
@@ -54,22 +60,82 @@ describe('AxiosClient', () => {
       expect(result.message).toBe('Something went wrong');
       expect(result.status).toBe(500);
     });
+
+    it('extracts errorCode, message, and details from unified backend error payload', () => {
+      const fakeAxiosError = {
+        isAxiosError: true,
+        message: 'Request failed with status code 409',
+        response: {
+          status: 409,
+          data: {
+            success: false,
+            statusCode: 409,
+            error: {
+              errorCode: 'DUPLICATE_SKU',
+              message: 'SKU đã tồn tại trong catalog',
+              details: { sku: 'GM-TEA-101' },
+            },
+            path: '/api/v1/products',
+          },
+        },
+      };
+
+      const result = normalizeApiError(fakeAxiosError);
+
+      expect(result).toBeInstanceOf(ApiError);
+      expect(result.status).toBe(409);
+      expect(result.code).toBe('DUPLICATE_SKU');
+      expect(result.message).toBe('SKU đã tồn tại trong catalog');
+      expect(result.details).toStrictEqual({ sku: 'GM-TEA-101' });
+    });
   });
 
   describe(createAxiosClient, () => {
     it('creates an axios instance with custom baseURL override', () => {
       const customClient = createAxiosClient({
-        baseURL: 'http://custom-api:9000/api/v1',
+        baseURL: 'http://custom-api:9000/api',
         timeout: 5000,
       });
 
-      expect(customClient.defaults.baseURL).toBe('http://custom-api:9000/api/v1');
+      expect(customClient.defaults.baseURL).toBe('http://custom-api:9000/api');
       expect(customClient.defaults.timeout).toBe(5000);
     });
 
     it('provides a default singleton instance configured with API Gateway URL', () => {
       expect(axiosClient.defaults.baseURL).toBeDefined();
       expect(axiosClient.defaults.headers['Content-Type']).toBe('application/json');
+    });
+  });
+
+  describe(unwrapApiResponse, () => {
+    it('unwraps successful API envelopes', () => {
+      const data = [{ id: 1 }];
+
+      expect(
+        unwrapApiResponse({
+          success: true,
+          statusCode: 200,
+          message: 'Thành công',
+          data,
+        }),
+      ).toBe(data);
+    });
+
+    it('preserves non-envelope response bodies', () => {
+      const data = [{ id: 1 }];
+
+      expect(unwrapApiResponse(data)).toBe(data);
+    });
+
+    it('surfaces failed API envelopes as errors', () => {
+      expect(() =>
+        unwrapApiResponse({
+          success: false,
+          statusCode: 400,
+          message: 'Yêu cầu không hợp lệ',
+          data: null,
+        }),
+      ).toThrow('Yêu cầu không hợp lệ');
     });
   });
 });

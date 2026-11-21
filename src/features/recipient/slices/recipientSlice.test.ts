@@ -6,7 +6,9 @@
  * Title ngắn gọn: verb + object + context, sentence case, không dấu chấm cuối.
  */
 
-import { describe, expect, it } from 'vitest';
+import { configureStore } from '@reduxjs/toolkit';
+import { describe, expect, it, vi } from 'vitest';
+import { recipientApi } from '../services/recipientApi';
 import type { Recipient, RecipientState } from '../types';
 import {
   clearSelection,
@@ -16,6 +18,17 @@ import {
   recipientReducer,
   selectRecipient,
 } from './recipientSlice';
+
+vi.mock(import('../services/recipientApi'), async (importOriginal) => {
+  const { recipientApi: original } = await importOriginal();
+  return {
+    recipientApi: Object.assign(original, {
+      getAll: vi.fn<typeof original.getAll>(),
+      create: vi.fn<typeof original.create>(),
+      remove: vi.fn<typeof original.remove>(),
+    }),
+  };
+});
 
 const mockRecipient: Recipient = {
   id: 'rec_123',
@@ -81,6 +94,23 @@ describe('recipientSlice', () => {
   });
 
   describe('extraReducers createRecipient', () => {
+    it('preserves the backend message when creation is rejected', async () => {
+      const backendMessage = 'Tài khoản gói FREE chỉ được tạo tối đa 3 hồ sơ người nhận.';
+      const apiError = Object.assign(new Error('Request failed with status code 403'), {
+        isAxiosError: true,
+        response: { data: { message: backendMessage } },
+      });
+      vi.spyOn(recipientApi, 'create').mockRejectedValueOnce(apiError);
+      const store = configureStore({ reducer: recipientReducer });
+
+      const result = await store.dispatch(
+        createRecipient({ name: 'Anh Trung', relationship: 'family' }),
+      );
+
+      expect(createRecipient.rejected.match(result)).toBeTruthy();
+      expect(result).toHaveProperty('payload', backendMessage);
+    });
+
     it('prepends new item on createRecipient.fulfilled', () => {
       const existingRecipient: Recipient = {
         ...mockRecipient,

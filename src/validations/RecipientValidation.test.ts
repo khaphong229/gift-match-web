@@ -35,6 +35,15 @@ describe('recipient validation schema', () => {
       });
       expect(result.success).toBeTruthy();
     });
+
+    it('accepts teacher relationship and optional gender', () => {
+      const result = RecipientValidation.safeParse({
+        name: 'Cô Mai',
+        relationship: 'teacher',
+        gender: 'female',
+      });
+      expect(result.success).toBeTruthy();
+    });
   });
 
   describe('invalid payloads', () => {

@@ -1,8 +1,10 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { adminBillingReducer } from '@/features/admin-billing/slices/adminBillingSlice';
 import { authReducer } from '@/features/auth/slices/authSlice';
+import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
+import { notificationReducer } from '@/features/notification/slices/notificationSlice';
 import { recipientReducer } from '@/features/recipient/slices/recipientSlice';
 import { earnMediaReducer } from '@/features/wallet/slices/earnMediaSlice';
 import { luckySpinReducer } from '@/features/wallet/slices/luckySpinSlice';
@@ -14,7 +16,6 @@ const rootReducer = combineReducers({
   auth: authReducer,
   billing: billingReducer,
   counter: counterReducer,
-  // Đăng ký reducer của feature recipient vào store toàn cục
   recipient: recipientReducer,
   wallet: walletReducer,
   luckySpin: luckySpinReducer,

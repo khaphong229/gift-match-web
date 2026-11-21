@@ -1,0 +1,177 @@
+/**
+ * Component SignUpCard: Thẻ đăng ký tài khoản GiftMatch chuyên biệt kèm xác thực OTP.
+ */
+
+'use client';
+
+import { googleLogo } from '@assets';
+import { useTranslations } from 'next-intl';
+import Image from 'next/image';
+import { useState } from 'react';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import { Link, useRouter } from '@/libs/I18nNavigation';
+import type { AuthEmailFormData } from './AuthEmailForm';
+import { AuthEmailForm } from './AuthEmailForm';
+import { AuthLayoutWrapper } from './AuthLayoutWrapper';
+import { AuthOtpForm } from './AuthOtpForm';
+
+/**
+ * Thẻ xác thực đăng ký người dùng mới.
+ *
+ * @returns Component giao diện đăng ký GiftMatch kèm bước OTP.
+ */
+export const SignUpCard = () => {
+  const t = useTranslations('AuthPage');
+  const router = useRouter();
+  const {
+    registerWithEmail,
+    verifyRegisterOtp,
+    resendRegisterOtp,
+    loginWithEmail,
+    pendingEmail,
+    status,
+    errorMessage: authErrorMessage,
+    clearError,
+  } = useAuth();
+
+  const [step, setStep] = useState<'form' | 'otp'>('form');
+  const [userEmail, setUserEmail] = useState('');
+  const [userPassword, setUserPassword] = useState('');
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const isLoading = status === 'loading';
+
+  const handleEmailFormSubmit = async (data: AuthEmailFormData) => {
+    setUserEmail(data.email);
+    setUserPassword(data.password);
+    setSuccessMessage(null);
+
+    const ok = await registerWithEmail({
+      email: data.email,
+      password: data.password,
+      fullName: data.fullName ?? '',
+    });
+
+    if (ok) {
+      setStep('otp');
+      setSuccessMessage('Mã OTP 6 số đã được gửi qua email. Vui lòng nhập để kích hoạt tài khoản.');
+    }
+  };
+
+  const handleVerifyOtp = async (otp: string) => {
+    const targetEmail = pendingEmail ?? userEmail;
+    const ok = await verifyRegisterOtp({
+      email: targetEmail,
+      otp,
+    });
+
+    if (ok) {
+      const loginRes = await loginWithEmail({
+        email: targetEmail,
+        password: userPassword,
+      });
+
+      if (loginRes.success) {
+        router.push('/trang-chu');
+      } else {
+        router.push('/dang-nhap');
+      }
+    }
+  };
+
+  const handleResendOtp = async () => {
+    const targetEmail = pendingEmail ?? userEmail;
+    return await resendRegisterOtp({ email: targetEmail });
+  };
+
+  const isOtpStep = step === 'otp';
+
+  const otpSubtitle = (
+    <span>
+      Mã 6 số đã gửi tới{' '}
+      <strong className="font-bold text-[#1c1f26]">{pendingEmail ?? userEmail}</strong> qua email.{' '}
+      <button
+        type="button"
+        onClick={() => {
+          setStep('form');
+          clearError();
+        }}
+        className="cursor-pointer font-bold text-[#0e7c6b] underline underline-offset-2 hover:text-[#1c1f26]"
+      >
+        Đổi email
+      </button>
+    </span>
+  );
+
+  return (
+    <AuthLayoutWrapper
+      eyebrow={isOtpStep ? 'BƯỚC 2/3 · XÁC THỰC' : t('signup_eyebrow')}
+      title={isOtpStep ? 'Nhập mã GiGi vừa gửi' : t('signup_title')}
+      subtitle={isOtpStep ? otpSubtitle : t('signup_subtitle')}
+      cardClassName={isOtpStep ? 'max-w-[460px] sm:max-w-[500px]' : 'max-w-[420px]'}
+    >
+      {isOtpStep ? (
+        <AuthOtpForm
+          email={pendingEmail ?? userEmail}
+          isLoading={isLoading}
+          activeError={authErrorMessage}
+          onVerify={handleVerifyOtp}
+          onResend={handleResendOtp}
+          onBack={() => {
+            setStep('form');
+            clearError();
+          }}
+        />
+      ) : (
+        <>
+          <h2 className="mb-3 text-center text-lg font-bold tracking-tight text-[#1c1f26] sm:mb-4 sm:text-xl">
+            {t('signup_heading')}
+          </h2>
+
+          <AuthEmailForm
+            isSignUp={true}
+            isLoading={isLoading}
+            activeError={authErrorMessage}
+            successMessage={successMessage}
+            onSubmit={handleEmailFormSubmit}
+            onClearError={clearError}
+          />
+
+          {/* Đường kẻ phân cách */}
+          <div className="relative my-3 flex items-center justify-center sm:my-3.5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-[#e5e2dc]" />
+            </div>
+            <span className="relative bg-white px-3 text-[11px] font-medium text-[#8f8c85] sm:px-3.5 sm:text-xs">
+              {t('divider_or_quick')}
+            </span>
+          </div>
+
+          {/* Nút đăng ký nhanh bằng Google */}
+          <button
+            type="button"
+            onClick={() => {
+              clearError();
+              setSuccessMessage(null);
+            }}
+            className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#dad6ce] bg-white px-3 text-xs font-bold text-[#1c1f26] shadow-xs transition-colors hover:bg-[#f7f5f0] sm:h-11 sm:gap-2.5 sm:text-sm"
+          >
+            <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
+            <span>{t('btn_google')}</span>
+          </button>
+
+          {/* Chuyển hướng sang route đăng nhập */}
+          <div className="mt-3.5 text-center text-xs font-medium text-[#1c1f26] sm:mt-4 sm:text-sm">
+            <span className="text-[#5b6170]">{t('has_account_prompt')} </span>
+            <Link
+              href="/dang-nhap"
+              className="font-bold text-[#0b6b5d] underline underline-offset-2 transition-colors hover:text-[#085448]"
+            >
+              {t('login_now')}
+            </Link>
+          </div>
+        </>
+      )}
+    </AuthLayoutWrapper>
+  );
+};

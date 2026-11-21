@@ -10,9 +10,81 @@
 import { axiosClient } from '@/libs/AxiosClient';
 import type {
   CreateRecipientPayload,
-  RecipientApiResponse,
-  RecipientListApiResponse,
+  Recipient,
+  RecipientGender,
+  RecipientRelationship,
 } from '../types';
+
+type BackendRecipient = {
+  id: number;
+  name: string;
+  relationship: string;
+  gender?: string;
+  birthday?: string | null;
+  notes?: string | null;
+  createdAt: string;
+};
+
+const normalizeRelationship = (relationship: string): RecipientRelationship => {
+  const value = relationship.trim().toLocaleLowerCase();
+  const relationships: Record<string, RecipientRelationship> = {
+    friend: 'friend',
+    colleague: 'colleague',
+    teacher: 'teacher',
+    family: 'family',
+    mother: 'family',
+    father: 'family',
+    sibling: 'family',
+    brother: 'family',
+    sister: 'family',
+    relative: 'family',
+  };
+  return relationships[value] ?? 'other';
+};
+
+const normalizeGender = (gender?: string): RecipientGender | undefined => {
+  const value = gender?.trim().toLocaleLowerCase();
+  if (value === 'female' || value === 'male') {
+    return value;
+  }
+  return value ? 'other' : undefined;
+};
+
+const toRecipient = (record: BackendRecipient): Recipient => {
+  const relationship = normalizeRelationship(record.relationship);
+  const rawRelationship = record.relationship.trim();
+  const normalizedRawRelationship = rawRelationship.toLocaleLowerCase();
+  const customRelationship =
+    relationship === 'other' && normalizedRawRelationship !== 'other' ? rawRelationship : undefined;
+
+  return {
+    id: String(record.id),
+    name: record.name,
+    relationship,
+    ...(customRelationship ? { customRelationship } : {}),
+    gender: normalizeGender(record.gender),
+    ...(record.birthday ? { birthday: record.birthday } : {}),
+    ...(record.notes ? { notes: record.notes } : {}),
+    createdAt: record.createdAt,
+    updatedAt: record.createdAt,
+  };
+};
+
+const toBackendPayload = (payload: CreateRecipientPayload) => {
+  const customRelationship = payload.customRelationship?.trim();
+  const relationship =
+    customRelationship && customRelationship.length > 0
+      ? customRelationship
+      : payload.relationship.toUpperCase();
+  return {
+    userId: 1,
+    name: payload.name,
+    relationship,
+    ...(payload.gender ? { gender: payload.gender.toUpperCase() } : {}),
+    ...(payload.birthday ? { birthday: payload.birthday } : {}),
+    ...(payload.notes ? { notes: payload.notes } : {}),
+  };
+};
 
 /** Tập hợp các hàm gọi API liên quan đến người nhận quà */
 export const recipientApi = {
@@ -21,10 +93,9 @@ export const recipientApi = {
    *
    * @returns Danh sách người nhận kèm thông tin phân trang.
    */
-  async getAll(): Promise<RecipientListApiResponse> {
-    // TODO: [Team] Thêm query params phân trang nếu cần (page, limit)
-    const response = await axiosClient.get<RecipientListApiResponse>('/recipients');
-    return response.data;
+  async getAll(): Promise<Recipient[]> {
+    const response = await axiosClient.get<BackendRecipient[]>('/v1/recipients?userId=1');
+    return response.data.map(toRecipient);
   },
 
   /**
@@ -33,9 +104,9 @@ export const recipientApi = {
    * @param id - ID của người nhận cần lấy.
    * @returns Thông tin chi tiết người nhận.
    */
-  async getById(id: string): Promise<RecipientApiResponse> {
-    const response = await axiosClient.get<RecipientApiResponse>(`/recipients/${id}`);
-    return response.data;
+  async getById(id: string): Promise<Recipient> {
+    const response = await axiosClient.get<BackendRecipient>(`/v1/recipients/${id}`);
+    return toRecipient(response.data);
   },
 
   /**
@@ -44,9 +115,12 @@ export const recipientApi = {
    * @param payload - Dữ liệu form người nhận.
    * @returns Người nhận vừa được tạo từ server.
    */
-  async create(payload: CreateRecipientPayload): Promise<RecipientApiResponse> {
-    const response = await axiosClient.post<RecipientApiResponse>('/recipients', payload);
-    return response.data;
+  async create(payload: CreateRecipientPayload): Promise<Recipient> {
+    const response = await axiosClient.post<BackendRecipient>(
+      '/v1/recipients',
+      toBackendPayload(payload),
+    );
+    return toRecipient(response.data);
   },
 
   /**
@@ -55,6 +129,6 @@ export const recipientApi = {
    * @param id - ID của người nhận cần xóa.
    */
   async remove(id: string): Promise<void> {
-    await axiosClient.delete(`/recipients/${id}`);
+    await axiosClient.delete(`/v1/recipients/${id}`);
   },
 };

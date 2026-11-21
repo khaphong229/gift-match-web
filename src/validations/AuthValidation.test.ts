@@ -1,16 +1,22 @@
 /**
- * Bộ kiểm thử đơn vị cho schema xác thực form đăng nhập và đăng ký.
+ * Bộ kiểm thử đơn vị cho schema xác thực form đăng nhập và đăng ký theo chuẩn OWASP.
  */
 
 import { assert, describe, expect, it } from 'vitest';
-import { LoginValidation, OtpValidation, RegisterValidation } from './AuthValidation';
+import {
+  evaluatePasswordStrength,
+  LoginValidation,
+  OtpValidation,
+  PASSWORD_REQUIREMENTS,
+  RegisterValidation,
+} from './AuthValidation';
 
 describe('LoginValidation schema', () => {
   describe('valid input', () => {
-    it('accepts correct email and password', () => {
+    it('accepts correct email and password with at least 8 characters', () => {
       const result = LoginValidation.safeParse({
         email: 'user@example.com',
-        password: 'securePassword123',
+        password: 'securePassword123!',
       });
 
       expect(result.success).toBeTruthy();
@@ -19,7 +25,7 @@ describe('LoginValidation schema', () => {
     it('trims whitespace around email address', () => {
       const result = LoginValidation.safeParse({
         email: '   user@example.com   ',
-        password: 'securePassword123',
+        password: 'securePassword123!',
       });
 
       expect(result.success).toBeTruthy();
@@ -32,7 +38,7 @@ describe('LoginValidation schema', () => {
     it('rejects empty email', () => {
       const result = LoginValidation.safeParse({
         email: '',
-        password: 'securePassword123',
+        password: 'securePassword123!',
       });
 
       expect(result.success).toBeFalsy();
@@ -43,7 +49,7 @@ describe('LoginValidation schema', () => {
     it('rejects malformed email', () => {
       const result = LoginValidation.safeParse({
         email: 'invalid-email-format',
-        password: 'securePassword123',
+        password: 'securePassword123!',
       });
 
       expect(result.success).toBeFalsy();
@@ -51,7 +57,7 @@ describe('LoginValidation schema', () => {
       expect(result.error.issues[0]?.message).toBe('Email không đúng định dạng');
     });
 
-    it('rejects password shorter than 6 characters', () => {
+    it('rejects password shorter than 8 characters', () => {
       const result = LoginValidation.safeParse({
         email: 'user@example.com',
         password: '123',
@@ -59,20 +65,19 @@ describe('LoginValidation schema', () => {
 
       expect(result.success).toBeFalsy();
       assert(!result.success);
-      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải từ 6 ký tự');
+      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải từ 8 đến 64 ký tự');
     });
   });
 });
 
 describe('RegisterValidation schema', () => {
   describe('valid input', () => {
-    it('accepts valid registration data', () => {
+    it('accepts registration data satisfying password requirements', () => {
       const result = RegisterValidation.safeParse({
-        firstName: 'An',
-        lastName: 'Nguyễn',
+        fullName: 'Nguyễn Văn An',
         email: 'an.nguyen@example.com',
-        password: 'securePassword123',
-        confirmPassword: 'securePassword123',
+        password: 'password123',
+        confirmPassword: 'password123',
       });
 
       expect(result.success).toBeTruthy();
@@ -80,12 +85,50 @@ describe('RegisterValidation schema', () => {
   });
 
   describe('invalid input', () => {
+    it('rejects password shorter than 8 characters', () => {
+      const result = RegisterValidation.safeParse({
+        fullName: 'Nguyễn Văn An',
+        email: 'an.nguyen@example.com',
+        password: 'Pass1',
+        confirmPassword: 'Pass1',
+      });
+
+      expect(result.success).toBeFalsy();
+      assert(!result.success);
+      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải từ 8 đến 64 ký tự');
+    });
+
+    it('rejects password without letter', () => {
+      const result = RegisterValidation.safeParse({
+        fullName: 'Nguyễn Văn An',
+        email: 'an.nguyen@example.com',
+        password: '12345678',
+        confirmPassword: '12345678',
+      });
+
+      expect(result.success).toBeFalsy();
+      assert(!result.success);
+      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải chứa ít nhất 1 chữ cái');
+    });
+
+    it('rejects password without number', () => {
+      const result = RegisterValidation.safeParse({
+        fullName: 'Nguyễn Văn An',
+        email: 'an.nguyen@example.com',
+        password: 'passwordonly',
+        confirmPassword: 'passwordonly',
+      });
+
+      expect(result.success).toBeFalsy();
+      assert(!result.success);
+      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải chứa ít nhất 1 chữ số');
+    });
+
     it('rejects mismatched password and confirmPassword', () => {
       const result = RegisterValidation.safeParse({
-        firstName: 'An',
-        lastName: 'Nguyễn',
+        fullName: 'Nguyễn Văn An',
         email: 'an.nguyen@example.com',
-        password: 'securePassword123',
+        password: 'password123',
         confirmPassword: 'differentPassword456',
       });
 
@@ -94,17 +137,51 @@ describe('RegisterValidation schema', () => {
       expect(result.error.issues[0]?.message).toBe('Mật khẩu xác nhận không khớp');
     });
 
-    it('rejects missing first name or last name', () => {
+    it('rejects missing full name', () => {
       const result = RegisterValidation.safeParse({
-        firstName: '',
-        lastName: '   ',
+        fullName: '   ',
         email: 'an.nguyen@example.com',
-        password: 'securePassword123',
-        confirmPassword: 'securePassword123',
+        password: 'password123',
+        confirmPassword: 'password123',
       });
 
       expect(result.success).toBeFalsy();
+      assert(!result.success);
+      expect(result.error.issues[0]?.message).toBe('Vui lòng nhập họ và tên');
     });
+  });
+});
+
+describe('PASSWORD_REQUIREMENTS & evaluatePasswordStrength', () => {
+  it('contains exactly 3 criteria definitions', () => {
+    expect(PASSWORD_REQUIREMENTS).toHaveLength(3);
+  });
+
+  it('evaluates individual criteria correctly on sample input', () => {
+    const pwd = 'Aa1';
+    expect(PASSWORD_REQUIREMENTS[0]?.test(pwd)).toBeFalsy();
+    expect(PASSWORD_REQUIREMENTS[1]?.test(pwd)).toBeTruthy();
+    expect(PASSWORD_REQUIREMENTS[2]?.test(pwd)).toBeTruthy();
+  });
+
+  it('evaluates empty password', () => {
+    const result = evaluatePasswordStrength('');
+    expect(result.status).toBe('empty');
+    expect(result.isAllMet).toBeFalsy();
+  });
+
+  it('evaluates weak password lacking length or number', () => {
+    const result = evaluatePasswordStrength('abc');
+    expect(result.status).toBe('weak');
+    expect(result.label).toBe('Chưa đạt');
+    expect(result.isAllMet).toBeFalsy();
+  });
+
+  it('evaluates valid password satisfying length, letter and number', () => {
+    const result = evaluatePasswordStrength('password123');
+    expect(result.status).toBe('strong');
+    expect(result.label).toBe('Hợp lệ');
+    expect(result.isAllMet).toBeTruthy();
   });
 });
 
