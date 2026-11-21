@@ -5,14 +5,16 @@ import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
 import { notificationReducer } from '@/features/notification/slices/notificationSlice';
 import { recipientReducer } from '@/features/recipient/slices/recipientSlice';
+import { luckySpinReducer } from '@/features/wallet/slices/luckySpinSlice';
+import { walletReducer } from '@/features/wallet/slices/walletSlice';
 
 const rootReducer = combineReducers({
   auth: authReducer,
   billing: billingReducer,
   counter: counterReducer,
   recipient: recipientReducer,
-  calendar: calendarReducer,
-  notification: notificationReducer,
+  wallet: walletReducer,
+  luckySpin: luckySpinReducer,
 });
 
 /**

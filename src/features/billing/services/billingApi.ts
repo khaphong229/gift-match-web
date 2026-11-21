@@ -1,24 +1,33 @@
 /**
  * Dịch vụ HTTP API cho feature Billing & Subscription (SVC-5 qua API Gateway :8080/api/v1).
  *
- * Toàn bộ cuộc gọi đi qua axiosClient tập trung, tự động đính kèm Bearer JWT
+ * Toàn bộ cuộc gọi đi qua axiosClient tập trung, tự động đính kèm Bearer JWT,
+ * kết nối 100% cổng Tingee (TINGEE) cho VietQR & Direct Debit,
  * và hỗ trợ header Idempotency-Key cho các thao tác ghi trạng thái.
  */
 
 import type {
-  BillingTransaction,
-  CheckoutSession,
-  CreateCheckoutPayload,
+  AuthorizeDirectDebitMandateRequestDto,
+  AuthorizeDirectDebitMandateResponseDto,
+  CheckoutOrderDetailResponseDto,
+  CheckoutSubscriptionRequestDto,
+  CheckoutSubscriptionResponseDto,
+  DirectDebitMandateStatusQueryDto,
+  DirectDebitMandateStatusResponseDto,
+  DirectDebitSupportedBanksResponseDto,
+  PaymentStatusResponseDto,
   StartSubscriptionTrialRequestDto,
   SubscriptionMeResponseDto,
   SubscriptionPlanDto,
   SubscriptionTrialResponseDto,
+  UnlinkDirectDebitMandateRequestDto,
+  UnlinkDirectDebitMandateResponseDto,
   UserSubscription,
 } from '@/features/billing/types';
 import { buildIdempotentConfig } from '@/features/billing/utils/billingHttp';
 import { axiosClient } from '@/libs/AxiosClient';
 
-/** Tập hợp các phương thức gọi API quản lý gói thành viên, dùng thử và thanh toán */
+/** Tập hợp các phương thức gọi API quản lý gói thành viên, dùng thử, Direct Debit và thanh toán */
 export const billingApi = {
   /**
    * Lấy danh sách tất cả gói thành viên công khai (`FREE` / `PLUS` / `PRO`).
@@ -59,28 +68,127 @@ export const billingApi = {
   },
 
   /**
-   * Khởi tạo phiên thanh toán mới (VietQR / Ví điện tử / Thẻ) cho gói trả phí.
+   * Lấy danh sách ngân hàng chứng thực hỗ trợ trích nợ tự động Direct Debit trên Tingee (`Public`).
+   * Lưu ý: `bankBin` giữ nguyên kiểu chuỗi chữ số (có thể bắt đầu bằng `'0'`).
    *
-   * @param payload - Thông tin gói, phương thức thanh toán, mã giảm giá và gia hạn tự động.
-   * @returns Thông tin giao dịch vừa tạo kèm cấu hình mã VietQR (nếu có).
+   * @returns Danh sách ngân hàng hỗ trợ kèm trạng thái môi trường và whitelist của Tingee.
    */
-  async createCheckout(payload: CreateCheckoutPayload): Promise<{ data: CheckoutSession }> {
-    const response = await axiosClient.post<{ data: CheckoutSession }>(
-      '/billing/checkout',
+  async getDirectDebitBanks(): Promise<DirectDebitSupportedBanksResponseDto> {
+    const response = await axiosClient.get<DirectDebitSupportedBanksResponseDto>(
+      '/subscriptions/direct-debit/banks',
+    );
+    return response.data;
+  },
+
+  /**
+   * Khởi tạo yêu cầu ủy quyền trích nợ tự động Direct Debit Tingee kèm header `Idempotency-Key`.
+   *
+   * @param payload - Chuỗi `bankBin`, số điện thoại VN, `returnUrl` và tên chủ tài khoản tùy chọn.
+   * @returns Thông tin Mandate vừa tạo kèm `authorizationUrl` (nếu cần xác nhận phía ngân hàng).
+   */
+  async authorizeDirectDebitMandate(
+    payload: AuthorizeDirectDebitMandateRequestDto,
+  ): Promise<AuthorizeDirectDebitMandateResponseDto> {
+    const config = buildIdempotentConfig(payload.idempotencyKey);
+    const response = await axiosClient.post<AuthorizeDirectDebitMandateResponseDto>(
+      '/subscriptions/direct-debit/authorize',
+      payload,
+      config,
+    );
+    return response.data;
+  },
+
+  /**
+   * Truy vấn trạng thái ủy quyền Direct Debit Mandate hiện tại của người dùng.
+   *
+   * @param query - Tùy chọn `mandateId`, `providerRequestId` hoặc cờ `refreshFromProvider`.
+   * @returns Chi tiết trạng thái Mandate và yêu cầu xác nhận chu kỳ thanh toán.
+   */
+  async getDirectDebitMandateStatus(
+    query?: DirectDebitMandateStatusQueryDto,
+  ): Promise<DirectDebitMandateStatusResponseDto> {
+    const response = await axiosClient.get<DirectDebitMandateStatusResponseDto>(
+      '/subscriptions/direct-debit/status',
+      query ? { params: query } : undefined,
+    );
+    return response.data;
+  },
+
+  /**
+   * Hủy liên kết ủy quyền trích nợ tự động Direct Debit hiện tại (vẫn bảo lưu gói đã thanh toán tới hết hạn).
+   *
+   * @param payload - Tùy chọn `mandateId` cụ thể và lý do hủy liên kết.
+   * @returns Trạng thái Mandate sau khi hủy liên kết và thời hạn gói được bảo lưu.
+   */
+  async unlinkDirectDebitMandate(
+    payload: UnlinkDirectDebitMandateRequestDto = {},
+  ): Promise<UnlinkDirectDebitMandateResponseDto> {
+    const response = await axiosClient.post<UnlinkDirectDebitMandateResponseDto>(
+      '/subscriptions/direct-debit/unlink',
       payload,
     );
     return response.data;
   },
 
   /**
-   * Báo xác nhận người dùng đã thực hiện chuyển khoản ngân hàng để chờ đối soát.
+   * Tạo đơn thanh toán nâng cấp gói cao cấp qua Tingee (`BANK_TRANSFER` VietQR hoặc `DIRECT_DEBIT`).
+   * Đảm bảo `autoRenewConsent` chỉ được `true` khi `paymentMethod === 'DIRECT_DEBIT'`.
    *
-   * @param transactionId - Định danh giao dịch cần báo đã chuyển khoản.
-   * @returns Bản ghi giao dịch đã cập nhật trạng thái chờ đối soát.
+   * @param payload - Mã gói `planCode`, phương thức thanh toán, `mandateId` và các URL điều hướng.
+   * @returns Chi tiết đơn Checkout kèm `qrCodeUrl` / `paymentLink` hoặc `directDebitAttempt`.
    */
-  async confirmTransfer(transactionId: string): Promise<{ data: BillingTransaction }> {
-    const response = await axiosClient.post<{ data: BillingTransaction }>(
-      `/billing/transactions/${transactionId}/confirm-transfer`,
+  async checkoutSubscription(
+    payload: CheckoutSubscriptionRequestDto,
+  ): Promise<CheckoutSubscriptionResponseDto> {
+    const resolvedMethod = payload.paymentMethod ?? 'BANK_TRANSFER';
+    const normalizedPayload: CheckoutSubscriptionRequestDto = {
+      ...payload,
+      provider: payload.provider ?? 'TINGEE',
+      paymentMethod: resolvedMethod,
+      autoRenewConsent:
+        resolvedMethod === 'DIRECT_DEBIT' ? Boolean(payload.autoRenewConsent) : false,
+    };
+    const config = buildIdempotentConfig(payload.idempotencyKey);
+    const response = await axiosClient.post<CheckoutSubscriptionResponseDto>(
+      '/subscriptions/checkout',
+      normalizedPayload,
+      config,
+    );
+    return response.data;
+  },
+
+  /**
+   * Lấy chi tiết đơn hàng Checkout và đối soát trạng thái thanh toán thực tế với Tingee.
+   *
+   * @param orderId - Định danh đơn hàng (`orderId` hoặc `orderCode`) cần kiểm tra.
+   * @param options - Cờ `reconcile` yêu cầu backend chủ động đối soát với cổng thanh toán.
+   * @returns Chi tiết đơn hàng kèm cờ xác thực bảo mật `isVerifiedPaid`.
+   */
+  async getCheckoutOrder(
+    orderId: string,
+    options?: { reconcile?: boolean },
+  ): Promise<CheckoutOrderDetailResponseDto> {
+    const response = await axiosClient.get<CheckoutOrderDetailResponseDto>(
+      `/subscriptions/checkout/${encodeURIComponent(orderId)}`,
+      options?.reconcile === undefined ? undefined : { params: { reconcile: options.reconcile } },
+    );
+    return response.data;
+  },
+
+  /**
+   * Kiểm tra và đối soát trạng thái giao dịch thanh toán theo `paymentId`.
+   *
+   * @param paymentId - Mã giao dịch thanh toán cần đối soát.
+   * @param options - Cờ `reconcile` yêu cầu backend đối soát trực tiếp với Tingee.
+   * @returns Trạng thái giao dịch kèm cờ `isVerifiedPaid` và `entitlementGranted`.
+   */
+  async getPaymentStatus(
+    paymentId: string,
+    options?: { reconcile?: boolean },
+  ): Promise<PaymentStatusResponseDto> {
+    const response = await axiosClient.get<PaymentStatusResponseDto>(
+      `/payments/${encodeURIComponent(paymentId)}/status`,
+      options?.reconcile === undefined ? undefined : { params: { reconcile: options.reconcile } },
     );
     return response.data;
   },

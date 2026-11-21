@@ -1,7 +1,7 @@
 /**
  * Hằng số danh mục gói thành viên mẫu cho phân hệ Billing & Subscription (SVC-5).
  *
- * Dùng cho cấu hình dự phòng VietQR ở luồng Checkout và dữ liệu mẫu kiểm thử.
+ * Dùng cho cấu hình dự phòng VietQR Tingee ở luồng Checkout và dữ liệu mẫu kiểm thử.
  */
 
 import type {
@@ -76,23 +76,30 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlanDto[] = [
 ];
 
 /**
- * Sinh thông tin chuyển khoản VietQR mặc định theo gói đang chọn khi chưa có phiên từ server.
+ * Sinh thông tin chuyển khoản VietQR dự phòng theo gói hoặc đơn hàng đang mở.
  *
- * @param planId - Mã gói trả phí được chọn ('monthly' hoặc 'yearly').
+ * @param planId - Mã chu kỳ trả phí ('monthly' hoặc 'yearly').
+ * @param overrides - Ghi đè số tiền hoặc mã đơn chuyển khoản thực tế từ server (nếu có).
  * @returns Cấu hình thông tin chuyển khoản ngân hàng chuẩn VietQR.
  */
-export const buildDefaultVietQrInfo = (planId: PaidBillingPlanId): VietQrTransferInfo => {
-  const plusPlan = DEFAULT_SUBSCRIPTION_PLANS.find((plan) => plan.tier === 'PLUS');
-  const monthlyPrice = plusPlan?.price ?? 79_000;
-  const amountVnd = planId === 'yearly' ? 629_000 : monthlyPrice;
-  const planSuffix = planId === 'yearly' ? 'PRE1Y' : 'PRE1M';
+export const buildDefaultVietQrInfo = (
+  planId: PaidBillingPlanId,
+  overrides?: { amountVnd?: number; orderCode?: string; planCode?: string },
+): VietQrTransferInfo => {
+  const matchedPlan = overrides?.planCode
+    ? DEFAULT_SUBSCRIPTION_PLANS.find((plan) => plan.code === overrides.planCode)
+    : DEFAULT_SUBSCRIPTION_PLANS.find((plan) => plan.tier === 'PLUS');
+  const fallbackPrice = planId === 'yearly' ? 629_000 : (matchedPlan?.price ?? 79_000);
+  const amountVnd = overrides?.amountVnd ?? fallbackPrice;
+  const planSuffix = overrides?.planCode ?? (planId === 'yearly' ? 'PRE1Y' : 'PLUS_MONTHLY');
+  const transferContent = overrides?.orderCode ?? `GM ${planSuffix}`;
 
   return {
-    bankName: 'Vietcombank',
+    bankName: 'Tingee VietQR',
     accountNumber: '1031 2345 678',
     accountHolder: 'CONG TY GIFTMATCH',
     amountVnd,
-    transferContent: `GM USER ${planSuffix}`,
+    transferContent,
     qrExpiresInMinutes: 15,
   };
 };
