@@ -136,6 +136,8 @@ export type VideoFeedItemDto = {
   version: number;
   coinReward: number;
   minWatchSeconds: number;
+  /** Whether the authenticated viewer already earned coins on this video today (`watchDate`). */
+  alreadyRewarded?: boolean;
   publishedAt: string | null;
 };
 
@@ -150,6 +152,7 @@ export type VideoFeedSettingsDto = {
   coinPerView: number;
   minWatchSeconds: number;
   maxCoinPerDay: number;
+  maxViewsPerDay?: number | null;
   repeatRewardAllowed: boolean;
 };
 
@@ -179,11 +182,16 @@ export type VideoRewardStatusResponseDto = {
   settingsVersion: number;
   coinPerView: number;
   minWatchSeconds: number;
+  /** Free rewarded views allowed per day (`maxViewsPerDay`), not coins. */
   dailyLimit: number;
   earnedToday: number;
+  /** Remaining free rewarded views today. */
   remaining: number;
   rewardedSessionsToday: number;
+  maxViewsPerDay?: number | null;
+  remainingFreeViewsToday?: number | null;
   repeatRewardAllowed: boolean;
+  /** `true` when no free rewarded views are left today (or the feature is disabled). */
   dailyCapReached: boolean;
   balance: number;
 };
@@ -264,7 +272,9 @@ export type ClaimVideoRewardResponseDto = {
   isRewarded: boolean;
   coinsEarned: number;
   earnedToday: number;
+  /** Free rewarded views allowed per day (`maxViewsPerDay`). */
   dailyLimit: number;
+  /** Remaining free rewarded views today. */
   remaining: number;
   balance: number;
   coinBalance: number;
@@ -542,4 +552,62 @@ export const calculateSvgCircleDashOffset = (
 
   const ratio = Math.min(1, Math.max(0, current / target));
   return circumference * (1 - ratio);
+};
+
+/**
+ * Computes continuous `[0, 1]` progress for the GiftMatch mascot circular progress ring.
+ * Holds at `0.97` until server verification flips `eligibleToClaim` to `true`, then snaps to `1`.
+ *
+ * @param options - Watched milliseconds, required milliseconds, and reward eligibility flags.
+ * @returns Normalized progress ratio in `[0, 1]`.
+ */
+export const computeMascotRingProgress = (options: {
+  watchedMs: number;
+  targetWatchMs: number;
+  canEarn: boolean;
+  eligibleToClaim: boolean;
+  isRewarded: boolean;
+}): number => {
+  if (options.isRewarded || options.eligibleToClaim) {
+    return 1;
+  }
+  if (!options.canEarn || options.targetWatchMs <= 0) {
+    return 0;
+  }
+
+  const safeWatched = Number.isFinite(options.watchedMs) ? Math.max(0, options.watchedMs) : 0;
+  return Math.min(0.97, safeWatched / options.targetWatchMs);
+};
+
+/**
+ * Resolves the next video index after a vertical drag gesture on the TikTok-style feed.
+ * Dragging upward (`deltaY < 0`) advances to the next video; dragging downward returns to previous.
+ *
+ * @param options - Current index, item count, vertical drag delta, velocity, and swipe threshold.
+ * @returns Clamped target video index.
+ */
+export const resolveTikTokSwipeIndex = (options: {
+  activeIndex: number;
+  totalItems: number;
+  deltaY: number;
+  velocityYPxPerMs?: number;
+  thresholdPx?: number;
+}): number => {
+  if (options.totalItems <= 0) {
+    return 0;
+  }
+
+  const maxIndex = options.totalItems - 1;
+  const clampedActive = Math.min(maxIndex, Math.max(0, Math.trunc(options.activeIndex)));
+  const threshold = options.thresholdPx ?? 56;
+  const velocity = options.velocityYPxPerMs ?? 0;
+
+  if (options.deltaY <= -threshold || (options.deltaY < -18 && velocity <= -0.45)) {
+    return Math.min(maxIndex, clampedActive + 1);
+  }
+  if (options.deltaY >= threshold || (options.deltaY > 18 && velocity >= 0.45)) {
+    return Math.max(0, clampedActive - 1);
+  }
+
+  return clampedActive;
 };

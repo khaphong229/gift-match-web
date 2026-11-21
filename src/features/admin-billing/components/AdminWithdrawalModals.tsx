@@ -26,6 +26,7 @@ import {
   AdminApproveWithdrawalValidation,
   AdminRejectWithdrawalValidation,
 } from '@/validations/AdminBillingValidation';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 
 /**
  * Formats beneficiary bank name/BIN and masked account safely.
@@ -99,7 +100,7 @@ export const AdminApproveWithdrawalModal = (props: {
       size="md"
       onClose={props.onClose}
       title={t('wd_approve_modal_title')}
-      subtitle={`${props.order.withdrawalId} · User #${props.order.userId}`}
+      subtitle={`${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {isTingeeUnconfigured && (
@@ -247,7 +248,7 @@ export const AdminRejectWithdrawalModal = (props: {
       size="md"
       onClose={props.onClose}
       title={t('wd_reject_modal_title')}
-      subtitle={`${props.order.withdrawalId} · User #${props.order.userId}`}
+      subtitle={`${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {alertMessage !== null && (
@@ -315,6 +316,7 @@ export const AdminWithdrawalDetailModal = (props: {
   onClose: () => void;
 }) => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
 
   return (
     <Modal
@@ -322,7 +324,11 @@ export const AdminWithdrawalDetailModal = (props: {
       size="lg"
       onClose={props.onClose}
       title={t('wd_detail_modal_title')}
-      subtitle={props.order ? `${props.order.withdrawalId} · User #${props.order.userId}` : ''}
+      subtitle={
+        props.order
+          ? `${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`
+          : ''
+      }
     >
       {props.order && (
         <div className="flex flex-col gap-4 text-xs">
@@ -375,10 +381,10 @@ export const AdminWithdrawalDetailModal = (props: {
                 <div className="mt-1 space-y-0.5 text-[#5B6170]">
                   <p className="font-bold text-[#1C1F26]">
                     {props.order.payoutTransaction.provider} ·{' '}
-                    {props.order.payoutTransaction.status}
+                    {labels.formatWithdrawalStatus(props.order.payoutTransaction.status)}
                   </p>
                   <p className="font-mono">
-                    Ref:{' '}
+                    {t('wd_payout_ref_prefix')}:{' '}
                     {props.order.payoutTransaction.bankTransferReference ??
                       props.order.payoutTransaction.providerTxId ??
                       '—'}
@@ -403,7 +409,7 @@ export const AdminWithdrawalDetailModal = (props: {
                     className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DED6] pb-2 last:border-b-0 last:pb-0"
                   >
                     <div>
-                      <Badge variant="neutral">{entry.status}</Badge>
+                      <Badge variant="neutral">{labels.formatWithdrawalStatus(entry.status)}</Badge>
                       <span className="ml-2 font-bold text-[#1C1F26]">{entry.action}</span>
                       {entry.note && <p className="mt-0.5 text-[#5B6170]">{entry.note}</p>}
                     </div>

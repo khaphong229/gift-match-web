@@ -37,6 +37,7 @@ import {
   setWithdrawalHistoryFilters,
   setWithdrawalTab,
   submitWithdrawal,
+  verifyBankAccount,
   withdrawalReducer,
 } from './withdrawalSlice';
 
@@ -467,6 +468,55 @@ describe('withdrawal Redux slice', () => {
       await fallbackStore.dispatch(fetchSupportedUserBanks());
       expect(fallbackStore.getState().withdrawal.supportedBanks).toHaveLength(
         POPULAR_VIETNAM_BANKS.length,
+      );
+    });
+
+    it('updates bank account verification status and handles provider unavailable errors on verifyBankAccount', async () => {
+      const unverifiedBank: BankAccountItemDto = {
+        ...sampleBank,
+        isVerified: false,
+        verificationStatus: 'UNVERIFIED',
+        verifiedAt: null,
+      };
+      vi.spyOn(withdrawalService, 'getBankAccounts').mockResolvedValueOnce({
+        userId: 42,
+        activeCount: 1,
+        maxAllowedActiveAccounts: 5,
+        items: [unverifiedBank],
+      });
+      vi.spyOn(withdrawalService, 'verifyBankAccount')
+        .mockResolvedValueOnce({
+          ...unverifiedBank,
+          isVerified: true,
+          verificationStatus: 'VERIFIED',
+          verifiedAt: '2026-11-19T10:00:00.000Z',
+          verified: true,
+          verificationProvider: 'VIETQR_NAPAS',
+          verificationReasonCode: 'MATCHED',
+          verificationMessage: 'Xác minh thành công!',
+          checkedAt: '2026-11-19T10:00:00.000Z',
+        })
+        .mockRejectedValueOnce(
+          new ApiError('Provider unavailable', {
+            status: 503,
+            code: 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE',
+            details: {
+              errorCode: 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE',
+              message: 'Provider unavailable',
+            },
+          }),
+        );
+
+      const store = makeStore();
+      await store.dispatch(fetchBankAccounts());
+      await store.dispatch(verifyBankAccount({ id: 'bank-1' }));
+
+      expect(store.getState().withdrawal.bankAccounts[0]?.verificationStatus).toBe('VERIFIED');
+      expect(store.getState().withdrawal.bankVerifyResult?.verified).toBeTruthy();
+
+      await store.dispatch(verifyBankAccount({ id: 'bank-1' }));
+      expect(store.getState().withdrawal.bankMutationErrorCode).toBe(
+        'BANK_VERIFICATION_PROVIDER_UNAVAILABLE',
       );
     });
   });

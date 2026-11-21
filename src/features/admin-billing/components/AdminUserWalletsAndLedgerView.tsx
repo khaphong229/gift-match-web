@@ -12,14 +12,10 @@ import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, EmptyState, InlineAlert } from '@/components/ui';
 import {
-  fetchAdminDashboardCoinsSummary,
   fetchAdminUserWallets,
   fetchAdminWalletLedger,
 } from '@/features/admin-billing/slices/adminBillingSlice';
-import type {
-  AdminDashboardCoinsSummaryDto,
-  AdminPaginationMetaDto,
-} from '@/features/admin-billing/types/adminCommon.types';
+import type { AdminPaginationMetaDto } from '@/features/admin-billing/types/adminCommon.types';
 import type {
   AdminUserWalletListItemDto,
   AdminUserWalletsSortOption,
@@ -32,54 +28,9 @@ import {
 } from '@/features/admin-billing/utils/adminFormParsers';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
-
-/**
- * Renders the 5 circulation KPI cards from `GET /admin/billing/dashboard`.
- *
- * @param props - Dashboard coin circulation summary DTO.
- * @returns KPI summary grid or `null` when unavailable.
- */
-const WalletsDashboardKpiGrid = (props: { summary: AdminDashboardCoinsSummaryDto | null }) => {
-  const t = useTranslations('AdminBilling');
-  if (!props.summary) {
-    return null;
-  }
-
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('wallets_kpi_total_wallets')}</p>
-        <p className="mt-1 text-xl font-black text-[#1C1F26]">{props.summary.totalWallets}</p>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('wallets_kpi_circulating')}</p>
-        <div className="mt-1">
-          <CoinBadge amount={props.summary.totalCirculatingCoins} size="sm" />
-        </div>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('wallets_col_available')}</p>
-        <div className="mt-1">
-          <CoinBadge amount={props.summary.totalAvailableCoins} size="sm" />
-        </div>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('wallets_col_locked')}</p>
-        <div className="mt-1">
-          <CoinBadge amount={props.summary.totalLockedCoins} size="sm" />
-        </div>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('wallets_kpi_pending_wd')}</p>
-        <p className="mt-1 text-xl font-black text-[#0E7C6B]">
-          {props.summary.pendingWithdrawalsCount}
-        </p>
-      </div>
-    </div>
-  );
-};
 
 /**
  * Renders Tab 1 (`wallets`) — User Wallets balance list (`GET /admin/wallets`).
@@ -263,6 +214,7 @@ const WalletLedgerTabPanel = (props: {
   onPageChange: (page: number) => void;
 }) => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
 
   return (
     <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
@@ -295,18 +247,18 @@ const WalletLedgerTabPanel = (props: {
           className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
         >
           <option value="ALL">{t('ledger_filter_type_all')}</option>
-          <option value="CREDIT">CREDIT (+)</option>
-          <option value="DEBIT">DEBIT (-)</option>
+          <option value="CREDIT">{t('ledger_type_credit')}</option>
+          <option value="DEBIT">{t('ledger_type_debit')}</option>
         </select>
 
         <input
           type="text"
-          aria-label="reasonCode"
+          aria-label={t('ledger_filter_reason_code')}
           value={props.reasonCode}
           onChange={(e) => {
             props.onReasonCodeChange(e.target.value);
           }}
-          placeholder="reasonCode (REWARD_VIDEO...)"
+          placeholder={t('ledger_filter_reason_code')}
           className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-semibold text-[#1C1F26]"
         />
 
@@ -336,23 +288,23 @@ const WalletLedgerTabPanel = (props: {
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <input
           type="text"
-          aria-label="refType"
+          aria-label={t('ledger_filter_ref_type')}
           value={props.refType}
           onChange={(e) => {
             props.onRefTypeChange(e.target.value);
           }}
-          placeholder="refType"
+          placeholder={t('ledger_filter_ref_type')}
           className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-semibold text-[#1C1F26]"
         />
 
         <input
           type="text"
-          aria-label="refId"
+          aria-label={t('ledger_filter_ref_id')}
           value={props.refId}
           onChange={(e) => {
             props.onRefIdChange(e.target.value);
           }}
-          placeholder="refId"
+          placeholder={t('ledger_filter_ref_id')}
           className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-semibold text-[#1C1F26]"
         />
 
@@ -417,7 +369,9 @@ const WalletLedgerTabPanel = (props: {
                     #{row.userId}
                   </td>
                   <td className="px-2.5 py-3.5">
-                    <Badge variant={row.type === 'CREDIT' ? 'success' : 'error'}>{row.type}</Badge>
+                    <Badge variant={row.type === 'CREDIT' ? 'success' : 'error'}>
+                      {labels.formatLedgerType(row.type)}
+                    </Badge>
                   </td>
                   <td
                     className={`px-2.5 py-3.5 text-right font-mono text-xs font-extrabold ${
@@ -482,10 +436,6 @@ export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | '
     useState<NonNullable<AdminWalletLedgerQueryParams['sort']>>('createdAt:desc');
 
   useEffect(() => {
-    void dispatch(fetchAdminDashboardCoinsSummary());
-  }, [dispatch]);
-
-  useEffect(() => {
     if (tab === 'wallets') {
       const uid = parseOptionalFormInt(walletUserId);
       const minB = parseOptionalFormInt(minBalance);
@@ -545,8 +495,6 @@ export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | '
 
   return (
     <AdminBillingShell title={t('wallets_page_title')} subtitle={t('wallets_page_subtitle')}>
-      <WalletsDashboardKpiGrid summary={state.dashboardSummary} />
-
       <div className="flex items-center gap-2">
         <Button
           variant={tab === 'wallets' ? 'primary' : 'outline'}

@@ -225,6 +225,41 @@ export type DeleteBankAccountResponseDto = {
 };
 
 /**
+ * Reason code returned by `POST /wallet/bank-accounts/:id/verify` after provider account inquiry.
+ *
+ * @public
+ */
+export type BankAccountVerificationReasonCode =
+  | 'MATCHED'
+  | 'ALREADY_VERIFIED'
+  | 'ACCOUNT_NAME_MISMATCH'
+  | 'BANK_ACCOUNT_NOT_FOUND'
+  | 'PROVIDER_ACCOUNT_INVALID';
+
+/**
+ * Request input for verifying a beneficiary bank account via provider inquiry (`POST /wallet/bank-accounts/:id/verify`).
+ *
+ * @public
+ */
+export type VerifyBankAccountInput = {
+  id: string;
+  forceRecheck?: boolean;
+};
+
+/**
+ * Response returned by `POST /wallet/bank-accounts/:id/verify` containing the updated bank account item and verification outcome.
+ *
+ * @public
+ */
+export type VerifyBankAccountResponseDto = BankAccountItemDto & {
+  verified: boolean;
+  verificationProvider: string | null;
+  verificationReasonCode: BankAccountVerificationReasonCode;
+  verificationMessage: string;
+  checkedAt: string;
+};
+
+/**
  * Lifecycle status of a cashout withdrawal order (`SVC-5`).
  *
  * @public
@@ -389,10 +424,14 @@ export type WithdrawalErrorCode =
   | 'WITHDRAWAL_COOLDOWN_ACTIVE'
   | 'DAILY_WITHDRAWAL_QUOTA_EXCEEDED'
   | 'WITHDRAWAL_NOT_ALLOWED'
+  | 'BANK_ACCOUNT_LIMIT_EXCEEDED'
   | 'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED'
   | 'DUPLICATE_BANK_ACCOUNT'
   | 'INVALID_BANK_BIN'
   | 'UNSUPPORTED_USER_BANK_BIN'
+  | 'BANK_ACCOUNT_DISABLED'
+  | 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED'
+  | 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE'
   | 'UNKNOWN';
 
 /**
@@ -471,6 +510,8 @@ export type WithdrawalState = {
   bankMutationError: string | null;
   bankMutationErrorCode: WithdrawalErrorCode | null;
   deletingBankAccountId: string | null;
+  verifyingBankAccountId: string | null;
+  bankVerifyResult: VerifyBankAccountResponseDto | null;
 
   submitStatus: WithdrawalAsyncStatus;
   submitError: string | null;
@@ -495,10 +536,14 @@ const KNOWN_WITHDRAWAL_ERROR_CODES: readonly Exclude<WithdrawalErrorCode, 'UNKNO
   'WITHDRAWAL_COOLDOWN_ACTIVE',
   'DAILY_WITHDRAWAL_QUOTA_EXCEEDED',
   'WITHDRAWAL_NOT_ALLOWED',
+  'BANK_ACCOUNT_LIMIT_EXCEEDED',
   'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED',
   'DUPLICATE_BANK_ACCOUNT',
   'INVALID_BANK_BIN',
   'UNSUPPORTED_USER_BANK_BIN',
+  'BANK_ACCOUNT_DISABLED',
+  'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED',
+  'BANK_VERIFICATION_PROVIDER_UNAVAILABLE',
 ];
 
 /**

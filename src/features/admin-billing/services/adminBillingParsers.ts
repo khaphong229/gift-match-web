@@ -20,16 +20,26 @@ import type {
   AdminLuckySpinRewardItemDto,
   AdminLuckySpinRewardType,
   AdminLuckySpinStatisticsDto,
+  AdminLuckySpinWheelDto,
+  AdminLuckySpinWheelStatus,
+  AdminLuckySpinWheelsOverviewDto,
   AdminRewardVideoStatus,
   AdminVideoRewardSettingsDto,
   AdminVoucherBenefitDto,
   AdminVoucherConditionsDto,
   AdminVoucherItemDto,
+  AdminVoucherPoolCodeItemDto,
+  AdminVoucherPoolCodeStatus,
   AdminVoucherRedemptionItemDto,
   AdminVoucherRedemptionStatus,
   AdminVoucherStatus,
+  CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
+} from '../types/adminEarnSpinVoucher.types';
+import {
+  DEFAULT_MAX_LUCKY_SPIN_DRAFT_WHEELS,
+  DEFAULT_MAX_LUCKY_SPIN_TOTAL_PCT,
 } from '../types/adminEarnSpinVoucher.types';
 import type {
   AdminBankExistingMandatePolicy,
@@ -144,6 +154,18 @@ export const readNumber = (record: Record<string, unknown>, key: string, fallbac
 const readBoolean = (record: Record<string, unknown>, key: string, fallback = false): boolean => {
   const val = record[key];
   return typeof val === 'boolean' ? val : fallback;
+};
+
+/**
+ * Reads a positive integer field, or `null` when missing/invalid.
+ *
+ * @param record - Source record.
+ * @param key - Property name.
+ * @returns Rounded positive integer or `null`.
+ */
+const readPositiveIntOrNull = (record: Record<string, unknown>, key: string): number | null => {
+  const val = readNumber(record, key, 0);
+  return val > 0 ? Math.round(val) : null;
 };
 
 /**
@@ -477,14 +499,40 @@ export const parseCloudinaryUploadResponse = (
 ): CloudinaryUploadRewardVideoResponseDto => {
   const unwrapped = unwrapDataEnvelope(raw);
   const rec = isRecord(unwrapped) ? unwrapped : {};
+  const driverRaw = readString(rec, 'storageDriver', 'CLOUDINARY').toUpperCase();
+  const storageDriver = driverRaw === 'LOCAL' ? 'LOCAL' : 'CLOUDINARY';
   return {
     videoUrl: readString(rec, 'videoUrl', ''),
     thumbnailUrl: readString(rec, 'thumbnailUrl', ''),
     cloudinaryPublicId: readString(rec, 'cloudinaryPublicId', ''),
     durationSeconds: Math.max(1, Math.round(readNumber(rec, 'durationSeconds', 15))),
     aspectRatio: readString(rec, 'aspectRatio', '9:16'),
+    width: readPositiveIntOrNull(rec, 'width'),
+    height: readPositiveIntOrNull(rec, 'height'),
     bytes: readNumber(rec, 'bytes', 0),
     format: readString(rec, 'format', 'mp4'),
+    storageDriver,
+  };
+};
+
+/**
+ * Parses `CloudinaryUploadRewardThumbnailResponseDto` from `POST /admin/reward-videos/upload-thumbnail`.
+ *
+ * @param raw - Unknown upload response body.
+ * @returns Normalized thumbnail upload metadata.
+ */
+export const parseCloudinaryThumbnailUploadResponse = (
+  raw: unknown,
+): CloudinaryUploadRewardThumbnailResponseDto => {
+  const unwrapped = unwrapDataEnvelope(raw);
+  const rec = isRecord(unwrapped) ? unwrapped : {};
+  const driverRaw = readString(rec, 'storageDriver', 'CLOUDINARY').toUpperCase();
+  return {
+    thumbnailUrl: readString(rec, 'thumbnailUrl', ''),
+    cloudinaryPublicId: readString(rec, 'cloudinaryPublicId', ''),
+    bytes: readNumber(rec, 'bytes', 0),
+    format: readString(rec, 'format', 'jpg'),
+    storageDriver: driverRaw === 'LOCAL' ? 'LOCAL' : 'CLOUDINARY',
   };
 };
 
@@ -547,9 +595,7 @@ export const parseVideoRewardSettings = (raw: unknown): AdminVideoRewardSettings
   return {
     version: Math.max(1, readNumber(rec, 'version', readNumber(root, 'latestVersion', 1))),
     enabled: readBoolean(rec, 'enabled', true),
-    coinPerView: Math.max(1, readNumber(rec, 'coinPerView', 10)),
-    minWatchSeconds: Math.max(1, readNumber(rec, 'minWatchSeconds', 15)),
-    maxCoinPerDay: Math.max(1, readNumber(rec, 'maxCoinPerDay', 100)),
+    maxViewsPerDay: Math.max(1, Math.trunc(readNumber(rec, 'maxViewsPerDay', 5))),
     repeatRewardAllowed: false,
     effectiveAt: readNullableString(rec, 'effectiveAt'),
     updatedAt: readNullableString(rec, 'updatedAt'),
@@ -579,6 +625,32 @@ const readOptionalNumberFromPair = (
 };
 
 /**
+ * Picks the most relevant wheel record from a `GET /admin/lucky-spin/config` overview payload.
+ *
+ * @param root - Unwrapped overview record.
+ * @returns Selected, draft, or published wheel record, or `null` when the payload is not an overview.
+ */
+const resolveLuckySpinOverviewConfigRecord = (
+  root: Record<string, unknown>,
+): Record<string, unknown> | null => {
+  const isOverview =
+    'publishedConfig' in root ||
+    'draftConfig' in root ||
+    'selectedConfig' in root ||
+    'draftConfigs' in root;
+  if (!isOverview) {
+    return null;
+  }
+  for (const key of ['selectedConfig', 'draftConfig', 'publishedConfig']) {
+    const candidate = root[key];
+    if (isRecord(candidate)) {
+      return candidate;
+    }
+  }
+  return {};
+};
+
+/**
  * Parses `AdminLuckySpinConfigDto` from `GET / PUT /admin/lucky-spin/config`.
  *
  * @param raw - Unknown wheel config response.
@@ -587,22 +659,32 @@ const readOptionalNumberFromPair = (
 export const parseLuckySpinConfig = (raw: unknown): AdminLuckySpinConfigDto => {
   const unwrapped = unwrapDataEnvelope(raw);
   const root = isRecord(unwrapped) ? unwrapped : {};
-  const rec = isRecord(root.config) ? root.config : root;
+  const overviewRec = resolveLuckySpinOverviewConfigRecord(root);
+  const rec = overviewRec ?? (isRecord(root.config) ? root.config : root);
   const configVersion = Math.max(
     1,
     readNumber(rec, 'configVersion', readNumber(rec, 'version', 1)),
   );
+  const publishedConfig = isRecord(root.publishedConfig) ? root.publishedConfig : null;
+  const draftConfig = isRecord(root.draftConfig) ? root.draftConfig : null;
+
+  let publishedVersion = readOptionalNumberFromPair(root, rec, 'publishedVersion');
+  let draftVersion = readOptionalNumberFromPair(root, rec, 'draftVersion');
+  if (overviewRec) {
+    publishedVersion = publishedConfig ? readNumber(publishedConfig, 'configVersion', 1) : null;
+    draftVersion = draftConfig ? readNumber(draftConfig, 'configVersion', 1) : null;
+  }
 
   return {
     configVersion,
-    publishedVersion: readOptionalNumberFromPair(root, rec, 'publishedVersion'),
-    draftVersion: readOptionalNumberFromPair(root, rec, 'draftVersion') ?? configVersion,
+    publishedVersion,
+    draftVersion: overviewRec ? draftVersion : (draftVersion ?? configVersion),
     name: readString(rec, 'name', 'Vòng quay GiftMatch'),
     dailyFreeSpins: readNumber(rec, 'dailyFreeSpins', 1),
     freeSpinEnabled: readBoolean(rec, 'freeSpinEnabled', true),
-    paidSpinEnabled: readBoolean(rec, 'paidSpinEnabled', true),
-    paidSpinCostCoin: Math.max(1, readNumber(rec, 'paidSpinCostCoin', 50)),
-    dailyPaidSpinLimit: readNumber(rec, 'dailyPaidSpinLimit', 5),
+    paidSpinEnabled: readBoolean(rec, 'paidSpinEnabled', false),
+    paidSpinCostCoin: Math.max(1, readNumber(rec, 'paidSpinCostCoin', 20)),
+    dailyPaidSpinLimit: readNumber(rec, 'dailyPaidSpinLimit', 0),
     exposeWeightsPublicly: readBoolean(rec, 'exposeWeightsPublicly', true),
     effectiveAt: readNullableString(rec, 'effectiveAt'),
     updatedAt: readNullableString(rec, 'updatedAt'),
@@ -647,6 +729,95 @@ export const parseLuckySpinRewardItem = (raw: unknown): AdminLuckySpinRewardItem
 };
 
 /**
+ * Parses a complete Lucky Spin wheel version (`AdminLuckySpinConfigVersionDto`).
+ *
+ * @param raw - Unknown wheel version record.
+ * @returns Normalized `AdminLuckySpinWheelDto` or `null`.
+ */
+export const parseLuckySpinWheel = (raw: unknown): AdminLuckySpinWheelDto | null => {
+  const unwrapped = unwrapDataEnvelope(raw);
+  if (!isRecord(unwrapped)) {
+    return null;
+  }
+  const configVersion = readNumber(unwrapped, 'configVersion', readNumber(unwrapped, 'version', 0));
+  if (configVersion <= 0) {
+    return null;
+  }
+  const statusRaw = readString(unwrapped, 'status', 'DRAFT').toUpperCase();
+  let status: AdminLuckySpinWheelStatus = 'DRAFT';
+  if (statusRaw === 'PUBLISHED') {
+    status = 'PUBLISHED';
+  } else if (statusRaw === 'ARCHIVED') {
+    status = 'ARCHIVED';
+  }
+  const rawSlots = Array.isArray(unwrapped.slots) ? unwrapped.slots : [];
+  const slots = rawSlots
+    .map((item) => parseLuckySpinRewardItem(item))
+    .filter((item): item is AdminLuckySpinRewardItemDto => item !== null)
+    .toSorted((a, b) => a.sortOrder - b.sortOrder);
+
+  return {
+    id: readNumber(unwrapped, 'id', 0),
+    configVersion,
+    name: readString(unwrapped, 'name', `Vòng quay v${configVersion}`),
+    status,
+    dailyFreeSpins: readNumber(unwrapped, 'dailyFreeSpins', 1),
+    freeSpinEnabled: readBoolean(unwrapped, 'freeSpinEnabled', true),
+    paidSpinEnabled: readBoolean(unwrapped, 'paidSpinEnabled', false),
+    paidSpinCostCoin: Math.max(1, readNumber(unwrapped, 'paidSpinCostCoin', 20)),
+    dailyPaidSpinLimit: readNumber(unwrapped, 'dailyPaidSpinLimit', 0),
+    exposeWeightsPublicly: readBoolean(unwrapped, 'exposeWeightsPublicly', true),
+    effectiveAt: readNullableString(unwrapped, 'effectiveAt'),
+    publishedAt: readNullableString(unwrapped, 'publishedAt'),
+    changeReason: readNullableString(unwrapped, 'changeReason'),
+    totalActiveWeight: readNumber(unwrapped, 'totalActiveWeight', 0),
+    totalNormalizedPct: readNumber(unwrapped, 'totalNormalizedPct', 0),
+    slots,
+    createdAt: readNullableString(unwrapped, 'createdAt'),
+    updatedAt: readNullableString(unwrapped, 'updatedAt'),
+  };
+};
+
+/**
+ * Parses the multi-wheel overview from `GET /admin/lucky-spin/config`
+ * (`publishedConfig`, `draftConfigs`, `maxDraftWheels`, `maxTotalProbabilityPct`).
+ *
+ * @param raw - Unknown overview payload.
+ * @returns Normalized `AdminLuckySpinWheelsOverviewDto`.
+ */
+export const parseLuckySpinWheelsOverview = (raw: unknown): AdminLuckySpinWheelsOverviewDto => {
+  const unwrapped = unwrapDataEnvelope(raw);
+  const root = isRecord(unwrapped) ? unwrapped : {};
+  const publishedWheel = parseLuckySpinWheel(root.publishedConfig);
+
+  let draftWheels: AdminLuckySpinWheelDto[] = [];
+  if (Array.isArray(root.draftConfigs)) {
+    draftWheels = root.draftConfigs
+      .map((item) => parseLuckySpinWheel(item))
+      .filter((item): item is AdminLuckySpinWheelDto => item !== null);
+  } else {
+    const legacyDraft = parseLuckySpinWheel(root.draftConfig);
+    draftWheels = legacyDraft ? [legacyDraft] : [];
+  }
+
+  return {
+    publishedWheel: publishedWheel?.status === 'PUBLISHED' ? publishedWheel : null,
+    draftWheels: draftWheels
+      .filter((wheel) => wheel.status === 'DRAFT')
+      .toSorted((a, b) => b.configVersion - a.configVersion),
+    maxDraftWheels: Math.max(
+      1,
+      readNumber(root, 'maxDraftWheels', DEFAULT_MAX_LUCKY_SPIN_DRAFT_WHEELS),
+    ),
+    maxTotalProbabilityPct: readNumber(
+      root,
+      'maxTotalProbabilityPct',
+      DEFAULT_MAX_LUCKY_SPIN_TOTAL_PCT,
+    ),
+  };
+};
+
+/**
  * Parses `AdminLuckySpinStatisticsDto` from `GET /admin/lucky-spin/statistics`.
  *
  * @param raw - Unknown statistics payload.
@@ -677,6 +848,52 @@ export const parseLuckySpinStatistics = (raw: unknown): AdminLuckySpinStatistics
     totalCoinsRewarded: readNumber(rec, 'totalCoinsRewarded', 0),
     totalVouchersIssued: readNumber(rec, 'totalVouchersIssued', 0),
     byRewardType,
+  };
+};
+
+/**
+ * Parses a single pool code item inside `GET /admin/vouchers/:id`.
+ *
+ * @param raw - Unknown pool code record.
+ * @returns Normalized `AdminVoucherPoolCodeItemDto` or `null`.
+ */
+const parseAdminVoucherPoolCodeItem = (raw: unknown): AdminVoucherPoolCodeItemDto | null => {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const id = readString(raw, 'id', '');
+  if (id.length === 0) {
+    return null;
+  }
+  const statusRaw = readString(raw, 'status', 'AVAILABLE').toUpperCase();
+  let status: AdminVoucherPoolCodeStatus = 'AVAILABLE';
+  if (statusRaw === 'ISSUED') {
+    status = 'ISSUED';
+  } else if (statusRaw === 'REDEEMED') {
+    status = 'REDEEMED';
+  } else if (statusRaw === 'EXPIRED') {
+    status = 'EXPIRED';
+  } else if (statusRaw === 'VOIDED') {
+    status = 'VOIDED';
+  }
+
+  const maskedCode = readString(raw, 'maskedCode', '********0000');
+  const code = readString(raw, 'code', maskedCode);
+  const defaultIsUsed = status === 'ISSUED' || status === 'REDEEMED';
+
+  return {
+    id,
+    code,
+    maskedCode,
+    status,
+    isUsed: readBoolean(raw, 'isUsed', defaultIsUsed),
+    sourceBatchRef: readNullableString(raw, 'sourceBatchRef'),
+    issuedToUserId: typeof raw.issuedToUserId === 'number' ? raw.issuedToUserId : null,
+    issuedAt: readNullableString(raw, 'issuedAt'),
+    redeemedAt: readNullableString(raw, 'redeemedAt'),
+    channel: readNullableString(raw, 'channel'),
+    orderOrUsageRef: readNullableString(raw, 'orderOrUsageRef'),
+    createdAt: readString(raw, 'createdAt', ''),
   };
 };
 
@@ -740,6 +957,20 @@ export const parseAdminVoucherItem = (raw: unknown): AdminVoucherItemDto | null 
     'availableQuantity',
     Math.max(0, totalQuantity - issuedCount),
   );
+  const codeMode =
+    readString(raw, 'codeMode', 'MULTI_CODE').toUpperCase() === 'SINGLE_CODE'
+      ? 'SINGLE_CODE'
+      : 'MULTI_CODE';
+  const stockRec = isRecord(raw.codeStockStats) ? raw.codeStockStats : raw;
+  const poolCodes: AdminVoucherPoolCodeItemDto[] = [];
+  if (Array.isArray(raw.poolCodes)) {
+    for (const entry of raw.poolCodes) {
+      const parsedCode = parseAdminVoucherPoolCodeItem(entry);
+      if (parsedCode) {
+        poolCodes.push(parsedCode);
+      }
+    }
+  }
 
   return {
     id,
@@ -751,6 +982,9 @@ export const parseAdminVoucherItem = (raw: unknown): AdminVoucherItemDto | null 
       readString(raw, 'sourceType', 'INTERNAL').toUpperCase() === 'THIRD_PARTY'
         ? 'THIRD_PARTY'
         : 'INTERNAL',
+    codeMode,
+    singleCodeMasked: readNullableString(raw, 'singleCodeMasked'),
+    singleCode: readNullableString(raw, 'singleCode'),
     partnerName: readNullableString(raw, 'partnerName'),
     partnerLicenseRef: readNullableString(raw, 'partnerLicenseRef'),
     costCoin: readNumber(raw, 'costCoin', 0),
@@ -759,10 +993,11 @@ export const parseAdminVoucherItem = (raw: unknown): AdminVoucherItemDto | null 
     availableQuantity,
     issuedCount,
     redeemedCount: readNumber(raw, 'redeemedCount', 0),
-    availablePoolCodes: readNumber(raw, 'availablePoolCodes', availableQuantity),
-    assignedPoolCodes: readNumber(raw, 'assignedPoolCodes', issuedCount),
-    totalPoolCodes: readNumber(raw, 'totalPoolCodes', totalQuantity),
-    remainingQuota: readNumber(raw, 'remainingQuota', availableQuantity),
+    availablePoolCodes: readNumber(stockRec, 'availablePoolCodes', availableQuantity),
+    assignedPoolCodes: readNumber(stockRec, 'assignedPoolCodes', issuedCount),
+    totalPoolCodes: readNumber(stockRec, 'totalPoolCodes', totalQuantity),
+    remainingQuota: readNumber(stockRec, 'remainingQuota', availableQuantity),
+    poolCodes,
     maxPerUser: Math.max(1, readNumber(raw, 'maxPerUser', 1)),
     validFrom: readString(raw, 'validFrom', ''),
     validUntil: readString(raw, 'validUntil', ''),

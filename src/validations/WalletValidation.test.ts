@@ -42,6 +42,7 @@ describe('wallet validation schemas', () => {
       expect(parseWalletModalParam('checkin')).toBe('checkin');
       expect(parseWalletModalParam('ledger')).toBe('ledger');
       expect(parseWalletModalParam('vouchers')).toBe('vouchers');
+      expect(parseWalletModalParam('voucher-vault')).toBe('voucher-vault');
       expect(parseWalletModalParam('withdrawal')).toBe('withdrawal');
     });
 

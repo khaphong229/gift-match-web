@@ -16,6 +16,7 @@ import {
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type { AdminDeleteConfirmTarget } from '@/features/admin-billing/types/adminCommon.types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { useAdminBillingLabels } from '../../utils/useAdminBillingLabels';
 import { AdminDeleteConfirmModal } from './AdminDeleteConfirmModal';
 
 /**
@@ -32,6 +33,7 @@ export const AdminBillingShell = (props: {
   children: React.ReactNode;
 }) => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
 
   const forbiddenAccess = useAppSelector((state) => state.adminBilling.forbiddenAccess);
@@ -88,7 +90,9 @@ export const AdminBillingShell = (props: {
       {lastDeletionFeedback && (
         <InlineAlert
           variant="success"
-          title={t('del_feedback_title', { mode: lastDeletionFeedback.deletionMode })}
+          title={t('del_feedback_title', {
+            mode: labels.formatDeletionMode(lastDeletionFeedback.deletionMode),
+          })}
           message={resolveDeletionMessage()}
           onClose={() => {
             dispatch(clearAdminDeletionFeedback());

@@ -1,353 +1,351 @@
 'use client';
 
 /**
- * Khung phát video dọc `aspect-[9/16]` trong `ShortVideoCoinModal`: chặn tua tiến, khóa tốc độ
- * phát 1x, tự dừng khi ẩn tab và hiển thị vòng tiến độ xem thực `watchedSeconds / minWatchSeconds`.
+ * Khung phát một video dọc `9:16` tràn viền theo phong cách TikTok/Reels (`VerticalVideoPlayerCard`):
+ * tự động phát khi hiển thị, chặn tua nhanh & khóa tốc độ 1x để bảo toàn tiến độ hợp lệ,
+ * tự lặp mượt khi hết video (không tự cộng xu), và giải phóng bộ đệm media ngay khi đóng/chuyển.
  */
 
 import { useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { AppIcon } from '@/components/icons';
-import { Badge, Button } from '@/components/ui';
-import { formatCoinAmount, formatCountdownMmSs } from '@/features/billing/utils/billingHttp';
 import type { VideoFeedItemDto } from '@/features/wallet/types/earnMedia.types';
-import { calculateSvgCircleDashOffset } from '@/features/wallet/types/earnMedia.types';
+import { Env } from '@/libs/Env';
 
 const MAX_NATURAL_PROGRESS_STEP_SECONDS = 1.5;
 const SEEK_TOLERANCE_SECONDS = 0.5;
-const STATUS_RING_RADIUS = 16;
-const STATUS_RING_CIRCUMFERENCE = 2 * Math.PI * STATUS_RING_RADIUS;
 
 /**
- * Renders a compact player control glyph (play, pause, volume, muted).
+ * Resolves a reward video or thumbnail URL, prefixing relative `/api/*` paths with the API Gateway origin.
  *
- * @param props - Glyph name.
- * @returns Inline SVG icon.
+ * @param rawUrl - Raw video or thumbnail URL from the feed DTO.
+ * @returns Absolute or valid media URL, or `undefined` when empty.
  */
-const PlaybackGlyph = (props: { name: 'play' | 'pause' | 'volume' | 'muted' }) => (
-  <svg
-    width={18}
-    height={18}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2.2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
+const resolveRewardMediaUrl = (rawUrl: string | null | undefined): string | undefined => {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (trimmed.startsWith('/api/')) {
+    const gatewayOrigin = Env.NEXT_PUBLIC_API_GATEWAY_URL.replace(/\/api\/v\d+\/?$/u, '');
+    return `${gatewayOrigin}${trimmed}`;
+  }
+  return trimmed;
+};
+
+/**
+ * Checks whether a rejected `HTMLMediaElement.play()` error is a benign `AbortError` interruption.
+ *
+ * @param error - Unknown error thrown by `play()`.
+ * @returns `true` when `error.name === 'AbortError'`.
+ */
+const isAbortError = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError';
+
+/**
+ * Starts playback on an HTML5 `<video>` element, falling back to muted autoplay when the browser
+ * blocks unmuted playback (`NotAllowedError`) while ignoring `AbortError` interruptions.
+ *
+ * @param options - Target `<video>` element, cancellation check, unmute preference, and playing callback.
+ */
+const startElementPlayback = async (options: {
+  element: HTMLVideoElement;
+  isCancelled: () => boolean;
+  preferUnmuted: boolean;
+  onStarted: () => void;
+}) => {
+  const { element } = options;
+  if (options.isCancelled() || !element.isConnected || document.visibilityState !== 'visible') {
+    return;
+  }
+
+  if (options.preferUnmuted) {
+    element.muted = false;
+    element.defaultMuted = false;
+  }
+
+  try {
+    await element.play();
+    if (!options.isCancelled() && !element.paused) {
+      options.onStarted();
+    }
+  } catch (error: unknown) {
+    if (options.isCancelled() || isAbortError(error)) {
+      return;
+    }
+    element.muted = true;
+    element.defaultMuted = true;
+    try {
+      await element.play();
+      if (!options.isCancelled() && !element.paused) {
+        options.onStarted();
+      }
+    } catch {
+      // Browser blocked even muted autoplay; tapping the video retries via user gesture.
+    }
+  }
+};
+
+/**
+ * Renders a subtle translucent center play indicator when the user taps to pause playback.
+ *
+ * @returns Non-interactive center play icon overlay.
+ */
+const PausedCenterIndicator = () => (
+  <div
     aria-hidden="true"
+    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
   >
-    {props.name === 'play' && <path d="M7 4.5v15l12-7.5Z" fill="currentColor" />}
-    {props.name === 'pause' && <path d="M8 5v14M16 5v14" />}
-    {props.name !== 'play' && props.name !== 'pause' && <path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4Z" />}
-    {props.name === 'volume' && <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />}
-    {props.name === 'muted' && <path d="m16 9.5 5 5M21 9.5l-5 5" />}
-  </svg>
+    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/45 text-white/90 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-xs">
+      <svg width={28} height={28} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M8 5.2v13.6L19 12 8 5.2Z" />
+      </svg>
+    </span>
+  </div>
 );
 
 /**
- * Renders the floating reward status box with the real watch progress ring.
+ * Mounts and manages the active HTML5 `<video>` element with autoplay, anti-seek guards, and cleanup.
  *
- * @param props - Watched/minimum seconds, reward amount, and reward state flags.
- * @returns Status box overlay.
+ * @param props - Active video DTO, user pause state, play trigger, earn/reward flags, and callbacks.
+ * @returns Full-bleed `<video>` element with optional paused indicator.
  */
-const WatchStatusBox = (props: {
-  watchedSeconds: number;
-  minWatchSeconds: number;
-  coinReward: number;
-  isRewarded: boolean;
-  eligibleToClaim: boolean;
-}) => {
-  const t = useTranslations('Wallet');
-  const remaining = Math.max(0, props.minWatchSeconds - props.watchedSeconds);
-  const dashOffset = calculateSvgCircleDashOffset(
-    STATUS_RING_CIRCUMFERENCE,
-    props.isRewarded ? props.minWatchSeconds : props.watchedSeconds,
-    props.minWatchSeconds,
-  );
-
-  let detail = t('video_status_remaining', { seconds: remaining });
-  if (props.isRewarded) {
-    detail = t('video_status_rewarded');
-  } else if (props.eligibleToClaim) {
-    detail = t('video_status_eligible');
-  }
-
-  return (
-    <output className="flex items-center gap-3 rounded-[20px] border border-[#DAD6CE] bg-white px-3.5 py-3 shadow-[0_4px_14px_rgba(28,31,38,0.12)]">
-      <svg width={40} height={40} viewBox="0 0 40 40" aria-hidden="true" className="shrink-0">
-        <circle
-          cx={20}
-          cy={20}
-          r={STATUS_RING_RADIUS}
-          fill="none"
-          stroke="#EFECE6"
-          strokeWidth={4}
-        />
-        <circle
-          cx={20}
-          cy={20}
-          r={STATUS_RING_RADIUS}
-          fill="none"
-          stroke="#0E7C6B"
-          strokeWidth={4}
-          strokeLinecap="round"
-          strokeDasharray={STATUS_RING_CIRCUMFERENCE}
-          strokeDashoffset={dashOffset}
-          transform="rotate(-90 20 20)"
-          className="transition-[stroke-dashoffset] duration-700 ease-linear"
-        />
-      </svg>
-      <div className="min-w-0">
-        <p className="text-sm font-bold text-[#1C1F26]">
-          {t('video_status_watch_to_earn', { coins: formatCoinAmount(props.coinReward) })}
-        </p>
-        <p className="text-xs font-semibold text-[#5B6170]">{detail}</p>
-      </div>
-    </output>
-  );
-};
-
-/**
- * Renders the claim action beneath the player; enabled only when the server reports `eligibleToClaim`.
- *
- * @param props - Reward state flags, remaining seconds, and claim handler.
- * @returns Claim button.
- */
-const ClaimActionButton = (props: {
-  coinReward: number;
-  remainingSeconds: number;
-  isRewarded: boolean;
-  eligibleToClaim: boolean;
-  isClaiming: boolean;
-  onClaim: () => void;
-}) => {
-  const t = useTranslations('Wallet');
-
-  if (props.isRewarded) {
-    return (
-      <Button
-        variant="secondary"
-        size="lg"
-        fullWidth
-        disabled
-        leftIcon={<AppIcon name="check" size={18} />}
-      >
-        {t('video_claimed_action')}
-      </Button>
-    );
-  }
-
-  return (
-    <Button
-      variant="accent"
-      size="lg"
-      fullWidth
-      disabled={!props.eligibleToClaim}
-      isLoading={props.isClaiming}
-      loadingText={t('video_claim_loading')}
-      leftIcon={<AppIcon name={props.eligibleToClaim ? 'coin' : 'lock'} size={18} />}
-      onClick={props.onClaim}
-    >
-      {props.eligibleToClaim
-        ? t('video_claim_action', { coins: formatCoinAmount(props.coinReward) })
-        : t('video_claim_locked', { seconds: props.remainingSeconds })}
-    </Button>
-  );
-};
-
-/**
- * Renders the vertical 9:16 player card with anti-seek guards and custom controls.
- *
- * @param props - Video item, progress values, reward flags, and playback callbacks.
- * @returns Player card with status overlay and claim action.
- */
-export const VerticalVideoPlayerCard = (props: {
+const ActiveVerticalVideoSurface = (props: {
   video: VideoFeedItemDto;
-  watchedSeconds: number;
-  minWatchSeconds: number;
+  isPausedByUser: boolean;
+  playTrigger: number;
   canEarn: boolean;
   isRewarded: boolean;
-  eligibleToClaim: boolean;
-  isClaiming: boolean;
-  isStartingSession: boolean;
   onPlayRequested: () => void;
   onPlaybackChange: (isPlaying: boolean) => void;
   onReachedEnd: () => void;
-  onClaim: () => void;
 }) => {
   const t = useTranslations('Wallet');
   const videoRef = useRef<HTMLVideoElement>(null);
   const maxReachedTimeRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(true);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [mediaDuration, setMediaDuration] = useState(props.video.durationSeconds);
+
+  const resolvedVideoUrl = resolveRewardMediaUrl(props.video.videoUrl);
+  const resolvedPosterUrl = resolveRewardMediaUrl(props.video.thumbnailUrl);
+
+  const onPlaybackChangeRef = useRef(props.onPlaybackChange);
+
+  useEffect(() => {
+    onPlaybackChangeRef.current = props.onPlaybackChange;
+  }, [props.onPlaybackChange]);
 
   useEffect(() => {
     const element = videoRef.current;
+    let cancelled = false;
+    let hasVisibilityListener = false;
+
+    const markPlaying = () => {
+      setIsPlaying(true);
+      onPlaybackChangeRef.current(true);
+    };
+
     const handleVisibilityChange = () => {
+      if (!element) {
+        return;
+      }
       if (document.visibilityState !== 'visible') {
-        element?.pause();
+        element.pause();
+        return;
+      }
+      if (element.paused) {
+        void startElementPlayback({
+          element,
+          isCancelled: () => cancelled,
+          preferUnmuted: false,
+          onStarted: markPlaying,
+        });
       }
     };
 
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    if (element && resolvedVideoUrl) {
+      if (element.getAttribute('src') !== resolvedVideoUrl) {
+        element.setAttribute('src', resolvedVideoUrl);
+      }
+
+      if (props.isPausedByUser) {
+        element.pause();
+      } else {
+        void startElementPlayback({
+          element,
+          isCancelled: () => cancelled,
+          preferUnmuted: true,
+          onStarted: markPlaying,
+        });
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        hasVisibilityListener = true;
+      }
+    }
+
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      cancelled = true;
+      if (hasVisibilityListener) {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
       element?.pause();
     };
-  }, []);
+  }, [props.isPausedByUser, props.playTrigger, resolvedVideoUrl]);
 
   const updatePlaying = (next: boolean) => {
     setIsPlaying(next);
     props.onPlaybackChange(next);
   };
 
-  const handleTogglePlay = () => {
-    const element = videoRef.current;
-    if (!element) {
-      return;
-    }
-    if (element.paused) {
-      void element.play();
-      return;
-    }
-    element.pause();
+  const replayFromStart = (element: HTMLVideoElement) => {
+    element.currentTime = 0;
+    void startElementPlayback({
+      element,
+      isCancelled: () => !element.isConnected,
+      preferUnmuted: false,
+      onStarted: () => {
+        updatePlaying(true);
+      },
+    });
   };
 
-  const safeDuration = mediaDuration > 0 ? mediaDuration : props.video.durationSeconds;
-  const progressPercent = safeDuration > 0 ? Math.min(100, (currentTime / safeDuration) * 100) : 0;
-  const remainingSeconds = Math.max(0, props.minWatchSeconds - props.watchedSeconds);
-
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="relative mx-auto aspect-[9/16] w-full max-w-[380px] overflow-hidden rounded-[32px] border border-[#DAD6CE] bg-[#1C1F26] shadow-[0_12px_32px_rgba(28,31,38,0.18)]">
-        <video
-          ref={videoRef}
-          src={props.video.videoUrl}
-          poster={props.video.thumbnailUrl ?? undefined}
-          muted={isMuted}
-          playsInline
-          preload="metadata"
-          disablePictureInPicture
-          className="h-full w-full object-cover"
-          onPlay={props.onPlayRequested}
-          onPlaying={() => {
-            updatePlaying(true);
-          }}
-          onWaiting={() => {
-            updatePlaying(false);
-          }}
-          onPause={(event) => {
-            // Sự kiện pause xảy ra ngay trước ended: gửi nhịp heartbeat cuối khi phát hết video
-            if (event.currentTarget.ended) {
-              props.onReachedEnd();
+    <div className="relative h-full w-full bg-black">
+      <video
+        ref={videoRef}
+        src={resolvedVideoUrl}
+        poster={resolvedPosterUrl}
+        autoPlay
+        playsInline
+        preload="auto"
+        disablePictureInPicture
+        className="pointer-events-none h-full w-full object-cover select-none"
+        onPlay={props.onPlayRequested}
+        onPlaying={() => {
+          updatePlaying(true);
+        }}
+        onCanPlay={(event) => {
+          const element = event.currentTarget;
+          if (
+            !props.isPausedByUser &&
+            document.visibilityState === 'visible' &&
+            element.paused &&
+            !element.ended
+          ) {
+            void startElementPlayback({
+              element,
+              isCancelled: () => !element.isConnected,
+              preferUnmuted: !element.muted,
+              onStarted: () => {
+                updatePlaying(true);
+              },
+            });
+          }
+        }}
+        onWaiting={() => {
+          updatePlaying(false);
+        }}
+        onPause={(event) => {
+          const element = event.currentTarget;
+          if (element.ended) {
+            props.onReachedEnd();
+            if (!props.isPausedByUser) {
+              replayFromStart(element);
+              return;
             }
-            updatePlaying(false);
-          }}
-          onLoadedMetadata={(event) => {
-            if (Number.isFinite(event.currentTarget.duration)) {
-              setMediaDuration(event.currentTarget.duration);
-            }
-          }}
-          onTimeUpdate={(event) => {
-            const element = event.currentTarget;
-            if (
-              !element.seeking &&
-              element.currentTime - maxReachedTimeRef.current <= MAX_NATURAL_PROGRESS_STEP_SECONDS
-            ) {
-              maxReachedTimeRef.current = Math.max(maxReachedTimeRef.current, element.currentTime);
-            }
-            setCurrentTime(element.currentTime);
-          }}
-          onSeeking={(event) => {
-            const element = event.currentTarget;
-            if (element.currentTime > maxReachedTimeRef.current + SEEK_TOLERANCE_SECONDS) {
-              element.currentTime = maxReachedTimeRef.current;
-            }
-          }}
-          onRateChange={(event) => {
-            if (event.currentTarget.playbackRate !== 1) {
-              event.currentTarget.playbackRate = 1;
-            }
-          }}
-        >
-          <track kind="captions" />
-          {t('video_unsupported')}
-        </video>
+          }
+          updatePlaying(false);
+        }}
+        onEnded={(event) => {
+          const element = event.currentTarget;
+          if (!props.isPausedByUser && element.paused) {
+            replayFromStart(element);
+          }
+        }}
+        onTimeUpdate={(event) => {
+          const element = event.currentTarget;
+          if (
+            !element.seeking &&
+            element.currentTime - maxReachedTimeRef.current <= MAX_NATURAL_PROGRESS_STEP_SECONDS
+          ) {
+            maxReachedTimeRef.current = Math.max(maxReachedTimeRef.current, element.currentTime);
+          }
+        }}
+        onSeeking={(event) => {
+          if (!props.canEarn || props.isRewarded) {
+            return;
+          }
+          const element = event.currentTarget;
+          if (
+            element.currentTime > 0.25 &&
+            element.currentTime > maxReachedTimeRef.current + SEEK_TOLERANCE_SECONDS
+          ) {
+            element.currentTime = maxReachedTimeRef.current;
+          }
+        }}
+        onRateChange={(event) => {
+          if (event.currentTarget.playbackRate !== 1) {
+            event.currentTarget.playbackRate = 1;
+          }
+        }}
+      >
+        <track kind="captions" />
+        {t('video_unsupported')}
+      </video>
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 bg-linear-to-b from-[#1C1F26]/80 to-transparent p-4 text-white">
-          <Badge variant="neutral" className="self-start">
-            {t('video_sponsored_badge')}
-          </Badge>
-          <p className="line-clamp-2 text-lg leading-tight font-bold">{props.video.title}</p>
-        </div>
+      {props.isPausedByUser && !isPlaying && <PausedCenterIndicator />}
+    </div>
+  );
+};
 
-        {props.canEarn && (
-          <div className="absolute inset-x-3 top-24">
-            <WatchStatusBox
-              watchedSeconds={props.watchedSeconds}
-              minWatchSeconds={props.minWatchSeconds}
-              coinReward={props.video.coinReward}
-              isRewarded={props.isRewarded}
-              eligibleToClaim={props.eligibleToClaim}
-            />
-          </div>
-        )}
+/**
+ * Renders a full-bleed 9:16 slide inside the TikTok-style vertical feed track.
+ * Only the active slide mounts an HTML5 `<video>` element; adjacent slides render lightweight posters.
+ *
+ * @param props - Slide video item, active flag, user pause state, earn flags, and playback callbacks.
+ * @returns Full-height slide item.
+ */
+export const VerticalVideoPlayerCard = (props: {
+  video: VideoFeedItemDto;
+  isActive: boolean;
+  isPausedByUser: boolean;
+  playTrigger?: number;
+  canEarn: boolean;
+  isRewarded: boolean;
+  onPlayRequested: () => void;
+  onPlaybackChange: (isPlaying: boolean) => void;
+  onReachedEnd: () => void;
+}) => {
+  const posterUrl = resolveRewardMediaUrl(props.video.thumbnailUrl);
 
-        <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-[#17121F]/85 px-4 py-3.5 text-white">
-          <button
-            type="button"
-            onClick={handleTogglePlay}
-            aria-label={isPlaying ? t('video_pause_aria') : t('video_play_aria')}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
-          >
-            <PlaybackGlyph name={isPlaying ? 'pause' : 'play'} />
-          </button>
-
-          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[#3A3F4C]">
-            <div className="h-full bg-[#CFE8D8]" style={{ width: `${progressPercent}%` }} />
-          </div>
-
-          <span className="shrink-0 text-xs font-bold tabular-nums">
-            {`${formatCountdownMmSs(currentTime)} / ${formatCountdownMmSs(safeDuration)}`}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsMuted((current) => !current);
-            }}
-            aria-label={isMuted ? t('video_unmute_aria') : t('video_mute_aria')}
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
-          >
-            <PlaybackGlyph name={isMuted ? 'muted' : 'volume'} />
-          </button>
-        </div>
-      </div>
-
-      <div className="mx-auto flex w-full max-w-[380px] flex-col gap-2">
-        <Badge variant="neutral" icon={<AppIcon name="lock" size={12} />} className="self-center">
-          {t('video_no_seek_badge')}
-        </Badge>
-
-        {props.isStartingSession && (
-          <p className="text-center text-xs font-semibold text-[#5B6170]">
-            {t('video_starting_session')}
-          </p>
-        )}
-
-        {props.canEarn && (
-          <ClaimActionButton
-            coinReward={props.video.coinReward}
-            remainingSeconds={remainingSeconds}
-            isRewarded={props.isRewarded}
-            eligibleToClaim={props.eligibleToClaim}
-            isClaiming={props.isClaiming}
-            onClaim={props.onClaim}
+  if (!props.isActive) {
+    return (
+      <div className="relative h-full w-full shrink-0 overflow-hidden bg-[#0D0F14]">
+        {posterUrl && (
+          <Image
+            src={posterUrl}
+            alt={props.video.title}
+            fill
+            sizes="(max-width: 640px) 100vw, 480px"
+            className="pointer-events-none object-cover opacity-90 select-none"
+            unoptimized
           />
         )}
       </div>
+    );
+  }
+
+  return (
+    <div className="relative h-full w-full shrink-0 overflow-hidden bg-black">
+      <ActiveVerticalVideoSurface
+        key={props.video.videoId}
+        video={props.video}
+        isPausedByUser={props.isPausedByUser}
+        playTrigger={props.playTrigger ?? 0}
+        canEarn={props.canEarn}
+        isRewarded={props.isRewarded}
+        onPlayRequested={props.onPlayRequested}
+        onPlaybackChange={props.onPlaybackChange}
+        onReachedEnd={props.onReachedEnd}
+      />
     </div>
   );
 };

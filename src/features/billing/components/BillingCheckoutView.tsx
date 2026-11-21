@@ -22,10 +22,7 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 import { useForm, useWatch } from 'react-hook-form';
 import { AppIcon, CheckIcon, FeatureIcon, GigiMascot } from '@/components/icons';
 import { BackButton, Badge, Button, InlineAlert } from '@/components/ui';
-import {
-  buildDefaultVietQrInfo,
-  DEFAULT_SUBSCRIPTION_PLANS,
-} from '@/features/billing/constants/billingPlans';
+import { DEFAULT_SUBSCRIPTION_PLANS } from '@/features/billing/constants/billingPlans';
 import {
   authorizeDirectDebitMandate,
   clearBillingError,
@@ -53,7 +50,6 @@ import type {
   DirectDebitMandateStatusResponseDto,
   PaidBillingPlanId,
   SubscriptionPlanDto,
-  VietQrTransferInfo,
 } from '@/features/billing/types';
 import {
   calculateRemainingSeconds,
@@ -389,6 +385,40 @@ const CheckoutErrorBanner = (props: {
   );
 };
 
+const VIETQR_BANK_DISPLAY_NAMES: Readonly<Record<string, string>> = {
+  MBB: 'MBBank (MB)',
+  MB: 'MBBank (MB)',
+  VCB: 'Vietcombank (VCB)',
+  BIDV: 'BIDV',
+  TCB: 'Techcombank (TCB)',
+  ACB: 'ACB',
+  VPB: 'VPBank (VPB)',
+  TPB: 'TPBank (TPB)',
+  OCB: 'OCB',
+  HDB: 'HDBank (HDB)',
+  CTG: 'VietinBank (CTG)',
+  STB: 'Sacombank (STB)',
+  VIB: 'VIB',
+  SHB: 'SHB',
+  VBA: 'Agribank',
+  AGRIBANK: 'Agribank',
+};
+
+/**
+ * Formats a bank code/name returned by Tingee VietQR into a human-friendly bank display name.
+ *
+ * @param bankName - Raw bank code or name from backend VietQR payload.
+ * @returns Readable bank name or `'Tingee VietQR'` fallback.
+ */
+const formatVietQrBankName = (bankName: string | null): string => {
+  const trimmed = bankName?.trim();
+  if (!trimmed) {
+    return 'Tingee VietQR';
+  }
+  const upper = trimmed.toUpperCase();
+  return VIETQR_BANK_DISPLAY_NAMES[upper] ?? trimmed;
+};
+
 /**
  * Renders the in-place pending payment & reconciliation panel (`V1-Payment-Pending.html`).
  *
@@ -400,6 +430,9 @@ const PaymentPendingPanel = (props: {
   paymentMethod: CheckoutPaymentMethod;
   amountVnd: number;
   qrCodeUrl: string | null;
+  bankName: string | null;
+  qrAccount: string | null;
+  transferContent: string;
   checkoutUrl: string | null;
   expiresAt: string | null;
   orderStatus: CheckoutOrderStatus;
@@ -418,10 +451,8 @@ const PaymentPendingPanel = (props: {
 }) => {
   const t = useTranslations('Billing');
   const isTerminalFailed = isTerminalFailureStatus(props.orderStatus);
-  const qrFallback = buildDefaultVietQrInfo('monthly', {
-    amountVnd: props.amountVnd,
-    orderCode: props.orderCode,
-  });
+  const displayBankName = formatVietQrBankName(props.bankName);
+  const hasExternalCheckoutUrl = Boolean(props.checkoutUrl?.startsWith('https://'));
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:py-10">
@@ -486,8 +517,30 @@ const PaymentPendingPanel = (props: {
             <div className="w-full flex-1 divide-y divide-[#E2DED6] text-sm">
               <div className="flex items-center justify-between gap-2 py-2">
                 <span className="text-[#5B6170]">{t('bank_label')}</span>
-                <span className="font-bold text-[#1C1F26]">{qrFallback.bankName}</span>
+                <span className="font-bold text-[#1C1F26]">{displayBankName}</span>
               </div>
+
+              {props.qrAccount && (
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <span className="text-[#5B6170]">{t('account_number_label')}</span>
+                  <button
+                    type="button"
+                    aria-label={t('copy_aria')}
+                    onClick={() => {
+                      props.onCopyText('pending-account', props.qrAccount ?? '');
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 font-mono font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
+                  >
+                    <span>{props.qrAccount}</span>
+                    <AppIcon name="copy" size={14} className="text-[#5B6170]" />
+                    {props.copiedField === 'pending-account' && (
+                      <span className="rounded bg-[#E2F1EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
+                        {t('copied_badge')}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
 
               <div className="flex items-center justify-between gap-2 py-2">
                 <span className="text-[#5B6170]">{t('amount_label')}</span>
@@ -515,12 +568,12 @@ const PaymentPendingPanel = (props: {
                   type="button"
                   aria-label={t('copy_aria')}
                   onClick={() => {
-                    props.onCopyText('pending-code', props.orderCode);
+                    props.onCopyText('pending-code', props.transferContent);
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-[#0E7C6B] hover:underline"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-right font-bold text-[#0E7C6B] hover:underline"
                 >
-                  <span>{props.orderCode}</span>
-                  <AppIcon name="copy" size={14} className="text-[#5B6170]" />
+                  <span>{props.transferContent}</span>
+                  <AppIcon name="copy" size={14} className="shrink-0 text-[#5B6170]" />
                   {props.copiedField === 'pending-code' && (
                     <span className="rounded bg-[#E2F1EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
                       {t('copied_badge')}
@@ -529,7 +582,7 @@ const PaymentPendingPanel = (props: {
                 </button>
               </div>
 
-              {props.checkoutUrl && (
+              {hasExternalCheckoutUrl && props.checkoutUrl && (
                 <div className="pt-2.5">
                   <a
                     href={props.checkoutUrl}
@@ -606,13 +659,14 @@ const PaymentPendingPanel = (props: {
 };
 
 /**
- * Renders VietQR Tingee preview details inside Column 2 before creating a `BANK_TRANSFER` order.
+ * Renders honest VietQR Tingee pre-checkout summary inside Column 2 before creating a live `BANK_TRANSFER` order.
  *
- * @param props - Preview QR transfer details, copied state, and copy callback.
- * @returns VietQR instructions and bank transfer preview rows.
+ * @param props - Selected plan amount, expiry window, copied state, and copy callback.
+ * @returns VietQR live-generation explanation and accurate summary rows.
  */
 const VietQrTransferDetails = (props: {
-  qrInfo: VietQrTransferInfo;
+  amountVnd: number;
+  qrExpiresInMinutes: number;
   copiedField: string | null;
   onCopyText: (fieldKey: string, value: string) => void;
 }) => {
@@ -620,38 +674,25 @@ const VietQrTransferDetails = (props: {
 
   return (
     <>
-      <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-        <VietQrGraphic ariaLabel={t('qr_code_aria')} />
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start gap-3.5 rounded-2xl border border-[#0E7C6B]/25 bg-[#E2F1EE]/45 p-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0E7C6B] text-white">
+            <AppIcon name="wallet" size={20} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-extrabold text-[#1C1F26]">{t('vietqr_ready_title')}</p>
+            <p className="mt-1 text-xs leading-relaxed font-medium text-[#5B6170]">
+              {t('vietqr_ready_desc')}
+            </p>
+          </div>
+        </div>
 
-        <div className="w-full flex-1 divide-y divide-[#EFECE6] text-sm">
+        <div className="w-full divide-y divide-[#EFECE6] rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] px-4 text-sm">
           <div className="flex items-center justify-between gap-2 py-2.5">
             <span className="text-[#5B6170]">{t('bank_label')}</span>
-            <span className="font-bold text-[#1C1F26]">{props.qrInfo.bankName}</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 py-2.5">
-            <span className="text-[#5B6170]">{t('account_number_label')}</span>
-            <button
-              type="button"
-              aria-label={t('copy_aria')}
-              onClick={() => {
-                props.onCopyText('account', props.qrInfo.accountNumber.replaceAll(' ', ''));
-              }}
-              className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
-            >
-              <span>{props.qrInfo.accountNumber}</span>
-              <AppIcon name="copy" size={14} className="text-[#5B6170]" />
-              {props.copiedField === 'account' && (
-                <span className="rounded bg-[#E2F1EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
-                  {t('copied_badge')}
-                </span>
-              )}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 py-2.5">
-            <span className="text-[#5B6170]">{t('account_holder_label')}</span>
-            <span className="font-bold text-[#1C1F26]">{props.qrInfo.accountHolder}</span>
+            <span className="text-right text-xs font-semibold text-[#1C1F26]">
+              {t('vietqr_account_on_create_note')}
+            </span>
           </div>
 
           <div className="flex items-center justify-between gap-2 py-2.5">
@@ -660,11 +701,11 @@ const VietQrTransferDetails = (props: {
               type="button"
               aria-label={t('copy_aria')}
               onClick={() => {
-                props.onCopyText('amount', String(props.qrInfo.amountVnd));
+                props.onCopyText('amount', String(props.amountVnd));
               }}
               className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
             >
-              <span>{formatCurrencyVnd(props.qrInfo.amountVnd)}</span>
+              <span>{formatCurrencyVnd(props.amountVnd)}</span>
               <AppIcon name="copy" size={14} className="text-[#5B6170]" />
               {props.copiedField === 'amount' && (
                 <span className="rounded bg-[#E2F1EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
@@ -676,7 +717,9 @@ const VietQrTransferDetails = (props: {
 
           <div className="flex items-center justify-between gap-2 py-2.5">
             <span className="text-[#5B6170]">{t('transfer_content_label')}</span>
-            <span className="text-xs font-semibold text-[#0E7C6B]">{t('vietqr_dynamic_note')}</span>
+            <span className="text-right text-xs font-semibold text-[#0E7C6B]">
+              {t('vietqr_dynamic_note')}
+            </span>
           </div>
         </div>
       </div>
@@ -685,7 +728,8 @@ const VietQrTransferDetails = (props: {
         <AppIcon name="clock" size={16} className="mt-0.5 shrink-0 text-[#7A5300]" />
         <span>
           {t.rich('qr_expiry_warning', {
-            minutes: () => <b>{props.qrInfo.qrExpiresInMinutes}</b>,
+            minutes: props.qrExpiresInMinutes,
+            duration: (chunks) => <b>{chunks}</b>,
             exact: (chunks) => <b>{chunks}</b>,
           })}
         </span>
@@ -1033,27 +1077,93 @@ const resolvePendingOrderCode = (options: {
 };
 
 /**
- * Resolves the live QR image URL from reconciled order detail or active checkout response.
+ * Extracts the best available QR image URL or base64 data URI from a single checkout order record.
+ *
+ * @param source - Order detail or active checkout payload.
+ * @returns QR image URL/data URI or `null`.
+ */
+const pickQrFromOrderSource = (
+  source: CheckoutOrderDetailResponseDto | CheckoutSubscriptionResponseDto | null,
+): string | null => {
+  if (!source) {
+    return null;
+  }
+  return (
+    source.paymentLink?.qrCodeImage ??
+    source.qrCodeImage ??
+    source.paymentLink?.qrCodeUrl ??
+    source.qrCodeUrl ??
+    null
+  );
+};
+
+/**
+ * Resolves the live QR image URL/data URI from reconciled order detail or active checkout response.
  *
  * @param orderDetail - Reconciled order detail, if available.
  * @param activeCheckout - Newly created checkout order response, if available.
- * @returns Dynamic QR image URL or `null`.
+ * @returns Dynamic QR image URL/data URI or `null`.
  */
 const resolvePendingQrCodeUrl = (
   orderDetail: CheckoutOrderDetailResponseDto | null,
   activeCheckout: CheckoutSubscriptionResponseDto | null,
-): string | null => {
-  if (orderDetail) {
-    return orderDetail.paymentLink?.qrCodeUrl ?? orderDetail.qrCodeUrl;
-  }
-  if (activeCheckout) {
-    return activeCheckout.paymentLink?.qrCodeUrl ?? activeCheckout.qrCodeUrl;
-  }
-  return null;
-};
+): string | null => pickQrFromOrderSource(orderDetail) ?? pickQrFromOrderSource(activeCheckout);
 
 /**
- * Resolves the external Tingee hosted checkout URL from order detail or active checkout response.
+ * Resolves the receiving bank name returned by Tingee VietQR.
+ *
+ * @param orderDetail - Reconciled order detail, if available.
+ * @param activeCheckout - Newly created checkout order response, if available.
+ * @returns Bank code/name or `null`.
+ */
+const resolvePendingBankName = (
+  orderDetail: CheckoutOrderDetailResponseDto | null,
+  activeCheckout: CheckoutSubscriptionResponseDto | null,
+): string | null =>
+  orderDetail?.paymentLink?.bankName ??
+  orderDetail?.bankName ??
+  activeCheckout?.paymentLink?.bankName ??
+  activeCheckout?.bankName ??
+  null;
+
+/**
+ * Resolves the receiving account number returned by Tingee VietQR.
+ *
+ * @param orderDetail - Reconciled order detail, if available.
+ * @param activeCheckout - Newly created checkout order response, if available.
+ * @returns Account number string or `null`.
+ */
+const resolvePendingQrAccount = (
+  orderDetail: CheckoutOrderDetailResponseDto | null,
+  activeCheckout: CheckoutSubscriptionResponseDto | null,
+): string | null =>
+  orderDetail?.paymentLink?.qrAccount ??
+  orderDetail?.qrAccount ??
+  activeCheckout?.paymentLink?.qrAccount ??
+  activeCheckout?.qrAccount ??
+  null;
+
+/**
+ * Resolves the exact NAPAS transfer content returned by backend, falling back to `orderCode`.
+ *
+ * @param orderDetail - Reconciled order detail, if available.
+ * @param activeCheckout - Newly created checkout order response, if available.
+ * @param fallbackOrderCode - Resolved order code fallback.
+ * @returns Transfer content string for manual bank transfer.
+ */
+const resolvePendingTransferContent = (
+  orderDetail: CheckoutOrderDetailResponseDto | null,
+  activeCheckout: CheckoutSubscriptionResponseDto | null,
+  fallbackOrderCode: string,
+): string =>
+  orderDetail?.paymentLink?.transferContent ??
+  orderDetail?.transferContent ??
+  activeCheckout?.paymentLink?.transferContent ??
+  activeCheckout?.transferContent ??
+  fallbackOrderCode;
+
+/**
+ * Resolves the external Tingee hosted checkout URL (only valid `https://` links).
  *
  * @param orderDetail - Reconciled order detail, if available.
  * @param activeCheckout - Newly created checkout order response, if available.
@@ -1063,13 +1173,13 @@ const resolvePendingCheckoutUrl = (
   orderDetail: CheckoutOrderDetailResponseDto | null,
   activeCheckout: CheckoutSubscriptionResponseDto | null,
 ): string | null => {
-  if (orderDetail) {
-    return orderDetail.paymentLink?.checkoutUrl ?? orderDetail.checkoutUrl;
-  }
-  if (activeCheckout) {
-    return activeCheckout.paymentLink?.checkoutUrl ?? activeCheckout.checkoutUrl;
-  }
-  return null;
+  const candidate =
+    orderDetail?.paymentLink?.checkoutUrl ??
+    orderDetail?.checkoutUrl ??
+    activeCheckout?.paymentLink?.checkoutUrl ??
+    activeCheckout?.checkoutUrl ??
+    null;
+  return candidate?.startsWith('https://') ? candidate : null;
 };
 
 /**
@@ -1109,18 +1219,25 @@ const resolvePendingViewData = (options: {
   paymentMethod: CheckoutPaymentMethod;
   amountVnd: number;
   qrCodeUrl: string | null;
+  bankName: string | null;
+  qrAccount: string | null;
+  transferContent: string;
   checkoutUrl: string | null;
   expiresAt: string | null;
   orderStatus: CheckoutOrderStatus;
 } => {
   const detail = options.orderDetail;
   const active = options.activeCheckout;
+  const orderCode = resolvePendingOrderCode(options);
 
   return {
-    orderCode: resolvePendingOrderCode(options),
+    orderCode,
     paymentMethod: detail?.paymentMethod ?? active?.paymentMethod ?? 'BANK_TRANSFER',
     amountVnd: detail?.amount ?? active?.amount ?? options.fallbackPlanPrice,
     qrCodeUrl: resolvePendingQrCodeUrl(detail, active),
+    bankName: resolvePendingBankName(detail, active),
+    qrAccount: resolvePendingQrAccount(detail, active),
+    transferContent: resolvePendingTransferContent(detail, active, orderCode),
     checkoutUrl: resolvePendingCheckoutUrl(detail, active),
     expiresAt: resolvePendingExpiresAt(detail, active),
     orderStatus: detail?.status ?? active?.status ?? 'PENDING',
@@ -1138,7 +1255,6 @@ const CheckoutThreeColumnStep = (props: {
   activeMandateId: string;
   paidPlans: SubscriptionPlanDto[];
   selectedPlan: SubscriptionPlanDto;
-  qrPreviewInfo: VietQrTransferInfo;
   directDebitMandate: DirectDebitMandateStatusResponseDto | null;
   isLoading: boolean;
   isDirectDebitLoading: boolean;
@@ -1270,7 +1386,8 @@ const CheckoutThreeColumnStep = (props: {
 
           {isVietQrSelected ? (
             <VietQrTransferDetails
-              qrInfo={props.qrPreviewInfo}
+              amountVnd={props.selectedPlan.price}
+              qrExpiresInMinutes={15}
               copiedField={props.copiedField}
               onCopyText={props.onCopyText}
             />
@@ -1446,6 +1563,8 @@ export const BillingCheckoutView = (props: {
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [isPendingStepOpen, setIsPendingStepOpen] = useState(hasInitialOrderQuery);
   const [isDirectDebitModalOpen, setIsDirectDebitModalOpen] = useState(hasInitialMandateQuery);
+  const [isMandateRedirectVerifyMode, setIsMandateRedirectVerifyMode] =
+    useState(hasInitialMandateQuery);
   const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState(() =>
     createIdempotencyKey('chk'),
   );
@@ -1497,13 +1616,6 @@ export const BillingCheckoutView = (props: {
 
   const activeMandateId = resolveActiveMandateId(billing.directDebitMandate);
   const selectedPlan = resolveSelectedPaidPlan(paidPlans, selectedPlanCode);
-  const qrPreviewInfo = buildDefaultVietQrInfo(
-    selectedPlan.billingCycleDays >= 365 ? 'yearly' : 'monthly',
-    {
-      amountVnd: selectedPlan.price,
-      planCode: selectedPlan.code,
-    },
-  );
 
   const verifiedSummary = resolveVerifiedPaymentSummary({
     orderDetail: billing.checkoutOrderDetail,
@@ -1547,6 +1659,7 @@ export const BillingCheckoutView = (props: {
 
   const handleOpenDirectDebitModal = () => {
     dispatch(resetDirectDebitAuthResult());
+    setIsMandateRedirectVerifyMode(false);
     setDirectDebitIdempotencyKey(createIdempotencyKey('dd'));
     setIsDirectDebitModalOpen(true);
   };
@@ -1628,6 +1741,18 @@ export const BillingCheckoutView = (props: {
     }
   };
 
+  const handleUnlinkMandate = async () => {
+    const result = await dispatch(
+      unlinkDirectDebitMandate({
+        mandateId: billing.directDebitMandate?.mandateId ?? undefined,
+      }),
+    );
+    if (result.meta.requestStatus === 'fulfilled') {
+      form.setValue('mandateId', '', { shouldValidate: false });
+      form.setValue('autoRenewConsent', false, { shouldValidate: false });
+    }
+  };
+
   const pendingViewData = resolvePendingViewData({
     activeCheckout: billing.activeCheckout,
     orderDetail: billing.checkoutOrderDetail,
@@ -1672,6 +1797,9 @@ export const BillingCheckoutView = (props: {
           paymentMethod={pendingViewData.paymentMethod}
           amountVnd={pendingViewData.amountVnd}
           qrCodeUrl={pendingViewData.qrCodeUrl}
+          bankName={pendingViewData.bankName}
+          qrAccount={pendingViewData.qrAccount}
+          transferContent={pendingViewData.transferContent}
           checkoutUrl={pendingViewData.checkoutUrl}
           expiresAt={pendingViewData.expiresAt}
           orderStatus={pendingViewData.orderStatus}
@@ -1703,7 +1831,6 @@ export const BillingCheckoutView = (props: {
           activeMandateId={activeMandateId}
           paidPlans={paidPlans}
           selectedPlan={selectedPlan}
-          qrPreviewInfo={qrPreviewInfo}
           directDebitMandate={billing.directDebitMandate}
           isLoading={billing.status === 'loading'}
           isDirectDebitLoading={billing.directDebitStatus === 'loading'}
@@ -1731,11 +1858,7 @@ export const BillingCheckoutView = (props: {
           onOpenDirectDebitModal={handleOpenDirectDebitModal}
           onRefreshMandate={refreshMandateFromProvider}
           onUnlinkMandate={() => {
-            void dispatch(
-              unlinkDirectDebitMandate({
-                mandateId: billing.directDebitMandate?.mandateId ?? undefined,
-              }),
-            );
+            void handleUnlinkMandate();
           }}
           onSelectPlanCode={handleSelectPlanCode}
           onApplyCoupon={() => {
@@ -1753,6 +1876,7 @@ export const BillingCheckoutView = (props: {
         isOpen={isDirectDebitModalOpen}
         planCode={selectedPlan.code}
         idempotencyKey={directDebitIdempotencyKey}
+        initialVerifyFromMandate={isMandateRedirectVerifyMode}
         supportedBanks={billing.directDebitBanks}
         mandateStatus={billing.directDebitMandate}
         authResult={billing.directDebitAuthResult}
@@ -1761,6 +1885,7 @@ export const BillingCheckoutView = (props: {
         errorMessage={billing.directDebitErrorMessage}
         onClose={() => {
           setIsDirectDebitModalOpen(false);
+          setIsMandateRedirectVerifyMode(false);
           dispatch(clearDirectDebitError());
         }}
         onDismissError={() => {

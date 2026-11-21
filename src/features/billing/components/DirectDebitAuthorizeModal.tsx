@@ -177,6 +177,8 @@ const DirectDebitErrorBanner = (props: {
 const BankSelectStep = (props: {
   supportedBanks: DirectDebitSupportedBanksResponseDto | null;
   selectedBankBin: string;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
   onSelectBank: (bank: DirectDebitBankItemDto) => void;
   onReloadBanks: () => void;
 }) => {
@@ -184,6 +186,17 @@ const BankSelectStep = (props: {
   const sortedBanks = (props.supportedBanks?.banks ?? []).toSorted(
     (left, right) => left.displayOrder - right.displayOrder,
   );
+  const normalizedQuery = props.searchQuery.trim().toLowerCase();
+  const filteredBanks =
+    normalizedQuery.length === 0
+      ? sortedBanks
+      : sortedBanks.filter(
+          (bank) =>
+            bank.shortName.toLowerCase().includes(normalizedQuery) ||
+            bank.bankName.toLowerCase().includes(normalizedQuery) ||
+            bank.bankCode.toLowerCase().includes(normalizedQuery) ||
+            bank.bankBin.toLowerCase().includes(normalizedQuery),
+        );
   const isUatEnvironment = props.supportedBanks?.environment === 'uat';
 
   return (
@@ -212,36 +225,62 @@ const BankSelectStep = (props: {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {sortedBanks.map((bank) => {
-            const isSelected = bank.bankBin === props.selectedBankBin;
-            return (
-              <button
-                key={bank.bankBin}
-                type="button"
-                onClick={() => {
-                  props.onSelectBank(bank);
-                }}
-                className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3.5 text-left transition-all ${
-                  isSelected
-                    ? 'border-[#0E7C6B] bg-[#E2F1EE] ring-1 ring-[#0E7C6B]'
-                    : 'border-[#DAD6CE] bg-white hover:bg-[#F7F5F0]'
-                }`}
-              >
-                <BankLogoAvatar shortName={bank.shortName} logoUrl={bank.logoUrl} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-extrabold text-[#1C1F26]">{bank.shortName}</span>
-                    {bank.isTestFixture && <Badge variant="warning">{t('dd_test_badge')}</Badge>}
-                  </div>
-                  <p className="truncate text-xs font-medium text-[#5B6170]">{bank.bankName}</p>
-                  <p className="mt-0.5 font-mono text-[11px] font-semibold text-[#0E7C6B]">
-                    {t('dd_bank_bin_label', { bin: bank.bankBin })}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
+        <div className="flex flex-col gap-3">
+          <div className="flex h-11 items-center gap-2 rounded-xl border border-[#C9C5BD] bg-white px-3.5 focus-within:border-[#0E7C6B]">
+            <AppIcon name="search" size={16} className="shrink-0 text-[#5B6170]" />
+            <input
+              type="search"
+              value={props.searchQuery}
+              onChange={(event) => {
+                props.onSearchChange(event.target.value);
+              }}
+              placeholder={t('dd_search_bank_placeholder')}
+              aria-label={t('dd_search_bank_placeholder')}
+              className="min-w-0 flex-1 bg-transparent text-sm font-medium text-[#1C1F26] placeholder-[#A9AEB8] outline-none"
+            />
+          </div>
+
+          {filteredBanks.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-[#DAD6CE] bg-[#F7F5F0] p-4 text-center text-xs font-medium text-[#5B6170]">
+              {t('dd_search_no_results')}
+            </p>
+          ) : (
+            <div className="grid max-h-80 grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+              {filteredBanks.map((bank) => {
+                const isSelected = bank.bankBin === props.selectedBankBin;
+                return (
+                  <button
+                    key={bank.bankBin}
+                    type="button"
+                    onClick={() => {
+                      props.onSelectBank(bank);
+                    }}
+                    className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+                      isSelected
+                        ? 'border-[#0E7C6B] bg-[#E2F1EE] ring-1 ring-[#0E7C6B]'
+                        : 'border-[#DAD6CE] bg-white hover:bg-[#F7F5F0]'
+                    }`}
+                  >
+                    <BankLogoAvatar shortName={bank.shortName} logoUrl={bank.logoUrl} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-extrabold text-[#1C1F26]">
+                          {bank.shortName}
+                        </span>
+                        {bank.isTestFixture && (
+                          <Badge variant="warning">{t('dd_test_badge')}</Badge>
+                        )}
+                      </div>
+                      <p className="truncate text-xs font-medium text-[#5B6170]">{bank.bankName}</p>
+                      <p className="mt-0.5 font-mono text-[11px] font-semibold text-[#0E7C6B]">
+                        {t('dd_bank_bin_label', { bin: bank.bankBin })}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -509,6 +548,51 @@ const MandateVerifyStep = (props: {
 };
 
 /**
+ * Builds a verification view model from either a freshly created authorization result
+ * or a reloaded `PENDING`/`ACTIVE` mandate when returning from Tingee bank redirect.
+ *
+ * @param authResult - Newly submitted authorization response from Redux, if present.
+ * @param mandateStatus - Current reconciled mandate status from `GET /subscriptions/direct-debit/status`.
+ * @param preferVerifyFromMandate - Whether the modal was opened via redirect query params.
+ * @returns Normalized authorization summary for `MandateVerifyStep`, or `null`.
+ */
+const resolveEffectiveVerifyResult = (
+  authResult: AuthorizeDirectDebitMandateResponseDto | null,
+  mandateStatus: DirectDebitMandateStatusResponseDto | null,
+  preferVerifyFromMandate: boolean,
+): AuthorizeDirectDebitMandateResponseDto | null => {
+  if (authResult !== null) {
+    return authResult;
+  }
+  if (
+    !preferVerifyFromMandate ||
+    !mandateStatus?.hasMandate ||
+    !mandateStatus.mandateId ||
+    mandateStatus.status === 'NONE'
+  ) {
+    return null;
+  }
+  return {
+    mandateId: mandateStatus.mandateId,
+    provider: 'TINGEE',
+    providerRequestId: mandateStatus.providerRequestId ?? '',
+    status: mandateStatus.status,
+    bankBin: mandateStatus.bankBin ?? '',
+    bankCode: mandateStatus.bankCode ?? '',
+    bankName: mandateStatus.bankName ?? mandateStatus.bankCode ?? 'Tingee Direct Debit',
+    maskedPhone: mandateStatus.maskedPhone ?? '******',
+    maskedAccount: mandateStatus.maskedAccount,
+    authorizationUrl: mandateStatus.authorizationUrl,
+    requiresAccountConfirmationPerCharge: mandateStatus.requiresAccountConfirmationPerCharge,
+    chargeConfirmationState: mandateStatus.chargeConfirmationState,
+    requiresReconciliation: mandateStatus.requiresReconciliation,
+    createdAt: mandateStatus.updatedAt ?? new Date().toISOString(),
+    expiresAt: mandateStatus.expiresAt ?? '',
+    replayed: false,
+  };
+};
+
+/**
  * Renders the active step body inside `DirectDebitAuthorizeModal` without nested ternaries.
  *
  * @param props - Current modal step, bank selection, mandate state, and step handlers.
@@ -517,11 +601,13 @@ const MandateVerifyStep = (props: {
 const DirectDebitModalBody = (props: {
   step: 'select-bank' | 'confirm';
   selectedBankBin: string;
+  searchQuery: string;
   selectedBank: DirectDebitBankItemDto | null;
   supportedBanks: DirectDebitSupportedBanksResponseDto | null;
   mandateStatus: DirectDebitMandateStatusResponseDto | null;
-  authResult: AuthorizeDirectDebitMandateResponseDto | null;
+  effectiveAuthResult: AuthorizeDirectDebitMandateResponseDto | null;
   isLoading: boolean;
+  onSearchChange: (query: string) => void;
   onSelectBank: (bank: DirectDebitBankItemDto) => void;
   onReloadBanks: () => void;
   onBackToBanks: () => void;
@@ -529,10 +615,10 @@ const DirectDebitModalBody = (props: {
   onRefreshStatus: (query: DirectDebitMandateStatusQueryDto) => void;
   onClose: () => void;
 }) => {
-  if (props.authResult) {
+  if (props.effectiveAuthResult) {
     return (
       <MandateVerifyStep
-        authResult={props.authResult}
+        authResult={props.effectiveAuthResult}
         mandateStatus={props.mandateStatus}
         isRefreshing={props.isLoading}
         onRefreshStatus={props.onRefreshStatus}
@@ -557,6 +643,8 @@ const DirectDebitModalBody = (props: {
     <BankSelectStep
       supportedBanks={props.supportedBanks}
       selectedBankBin={props.selectedBankBin}
+      searchQuery={props.searchQuery}
+      onSearchChange={props.onSearchChange}
       onSelectBank={props.onSelectBank}
       onReloadBanks={props.onReloadBanks}
     />
@@ -573,6 +661,7 @@ export const DirectDebitAuthorizeModal = (props: {
   isOpen: boolean;
   planCode: string;
   idempotencyKey: string;
+  initialVerifyFromMandate?: boolean;
   supportedBanks: DirectDebitSupportedBanksResponseDto | null;
   mandateStatus: DirectDebitMandateStatusResponseDto | null;
   authResult: AuthorizeDirectDebitMandateResponseDto | null;
@@ -588,11 +677,24 @@ export const DirectDebitAuthorizeModal = (props: {
   const t = useTranslations('Billing');
   const [step, setStep] = useState<'select-bank' | 'confirm'>('select-bank');
   const [selectedBankBin, setSelectedBankBin] = useState('');
+  const [bankSearchQuery, setBankSearchQuery] = useState('');
 
   const banks = props.supportedBanks?.banks ?? [];
   const selectedBank = banks.find((bank) => bank.bankBin === selectedBankBin) ?? null;
   const isLoading = props.directDebitStatus === 'loading';
-  const isVerifyMode = props.authResult !== null;
+  const effectiveAuthResult = resolveEffectiveVerifyResult(
+    props.authResult,
+    props.mandateStatus,
+    Boolean(props.initialVerifyFromMandate),
+  );
+  const isVerifyMode = effectiveAuthResult !== null;
+
+  const handleCloseModal = () => {
+    setStep('select-bank');
+    setSelectedBankBin('');
+    setBankSearchQuery('');
+    props.onClose();
+  };
 
   const handleSelectBank = (bank: DirectDebitBankItemDto) => {
     props.onDismissError();
@@ -632,11 +734,11 @@ export const DirectDebitAuthorizeModal = (props: {
   const showConfirmFooter = !isVerifyMode && step === 'confirm' && selectedBank !== null;
   const modalFooter = showConfirmFooter ? (
     <div className="flex flex-wrap items-center justify-end gap-2.5">
-      <Button variant="secondary" size="md" disabled={isLoading} onClick={props.onClose}>
+      <Button variant="secondary" size="md" disabled={isLoading} onClick={handleCloseModal}>
         {t('modal_cancel_btn')}
       </Button>
       <Button
-        type="submit"
+        type="button"
         variant="primary"
         size="md"
         isLoading={isLoading}
@@ -654,7 +756,7 @@ export const DirectDebitAuthorizeModal = (props: {
   return (
     <Modal
       isOpen={props.isOpen}
-      onClose={props.onClose}
+      onClose={handleCloseModal}
       onBack={!isVerifyMode && step === 'confirm' ? handleBackToBanks : undefined}
       backLabel={t('dd_back_to_banks')}
       size="lg"
@@ -669,24 +771,26 @@ export const DirectDebitAuthorizeModal = (props: {
           onDismiss={props.onDismissError}
           onUseExistingMandate={() => {
             props.onRefreshStatus({ refreshFromProvider: 'true' });
-            props.onClose();
+            handleCloseModal();
           }}
         />
 
         <DirectDebitModalBody
           step={step}
           selectedBankBin={selectedBankBin}
+          searchQuery={bankSearchQuery}
           selectedBank={selectedBank}
           supportedBanks={props.supportedBanks}
           mandateStatus={props.mandateStatus}
-          authResult={props.authResult}
+          effectiveAuthResult={effectiveAuthResult}
           isLoading={isLoading}
+          onSearchChange={setBankSearchQuery}
           onSelectBank={handleSelectBank}
           onReloadBanks={props.onReloadBanks}
           onBackToBanks={handleBackToBanks}
           onConfirmSubmit={handleConfirmSubmit}
           onRefreshStatus={props.onRefreshStatus}
-          onClose={props.onClose}
+          onClose={handleCloseModal}
         />
       </div>
     </Modal>

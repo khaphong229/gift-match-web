@@ -53,6 +53,15 @@ export const OwnedVoucherStatusFilterSchema = z.enum({
 });
 
 /**
+ * Validates the owned voucher acquisition channel filter (`ALL`, `WALLET_EXCHANGE`, or `LUCKY_SPIN`).
+ */
+export const OwnedVoucherChannelFilterSchema = z.enum({
+  ALL: 'ALL',
+  WALLET_EXCHANGE: 'WALLET_EXCHANGE',
+  LUCKY_SPIN: 'LUCKY_SPIN',
+});
+
+/**
  * Checks whether an optional candidate string conforms to `ReferralCodeSchema`.
  *
  * @param code - Candidate referral code entered by the user.

@@ -245,6 +245,7 @@ export type LuckySpinState = {
   wheelRotationDeg: number;
   pendingSpinResult: ExecuteLuckySpinResponseDto | null;
   lastSpinResult: ExecuteLuckySpinResponseDto | null;
+  isRewardModalOpen: boolean;
   spinError: string | null;
   spinErrorCode: LuckySpinErrorCode | null;
 

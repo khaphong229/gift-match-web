@@ -20,6 +20,7 @@ import type {
   BankVerificationStatus,
   CreateBankAccountInput,
   DeleteBankAccountInput,
+  VerifyBankAccountResponseDto,
   WithdrawalErrorCode,
 } from '@/features/wallet/types/withdrawal.types';
 import type {
@@ -93,15 +94,19 @@ export const BankMonogramBadge = (props: { bankName: string; isDisabled?: boolea
 };
 
 /**
- * Renders a single beneficiary bank account card with verification status and 2-step delete confirmation.
+ * Renders a single beneficiary bank account card with verification status, provider verify action,
+ * and 2-step delete confirmation.
  *
- * @param props - Bank account DTO, deletion state, and delete callback.
+ * @param props - Bank account DTO, verification/deletion state, and action callbacks.
  * @returns Bank account list item card.
  */
 const BankAccountListCard = (props: {
   item: BankAccountItemDto;
   isConfirmingDelete: boolean;
   isDeleting: boolean;
+  isVerifying: boolean;
+  isAnyVerifying: boolean;
+  onVerifyBank?: (id: string) => void;
   onRequestDelete: (id: string) => void;
   onCancelDelete: () => void;
   onConfirmDelete: (input: DeleteBankAccountInput) => void;
@@ -109,6 +114,9 @@ const BankAccountListCard = (props: {
   const t = useTranslations('Wallet');
   const isDisabled = props.item.status === 'DISABLED';
   const binText = resolveBankBinDisplay(props.item);
+  const canVerify =
+    !isDisabled && props.onVerifyBank !== undefined && props.item.verificationStatus !== 'VERIFIED';
+  const isFailedVerification = props.item.verificationStatus === 'FAILED';
 
   const resolveVerificationLabel = (status: BankVerificationStatus): string => {
     if (status === 'VERIFIED') {
@@ -154,16 +162,35 @@ const BankAccountListCard = (props: {
         </div>
 
         {!isDisabled && !props.isConfirmingDelete && (
-          <Button
-            variant="ghost"
-            size="sm"
-            leftIcon={<AppIcon name="trash" size={15} />}
-            onClick={() => {
-              props.onRequestDelete(props.item.id);
-            }}
-          >
-            {t('wd_bank_remove_btn')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {canVerify && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={props.isDeleting || (props.isAnyVerifying && !props.isVerifying)}
+                isLoading={props.isVerifying}
+                loadingText={t('wd_bank_verifying_loading')}
+                leftIcon={<AppIcon name={isFailedVerification ? 'refresh' : 'check'} size={15} />}
+                onClick={() => {
+                  props.onVerifyBank?.(props.item.id);
+                }}
+              >
+                {isFailedVerification ? t('wd_bank_reverify_btn') : t('wd_bank_verify_btn')}
+              </Button>
+            )}
+
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={props.isVerifying}
+              leftIcon={<AppIcon name="trash" size={15} />}
+              onClick={() => {
+                props.onRequestDelete(props.item.id);
+              }}
+            >
+              {t('wd_bank_remove_btn')}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -245,7 +272,10 @@ const BankAccountCreateForm = (props: {
     if (!props.mutationError && !props.mutationErrorCode) {
       return null;
     }
-    if (props.mutationErrorCode === 'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED') {
+    if (
+      props.mutationErrorCode === 'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED' ||
+      props.mutationErrorCode === 'BANK_ACCOUNT_LIMIT_EXCEEDED'
+    ) {
       return t('wd_err_bank_max_exceeded');
     }
     if (props.mutationErrorCode === 'DUPLICATE_BANK_ACCOUNT') {
@@ -438,9 +468,52 @@ const BankAccountCreateForm = (props: {
 };
 
 /**
+ * Renders the inline verification outcome banner (`VERIFIED` or `FAILED`) returned by
+ * `POST /wallet/bank-accounts/:id/verify`.
+ *
+ * @param props - Verification response DTO and close callback.
+ * @returns Success or error `InlineAlert` banner.
+ */
+const BankVerificationFeedbackAlert = (props: {
+  result: VerifyBankAccountResponseDto;
+  onDismiss: () => void;
+}) => {
+  const t = useTranslations('Wallet');
+
+  if (props.result.verified) {
+    return (
+      <InlineAlert
+        variant="success"
+        title={t('wd_bank_verify_success_title')}
+        message={t('wd_bank_verify_success_desc', {
+          account: props.result.maskedAccount,
+        })}
+        onClose={props.onDismiss}
+      />
+    );
+  }
+
+  let failedMessage = props.result.verificationMessage;
+  if (props.result.verificationReasonCode === 'ACCOUNT_NAME_MISMATCH') {
+    failedMessage = t('wd_bank_verify_mismatch_desc');
+  } else if (props.result.verificationReasonCode === 'BANK_ACCOUNT_NOT_FOUND') {
+    failedMessage = t('wd_bank_verify_not_found_desc');
+  }
+
+  return (
+    <InlineAlert
+      variant="error"
+      title={t('wd_bank_verify_failed_title')}
+      message={failedMessage}
+      onClose={props.onDismiss}
+    />
+  );
+};
+
+/**
  * Renders loading skeletons, empty state, or the beneficiary bank cards list without nested ternaries.
  *
- * @param props - Loading flag, bank items, quota state, deletion state, and callbacks.
+ * @param props - Loading flag, bank items, quota state, verification/deletion state, and callbacks.
  * @returns Bank list body element.
  */
 const BankAccountsListContent = (props: {
@@ -449,7 +522,9 @@ const BankAccountsListContent = (props: {
   quotaReached: boolean;
   confirmDeleteId: string | null;
   deletingBankAccountId: string | null;
+  verifyingBankAccountId?: string | null;
   onOpenAddForm: () => void;
+  onVerifyBank?: (id: string) => void;
   onRequestDelete: (id: string) => void;
   onCancelDelete: () => void;
   onConfirmDelete: (input: DeleteBankAccountInput) => void;
@@ -482,6 +557,9 @@ const BankAccountsListContent = (props: {
     );
   }
 
+  const isAnyVerifying =
+    typeof props.verifyingBankAccountId === 'string' && props.verifyingBankAccountId.length > 0;
+
   return (
     <div className="flex flex-col gap-3">
       {props.items.map((item) => (
@@ -490,6 +568,9 @@ const BankAccountsListContent = (props: {
           item={item}
           isConfirmingDelete={props.confirmDeleteId === item.id}
           isDeleting={props.deletingBankAccountId === item.id}
+          isVerifying={props.verifyingBankAccountId === item.id}
+          isAnyVerifying={isAnyVerifying}
+          onVerifyBank={props.onVerifyBank}
           onRequestDelete={props.onRequestDelete}
           onCancelDelete={props.onCancelDelete}
           onConfirmDelete={props.onConfirmDelete}
@@ -515,12 +596,15 @@ export const WithdrawalBankAccountsStep = (props: {
   isLoading: boolean;
   isMutating: boolean;
   deletingBankAccountId: string | null;
+  verifyingBankAccountId?: string | null;
+  verifyResult?: VerifyBankAccountResponseDto | null;
   listError: string | null;
   mutationError: string | null;
   mutationErrorCode: WithdrawalErrorCode | null;
   onToggleIncludeDisabled: (next: boolean) => void;
   onOpenAddForm: () => void;
   onSubmitAddBank: (input: CreateBankAccountInput) => void;
+  onVerifyBank?: (id: string) => void;
   onDeleteBank: (input: DeleteBankAccountInput) => void;
   onRetryList: () => void;
   onDismissError: () => void;
@@ -546,6 +630,24 @@ export const WithdrawalBankAccountsStep = (props: {
   }
 
   const quotaReached = props.activeCount >= props.maxAllowed && props.maxAllowed > 0;
+
+  const resolveListMutationErrorText = (): string | null => {
+    if (!props.mutationError && !props.mutationErrorCode) {
+      return null;
+    }
+    if (props.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED') {
+      return t('wd_err_bank_verify_not_configured');
+    }
+    if (props.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE') {
+      return t('wd_err_bank_verify_provider_unavailable');
+    }
+    if (props.mutationErrorCode === 'BANK_ACCOUNT_DISABLED') {
+      return t('wd_err_bank_disabled');
+    }
+    return props.mutationError ?? t('wd_err_bank_generic');
+  };
+
+  const listMutationErrorText = resolveListMutationErrorText();
 
   return (
     <div className="flex flex-col gap-4">
@@ -600,11 +702,18 @@ export const WithdrawalBankAccountsStep = (props: {
         />
       )}
 
-      {props.mutationError && (
+      {props.verifyResult && (
+        <BankVerificationFeedbackAlert
+          result={props.verifyResult}
+          onDismiss={props.onDismissError}
+        />
+      )}
+
+      {listMutationErrorText && (
         <InlineAlert
           variant="error"
           title={t('wd_bank_err_title')}
-          message={props.mutationError}
+          message={listMutationErrorText}
           onClose={props.onDismissError}
         />
       )}
@@ -615,7 +724,9 @@ export const WithdrawalBankAccountsStep = (props: {
         quotaReached={quotaReached}
         confirmDeleteId={confirmDeleteId}
         deletingBankAccountId={props.deletingBankAccountId}
+        verifyingBankAccountId={props.verifyingBankAccountId}
         onOpenAddForm={props.onOpenAddForm}
+        onVerifyBank={props.onVerifyBank}
         onRequestDelete={(targetId) => {
           setConfirmDeleteId(targetId);
         }}

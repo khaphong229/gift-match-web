@@ -62,21 +62,13 @@ const resolveRewardFeatureIcon = (rewardType: LuckySpinRewardType): FeatureIconN
  * @param props - Optional `todayQuota` counters and `dailyPaidSpinLimit` from config.
  * @returns Responsive 4-column quota summary grid.
  */
-const TodayQuotaSummaryStrip = (props: {
-  todayQuota: LuckySpinTodayQuotaDto | null;
-  dailyPaidSpinLimit: number | null;
-}) => {
+const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | null }) => {
   const t = useTranslations('Wallet');
 
   const usedFree = props.todayQuota?.usedFreeSpinsToday ?? 0;
   const totalFree = props.todayQuota?.totalDailyFreeSpins ?? 0;
   const remainingFree = props.todayQuota?.remainingFreeSpinsToday ?? 0;
   const extraWon = props.todayQuota?.extraFreeSpinsWonToday ?? 0;
-  const usedPaid = props.todayQuota?.usedPaidSpinsToday ?? 0;
-  const paidDisplay =
-    props.dailyPaidSpinLimit === null
-      ? String(usedPaid)
-      : `${usedPaid}/${props.dailyPaidSpinLimit}`;
 
   const metrics = [
     {
@@ -97,16 +89,10 @@ const TodayQuotaSummaryStrip = (props: {
       value: `+${extraWon}`,
       accentClass: 'text-[#8FD3C7]',
     },
-    {
-      id: 'paid-used',
-      label: t('spin_quota_paid_used'),
-      value: paidDisplay,
-      accentClass: 'text-white',
-    },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
       {metrics.map((metric) => (
         <div
           key={metric.id}
@@ -137,7 +123,6 @@ const HistoryFilterBar = (props: {
   const modeTabs: { value: LuckySpinHistoryModeFilter; label: string }[] = [
     { value: 'ALL', label: t('spin_filter_mode_all') },
     { value: 'FREE', label: t('spin_filter_mode_free') },
-    { value: 'PAID', label: t('spin_filter_mode_paid') },
   ];
 
   const hasDateFilter = props.filters.fromDate.length > 0 || props.filters.toDate.length > 0;
@@ -407,7 +392,6 @@ export const LuckySpinHistoryFooter = (props: {
  */
 export const LuckySpinHistoryPanel = (props: {
   todayQuota: LuckySpinTodayQuotaDto | null;
-  dailyPaidSpinLimit: number | null;
   items: readonly LuckySpinHistoryItemDto[];
   filters: LuckySpinHistoryFiltersState;
   isLoading: boolean;
@@ -420,10 +404,7 @@ export const LuckySpinHistoryPanel = (props: {
 
   return (
     <div className="flex flex-col gap-4">
-      <TodayQuotaSummaryStrip
-        todayQuota={props.todayQuota}
-        dailyPaidSpinLimit={props.dailyPaidSpinLimit}
-      />
+      <TodayQuotaSummaryStrip todayQuota={props.todayQuota} />
 
       <HistoryFilterBar filters={props.filters} onUpdateFilters={props.onUpdateFilters} />
 

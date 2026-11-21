@@ -255,6 +255,27 @@ export type PublicVouchersResponseDto = {
 export type OwnedVoucherStatus = 'ISSUED' | 'REDEEMED' | 'EXPIRED' | 'REVOKED';
 
 /**
+ * Acquisition channel of a user-owned voucher (`WALLET_EXCHANGE` redeemed with coins or `LUCKY_SPIN` won as a prize).
+ *
+ * @public
+ */
+export type OwnedVoucherChannel = 'WALLET_EXCHANGE' | 'LUCKY_SPIN';
+
+/**
+ * Aggregated counts of the user's voucher vault returned by `GET /vouchers/me`.
+ *
+ * @public
+ */
+export type MyVouchersSummaryDto = {
+  totalAll: number;
+  exchangedCount: number;
+  rewardWonCount: number;
+  usableCount: number;
+  usedCount: number;
+  expiredCount: number;
+};
+
+/**
  * User-owned voucher DTO returned inside `GET /vouchers/me` and `POST /vouchers/:id/redeem`.
  *
  * @public
@@ -262,14 +283,17 @@ export type OwnedVoucherStatus = 'ISSUED' | 'REDEEMED' | 'EXPIRED' | 'REVOKED';
 export type UserOwnedVoucherItemDto = {
   id: string;
   userVoucherId: string;
-  redemptionId: string;
+  redemptionId: string | null;
   voucherId: string;
   voucherCodeId: string;
   userId: number;
   codePrefix: string;
   title: string;
+  description?: string | null;
+  sourceType?: VoucherSourceType;
+  partnerName?: string | null;
   costCoinPaid: number;
-  debitLedgerId: number | null;
+  debitLedgerId: number | string | null;
   maskedCode: string;
   code: string | null;
   codeRevealed: boolean;
@@ -279,6 +303,7 @@ export type UserOwnedVoucherItemDto = {
   validUntil: string | null;
   status: OwnedVoucherStatus;
   channel: string;
+  orderOrUsageRef?: string | null;
   issuedAt: string;
   redeemedAt: string | null;
   idempotentReplay: boolean;
@@ -293,6 +318,8 @@ export type MyVouchersQueryParams = {
   page?: number;
   limit?: number;
   status?: OwnedVoucherStatus;
+  channel?: OwnedVoucherChannel;
+  search?: string;
   voucherId?: string;
   revealCode?: boolean;
 };
@@ -306,6 +333,7 @@ export type MyVouchersResponseDto = {
   userId: number;
   items: UserOwnedVoucherItemDto[];
   meta: ReferralVoucherPaginationMetaDto;
+  summary?: MyVouchersSummaryDto;
 };
 
 /**
@@ -400,7 +428,7 @@ export type VoucherCatalogFiltersState = {
 };
 
 /**
- * Filter state for the My Vouchers tab (`GET /vouchers/me`).
+ * Filter state for the My Vouchers tab and Voucher Vault page (`GET /vouchers/me`).
  *
  * @public
  */
@@ -408,6 +436,8 @@ export type MyVouchersFiltersState = {
   page: number;
   limit: number;
   status: 'ALL' | OwnedVoucherStatus;
+  channel: 'ALL' | OwnedVoucherChannel;
+  search: string;
 };
 
 /**
@@ -454,6 +484,7 @@ export type ReferralVoucherState = {
 
   myVoucherItems: UserOwnedVoucherItemDto[];
   myVouchersMeta: ReferralVoucherPaginationMetaDto;
+  myVouchersSummary: MyVouchersSummaryDto | null;
   myVouchersFilters: MyVouchersFiltersState;
   myVouchersStatus: ReferralVoucherAsyncStatus;
   myVouchersError: string | null;

@@ -188,6 +188,11 @@ describe('referralVoucher Redux slice', () => {
       state = referralVoucherReducer(state, setMyVouchersFilters({ status: 'ISSUED' }));
       expect(state.myVouchersFilters.page).toBe(1);
 
+      state = referralVoucherReducer(state, setMyVouchersFilters({ page: 3 }));
+      state = referralVoucherReducer(state, setMyVouchersFilters({ channel: 'LUCKY_SPIN' }));
+      expect(state.myVouchersFilters.page).toBe(1);
+      expect(state.myVouchersFilters.channel).toBe('LUCKY_SPIN');
+
       state = referralVoucherReducer(state, clearReferralFeedback());
       state = referralVoucherReducer(state, clearVoucherFeedback());
       state = referralVoucherReducer(state, resetReferralVoucherState());

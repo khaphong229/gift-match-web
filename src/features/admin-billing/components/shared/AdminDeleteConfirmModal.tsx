@@ -17,6 +17,7 @@ import {
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type { AdminDeleteConfirmTarget } from '@/features/admin-billing/types/adminCommon.types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { useAdminBillingLabels } from '../../utils/useAdminBillingLabels';
 
 /**
  * Checks whether a deletion target is a local bulk-draft operation rather than an API `DELETE`.
@@ -37,6 +38,7 @@ const isLocalDraftTarget = (target: AdminDeleteConfirmTarget): boolean =>
  */
 const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
 
   if (props.target.kind === 'BANK') {
     return (
@@ -64,7 +66,7 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
         <p className="mt-1.5 text-xs font-semibold text-[#5B6170]">
           {t('del_video_meta', {
             seconds: props.target.durationSeconds,
-            status: props.target.status,
+            status: labels.formatVideoStatus(props.target.status),
           })}
         </p>
       </div>
@@ -77,7 +79,8 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-extrabold text-[#1C1F26]">{props.target.name}</span>
           <Badge variant="warning">
-            {props.target.rewardType} · {props.target.normalizedProbabilityPct}%
+            {labels.formatSpinRewardType(props.target.rewardType)} ·{' '}
+            {props.target.normalizedProbabilityPct}%
           </Badge>
         </div>
       </div>

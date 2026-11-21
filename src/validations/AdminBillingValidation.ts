@@ -1,56 +1,11 @@
 /**
  * Các schema Zod v4 kiểm tra toàn bộ biểu mẫu quản trị Admin Billing & Gift Coin (`M09` & `M10`),
- * tái sử dụng trực tiếp `BankBinSchema` và `POPULAR_VIETNAM_BANKS` từ `WithdrawalValidation.ts`
+ * tái sử dụng trực tiếp `BankBinSchema` từ `WithdrawalValidation.ts`
  * để bảo toàn tuyệt đối chữ số `0` đầu của `bankBin`.
  */
 
 import * as z from 'zod';
-import { BankBinSchema, POPULAR_VIETNAM_BANKS } from './WithdrawalValidation';
-
-/**
- * Preset Vietnam Napas bank option enriched with canonical `bankCode` for Admin Bank forms.
- *
- * @public
- */
-export type AdminPresetBankOption = {
-  bankBin: string;
-  bankCode: string;
-  shortName: string;
-  bankName: string;
-};
-
-const BANK_CODE_BY_BIN: Record<string, string> = {
-  '970436': 'VCB',
-  '970415': 'CTG',
-  '970418': 'BIDV',
-  '970407': 'TCB',
-  '970422': 'MB',
-  '970416': 'ACB',
-  '970432': 'VPB',
-  '970423': 'TPB',
-  '970403': 'STB',
-  '970405': 'VBA',
-  '970441': 'VIB',
-  '970437': 'HDB',
-  '970443': 'SHB',
-  '970448': 'OCB',
-  '970426': 'MSB',
-  '970449': 'LPB',
-  '970440': 'SEAB',
-  '546034': 'CAKE',
-};
-
-/**
- * Curated Vietnam banks derived from `POPULAR_VIETNAM_BANKS` with `bankCode` attached.
- */
-export const ADMIN_PRESET_BANKS: readonly AdminPresetBankOption[] = POPULAR_VIETNAM_BANKS.map(
-  (bank) => ({
-    bankBin: bank.bankBin,
-    bankCode: BANK_CODE_BY_BIN[bank.bankBin] ?? bank.shortName.slice(0, 8).toUpperCase(),
-    shortName: bank.shortName,
-    bankName: bank.bankName,
-  }),
-);
+import { BankBinSchema } from './WithdrawalValidation';
 
 /**
  * Maximum allowed video file upload size for `POST /admin/reward-videos/upload` (100 MB).
@@ -64,6 +19,20 @@ export const ALLOWED_REWARD_VIDEO_MIME_TYPES: readonly string[] = [
   'video/mp4',
   'video/webm',
   'video/quicktime',
+];
+
+/**
+ * Maximum allowed thumbnail image upload size for `POST /admin/reward-videos/upload-thumbnail` (10 MB).
+ */
+export const MAX_REWARD_THUMBNAIL_FILE_BYTES = 10_485_760;
+
+/**
+ * Allowed MIME types for `POST /admin/reward-videos/upload-thumbnail`.
+ */
+export const ALLOWED_REWARD_THUMBNAIL_MIME_TYPES: readonly string[] = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
 ];
 
 const CERTIFIED_DIRECT_DEBIT_SOURCES = new Set([
@@ -90,6 +59,30 @@ export const validateAdminRewardVideoFile = (file: {
     return { valid: false, errorKey: 'empty_file' };
   }
   if (file.size > MAX_REWARD_VIDEO_FILE_BYTES) {
+    return { valid: false, errorKey: 'exceeds_max_size' };
+  }
+  return { valid: true };
+};
+
+/**
+ * Validates a browser `File`-like descriptor before uploading a custom thumbnail (`POST /admin/reward-videos/upload-thumbnail`).
+ *
+ * @param file - Object containing MIME `type` and byte `size`.
+ * @returns Validation outcome with `valid: true` or error reason code.
+ */
+export const validateAdminRewardThumbnailFile = (file: {
+  type: string;
+  size: number;
+}):
+  | { valid: true }
+  | { valid: false; errorKey: 'invalid_mime' | 'empty_file' | 'exceeds_max_size' } => {
+  if (!ALLOWED_REWARD_THUMBNAIL_MIME_TYPES.includes(file.type.trim().toLowerCase())) {
+    return { valid: false, errorKey: 'invalid_mime' };
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return { valid: false, errorKey: 'empty_file' };
+  }
+  if (file.size > MAX_REWARD_THUMBNAIL_FILE_BYTES) {
     return { valid: false, errorKey: 'exceeds_max_size' };
   }
   return { valid: true };
@@ -280,27 +273,77 @@ export const AdminProSubscriptionPlanValidation = z
     }
   });
 
-const httpsUrlSchema = z
+/**
+ * Validates editing the default `FREE` subscription plan (`PATCH /admin/subscription-plans/:id`),
+ * allowing display info, `billingCycleDays` (`1..3650`), and entitlement updates while keeping
+ * `tier = 'FREE'`, `priceVnd = 0`, `billingCycle = null`, `trialDays = 0`, and `isActive = true`.
+ */
+export const AdminFreeSubscriptionPlanValidation = z.object({
+  expectedVersion: z.number().int().min(1),
+  code: z.string().trim().min(1).max(60),
+  tier: z.literal('FREE'),
+  name: z.string().trim().min(3).max(100),
+  description: z.string().trim().max(1000).optional().nullable(),
+  priceVnd: z.literal(0),
+  billingCycle: z.null(),
+  billingCycleDays: z.number().int().min(1).max(3650),
+  trialDays: z.literal(0),
+  isActive: z.literal(true),
+  benefits: z.object({
+    maxRecipients: z.number().int().min(1).max(10_000),
+    dailyFreeSpins: z.number().int().min(0).max(1000),
+    bonusCoins: z.number().int().min(0).max(1_000_000),
+  }),
+  effectiveAt: z.string().trim().optional().nullable(),
+  reason: z.string().trim().max(300).optional(),
+});
+
+const LOCAL_FALLBACK_MEDIA_URL_REGEX =
+  /^(?:https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?)?\/api\/v1\/videos\/media\/rv_(?:vid|thumb)_[a-zA-Z0-9_-]{6,80}\.(?:mp4|webm|mov|jpg|jpeg|png|webp|svg)$/u;
+
+const rewardMediaUrlSchema = z
   .string()
   .trim()
-  .refine((val) => val.startsWith('https://') && val.length >= 12, {
-    message: 'Đường dẫn phải bắt đầu bằng https://',
-  });
+  .refine(
+    (val) =>
+      (val.startsWith('https://') && val.length >= 12) || LOCAL_FALLBACK_MEDIA_URL_REGEX.test(val),
+    {
+      message: 'Đường dẫn media phải là https:// hoặc tệp vừa tải lên hệ thống',
+    },
+  );
 
 /**
  * Validates Reward Video creation/editing (`POST / PATCH /admin/reward-videos`),
- * enforcing `rewardCoin > 0` and valid `durationSeconds` (`1..3600`).
+ * requiring the video's own `rewardCoin` (`1..100000`) and the original `durationSeconds` (`1..3600`)
+ * detected from the uploaded file.
  */
 export const AdminRewardVideoFormValidation = z.object({
   expectedVersion: z.number().int().min(1).optional(),
   title: z.string().trim().min(3).max(150),
   description: z.string().trim().max(500).optional().nullable(),
-  videoUrl: httpsUrlSchema,
-  thumbnailUrl: httpsUrlSchema,
+  videoUrl: rewardMediaUrlSchema,
+  thumbnailUrl: rewardMediaUrlSchema,
   cloudinaryPublicId: z.string().trim().max(255).optional().nullable(),
-  durationSeconds: z.number().int().min(1).max(3600),
-  rewardCoin: z.number().int().min(1).max(100_000),
-  aspectRatio: z.string().trim().min(3).max(16),
+  durationSeconds: z
+    .number({ message: 'Hãy tải lên tệp video để hệ thống lấy độ dài gốc' })
+    .int()
+    .min(1, { message: 'Hãy tải lên tệp video để hệ thống lấy độ dài gốc' })
+    .max(3600, { message: 'Độ dài video gốc tối đa 3600 giây' }),
+  rewardCoin: z
+    .number({ message: 'Xu thưởng là bắt buộc' })
+    .int({ message: 'Xu thưởng phải là số nguyên' })
+    .min(1, { message: 'Xu thưởng phải từ 1 đến 100.000 xu' })
+    .max(100_000, { message: 'Xu thưởng phải từ 1 đến 100.000 xu' }),
+  aspectRatio: z
+    .string({ message: 'Chưa nhận diện được tỉ lệ khung hình của video' })
+    .trim()
+    .refine(
+      (val) => {
+        const match = /^(\d{1,4}):(\d{1,4})$/u.exec(val);
+        return match !== null && Number(match[1]) > 0 && Number(match[1]) <= Number(match[2]);
+      },
+      { message: 'Tỉ lệ khung hình phải dạng W:H của video dọc hoặc vuông (W ≤ H)' },
+    ),
   displayOrder: z.number().int().min(0).max(10_000),
   status: z.enum({
     DRAFT: 'DRAFT',
@@ -312,28 +355,21 @@ export const AdminRewardVideoFormValidation = z.object({
 });
 
 /**
- * Validates `PUT /admin/video-reward-settings` (`repeatRewardAllowed` locked to `false`).
+ * Validates `PUT /admin/video-reward-settings`: only the daily free rewarded views (`maxViewsPerDay`, `1..1000`)
+ * are editable, with `repeatRewardAllowed` locked to `false`.
  */
-export const AdminVideoRewardSettingsValidation = z
-  .object({
-    expectedVersion: z.number().int().min(1).optional(),
-    enabled: z.boolean(),
-    coinPerView: z.number().int().min(1).max(50_000),
-    minWatchSeconds: z.number().int().min(1).max(3600),
-    maxCoinPerDay: z.number().int().min(1).max(500_000),
-    repeatRewardAllowed: z.literal(false),
-    effectiveAt: z.string().trim().optional().nullable(),
-    changeReason: z.string().trim().max(300).optional(),
-  })
-  .superRefine((values, ctx) => {
-    if (values.maxCoinPerDay < values.coinPerView) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['maxCoinPerDay'],
-        message: 'Hạn mức xu mỗi ngày phải lớn hơn hoặc bằng số xu mặc định mỗi lượt xem',
-      });
-    }
-  });
+export const AdminVideoRewardSettingsValidation = z.object({
+  expectedVersion: z.number().int().min(1).optional(),
+  enabled: z.boolean(),
+  maxViewsPerDay: z
+    .number({ message: 'Lượt nhận xu miễn phí / ngày là bắt buộc' })
+    .int({ message: 'Lượt nhận xu miễn phí / ngày phải là số nguyên' })
+    .min(1, { message: 'Lượt nhận xu miễn phí / ngày phải từ 1 đến 1000' })
+    .max(1000, { message: 'Lượt nhận xu miễn phí / ngày phải từ 1 đến 1000' }),
+  repeatRewardAllowed: z.literal(false),
+  effectiveAt: z.string().trim().optional().nullable(),
+  changeReason: z.string().trim().max(300).optional(),
+});
 
 /**
  * Validates Lucky Spin general config (`PUT /admin/lucky-spin/config`).
@@ -342,11 +378,7 @@ export const AdminLuckySpinConfigValidation = z.object({
   configVersion: z.number().int().min(1).optional(),
   expectedVersion: z.number().int().min(1).optional(),
   name: z.string().trim().min(2).max(120),
-  dailyFreeSpins: z.number().int().min(0).max(100),
   freeSpinEnabled: z.boolean(),
-  paidSpinEnabled: z.boolean(),
-  paidSpinCostCoin: z.number().int().min(1).max(100_000),
-  dailyPaidSpinLimit: z.number().int().min(0).max(1000),
   exposeWeightsPublicly: z.boolean(),
   effectiveAt: z.string().trim().optional().nullable(),
   clonePublishedSlots: z.boolean().optional(),
@@ -354,82 +386,173 @@ export const AdminLuckySpinConfigValidation = z.object({
 });
 
 /**
+ * Maximum total drop rate (%) of active slots inside one Lucky Spin wheel.
+ */
+export const MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT = 100;
+
+const luckySpinRewardTypeSchema = z.enum({
+  COIN: 'COIN',
+  VOUCHER: 'VOUCHER',
+  EXTRA_SPIN: 'EXTRA_SPIN',
+  NONE: 'NONE',
+});
+
+/**
+ * Enforces Lucky Spin reward value constraints by `rewardType`.
+ *
+ * @param values - Reward type and value fields of a slot.
+ * @param ctx - Zod refinement context.
+ */
+const refineLuckySpinRewardValues = (
+  values: {
+    rewardType: 'COIN' | 'VOUCHER' | 'EXTRA_SPIN' | 'NONE';
+    coinAmount: number;
+    extraSpins: number;
+    voucherId?: string | null;
+  },
+  ctx: z.RefinementCtx,
+) => {
+  if (values.rewardType === 'COIN') {
+    if (values.coinAmount <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['coinAmount'],
+        message: 'Ô thưởng Xu bắt buộc coinAmount > 0',
+      });
+    }
+    if (values.extraSpins !== 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['extraSpins'],
+        message: 'Ô thưởng Xu bắt buộc extraSpins = 0',
+      });
+    }
+  } else if (values.rewardType === 'EXTRA_SPIN') {
+    if (values.extraSpins <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['extraSpins'],
+        message: 'Ô thêm lượt quay bắt buộc extraSpins > 0',
+      });
+    }
+    if (values.coinAmount !== 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['coinAmount'],
+        message: 'Ô thêm lượt quay bắt buộc coinAmount = 0',
+      });
+    }
+  } else if (values.rewardType === 'VOUCHER') {
+    if (!values.voucherId || values.voucherId.trim().length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['voucherId'],
+        message: 'Ô thưởng Voucher bắt buộc chọn voucher đang hoạt động',
+      });
+    }
+    if (values.coinAmount !== 0 || values.extraSpins !== 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['coinAmount'],
+        message: 'Ô thưởng Voucher bắt buộc coinAmount = 0 và extraSpins = 0',
+      });
+    }
+  } else if (values.coinAmount !== 0 || values.extraSpins !== 0) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['coinAmount'],
+      message: 'Ô chúc may mắn (NONE) bắt buộc coinAmount = 0 và extraSpins = 0',
+    });
+  }
+};
+
+/**
  * Validates Lucky Spin DRAFT reward slot (`POST / PATCH /admin/lucky-spin/rewards`)
- * with strict cross-field validation by `rewardType`.
+ * with strict cross-field validation by `rewardType`; weight is a percentage (`0 < weight <= 100`).
  */
 export const AdminLuckySpinRewardValidation = z
   .object({
     configVersion: z.number().int().min(1).optional(),
-    name: z.string().trim().min(2).max(120),
+    name: z.string().trim().min(2).max(100),
     label: z.string().trim().max(60).optional().nullable(),
-    rewardType: z.enum({
-      COIN: 'COIN',
-      VOUCHER: 'VOUCHER',
-      EXTRA_SPIN: 'EXTRA_SPIN',
-      NONE: 'NONE',
-    }),
+    rewardType: luckySpinRewardTypeSchema,
     coinAmount: z.number().int().min(0).max(1_000_000),
     extraSpins: z.number().int().min(0).max(100),
     voucherId: z.string().trim().optional().nullable(),
-    probabilityWeight: z.number().gt(0).max(999.99),
+    probabilityWeight: z
+      .number()
+      .gt(0, { message: 'Tỉ lệ rơi của ô phải lớn hơn 0%' })
+      .max(MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT, { message: 'Tỉ lệ rơi của ô không được vượt quá 100%' }),
     sortOrder: z.number().int().min(0).max(1000),
     isActive: z.boolean(),
     reason: z.string().trim().max(300).optional(),
   })
+  .superRefine(refineLuckySpinRewardValues);
+
+/**
+ * Validates one slot row inside `POST /admin/lucky-spin/wheels`.
+ */
+export const AdminLuckySpinWheelSlotValidation = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, { message: 'Tên ô phần thưởng không được để trống' })
+      .max(100, { message: 'Tên ô phần thưởng tối đa 100 ký tự' }),
+    rewardType: luckySpinRewardTypeSchema,
+    probabilityPct: z
+      .number()
+      .gt(0, { message: 'Tỉ lệ rơi của mỗi ô phải lớn hơn 0%' })
+      .max(MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT, { message: 'Tỉ lệ rơi của ô không được vượt quá 100%' })
+      .refine((val) => Math.abs(val * 100 - Math.round(val * 100)) < 1e-6, {
+        message: 'Tỉ lệ rơi chỉ được tối đa 2 chữ số thập phân',
+      }),
+    coinAmount: z.number().int().min(0).max(1_000_000),
+    extraSpins: z.number().int().min(0).max(100),
+    voucherId: z.string().trim().optional().nullable(),
+    sortOrder: z.number().int().min(0).max(1000),
+    isActive: z.boolean(),
+  })
+  .superRefine(refineLuckySpinRewardValues);
+
+/**
+ * Validates creating a whole new DRAFT wheel with all slots (`POST /admin/lucky-spin/wheels`),
+ * rejecting wheels whose active slots total more than 100%.
+ */
+export const AdminLuckySpinWheelValidation = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, { message: 'Tên vòng quay tối thiểu 2 ký tự' })
+      .max(150, { message: 'Tên vòng quay tối đa 150 ký tự' }),
+    freeSpinEnabled: z.boolean(),
+    exposeWeightsPublicly: z.boolean(),
+    changeReason: z.string().trim().max(500).optional(),
+    slots: z
+      .array(AdminLuckySpinWheelSlotValidation)
+      .min(1, { message: 'Vòng quay cần ít nhất 1 ô phần thưởng' })
+      .max(20, { message: 'Vòng quay tối đa 20 ô phần thưởng' }),
+  })
   .superRefine((values, ctx) => {
-    if (values.rewardType === 'COIN') {
-      if (values.coinAmount <= 0) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['coinAmount'],
-          message: 'Ô thưởng Xu bắt buộc coinAmount > 0',
-        });
+    let total = 0;
+    for (const slot of values.slots) {
+      if (slot.isActive) {
+        total += slot.probabilityPct;
       }
-      if (values.extraSpins !== 0) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['extraSpins'],
-          message: 'Ô thưởng Xu bắt buộc extraSpins = 0',
-        });
-      }
-    } else if (values.rewardType === 'EXTRA_SPIN') {
-      if (values.extraSpins <= 0) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['extraSpins'],
-          message: 'Ô thêm lượt quay bắt buộc extraSpins > 0',
-        });
-      }
-      if (values.coinAmount !== 0) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['coinAmount'],
-          message: 'Ô thêm lượt quay bắt buộc coinAmount = 0',
-        });
-      }
-    } else if (values.rewardType === 'VOUCHER') {
-      if (!values.voucherId || values.voucherId.trim().length === 0) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['voucherId'],
-          message: 'Ô thưởng Voucher bắt buộc chọn voucher đang hoạt động',
-        });
-      }
-      if (values.coinAmount !== 0 || values.extraSpins !== 0) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['coinAmount'],
-          message: 'Ô thưởng Voucher bắt buộc coinAmount = 0 và extraSpins = 0',
-        });
-      }
-    } else if (values.coinAmount !== 0 || values.extraSpins !== 0) {
+    }
+    if (Number(total.toFixed(2)) > MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT) {
       ctx.addIssue({
         code: 'custom',
-        path: ['coinAmount'],
-        message: 'Ô chúc may mắn (NONE) bắt buộc coinAmount = 0 và extraSpins = 0',
+        path: ['slots'],
+        message: `Tổng tỉ lệ các ô đang bật là ${Number(total.toFixed(2))}%, không được vượt quá 100%`,
       });
     }
   });
+
+const VOUCHER_SINGLE_CODE_REGEX = /^[A-Z0-9][A-Z0-9_-]{4,62}[A-Z0-9]$/u;
+const VOUCHER_FORBIDDEN_FAKE_CODE_REGEX =
+  /^(TEST|FAKE|DUMMY|SAMPLE|PLACEHOLDER|MOCK|0+|1+|A+)([-_]?[0-9A-Z]*)?$/iu;
 
 /**
  * Validates Voucher campaign creation/editing (`POST / PATCH /admin/vouchers`).
@@ -450,6 +573,14 @@ export const AdminVoucherFormValidation = z
       INTERNAL: 'INTERNAL',
       THIRD_PARTY: 'THIRD_PARTY',
     }),
+    codeMode: z
+      .enum({
+        MULTI_CODE: 'MULTI_CODE',
+        SINGLE_CODE: 'SINGLE_CODE',
+      })
+      .optional(),
+    singleCode: z.string().trim().max(64).optional().nullable(),
+    requireSingleCode: z.boolean().optional(),
     partnerName: z.string().trim().max(120).optional().nullable(),
     partnerLicenseRef: z.string().trim().max(120).optional().nullable(),
     costCoin: z.number().int().min(1).max(1_000_000),
@@ -494,6 +625,37 @@ export const AdminVoucherFormValidation = z
           code: 'custom',
           path: ['partnerLicenseRef'],
           message: 'Voucher đối tác thứ ba bắt buộc nhập mã tham chiếu ủy quyền',
+        });
+      }
+    }
+
+    if (values.codeMode === 'SINGLE_CODE') {
+      if (values.quantity < 1) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['quantity'],
+          message: 'Ưu đãi dùng 1 mã duy nhất phải có tổng hạn ngạch phát hành từ 1 trở lên',
+        });
+      }
+
+      const cleanedSingle = (values.singleCode ?? '').trim().toUpperCase();
+      if (cleanedSingle.length === 0) {
+        if (values.requireSingleCode !== false) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['singleCode'],
+            message: 'Vui lòng nhập hoặc bấm tự sinh mã ưu đãi dùng chung (6–64 ký tự)',
+          });
+        }
+      } else if (
+        !VOUCHER_SINGLE_CODE_REGEX.test(cleanedSingle) ||
+        VOUCHER_FORBIDDEN_FAKE_CODE_REGEX.test(cleanedSingle)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['singleCode'],
+          message:
+            'Mã ưu đãi dùng chung gồm 6–64 ký tự chữ in hoa, số, gạch ngang và không dùng mã nháp giả',
         });
       }
     }

@@ -24,6 +24,7 @@ import type {
 import {
   AdminLuckySpinConfigValidation,
   AdminLuckySpinRewardValidation,
+  MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT,
 } from '@/validations/AdminBillingValidation';
 import {
   parseFormFloat,
@@ -50,13 +51,7 @@ export const AdminLuckySpinConfigModal = (props: {
   const cfg = props.config;
 
   const [name, setName] = useState(cfg?.name ?? 'Vòng quay GiftMatch');
-  const [dailyFreeSpins, setDailyFreeSpins] = useState(String(cfg?.dailyFreeSpins ?? 1));
   const [freeSpinEnabled, setFreeSpinEnabled] = useState(cfg?.freeSpinEnabled ?? true);
-  const [paidSpinEnabled, setPaidSpinEnabled] = useState(cfg?.paidSpinEnabled ?? true);
-  const [paidSpinCostCoin, setPaidSpinCostCoin] = useState(String(cfg?.paidSpinCostCoin ?? 50));
-  const [dailyPaidSpinLimit, setDailyPaidSpinLimit] = useState(
-    String(cfg?.dailyPaidSpinLimit ?? 10),
-  );
   const [exposeWeightsPublicly, setExposeWeightsPublicly] = useState(
     cfg?.exposeWeightsPublicly ?? true,
   );
@@ -72,11 +67,7 @@ export const AdminLuckySpinConfigModal = (props: {
       configVersion: cfg?.draftVersion ?? cfg?.configVersion,
       expectedVersion: cfg?.configVersion,
       name: name.trim(),
-      dailyFreeSpins: parseFormInt(dailyFreeSpins, 0),
       freeSpinEnabled,
-      paidSpinEnabled,
-      paidSpinCostCoin: parseFormInt(paidSpinCostCoin, 1),
-      dailyPaidSpinLimit: parseFormInt(dailyPaidSpinLimit, 0),
       exposeWeightsPublicly,
       clonePublishedSlots,
       changeReason: trimToUndefined(changeReason),
@@ -121,104 +112,45 @@ export const AdminLuckySpinConfigModal = (props: {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-          <div>
-            <label htmlFor="spin-free-cnt" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('spin_field_daily_free')}
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+              <input
+                type="checkbox"
+                checked={freeSpinEnabled}
+                onChange={(e) => {
+                  setFreeSpinEnabled(e.target.checked);
+                }}
+                className="h-4 w-4 accent-[#0E7C6B]"
+              />
+              <span>{t('spin_flag_free_enabled')}</span>
             </label>
-            <input
-              id="spin-free-cnt"
-              type="number"
-              min={0}
-              value={dailyFreeSpins}
-              onChange={(e) => {
-                setDailyFreeSpins(e.target.value);
-              }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]"
-            />
-          </div>
 
-          <div>
-            <label htmlFor="spin-paid-cost" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('spin_field_paid_cost')}
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+              <input
+                type="checkbox"
+                checked={exposeWeightsPublicly}
+                onChange={(e) => {
+                  setExposeWeightsPublicly(e.target.checked);
+                }}
+                className="h-4 w-4 accent-[#0E7C6B]"
+              />
+              <span>{t('spin_flag_expose_weights')}</span>
             </label>
-            <input
-              id="spin-paid-cost"
-              type="number"
-              min={1}
-              value={paidSpinCostCoin}
-              onChange={(e) => {
-                setPaidSpinCostCoin(e.target.value);
-              }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#0E7C6B]"
-            />
-          </div>
 
-          <div>
-            <label htmlFor="spin-paid-max" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('spin_field_paid_limit')}
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26] sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={clonePublishedSlots}
+                onChange={(e) => {
+                  setClonePublishedSlots(e.target.checked);
+                }}
+                className="h-4 w-4 accent-[#0E7C6B]"
+              />
+              <span>{t('spin_flag_clone_published')}</span>
             </label>
-            <input
-              id="spin-paid-max"
-              type="number"
-              min={0}
-              value={dailyPaidSpinLimit}
-              onChange={(e) => {
-                setDailyPaidSpinLimit(e.target.value);
-              }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]"
-            />
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 sm:grid-cols-2">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
-            <input
-              type="checkbox"
-              checked={freeSpinEnabled}
-              onChange={(e) => {
-                setFreeSpinEnabled(e.target.checked);
-              }}
-              className="h-4 w-4 accent-[#0E7C6B]"
-            />
-            <span>{t('spin_flag_free_enabled')}</span>
-          </label>
-
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
-            <input
-              type="checkbox"
-              checked={paidSpinEnabled}
-              onChange={(e) => {
-                setPaidSpinEnabled(e.target.checked);
-              }}
-              className="h-4 w-4 accent-[#0E7C6B]"
-            />
-            <span>{t('spin_flag_paid_enabled')}</span>
-          </label>
-
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
-            <input
-              type="checkbox"
-              checked={exposeWeightsPublicly}
-              onChange={(e) => {
-                setExposeWeightsPublicly(e.target.checked);
-              }}
-              className="h-4 w-4 accent-[#0E7C6B]"
-            />
-            <span>{t('spin_flag_expose_weights')}</span>
-          </label>
-
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
-            <input
-              type="checkbox"
-              checked={clonePublishedSlots}
-              onChange={(e) => {
-                setClonePublishedSlots(e.target.checked);
-              }}
-              className="h-4 w-4 accent-[#0E7C6B]"
-            />
-            <span>{t('spin_flag_clone_published')}</span>
-          </label>
+          <p className="text-[11px] font-medium text-[#5B6170]">{t('spin_free_only_plan_note')}</p>
         </div>
 
         <div>
@@ -359,6 +291,7 @@ export const AdminLuckySpinRewardModal = (props: {
   isOpen: boolean;
   editingSlot: AdminLuckySpinRewardItemDto | null;
   draftVersion: number | undefined;
+  otherActivePct?: number;
   activeVouchers: AdminVoucherItemDto[];
   isSubmitting: boolean;
   error: string | null;
@@ -412,6 +345,16 @@ export const AdminLuckySpinRewardModal = (props: {
     if (!parsed.success) {
       const [issue] = parsed.error.issues;
       setValidationError(issue?.message ?? t('form_validation_failed'));
+      return;
+    }
+
+    const nextTotalPct = Number(
+      (
+        (props.otherActivePct ?? 0) + (parsed.data.isActive ? parsed.data.probabilityWeight : 0)
+      ).toFixed(2),
+    );
+    if (nextTotalPct > MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT) {
+      setValidationError(t('spin_wheels_slot_total_exceeded', { pct: nextTotalPct }));
       return;
     }
 
@@ -487,10 +430,10 @@ export const AdminLuckySpinRewardModal = (props: {
               }}
               className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold text-[#1C1F26]"
             >
-              <option value="COIN">COIN</option>
-              <option value="VOUCHER">VOUCHER</option>
-              <option value="EXTRA_SPIN">EXTRA_SPIN</option>
-              <option value="NONE">NONE</option>
+              <option value="COIN">{t('spin_reward_type_coin')}</option>
+              <option value="VOUCHER">{t('spin_reward_type_voucher')}</option>
+              <option value="EXTRA_SPIN">{t('spin_reward_type_extra_spin')}</option>
+              <option value="NONE">{t('spin_reward_type_none')}</option>
             </select>
           </div>
 
@@ -506,7 +449,7 @@ export const AdminLuckySpinRewardModal = (props: {
               type="number"
               step="0.01"
               min="0.01"
-              max="999.99"
+              max="100"
               value={probabilityWeight}
               onChange={(e) => {
                 setProbabilityWeight(e.target.value);
@@ -595,6 +538,8 @@ export const AdminLuckySpinRewardModal = (props: {
 export const AdminLuckySpinPublishModal = (props: {
   isOpen: boolean;
   draftVersion: number | undefined;
+  wheelName?: string;
+  totalPct?: number;
   activeSlotCount: number;
   totalCoinProbabilityPct: number;
   isPublishing: boolean;
@@ -623,10 +568,24 @@ export const AdminLuckySpinPublishModal = (props: {
         )}
 
         <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 text-xs">
+          {props.wheelName !== undefined && (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="truncate font-extrabold text-[#1C1F26]">{props.wheelName}</span>
+              <Badge variant="neutral">
+                {t('spin_wheels_version', { version: props.draftVersion ?? 0 })}
+              </Badge>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="font-semibold text-[#5B6170]">{t('spin_kpi_active_slots')}</span>
             <Badge variant="primary">{props.activeSlotCount}</Badge>
           </div>
+          {props.totalPct !== undefined && (
+            <div className="mt-2 flex items-center justify-between">
+              <span className="font-semibold text-[#5B6170]">{t('spin_wheels_total_label')}</span>
+              <span className="font-extrabold text-[#1C1F26]">{props.totalPct}%</span>
+            </div>
+          )}
           <div className="mt-2 flex items-center justify-between">
             <span className="font-semibold text-[#5B6170]">{t('spin_kpi_coin_drop_rate')}</span>
             <span className="font-extrabold text-[#0E7C6B]">{props.totalCoinProbabilityPct}%</span>
@@ -669,6 +628,69 @@ export const AdminLuckySpinPublishModal = (props: {
             }}
           >
             {t('spin_publish_confirm_btn')}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
+/**
+ * Renders the delete DRAFT wheel confirmation modal (`DELETE /admin/lucky-spin/wheels/:configVersion`).
+ *
+ * @param props - Open state, target wheel summary, loading/error states, and confirm callback.
+ * @returns Delete wheel confirmation modal.
+ */
+export const AdminLuckySpinDeleteWheelModal = (props: {
+  isOpen: boolean;
+  wheelName: string;
+  configVersion: number;
+  slotCount: number;
+  isPublished?: boolean;
+  isDeleting: boolean;
+  error: string | null;
+  onClose: () => void;
+  onConfirm: () => void;
+}) => {
+  const t = useTranslations('AdminBilling');
+
+  return (
+    <Modal
+      isOpen={props.isOpen}
+      size="sm"
+      onClose={props.onClose}
+      title={t('spin_wheels_delete_title')}
+    >
+      <div className="flex flex-col gap-4">
+        {props.error !== null && (
+          <InlineAlert variant="error" title={t('common_error_title')} message={props.error} />
+        )}
+        {props.isPublished && (
+          <InlineAlert
+            variant="warning"
+            title={t('spin_wheels_status_published')}
+            message={t('spin_wheels_delete_published_warning')}
+          />
+        )}
+        <p className="text-sm font-medium text-[#1C1F26]">
+          {t('spin_wheels_delete_desc', {
+            name: props.wheelName,
+            version: props.configVersion,
+            count: props.slotCount,
+          })}
+        </p>
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isDeleting}>
+            {t('common_cancel')}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            isLoading={props.isDeleting}
+            leftIcon={<AppIcon name="trash" size={15} />}
+            onClick={props.onConfirm}
+          >
+            {t('spin_wheels_delete_confirm')}
           </Button>
         </div>
       </div>

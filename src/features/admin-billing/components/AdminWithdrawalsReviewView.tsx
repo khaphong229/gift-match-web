@@ -34,6 +34,7 @@ import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type { WithdrawalStatus } from '@/features/wallet/types/withdrawal.types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import {
   AdminApproveWithdrawalModal,
   AdminRejectWithdrawalModal,
@@ -90,6 +91,7 @@ const parseWithdrawalStatusFilter = (raw: string): 'ALL' | WithdrawalStatus => {
  */
 export const AdminWithdrawalsReviewView = () => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const wdState = useAppSelector((state) => state.adminBilling.withdrawals);
 
@@ -132,10 +134,12 @@ export const AdminWithdrawalsReviewView = () => {
       {wdState.lastReviewedOrder && (
         <InlineAlert
           variant={wdState.lastReviewedOrder.status === 'PAID' ? 'success' : 'info'}
-          title={t('wd_review_done_title', { status: wdState.lastReviewedOrder.status })}
+          title={t('wd_review_done_title', {
+            status: labels.formatWithdrawalStatus(wdState.lastReviewedOrder.status),
+          })}
           message={t('wd_review_done_desc', {
             id: wdState.lastReviewedOrder.withdrawalId,
-            status: wdState.lastReviewedOrder.status,
+            status: labels.formatWithdrawalStatus(wdState.lastReviewedOrder.status),
           })}
         />
       )}
@@ -200,13 +204,13 @@ export const AdminWithdrawalsReviewView = () => {
             className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
           >
             <option value="ALL">{t('wd_filter_status_all')}</option>
-            <option value="PENDING">PENDING</option>
-            <option value="PROCESSING_PAYOUT">PROCESSING_PAYOUT</option>
-            <option value="PAID">PAID</option>
-            <option value="REJECTED">REJECTED</option>
-            <option value="AUTO_REJECTED">AUTO_REJECTED</option>
-            <option value="FAILED">FAILED</option>
-            <option value="CANCELLED">CANCELLED</option>
+            <option value="PENDING">{t('wd_status_pending')}</option>
+            <option value="PROCESSING_PAYOUT">{t('wd_status_processing_payout')}</option>
+            <option value="PAID">{t('wd_status_paid')}</option>
+            <option value="REJECTED">{t('wd_status_rejected')}</option>
+            <option value="AUTO_REJECTED">{t('wd_status_auto_rejected')}</option>
+            <option value="FAILED">{t('status_failed')}</option>
+            <option value="CANCELLED">{t('status_cancelled')}</option>
           </select>
         </div>
 
@@ -270,10 +274,13 @@ export const AdminWithdrawalsReviewView = () => {
                       </div>
                     </td>
                     <td className="px-2.5 py-3.5">
-                      <Badge variant={resolveWithdrawalBadge(item.status)}>{item.status}</Badge>
+                      <Badge variant={resolveWithdrawalBadge(item.status)}>
+                        {labels.formatWithdrawalStatus(item.status)}
+                      </Badge>
                       {item.payoutTransaction?.bankTransferReference && (
                         <div className="mt-1 font-mono text-[10px] text-[#5B6170]">
-                          Ref: {item.payoutTransaction.bankTransferReference}
+                          {t('wd_payout_ref_prefix')}:{' '}
+                          {item.payoutTransaction.bankTransferReference}
                         </div>
                       )}
                     </td>

@@ -38,6 +38,7 @@ import {
   AdminCoinConversionRuleValidation,
   AdminWithdrawalSettingsValidation,
 } from '@/validations/AdminBillingValidation';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 
 /**
@@ -130,6 +131,7 @@ const ConversionSimulatorCard = (props: {
  */
 const ConversionRuleHistoryTable = (props: { history: AdminCoinConversionRuleItemDto[] }) => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   if (props.history.length === 0) {
     return null;
   }
@@ -156,7 +158,8 @@ const ConversionRuleHistoryTable = (props: { history: AdminCoinConversionRuleIte
                   {item.coinUnit} xu → {formatCurrencyVnd(item.vndUnit)}
                 </td>
                 <td className="px-2.5 py-2.5">
-                  {item.feeType} ({formatCurrencyVnd(item.flatFeeVnd)} / {item.feeBps} bps)
+                  {labels.formatFeeType(item.feeType)} ({formatCurrencyVnd(item.flatFeeVnd)} /{' '}
+                  {item.feeBps} bps)
                 </td>
                 <td className="px-2.5 py-2.5 text-[#5B6170]">{item.changeReason ?? '—'}</td>
                 <td className="px-2.5 py-2.5 text-[#5B6170]">{formatDateTimeVi(item.createdAt)}</td>
@@ -305,7 +308,9 @@ const ConversionRulePanel = (props: {
         >
           <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
             <h2 className="text-base font-extrabold text-[#1C1F26]">{t('conv_form_heading')}</h2>
-            <Badge variant="primary">expectedVersion: v{props.latestVersion}</Badge>
+            <Badge variant="primary">
+              {t('common_expected_version_badge', { version: props.latestVersion })}
+            </Badge>
           </div>
 
           {alertMessage !== null && (
@@ -369,9 +374,9 @@ const ConversionRulePanel = (props: {
                 }}
                 className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold"
               >
-                <option value="FLOOR">FLOOR</option>
-                <option value="HALF_UP">HALF_UP</option>
-                <option value="CEIL">CEIL</option>
+                <option value="FLOOR">{t('conv_rounding_floor')}</option>
+                <option value="HALF_UP">{t('conv_rounding_half_up')}</option>
+                <option value="CEIL">{t('conv_rounding_ceil')}</option>
               </select>
             </div>
           </div>
@@ -395,9 +400,9 @@ const ConversionRulePanel = (props: {
                 }}
                 className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold"
               >
-                <option value="FLAT">FLAT</option>
-                <option value="BPS">BPS</option>
-                <option value="FLAT_PLUS_BPS">FLAT_PLUS_BPS</option>
+                <option value="FLAT">{t('conv_fee_type_flat')}</option>
+                <option value="BPS">{t('conv_fee_type_bps')}</option>
+                <option value="FLAT_PLUS_BPS">{t('conv_fee_type_flat_plus_bps')}</option>
               </select>
             </div>
 
@@ -630,7 +635,7 @@ const WithdrawalSettingsHistoryTable = (props: { history: AdminWithdrawalSetting
                   {item.minCoinAmount} – {item.maxCoinAmount}
                 </td>
                 <td className="px-2.5 py-2.5 font-bold text-[#0E7C6B]">
-                  {item.dailyMaxCoin} ({item.dailyMaxCount}/d)
+                  {item.dailyMaxCoin} ({t('wds_daily_count_unit', { count: item.dailyMaxCount })})
                 </td>
                 <td className="px-2.5 py-2.5 text-[#5B6170]">{item.changeReason ?? '—'}</td>
                 <td className="px-2.5 py-2.5 text-[#5B6170]">{formatDateTimeVi(item.updatedAt)}</td>
@@ -764,7 +769,9 @@ const WithdrawalSettingsPanel = (props: {
           <h2 className="text-base font-extrabold text-[#1C1F26]">
             {t('wd_settings_form_heading')}
           </h2>
-          <Badge variant="primary">expectedVersion: v{props.latestVersion}</Badge>
+          <Badge variant="primary">
+            {t('common_expected_version_badge', { version: props.latestVersion })}
+          </Badge>
         </div>
 
         {alertMessage !== null && (

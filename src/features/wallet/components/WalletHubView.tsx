@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { InlineAlert } from '@/components/ui';
 import { UserLayout } from '@/components/user';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
+import { fetchMyVouchers } from '@/features/wallet/slices/referralVoucherSlice';
 import {
   clearWalletFeedback,
   fetchCheckinStatus,
@@ -15,6 +16,7 @@ import {
   setLedgerFilters,
   submitDailyCheckin,
 } from '@/features/wallet/slices/walletSlice';
+import { fetchConversionRate } from '@/features/wallet/slices/withdrawalSlice';
 import type {
   CheckinStatusResponseDto,
   WalletLedgerFiltersState,
@@ -24,13 +26,14 @@ import type {
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { parseWalletModalParam } from '@/validations/WalletValidation';
 import { DailyCheckinCalendarModal } from './DailyCheckinCalendarModal';
+import { GiftSwipeModal } from './earn-media/GiftSwipeModal';
 import { ShortVideoCoinModal } from './earn-media/ShortVideoCoinModal';
-import { SwipeProductCoinModal } from './earn-media/SwipeProductCoinModal';
 import { LuckySpinModal } from './lucky-spin/LuckySpinModal';
 import { ReferralModal } from './referral-voucher/ReferralModal';
 import { VoucherExchangeModal } from './referral-voucher/VoucherExchangeModal';
+import { VoucherVaultModal } from './referral-voucher/VoucherVaultModal';
 import { WalletBalanceHeroCard } from './WalletBalanceHeroCard';
-import { WalletLedgerModal, WalletRecentLedgerSection } from './WalletLedgerModal';
+import { WalletLedgerModal } from './WalletLedgerModal';
 import { WalletQuestCardsGrid } from './WalletQuestCardsGrid';
 import { CoinWithdrawalModal } from './withdrawal/CoinWithdrawalModal';
 
@@ -157,11 +160,13 @@ const WalletFeedbackBanners = (props: {
 const WalletModalCoordinator = (props: {
   activeModal: WalletModalType | null;
   availableCoin: number;
+  voucherVaultSource: string | null;
   todaySpinsLeft: number;
   fallbackCurrentStreak: number;
   fallbackTodayCheckedIn: boolean;
   isSubmittingCheckin: boolean;
   onCheckin: () => void;
+  onSwitchModal: (slug: WalletModalType) => void;
   onClose: () => void;
 }) => {
   const dispatch = useAppDispatch();
@@ -229,23 +234,31 @@ const WalletModalCoordinator = (props: {
         onClose={props.onClose}
       />
 
-      <SwipeProductCoinModal
-        isOpen={props.activeModal === 'swipe'}
-        availableCoin={props.availableCoin}
-        onClose={props.onClose}
-      />
+      <GiftSwipeModal isOpen={props.activeModal === 'swipe'} onClose={props.onClose} />
 
-      <ShortVideoCoinModal
-        isOpen={props.activeModal === 'video'}
-        availableCoin={props.availableCoin}
-        onClose={props.onClose}
-      />
+      <ShortVideoCoinModal isOpen={props.activeModal === 'video'} onClose={props.onClose} />
 
       <ReferralModal isOpen={props.activeModal === 'referral'} onClose={props.onClose} />
 
       <VoucherExchangeModal
         isOpen={props.activeModal === 'vouchers'}
         availableCoin={props.availableCoin}
+        onOpenVoucherVault={() => {
+          props.onSwitchModal('voucher-vault');
+        }}
+        onClose={props.onClose}
+      />
+
+      <VoucherVaultModal
+        isOpen={props.activeModal === 'voucher-vault'}
+        availableCoin={props.availableCoin}
+        initialSource={props.voucherVaultSource}
+        onOpenVoucherExchange={() => {
+          props.onSwitchModal('vouchers');
+        }}
+        onOpenLuckySpin={() => {
+          props.onSwitchModal('lucky-spin');
+        }}
         onClose={props.onClose}
       />
 
@@ -281,12 +294,19 @@ export const WalletHubView = () => {
   const lastCheckinCoinsEarned = useAppSelector((state) => state.wallet.lastCheckinCoinsEarned);
   const alreadyCheckedInNotice = useAppSelector((state) => state.wallet.alreadyCheckedInNotice);
   const ledgerFilters = useAppSelector((state) => state.wallet.ledgerFilters);
+  const myVouchersSummary = useAppSelector((state) => state.referralVoucher.myVouchersSummary);
+  const myVouchersMeta = useAppSelector((state) => state.referralVoucher.myVouchersMeta);
+  const conversionRate = useAppSelector((state) => state.withdrawal.conversionRate);
+  const rateStatus = useAppSelector((state) => state.withdrawal.rateStatus);
 
   const activeModal = parseWalletModalParam(searchParams.get('modal'));
+  const voucherVaultSource = searchParams.get('source');
 
   useEffect(() => {
     void dispatch(fetchWalletOverview());
+    void dispatch(fetchConversionRate());
     void dispatch(fetchCheckinStatus());
+    void dispatch(fetchMyVouchers({ page: 1, limit: 1 }));
   }, [dispatch]);
 
   useEffect(() => {
@@ -313,6 +333,10 @@ export const WalletHubView = () => {
     router.push(`/vi-xu?modal=${slug}`, { scroll: false });
   };
 
+  const handleSwitchModal = (slug: WalletModalType) => {
+    router.replace(`/vi-xu?modal=${slug}`, { scroll: false });
+  };
+
   const handleCloseModal = () => {
     // Mở từ hub thì lùi lịch sử (đồng bộ nút Back trình duyệt); vào thẳng URL sâu thì thay thế về /vi-xu
     if (openedFromHubRef.current) {
@@ -325,6 +349,7 @@ export const WalletHubView = () => {
 
   const handleRefreshHub = () => {
     void dispatch(fetchWalletOverview());
+    void dispatch(fetchConversionRate());
     void dispatch(fetchCheckinStatus({ month: checkinSelectedMonth }));
   };
 
@@ -340,7 +365,10 @@ export const WalletHubView = () => {
   const balances = resolveBalanceMetrics(wallet);
   const streak = resolveStreakMetrics(wallet, checkinStatus);
   const isInitialLoading = overviewStatus === 'loading' && wallet === null;
+  const isLoadingConversionRate = rateStatus === 'loading' && conversionRate === null;
   const isSubmittingCheckin = checkinSubmitStatus === 'loading';
+
+  const ownedVoucherCount = myVouchersSummary?.totalAll ?? myVouchersMeta.total;
 
   return (
     <UserLayout activeNav="coin" coinBalance={balances.availableCoin}>
@@ -371,6 +399,15 @@ export const WalletHubView = () => {
         <WalletBalanceHeroCard
           availableCoin={balances.resolvedAvailableCoin}
           isLoading={isInitialLoading}
+          conversionRate={conversionRate}
+          isLoadingConversionRate={isLoadingConversionRate}
+          ownedVoucherCount={ownedVoucherCount}
+          onNavigateExchangeVoucher={() => {
+            handleOpenModal('vouchers');
+          }}
+          onNavigateVoucherVault={() => {
+            handleOpenModal('voucher-vault');
+          }}
           onOpenModal={handleOpenModal}
         />
 
@@ -388,23 +425,12 @@ export const WalletHubView = () => {
           }}
           onOpenModal={handleOpenModal}
         />
-
-        <WalletRecentLedgerSection
-          ledgers={wallet?.ledgers ?? []}
-          isLoading={isInitialLoading}
-          todayCheckedIn={streak.todayCheckedIn}
-          onQuickCheckin={() => {
-            void handleDailyCheckin();
-          }}
-          onOpenFullLedger={() => {
-            handleOpenModal('ledger');
-          }}
-        />
       </div>
 
       <WalletModalCoordinator
         activeModal={activeModal}
         availableCoin={balances.resolvedAvailableCoin}
+        voucherVaultSource={voucherVaultSource}
         todaySpinsLeft={balances.todaySpinsLeft}
         fallbackCurrentStreak={streak.currentStreak}
         fallbackTodayCheckedIn={streak.todayCheckedIn}
@@ -412,6 +438,7 @@ export const WalletHubView = () => {
         onCheckin={() => {
           void handleDailyCheckin();
         }}
+        onSwitchModal={handleSwitchModal}
         onClose={handleCloseModal}
       />
     </UserLayout>

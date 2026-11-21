@@ -4,11 +4,7 @@
  * Dùng cho cấu hình dự phòng VietQR Tingee ở luồng Checkout và dữ liệu mẫu kiểm thử.
  */
 
-import type {
-  PaidBillingPlanId,
-  SubscriptionPlanDto,
-  VietQrTransferInfo,
-} from '@/features/billing/types';
+import type { SubscriptionPlanDto } from '@/features/billing/types';
 
 /** Cấu hình cờ tính năng cho trang Gói thành viên (`/goi-cao-cap`) */
 export const SUBSCRIPTION_FEATURE_FLAGS: {
@@ -74,32 +70,3 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlanDto[] = [
     },
   },
 ];
-
-/**
- * Sinh thông tin chuyển khoản VietQR dự phòng theo gói hoặc đơn hàng đang mở.
- *
- * @param planId - Mã chu kỳ trả phí ('monthly' hoặc 'yearly').
- * @param overrides - Ghi đè số tiền hoặc mã đơn chuyển khoản thực tế từ server (nếu có).
- * @returns Cấu hình thông tin chuyển khoản ngân hàng chuẩn VietQR.
- */
-export const buildDefaultVietQrInfo = (
-  planId: PaidBillingPlanId,
-  overrides?: { amountVnd?: number; orderCode?: string; planCode?: string },
-): VietQrTransferInfo => {
-  const matchedPlan = overrides?.planCode
-    ? DEFAULT_SUBSCRIPTION_PLANS.find((plan) => plan.code === overrides.planCode)
-    : DEFAULT_SUBSCRIPTION_PLANS.find((plan) => plan.tier === 'PLUS');
-  const fallbackPrice = planId === 'yearly' ? 629_000 : (matchedPlan?.price ?? 79_000);
-  const amountVnd = overrides?.amountVnd ?? fallbackPrice;
-  const planSuffix = overrides?.planCode ?? (planId === 'yearly' ? 'PRE1Y' : 'PLUS_MONTHLY');
-  const transferContent = overrides?.orderCode ?? `GM ${planSuffix}`;
-
-  return {
-    bankName: 'Tingee VietQR',
-    accountNumber: '1031 2345 678',
-    accountHolder: 'CONG TY GIFTMATCH',
-    amountVnd,
-    transferContent,
-    qrExpiresInMinutes: 15,
-  };
-};

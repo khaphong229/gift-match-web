@@ -23,6 +23,7 @@ import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { parseOptionalFormInt, trimToUndefined } from '../utils/adminFormParsers';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
 
@@ -53,6 +54,7 @@ const resolvePaymentBadgeVariant = (status: string) => {
  */
 export const AdminPaymentsReadOnlyView = () => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const paymentsState = useAppSelector((state) => state.adminBilling.payments);
 
@@ -158,11 +160,11 @@ export const AdminPaymentsReadOnlyView = () => {
             className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
           >
             <option value="ALL">{t('payments_filter_status_all')}</option>
-            <option value="PAID">PAID</option>
-            <option value="PENDING">PENDING</option>
-            <option value="FAILED">FAILED</option>
-            <option value="EXPIRED">EXPIRED</option>
-            <option value="CANCELLED">CANCELLED</option>
+            <option value="PAID">{t('status_paid')}</option>
+            <option value="PENDING">{t('status_pending')}</option>
+            <option value="FAILED">{t('status_failed')}</option>
+            <option value="EXPIRED">{t('status_expired')}</option>
+            <option value="CANCELLED">{t('status_cancelled')}</option>
           </select>
 
           <select
@@ -201,8 +203,8 @@ export const AdminPaymentsReadOnlyView = () => {
             className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
           >
             <option value="ALL">{t('payments_filter_tx_all')}</option>
-            <option value="INITIAL">INITIAL</option>
-            <option value="RENEWAL">RENEWAL</option>
+            <option value="INITIAL">{t('payments_tx_initial')}</option>
+            <option value="RENEWAL">{t('payments_tx_renewal')}</option>
           </select>
 
           <select
@@ -215,8 +217,8 @@ export const AdminPaymentsReadOnlyView = () => {
             className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
           >
             <option value="ALL">{t('payments_filter_method_all')}</option>
-            <option value="BANK_TRANSFER">BANK_TRANSFER</option>
-            <option value="DIRECT_DEBIT">DIRECT_DEBIT</option>
+            <option value="BANK_TRANSFER">{t('payments_method_bank_transfer')}</option>
+            <option value="DIRECT_DEBIT">{t('payments_method_direct_debit')}</option>
           </select>
 
           <input
@@ -299,10 +301,12 @@ export const AdminPaymentsReadOnlyView = () => {
                     </td>
                     <td className="px-2.5 py-3.5">
                       <div className="text-xs font-extrabold text-[#1C1F26]">{item.planCode}</div>
-                      <div className="text-[11px] text-[#5B6170]">{item.transactionType}</div>
+                      <div className="text-[11px] text-[#5B6170]">
+                        {labels.formatPaymentTxType(item.transactionType)}
+                      </div>
                     </td>
                     <td className="px-2.5 py-3.5 text-xs font-semibold text-[#5B6170]">
-                      <div>{item.paymentMethod}</div>
+                      <div>{labels.formatPaymentMethod(item.paymentMethod)}</div>
                       <div className="text-[11px]">{item.provider}</div>
                     </td>
                     <td className="px-2.5 py-3.5 text-right font-extrabold text-[#0E7C6B]">
@@ -311,7 +315,7 @@ export const AdminPaymentsReadOnlyView = () => {
                     <td className="px-2.5 py-3.5">
                       <div className="flex flex-wrap items-center gap-1">
                         <Badge variant={resolvePaymentBadgeVariant(item.status)}>
-                          {item.status}
+                          {labels.formatPaymentStatus(item.status)}
                         </Badge>
                         {item.isVerifiedPaid && (
                           <Badge variant="success">{t('payments_verified_badge')}</Badge>
@@ -371,7 +375,7 @@ export const AdminPaymentsReadOnlyView = () => {
               <div>
                 <p className="font-semibold text-[#5B6170]">{t('payments_field_verified')}</p>
                 <p className="mt-0.5 font-extrabold text-[#1C1F26]">
-                  {detail.isVerifiedPaid ? 'TRUE' : 'FALSE'}
+                  {detail.isVerifiedPaid ? t('payments_verified_yes') : t('payments_verified_no')}
                 </p>
               </div>
               <div>

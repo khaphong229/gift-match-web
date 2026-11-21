@@ -33,10 +33,12 @@ import type {
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { parseOptionalFormInt, trimToUndefined } from '../utils/adminFormParsers';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import {
   AdminVoucherDetailModal,
   AdminVoucherFormModal,
   AdminVoucherImportCodesModal,
+  InlineVoucherCodeCopyBadge,
 } from './AdminVoucherModals';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
@@ -48,6 +50,7 @@ import { AdminPaginationBar } from './shared/AdminPaginationBar';
  */
 const VoucherRedemptionsTabPanel = () => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const vouchersState = useAppSelector((state) => state.adminBilling.vouchers);
 
@@ -101,12 +104,12 @@ const VoucherRedemptionsTabPanel = () => {
 
         <input
           type="text"
-          aria-label="Voucher ID"
+          aria-label={t('vouchers_filter_voucher_id')}
           value={redVoucherId}
           onChange={(e) => {
             setRedVoucherId(e.target.value);
           }}
-          placeholder="Voucher ID"
+          placeholder={t('vouchers_filter_voucher_id')}
           className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#1C1F26]"
         />
 
@@ -137,10 +140,10 @@ const VoucherRedemptionsTabPanel = () => {
           className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
         >
           <option value="ALL">{t('vouchers_filter_status_all')}</option>
-          <option value="ISSUED">ISSUED</option>
-          <option value="USED">USED</option>
-          <option value="EXPIRED">EXPIRED</option>
-          <option value="REVOKED">REVOKED</option>
+          <option value="ISSUED">{t('vouchers_red_status_issued')}</option>
+          <option value="USED">{t('vouchers_red_status_used')}</option>
+          <option value="EXPIRED">{t('status_expired')}</option>
+          <option value="REVOKED">{t('vouchers_red_status_revoked')}</option>
         </select>
       </div>
 
@@ -177,14 +180,16 @@ const VoucherRedemptionsTabPanel = () => {
                   </td>
                   <td className="px-2.5 py-3.5">
                     <div className="text-xs font-extrabold text-[#1C1F26]">{red.title}</div>
-                    <div className="text-[11px] text-[#5B6170]">{red.source}</div>
+                    <div className="text-[11px] text-[#5B6170]">
+                      {labels.formatVoucherSourceType(red.source)}
+                    </div>
                   </td>
                   <td className="px-2.5 py-3.5">
                     <CoinBadge amount={red.costCoin} size="sm" />
                   </td>
                   <td className="px-2.5 py-3.5">
                     <Badge variant={red.status === 'USED' ? 'success' : 'neutral'}>
-                      {red.status}
+                      {labels.formatRedemptionStatus(red.status)}
                     </Badge>
                   </td>
                   <td className="px-2.5 py-3.5 text-xs font-medium text-[#5B6170]">
@@ -215,6 +220,7 @@ const VoucherRedemptionsTabPanel = () => {
  */
 export const AdminVouchersView = () => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const vouchersState = useAppSelector((state) => state.adminBilling.vouchers);
 
@@ -267,6 +273,9 @@ export const AdminVouchersView = () => {
     if (res.meta.requestStatus === 'fulfilled') {
       setDraftCodesText('');
       setImportTarget(null);
+      if (vouchersState.selectedDetail?.id === input.voucherId) {
+        void dispatch(fetchAdminVoucherDetail(input.voucherId));
+      }
     }
   };
 
@@ -378,12 +387,12 @@ export const AdminVouchersView = () => {
               className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
             >
               <option value="ALL">{t('vouchers_filter_status_all')}</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="DRAFT">DRAFT</option>
-              <option value="PAUSED">PAUSED</option>
-              <option value="EXPIRED">EXPIRED</option>
-              <option value="DEPLETED">DEPLETED</option>
-              <option value="ARCHIVED">ARCHIVED</option>
+              <option value="ACTIVE">{t('status_active')}</option>
+              <option value="DRAFT">{t('status_draft')}</option>
+              <option value="PAUSED">{t('status_paused')}</option>
+              <option value="EXPIRED">{t('status_expired')}</option>
+              <option value="DEPLETED">{t('status_depleted')}</option>
+              <option value="ARCHIVED">{t('status_archived')}</option>
             </select>
 
             <select
@@ -397,8 +406,8 @@ export const AdminVouchersView = () => {
               className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
             >
               <option value="ALL">{t('vouchers_filter_source_all')}</option>
-              <option value="INTERNAL">INTERNAL</option>
-              <option value="THIRD_PARTY">THIRD_PARTY</option>
+              <option value="INTERNAL">{t('vouchers_source_internal')}</option>
+              <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
             </select>
           </div>
 
@@ -427,13 +436,27 @@ export const AdminVouchersView = () => {
                   {vouchersState.items.map((item) => (
                     <tr key={item.id} className="hover:bg-[#F7F5F0]/60">
                       <td className="px-2.5 py-3.5">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs font-extrabold text-[#0E7C6B]">
                             {item.codePrefix}
                           </span>
-                          <Badge variant="neutral">{item.sourceType}</Badge>
+                          <Badge variant="neutral">
+                            {labels.formatVoucherSourceType(item.sourceType)}
+                          </Badge>
+                          <Badge variant={item.codeMode === 'SINGLE_CODE' ? 'primary' : 'neutral'}>
+                            {item.codeMode === 'SINGLE_CODE'
+                              ? t('vouchers_badge_single_code')
+                              : t('vouchers_badge_multi_code')}
+                          </Badge>
                         </div>
                         <p className="mt-0.5 font-extrabold text-[#1C1F26]">{item.title}</p>
+                        {item.codeMode === 'SINGLE_CODE' &&
+                          Boolean(item.singleCode ?? item.singleCodeMasked) && (
+                            <InlineVoucherCodeCopyBadge
+                              code={item.singleCode}
+                              maskedCode={item.singleCodeMasked}
+                            />
+                          )}
                         <p className="text-[11px] text-[#5B6170]">
                           {formatDateTimeVi(item.validUntil)}
                         </p>
@@ -454,7 +477,7 @@ export const AdminVouchersView = () => {
                       </td>
                       <td className="px-2.5 py-3.5">
                         <Badge variant={item.status === 'ACTIVE' ? 'success' : 'neutral'}>
-                          {item.status}
+                          {labels.formatVoucherStatus(item.status)}
                         </Badge>
                       </td>
                       <td aria-label={t('common_actions')} className="px-2.5 py-3.5">
@@ -469,18 +492,20 @@ export const AdminVouchersView = () => {
                           >
                             {t('common_view_detail')}
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            leftIcon={<AppIcon name="plus" size={14} />}
-                            onClick={() => {
-                              dispatch(clearAdminModuleErrors());
-                              setDraftCodesText('');
-                              setImportTarget(item);
-                            }}
-                          >
-                            {t('vouchers_import_codes_btn')}
-                          </Button>
+                          {item.codeMode !== 'SINGLE_CODE' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              leftIcon={<AppIcon name="plus" size={14} />}
+                              onClick={() => {
+                                dispatch(clearAdminModuleErrors());
+                                setDraftCodesText('');
+                                setImportTarget(item);
+                              }}
+                            >
+                              {t('vouchers_import_codes_btn')}
+                            </Button>
+                          )}
                           <Button
                             variant="secondary"
                             size="sm"
@@ -577,6 +602,11 @@ export const AdminVouchersView = () => {
 
       <AdminVoucherDetailModal
         voucher={vouchersState.selectedDetail}
+        onOpenImport={(targetVoucher) => {
+          dispatch(clearAdminModuleErrors());
+          setDraftCodesText('');
+          setImportTarget(targetVoucher);
+        }}
         onClose={() => {
           dispatch(clearSelectedAdminVoucher());
         }}
