@@ -5,6 +5,7 @@ const config: KnipConfig = {
   ignore: [
     'src/libs/I18n.ts',
     'src/types/I18n.ts',
+    'src/types/ApiResponse.ts',
     'src/models/Schema.ts',
     'src/components/icons/**',
     'src/components/ui/**',
@@ -13,6 +14,10 @@ const config: KnipConfig = {
     'src/assets/**',
     'src/features/counter/**',
     'src/libs/I18nNavigation.ts',
+    'public/**',
+    'src/features/notification/slices/**',
+    'src/features/calendar/types/**',
+    'src/validations/EventValidation.ts',
   ],
   // Dependencies to ignore during analysis
   ignoreDependencies: ['@clerk/shared', 'semantic-release'],

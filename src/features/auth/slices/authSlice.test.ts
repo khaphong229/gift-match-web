@@ -209,8 +209,7 @@ describe('Auth slice', () => {
   describe('extraReducers (registerWithEmail & verifyRegisterOtp)', () => {
     it('saves pendingEmail when registerWithEmail fulfilled', () => {
       const registerPayload = {
-        firstName: 'An',
-        lastName: 'Nguyễn',
+        fullName: 'Nguyễn Văn An',
         email: 'an.nguyen@example.com',
         password: 'password123',
       };

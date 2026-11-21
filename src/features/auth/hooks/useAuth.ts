@@ -20,6 +20,7 @@ import type {
   AuthNotification,
   AuthUser,
   LoginPayload,
+  LoginResult,
   RegisterPayload,
   ResendOtpPayload,
   VerifyOtpPayload,
@@ -33,7 +34,7 @@ export type UseAuthReturn = {
   status: 'idle' | 'loading' | 'failed';
   errorMessage: string | null;
   pendingEmail: string | null;
-  loginWithEmail: (payload: LoginPayload) => Promise<boolean>;
+  loginWithEmail: (payload: LoginPayload) => Promise<LoginResult>;
   registerWithEmail: (payload: RegisterPayload) => Promise<boolean>;
   verifyRegisterOtp: (payload: VerifyOtpPayload) => Promise<boolean>;
   resendRegisterOtp: (payload: ResendOtpPayload) => Promise<boolean>;
@@ -61,9 +62,20 @@ export const useAuth = (): UseAuthReturn => {
     status: auth.status,
     errorMessage: auth.errorMessage,
     pendingEmail: auth.pendingEmail,
-    loginWithEmail: async (payload: LoginPayload) => {
+    loginWithEmail: async (payload: LoginPayload): Promise<LoginResult> => {
       const result = await dispatch(loginWithEmailAction(payload));
-      return loginWithEmailAction.fulfilled.match(result);
+      // oxlint-disable-next-line unicorn/prefer-regexp-test
+      if (loginWithEmailAction.fulfilled.match(result)) {
+        return {
+          success: true,
+          message: result.payload.message ?? 'Đăng nhập thành công',
+          user: result.payload.user,
+        };
+      }
+      return {
+        success: false,
+        message: typeof result.payload === 'string' ? result.payload : 'Đăng nhập thất bại',
+      };
     },
     registerWithEmail: async (payload: RegisterPayload) => {
       const result = await dispatch(registerWithEmailAction(payload));
