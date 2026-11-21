@@ -449,8 +449,14 @@ export type CheckoutPlanSnapshotDto = {
 export type CheckoutPaymentLinkDto = {
   provider: string;
   providerOrderRef: string;
-  checkoutUrl: string;
+  checkoutUrl: string | null;
   qrCodeUrl: string;
+  qrCode?: string | null;
+  qrCodeImage?: string | null;
+  qrAccount?: string | null;
+  bankName?: string | null;
+  referenceLabelCode?: string | null;
+  transferContent?: string | null;
   expiresAt: string;
   mode: 'LIVE' | 'UAT_FIXTURE';
 };
@@ -498,6 +504,11 @@ export type CheckoutSubscriptionResponseDto = {
   paymentMethod: CheckoutPaymentMethod;
   status: 'PENDING' | 'PAID' | 'PAID_PENDING_SYNC';
   qrCodeUrl: string | null;
+  qrCode?: string | null;
+  qrCodeImage?: string | null;
+  qrAccount?: string | null;
+  bankName?: string | null;
+  transferContent?: string | null;
   checkoutUrl: string | null;
   createdAt: string;
   expiresAt: string | null;
@@ -564,6 +575,11 @@ export type CheckoutOrderDetailResponseDto = {
   autoRenew: boolean;
   autoRenewConsent: boolean;
   qrCodeUrl: string | null;
+  qrCode?: string | null;
+  qrCodeImage?: string | null;
+  qrAccount?: string | null;
+  bankName?: string | null;
+  transferContent?: string | null;
   checkoutUrl: string | null;
   returnUrl: string | null;
   cancelUrl: string | null;
@@ -665,16 +681,6 @@ export type PaymentStatus =
   | 'invalid_content'
   | 'expired'
   | 'rejected';
-
-/** Thông tin hướng dẫn chuyển khoản ngân hàng VietQR */
-export type VietQrTransferInfo = {
-  bankName: string;
-  accountNumber: string;
-  accountHolder: string;
-  amountVnd: number;
-  transferContent: string;
-  qrExpiresInMinutes: number;
-};
 
 /** Bản ghi giao dịch thanh toán gói thành viên */
 export type BillingTransaction = {

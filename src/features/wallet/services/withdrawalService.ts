@@ -15,6 +15,8 @@ import type {
   DeleteBankAccountInput,
   DeleteBankAccountResponseDto,
   SupportedUserBankDto,
+  VerifyBankAccountInput,
+  VerifyBankAccountResponseDto,
   WithdrawalItemDto,
   WithdrawalListQueryParams,
   WithdrawalListResponseDto,
@@ -240,6 +242,24 @@ export const withdrawalService = {
     const response = await axiosClient.delete<DeleteBankAccountResponseDto>(
       `/wallet/bank-accounts/${encodeURIComponent(cleanId)}`,
       { data: dataPayload },
+    );
+    return response.data;
+  },
+
+  /**
+   * Verifies a beneficiary bank account holder name directly via provider account inquiry
+   * (`POST /wallet/bank-accounts/:id/verify`).
+   *
+   * @param input - Target bank account `id` and optional `forceRecheck` flag.
+   * @returns Updated bank account item and provider verification outcome (`VERIFIED` or `FAILED`).
+   */
+  async verifyBankAccount(input: VerifyBankAccountInput): Promise<VerifyBankAccountResponseDto> {
+    const cleanId = input.id.trim();
+    const payload =
+      typeof input.forceRecheck === 'boolean' ? { forceRecheck: input.forceRecheck } : {};
+    const response = await axiosClient.post<VerifyBankAccountResponseDto>(
+      `/wallet/bank-accounts/${encodeURIComponent(cleanId)}/verify`,
+      payload,
     );
     return response.data;
   },

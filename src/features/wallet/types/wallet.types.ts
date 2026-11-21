@@ -11,6 +11,7 @@ export type WalletModalType =
   | 'video'
   | 'referral'
   | 'vouchers'
+  | 'voucher-vault'
   | 'withdrawal';
 
 /**

@@ -20,6 +20,12 @@ import type {
   RevealOwnedVoucherParams,
   RevealOwnedVoucherResult,
 } from '@/features/wallet/types/referralVoucher.types';
+import {
+  normalizeMyVouchersSummary,
+  normalizeOwnedVoucherItem,
+  normalizePublicVoucherItem,
+  normalizeRedeemVoucherResponse,
+} from '@/features/wallet/utils/voucherFormatters';
 import { axiosClient } from '@/libs/AxiosClient';
 import { ApplyReferralValidation } from '@/validations/ReferralValidation';
 
@@ -263,15 +269,20 @@ export const referralVoucherService = {
   async getPublicVouchers(query?: PublicVouchersQueryParams): Promise<PublicVouchersResponseDto> {
     const params = buildPublicVouchersParams(query);
     const response = await axiosClient.get<PublicVouchersResponseDto>('/vouchers', { params });
-    return response.data;
+    const rawItems = Array.isArray(response.data.items) ? response.data.items : [];
+    return {
+      ...response.data,
+      items: rawItems.map((item) => normalizePublicVoucherItem(item)),
+    };
   },
 
   /**
-   * Fetches the authenticated user's owned voucher bag (`GET /vouchers/me`).
+   * Fetches the authenticated user's owned voucher vault (`GET /vouchers/me`) containing both
+   * coin-exchanged vouchers (`WALLET_EXCHANGE`) and prize/won vouchers (`LUCKY_SPIN`).
    * Preserves voucher security by omitting `revealCode` unless explicitly requested.
    *
-   * @param query - Optional pagination, owned voucher status, and voucherId filter.
-   * @returns Paginated owned vouchers with `maskedCode` by default.
+   * @param query - Optional pagination, status, channel, search keyword, and voucherId filter.
+   * @returns Paginated owned vouchers with `maskedCode` by default and optional vault summary.
    */
   async getMyVouchers(query?: MyVouchersQueryParams): Promise<MyVouchersResponseDto> {
     const params: Record<string, string | number | boolean> = {
@@ -281,6 +292,15 @@ export const referralVoucherService = {
 
     if (query?.status) {
       params.status = query.status;
+    }
+
+    if (query?.channel === 'WALLET_EXCHANGE' || query?.channel === 'LUCKY_SPIN') {
+      params.channel = query.channel;
+    }
+
+    const cleanSearch = query?.search?.trim();
+    if (cleanSearch) {
+      params.search = cleanSearch;
     }
 
     const cleanVoucherId = query?.voucherId?.trim();
@@ -293,7 +313,14 @@ export const referralVoucherService = {
     }
 
     const response = await axiosClient.get<MyVouchersResponseDto>('/vouchers/me', { params });
-    return response.data;
+    const rawItems = Array.isArray(response.data.items) ? response.data.items : [];
+    const summary = normalizeMyVouchersSummary(response.data.summary);
+
+    return {
+      ...response.data,
+      items: rawItems.map((item) => normalizeOwnedVoucherItem(item)),
+      ...(summary ? { summary } : {}),
+    };
   },
 
   /**
@@ -341,6 +368,6 @@ export const referralVoucherService = {
       { idempotencyKey },
       buildIdempotentConfig(idempotencyKey),
     );
-    return response.data;
+    return normalizeRedeemVoucherResponse(response.data);
   },
 };

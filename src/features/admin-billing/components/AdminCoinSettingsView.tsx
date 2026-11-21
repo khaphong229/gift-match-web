@@ -3,7 +3,7 @@
 /**
  * MỤC 11 — Màn hình Cấu hình thưởng xu khi mời bạn (`/admin/coin-settings`):
  * - Cập nhật `PUT /admin/coin-settings` kèm `expectedVersion` lấy từ `latestVersion`.
- * - Bảo toàn đầy đủ các khối cấu hình `checkin` và `luckySpin` sẵn có để không làm mất dữ liệu phụ trợ.
+ * - Chỉ cấu hình chính sách thưởng mời bạn (logic điểm danh lũy tiến 10 ngày/bậc do hệ thống tự xử lý).
  */
 
 import { useTranslations } from 'next-intl';
@@ -24,6 +24,7 @@ import { parseFormInt, trimToUndefined } from '@/features/admin-billing/utils/ad
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { AdminCoinSettingsValidation } from '@/validations/AdminBillingValidation';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 
 /**
@@ -124,84 +125,10 @@ const ReferralPolicyFieldsSection = (props: {
 };
 
 /**
- * Daily check-in policy sub-box preserved alongside Referral settings.
- *
- * @param props - Check-in form field values and change callbacks.
- * @returns Daily check-in coin inputs card.
- */
-const CheckinPolicyFieldsSection = (props: {
-  checkinEnabled: boolean;
-  baseDailyCoin: string;
-  day7BonusCoin: string;
-  onEnabledChange: (value: boolean) => void;
-  onDailyCoinChange: (value: string) => void;
-  onDay7BonusChange: (value: string) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-extrabold text-[#1C1F26]">
-          {t('coin_settings_checkin_section')}
-        </span>
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
-          <input
-            type="checkbox"
-            checked={props.checkinEnabled}
-            onChange={(e) => {
-              props.onEnabledChange(e.target.checked);
-            }}
-            className="h-4 w-4 accent-[#0E7C6B]"
-          />
-          <span>{t('banks_flag_enabled')}</span>
-        </label>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="cs-daily-coin" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('coin_settings_field_daily_coin')}
-          </label>
-          <input
-            id="cs-daily-coin"
-            type="number"
-            min={0}
-            max={50_000}
-            value={props.baseDailyCoin}
-            onChange={(e) => {
-              props.onDailyCoinChange(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="cs-day7-coin" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('coin_settings_field_day7_bonus')}
-          </label>
-          <input
-            id="cs-day7-coin"
-            type="number"
-            min={0}
-            max={50_000}
-            value={props.day7BonusCoin}
-            onChange={(e) => {
-              props.onDay7BonusChange(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/**
  * Inner form bound to a specific `latestVersion` snapshot so version bumps re-sync inputs cleanly.
  *
  * @param props - Active settings snapshot, latestVersion, loading/error states, and submit callback.
- * @returns Referral & check-in coin settings editor form.
+ * @returns Referral coin settings editor form.
  */
 const CoinSettingsFormCard = (props: {
   activeSettings: AdminCoinSettingsVersionItemDto | null;
@@ -223,16 +150,6 @@ const CoinSettingsFormCard = (props: {
   );
   const [refereeRewardCoin, setRefereeRewardCoin] = useState(
     String(props.activeSettings?.referral.refereeRewardCoin ?? 30),
-  );
-
-  const [checkinEnabled, setCheckinEnabled] = useState(
-    props.activeSettings?.checkin?.enabled ?? true,
-  );
-  const [baseDailyCoin, setBaseDailyCoin] = useState(
-    String(props.activeSettings?.checkin?.baseDailyCoin ?? 10),
-  );
-  const [day7BonusCoin, setDay7BonusCoin] = useState(
-    String(props.activeSettings?.checkin?.day7BonusCoin ?? 50),
   );
 
   const [effectiveAtLocal, setEffectiveAtLocal] = useState('');
@@ -257,11 +174,6 @@ const CoinSettingsFormCard = (props: {
         referrerRewardCoin: parseFormInt(referrerRewardCoin, 0),
         refereeRewardCoin: parseFormInt(refereeRewardCoin, 0),
       },
-      checkin: {
-        enabled: checkinEnabled,
-        baseDailyCoin: parseFormInt(baseDailyCoin, 0),
-        day7BonusCoin: parseFormInt(day7BonusCoin, 0),
-      },
       effectiveAt: effectiveIso,
       changeReason: trimToUndefined(changeReason),
     });
@@ -274,8 +186,6 @@ const CoinSettingsFormCard = (props: {
     props.onSubmit({
       expectedVersion: parsed.data.expectedVersion,
       referral: parsed.data.referral,
-      checkin: parsed.data.checkin,
-      luckySpin: props.activeSettings?.luckySpin ?? undefined,
       effectiveAt: parsed.data.effectiveAt,
       changeReason: parsed.data.changeReason,
     });
@@ -291,7 +201,9 @@ const CoinSettingsFormCard = (props: {
         <h2 className="text-base font-extrabold text-[#1C1F26]">
           {t('coin_settings_form_heading')}
         </h2>
-        <Badge variant="primary">expectedVersion: v{props.latestVersion}</Badge>
+        <Badge variant="primary">
+          {t('common_expected_version_badge', { version: props.latestVersion })}
+        </Badge>
       </div>
 
       {alertMessage !== null && (
@@ -307,15 +219,6 @@ const CoinSettingsFormCard = (props: {
         onStageChange={setEligibleStage}
         onReferrerCoinChange={setReferrerRewardCoin}
         onRefereeCoinChange={setRefereeRewardCoin}
-      />
-
-      <CheckinPolicyFieldsSection
-        checkinEnabled={checkinEnabled}
-        baseDailyCoin={baseDailyCoin}
-        day7BonusCoin={day7BonusCoin}
-        onEnabledChange={setCheckinEnabled}
-        onDailyCoinChange={setBaseDailyCoin}
-        onDay7BonusChange={setDay7BonusCoin}
       />
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -373,6 +276,7 @@ const CoinSettingsFormCard = (props: {
  */
 export const AdminCoinSettingsView = () => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const csState = useAppSelector((state) => state.adminBilling.coinSettings);
 
@@ -421,7 +325,7 @@ export const AdminCoinSettingsView = () => {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"
               >
                 <span className="font-mono font-bold text-[#1C1F26]">
-                  v{item.version} · {item.referral.eligibleStage}
+                  v{item.version} · {labels.formatReferralStage(item.referral.eligibleStage)}
                 </span>
                 <div className="flex items-center gap-2">
                   <CoinBadge amount={item.referral.referrerRewardCoin} size="sm" />
@@ -455,7 +359,9 @@ export const AdminCoinSettingsView = () => {
                 {csState.history.map((item) => (
                   <tr key={item.version}>
                     <td className="px-2.5 py-2.5 font-mono font-bold">v{item.version}</td>
-                    <td className="px-2.5 py-2.5 font-bold">{item.referral.eligibleStage}</td>
+                    <td className="px-2.5 py-2.5 font-bold">
+                      {labels.formatReferralStage(item.referral.eligibleStage)}
+                    </td>
                     <td className="px-2.5 py-2.5 font-bold text-[#0E7C6B]">
                       +{item.referral.referrerRewardCoin} / +{item.referral.refereeRewardCoin}
                     </td>

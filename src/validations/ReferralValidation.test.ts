@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ApplyReferralValidation,
   isValidReferralCode,
+  OwnedVoucherChannelFilterSchema,
   OwnedVoucherStatusFilterSchema,
   ReferralCodeSchema,
   ReferralHistoryStatusFilterSchema,
@@ -55,6 +56,13 @@ describe('referral and voucher validation schemas', () => {
       expect(OwnedVoucherStatusFilterSchema.safeParse('ISSUED').success).toBeTruthy();
       expect(OwnedVoucherStatusFilterSchema.safeParse('EXPIRED').success).toBeTruthy();
       expect(OwnedVoucherStatusFilterSchema.safeParse('DELETED').success).toBeFalsy();
+    });
+
+    it('parses owned voucher channel filter values', () => {
+      expect(OwnedVoucherChannelFilterSchema.safeParse('ALL').success).toBeTruthy();
+      expect(OwnedVoucherChannelFilterSchema.safeParse('WALLET_EXCHANGE').success).toBeTruthy();
+      expect(OwnedVoucherChannelFilterSchema.safeParse('LUCKY_SPIN').success).toBeTruthy();
+      expect(OwnedVoucherChannelFilterSchema.safeParse('INVALID').success).toBeFalsy();
     });
   });
 });

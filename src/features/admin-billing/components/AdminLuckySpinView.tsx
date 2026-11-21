@@ -2,105 +2,77 @@
 
 /**
  * MỤC 5 — Màn hình Quản lý Vòng quay may mắn & Tỉ lệ rơi xu (`/admin/lucky-spin`):
- * - Thống kê lượt quay (`totalSpins`, `freeSpins`, `paidSpins`, `totalCoinsSpent`, `totalCoinsRewarded`, `totalVouchersIssued`).
- * - Cấu hình chung vòng quay (`GET / PUT /admin/lucky-spin/config`).
- * - Bảng ô quà DRAFT với phép tính trực tiếp `calculateDraftSlotProbabilities` (`%` chuẩn hóa & tổng `%` rơi `COIN`),
- *   xuất bản `DRAFT` → `PUBLISHED` (`POST /admin/lucky-spin/publish`) và xóa ô quà qua `AdminDeleteConfirmModal`.
+ * - Danh sách vòng quay: vòng quay đang xuất bản và tối đa `maxDraftWheels` vòng quay nháp (`GET /admin/lucky-spin/config`).
+ * - "Thêm vòng quay mới" tạo trọn vẹn một vòng quay nháp gồm toàn bộ ô thưởng (`POST /admin/lucky-spin/wheels`),
+ *   tổng tỉ lệ các ô đang bật không vượt quá 100%.
+ * - Với vòng quay nháp đang chọn: cấu hình (`PUT /admin/lucky-spin/config`), thêm/sửa/xóa ô quà
+ *   (`POST / PATCH / DELETE /admin/lucky-spin/rewards`), xuất bản khi đủ đúng 100% (`POST /admin/lucky-spin/publish`)
+ *   và xóa vòng quay nháp (`DELETE /admin/lucky-spin/wheels/:configVersion`).
+ * - Vòng quay đang xuất bản chỉ được xem.
  */
 
+import { isFulfilled } from '@reduxjs/toolkit';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, EmptyState, InlineAlert } from '@/components/ui';
 import {
   clearAdminModuleErrors,
-  createAdminLuckySpinReward,
+  createAdminLuckySpinWheel,
+  deleteAdminLuckySpinWheel,
   fetchAdminLuckySpinAll,
   fetchAdminVouchers,
-  publishAdminLuckySpin,
   requestAdminDeleteConfirm,
-  updateAdminLuckySpinConfig,
-  updateAdminLuckySpinReward,
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type {
-  AdminLuckySpinConfigDto,
+  AdminCreateLuckySpinWheelInput,
   AdminLuckySpinRewardItemDto,
-  AdminLuckySpinStatisticsDto,
-  AdminPublishLuckySpinInput,
-  AdminUpdateLuckySpinConfigInput,
-  AdminUpsertLuckySpinRewardInput,
+  AdminLuckySpinWheelDto,
 } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
-import { calculateDraftSlotProbabilities } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
-import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
-  AdminLuckySpinConfigModal,
-  AdminLuckySpinPublishModal,
-  AdminLuckySpinRewardModal,
-} from './AdminLuckySpinModals';
+  calculateDraftSlotProbabilities,
+  sumWheelActivePct,
+} from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
+import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT } from '@/validations/AdminBillingValidation';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { AdminLuckySpinCreateWheelModal } from './AdminLuckySpinCreateWheelModal';
+import type { LuckySpinDraftWheelDialog } from './AdminLuckySpinDraftWheelDialogs';
+import { AdminLuckySpinDraftWheelDialogs } from './AdminLuckySpinDraftWheelDialogs';
+import { AdminLuckySpinDeleteWheelModal } from './AdminLuckySpinModals';
+import {
+  AdminLuckySpinWheelsPanel,
+  LuckySpinWheelStatusBadge,
+  resolveLuckySpinWheelSelection,
+  resolveWheelTotalBadgeVariant,
+} from './AdminLuckySpinWheelsPanel';
 import { AdminBillingShell } from './shared/AdminBillingShell';
-
-/**
- * Renders the 6-card Lucky Spin KPI grid (`GET /admin/lucky-spin/statistics`).
- *
- * @param props - Lucky Spin statistics DTO.
- * @returns KPI cards grid.
- */
-const LuckySpinStatsGrid = (props: { stats: AdminLuckySpinStatisticsDto }) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_stat_total_spins')}</p>
-        <p className="mt-1 text-xl font-black text-[#1C1F26]">{props.stats.totalSpins}</p>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_stat_free_spins')}</p>
-        <p className="mt-1 text-xl font-black text-[#0E7C6B]">{props.stats.freeSpins}</p>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_stat_paid_spins')}</p>
-        <p className="mt-1 text-xl font-black text-[#1C1F26]">{props.stats.paidSpins}</p>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_stat_coins_spent')}</p>
-        <div className="mt-1">
-          <CoinBadge amount={props.stats.totalCoinsSpent} size="sm" />
-        </div>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_stat_coins_rewarded')}</p>
-        <div className="mt-1">
-          <CoinBadge amount={props.stats.totalCoinsRewarded} size="sm" />
-        </div>
-      </div>
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_stat_vouchers_issued')}</p>
-        <p className="mt-1 text-xl font-black text-[#1C1F26]">{props.stats.totalVouchersIssued}</p>
-      </div>
-    </div>
-  );
-};
 
 /**
  * Renders a single Lucky Spin reward slot row with live normalized probability.
  *
- * @param props - Slot DTO, live normalized percentage, and edit/delete callbacks.
+ * @param props - Slot DTO, live normalized percentage, read-only flag, and edit/delete callbacks.
  * @returns Table row element.
  */
 const LuckySpinSlotRow = (props: {
   slot: AdminLuckySpinRewardItemDto;
   livePct: number;
+  isReadOnly: boolean;
   onEdit: (slot: AdminLuckySpinRewardItemDto) => void;
   onDelete: (slot: AdminLuckySpinRewardItemDto, livePct: number) => void;
 }) => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
 
   let rewardSummary: React.ReactNode = '—';
   if (props.slot.rewardType === 'COIN') {
     rewardSummary = <CoinBadge amount={props.slot.coinAmount} size="sm" />;
   } else if (props.slot.rewardType === 'EXTRA_SPIN') {
-    rewardSummary = <Badge variant="primary">+{props.slot.extraSpins} spin</Badge>;
+    rewardSummary = (
+      <Badge variant="primary">
+        {t('spin_extra_spins_badge', { count: props.slot.extraSpins })}
+      </Badge>
+    );
   } else if (props.slot.rewardType === 'VOUCHER') {
     rewardSummary = (
       <span className="font-mono text-xs font-bold text-[#1C1F26]">
@@ -122,12 +94,12 @@ const LuckySpinSlotRow = (props: {
       </td>
       <td className="px-2.5 py-3.5">
         <Badge variant={props.slot.rewardType === 'COIN' ? 'warning' : 'neutral'}>
-          {props.slot.rewardType}
+          {labels.formatSpinRewardType(props.slot.rewardType)}
         </Badge>
       </td>
       <td className="px-2.5 py-3.5">{rewardSummary}</td>
       <td className="px-2.5 py-3.5 text-right font-mono text-xs font-bold text-[#1C1F26]">
-        {props.slot.probabilityWeight}
+        {props.slot.probabilityWeight}%
       </td>
       <td className="px-2.5 py-3.5 text-right font-mono text-xs font-extrabold text-[#0E7C6B]">
         {props.livePct}%
@@ -137,79 +109,139 @@ const LuckySpinSlotRow = (props: {
           {props.slot.isActive ? t('common_active') : t('common_inactive')}
         </Badge>
       </td>
-      <td aria-label={t('common_actions')} className="px-2.5 py-3.5">
-        <div className="flex items-center justify-end gap-1.5">
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<AppIcon name="edit" size={14} />}
-            onClick={() => {
-              props.onEdit(props.slot);
-            }}
-          >
-            {t('common_edit')}
-          </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            leftIcon={<AppIcon name="trash" size={14} />}
-            onClick={() => {
-              props.onDelete(props.slot, props.livePct);
-            }}
-          >
-            {t('common_delete')}
-          </Button>
-        </div>
-      </td>
+      {!props.isReadOnly && (
+        <td aria-label={t('common_actions')} className="px-2.5 py-3.5">
+          <div className="flex items-center justify-end gap-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<AppIcon name="edit" size={14} />}
+              onClick={() => {
+                props.onEdit(props.slot);
+              }}
+            >
+              {t('common_edit')}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              leftIcon={<AppIcon name="trash" size={14} />}
+              onClick={() => {
+                props.onDelete(props.slot, props.livePct);
+              }}
+            >
+              {t('common_delete')}
+            </Button>
+          </div>
+        </td>
+      )}
     </tr>
   );
 };
 
 /**
- * Renders the Lucky Spin published vs draft version summary strip.
+ * Renders the selected wheel header with status, total percentage, and DRAFT-only actions.
  *
- * @param props - Config DTO and live draft weight/coin-drop summary.
- * @returns Version banner strip.
+ * @param props - Selected wheel, total percentage, active slot count, and action callbacks.
+ * @returns Selected wheel header element.
  */
-const LuckySpinVersionBanner = (props: {
-  config: AdminLuckySpinConfigDto;
-  totalActiveWeight: number;
-  totalCoinProbabilityPct: number;
+const SelectedWheelHeader = (props: {
+  wheel: AdminLuckySpinWheelDto;
+  totalPct: number;
+  activeSlotCount: number;
+  onOpenConfig: () => void;
+  onAddSlot: () => void;
+  onPublish: () => void;
+  onDelete: () => void;
 }) => {
   const t = useTranslations('AdminBilling');
+  const isDraft = props.wheel.status === 'DRAFT';
+  const canPublish =
+    isDraft && props.activeSlotCount > 0 && props.totalPct === MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT;
+  const publishHint = t('spin_wheels_publish_requires_100', { pct: props.totalPct });
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DAD6CE] bg-[#FAF8F4] p-4 text-xs">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm font-extrabold text-[#1C1F26]">{props.config.name}</span>
-        <Badge variant="primary">
-          Published v{props.config.publishedVersion ?? props.config.configVersion}
-        </Badge>
-        <Badge variant="warning">
-          Draft v{props.config.draftVersion ?? props.config.configVersion}
-        </Badge>
+    <div className="mb-4 flex flex-col gap-3 border-b border-[#E2DED6] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate text-base font-extrabold text-[#1C1F26]">{props.wheel.name}</h2>
+            <span className="font-mono text-xs font-bold text-[#5B6170]">
+              {t('spin_wheels_version', { version: props.wheel.configVersion })}
+            </span>
+            <LuckySpinWheelStatusBadge status={props.wheel.status} />
+            <Badge variant={resolveWheelTotalBadgeVariant(props.totalPct)}>
+              {t('spin_wheels_total_pct', { pct: props.totalPct })}
+            </Badge>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {isDraft && (
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<AppIcon name="settings" size={15} />}
+                onClick={props.onOpenConfig}
+              >
+                {t('spin_open_config_btn')}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<AppIcon name="plus" size={15} />}
+                onClick={props.onAddSlot}
+              >
+                {t('spin_wheels_add_slot_btn')}
+              </Button>
+            </>
+          )}
+          <Button
+            variant="danger"
+            size="sm"
+            leftIcon={<AppIcon name="trash" size={15} />}
+            onClick={props.onDelete}
+          >
+            {t('spin_wheels_delete_btn')}
+          </Button>
+          {isDraft && (
+            <span title={canPublish ? undefined : publishHint}>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!canPublish}
+                leftIcon={<AppIcon name="check" size={15} />}
+                onClick={props.onPublish}
+              >
+                {t('spin_wheels_publish_btn')}
+              </Button>
+            </span>
+          )}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-4 font-bold text-[#5B6170]">
-        <span>
-          {t('spin_kpi_total_weight')}: {props.totalActiveWeight}
-        </span>
-        <span className="text-[#0E7C6B]">
-          {t('spin_kpi_coin_drop_rate')}: {props.totalCoinProbabilityPct}%
-        </span>
-      </div>
+
+      {isDraft && !canPublish && (
+        <p className="text-xs font-semibold text-[#7A5300]">{publishHint}</p>
+      )}
+      {!isDraft && (
+        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_wheels_selected_readonly')}</p>
+      )}
     </div>
   );
 };
 
 /**
- * Renders the Lucky Spin DRAFT reward slots table card or empty state.
+ * Renders the reward slots table of the selected wheel or an empty state.
  *
- * @param props - Slots array, loading flag, normalized percentages map, and action callbacks.
+ * @param props - Slots, loading flag, read-only flag, normalized percentages map, header, and action callbacks.
  * @returns Slots table card.
  */
 const LuckySpinRewardsTableCard = (props: {
+  header: React.ReactNode;
   rewards: AdminLuckySpinRewardItemDto[];
   isLoading: boolean;
+  isReadOnly: boolean;
   slotPercentages: Record<number, number>;
   onAddNew: () => void;
   onEdit: (slot: AdminLuckySpinRewardItemDto) => void;
@@ -219,14 +251,16 @@ const LuckySpinRewardsTableCard = (props: {
 
   return (
     <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
+      {props.header}
+
       {!props.isLoading && props.rewards.length === 0 && (
         <EmptyState
           mascotVariant="empty"
           mascotSize={90}
           title={t('spin_empty_title')}
           description={t('spin_empty_desc')}
-          actionLabel={t('spin_add_slot_btn')}
-          onActionClick={props.onAddNew}
+          actionLabel={props.isReadOnly ? undefined : t('spin_wheels_add_slot_btn')}
+          onActionClick={props.isReadOnly ? undefined : props.onAddNew}
         />
       )}
 
@@ -242,7 +276,9 @@ const LuckySpinRewardsTableCard = (props: {
                 <th className="px-2.5 py-3 text-right">{t('spin_slot_field_weight')}</th>
                 <th className="px-2.5 py-3 text-right">{t('spin_col_normalized_pct')}</th>
                 <th className="px-2.5 py-3">{t('common_status')}</th>
-                <th className="px-2.5 py-3 text-right">{t('common_actions')}</th>
+                {!props.isReadOnly && (
+                  <th className="px-2.5 py-3 text-right">{t('common_actions')}</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2DED6]">
@@ -251,6 +287,7 @@ const LuckySpinRewardsTableCard = (props: {
                   key={slot.id}
                   slot={slot}
                   livePct={props.slotPercentages[slot.id] ?? slot.normalizedProbabilityPct}
+                  isReadOnly={props.isReadOnly}
                   onEdit={props.onEdit}
                   onDelete={props.onDelete}
                 />
@@ -260,6 +297,61 @@ const LuckySpinRewardsTableCard = (props: {
         </div>
       )}
     </div>
+  );
+};
+
+/**
+ * Renders the selected wheel header and its reward slots table.
+ *
+ * @param props - Selected wheel, loading flag, dialog opener, and slot delete callback.
+ * @returns Selected wheel slots card.
+ */
+const SelectedWheelSlotsCard = (props: {
+  wheel: AdminLuckySpinWheelDto;
+  isLoading: boolean;
+  onOpenDialog: (
+    dialog: LuckySpinDraftWheelDialog,
+    slot?: AdminLuckySpinRewardItemDto | null,
+  ) => void;
+  onDeleteWheel: (wheel: AdminLuckySpinWheelDto) => void;
+  onDeleteSlot: (slot: AdminLuckySpinRewardItemDto, livePct: number) => void;
+}) => {
+  const probabilities = calculateDraftSlotProbabilities(props.wheel.slots);
+  const totalPct = sumWheelActivePct(props.wheel.slots);
+
+  return (
+    <LuckySpinRewardsTableCard
+      header={
+        <SelectedWheelHeader
+          wheel={props.wheel}
+          totalPct={totalPct}
+          activeSlotCount={probabilities.activeSlotCount}
+          onOpenConfig={() => {
+            props.onOpenDialog('config');
+          }}
+          onAddSlot={() => {
+            props.onOpenDialog('slot');
+          }}
+          onPublish={() => {
+            props.onOpenDialog('publish');
+          }}
+          onDelete={() => {
+            props.onDeleteWheel(props.wheel);
+          }}
+        />
+      }
+      rewards={props.wheel.slots}
+      isLoading={props.isLoading}
+      isReadOnly={props.wheel.status !== 'DRAFT'}
+      slotPercentages={probabilities.slotPercentages}
+      onAddNew={() => {
+        props.onOpenDialog('slot');
+      }}
+      onEdit={(slot) => {
+        props.onOpenDialog('slot', slot);
+      }}
+      onDelete={props.onDeleteSlot}
+    />
   );
 };
 
@@ -274,47 +366,61 @@ export const AdminLuckySpinView = () => {
   const spinState = useAppSelector((state) => state.adminBilling.luckySpin);
   const activeVouchers = useAppSelector((state) => state.adminBilling.vouchers.items);
 
-  const [configOpen, setConfigOpen] = useState(false);
-  const [slotModalOpen, setSlotModalOpen] = useState(false);
+  const [selectedVersion, setSelectedVersion] = useState<number | null>(null);
+  const [dialog, setDialog] = useState<LuckySpinDraftWheelDialog | null>(null);
   const [editingSlot, setEditingSlot] = useState<AdminLuckySpinRewardItemDto | null>(null);
-  const [publishOpen, setPublishOpen] = useState(false);
+  const [createWheelOpen, setCreateWheelOpen] = useState(false);
+  const [deletingWheel, setDeletingWheel] = useState<AdminLuckySpinWheelDto | null>(null);
 
   useEffect(() => {
     void dispatch(fetchAdminLuckySpinAll());
     void dispatch(fetchAdminVouchers({ status: 'ACTIVE', limit: 50 }));
   }, [dispatch]);
 
-  const draftProbabilities = calculateDraftSlotProbabilities(spinState.rewards);
-  const { config, statistics: stats } = spinState;
+  const selection = resolveLuckySpinWheelSelection(spinState.wheels, selectedVersion);
+  const { selectedWheel } = selection;
   const pageError = spinState.configError ?? spinState.rewardsError;
-  const resolvedDraftVersion = config?.draftVersion ?? config?.configVersion;
+  const isLoading = spinState.configStatus === 'loading' && spinState.wheels === null;
+  const limitMessage = t('spin_wheels_limit_reached', { max: selection.maxDraftWheels });
 
-  const handleSaveConfig = async (input: AdminUpdateLuckySpinConfigInput) => {
-    const res = await dispatch(updateAdminLuckySpinConfig(input));
-    if (res.meta.requestStatus === 'fulfilled') {
-      setConfigOpen(false);
-    }
+  const openDialog = (
+    next: LuckySpinDraftWheelDialog,
+    slot: AdminLuckySpinRewardItemDto | null = null,
+  ) => {
+    dispatch(clearAdminModuleErrors());
+    setEditingSlot(slot);
+    setDialog(next);
   };
 
-  const handleSaveSlot = async (input: AdminUpsertLuckySpinRewardInput) => {
-    if (editingSlot && typeof input.id === 'number') {
-      const res = await dispatch(updateAdminLuckySpinReward({ ...input, id: input.id }));
-      if (res.meta.requestStatus === 'fulfilled') {
-        setSlotModalOpen(false);
-      }
+  const openCreateWheel = () => {
+    dispatch(clearAdminModuleErrors());
+    setCreateWheelOpen(true);
+  };
+
+  const openDeleteWheel = (target: AdminLuckySpinWheelDto) => {
+    dispatch(clearAdminModuleErrors());
+    setDeletingWheel(target);
+  };
+
+  const handleConfirmDeleteWheel = async () => {
+    if (!deletingWheel) {
       return;
     }
-
-    const res = await dispatch(createAdminLuckySpinReward(input));
-    if (res.meta.requestStatus === 'fulfilled') {
-      setSlotModalOpen(false);
+    const targetVer = deletingWheel.configVersion;
+    const res = await dispatch(deleteAdminLuckySpinWheel(targetVer));
+    if (isFulfilled(deleteAdminLuckySpinWheel)(res)) {
+      if (selectedVersion === targetVer) {
+        setSelectedVersion(null);
+      }
+      setDeletingWheel(null);
     }
   };
 
-  const handleConfirmPublish = async (input: AdminPublishLuckySpinInput) => {
-    const res = await dispatch(publishAdminLuckySpin(input));
-    if (res.meta.requestStatus === 'fulfilled') {
-      setPublishOpen(false);
+  const handleCreateWheel = async (input: AdminCreateLuckySpinWheelInput) => {
+    const res = await dispatch(createAdminLuckySpinWheel(input));
+    if (isFulfilled(createAdminLuckySpinWheel)(res)) {
+      setSelectedVersion(res.payload.configVersion);
+      setCreateWheelOpen(false);
     }
   };
 
@@ -323,43 +429,17 @@ export const AdminLuckySpinView = () => {
       title={t('spin_page_title')}
       subtitle={t('spin_page_subtitle')}
       actions={
-        <>
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<AppIcon name="settings" size={15} />}
-            onClick={() => {
-              dispatch(clearAdminModuleErrors());
-              setConfigOpen(true);
-            }}
-          >
-            {t('spin_open_config_btn')}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<AppIcon name="plus" size={15} />}
-            onClick={() => {
-              dispatch(clearAdminModuleErrors());
-              setEditingSlot(null);
-              setSlotModalOpen(true);
-            }}
-          >
-            {t('spin_add_slot_btn')}
-          </Button>
+        <span title={selection.isDraftLimitReached ? limitMessage : undefined}>
           <Button
             variant="primary"
             size="sm"
-            disabled={draftProbabilities.activeSlotCount === 0}
-            leftIcon={<AppIcon name="check" size={15} />}
-            onClick={() => {
-              dispatch(clearAdminModuleErrors());
-              setPublishOpen(true);
-            }}
+            disabled={selection.isDraftLimitReached}
+            leftIcon={<AppIcon name="plus" size={15} />}
+            onClick={openCreateWheel}
           >
-            {t('spin_publish_btn')}
+            {t('spin_wheels_add_btn')}
           </Button>
-        </>
+        </span>
       }
     >
       {pageError !== null && (
@@ -374,89 +454,102 @@ export const AdminLuckySpinView = () => {
         />
       )}
 
-      {stats && <LuckySpinStatsGrid stats={stats} />}
-
-      {config && (
-        <LuckySpinVersionBanner
-          config={config}
-          totalActiveWeight={draftProbabilities.totalActiveWeight}
-          totalCoinProbabilityPct={draftProbabilities.totalCoinProbabilityPct}
+      {selection.isDraftLimitReached && (
+        <InlineAlert
+          variant="warning"
+          title={t('spin_wheels_draft_counter', {
+            count: selection.draftWheels.length,
+            max: selection.maxDraftWheels,
+          })}
+          message={limitMessage}
         />
       )}
 
-      <LuckySpinRewardsTableCard
-        rewards={spinState.rewards}
-        isLoading={spinState.rewardsStatus === 'loading'}
-        slotPercentages={draftProbabilities.slotPercentages}
-        onAddNew={() => {
-          setEditingSlot(null);
-          setSlotModalOpen(true);
-        }}
-        onEdit={(selected) => {
-          dispatch(clearAdminModuleErrors());
-          setEditingSlot(selected);
-          setSlotModalOpen(true);
-        }}
-        onDelete={(selected, pct) => {
-          dispatch(
-            requestAdminDeleteConfirm({
-              kind: 'LUCKY_SPIN_REWARD',
-              id: selected.id,
-              name: selected.name,
-              rewardType: selected.rewardType,
-              normalizedProbabilityPct: pct,
-            }),
-          );
-        }}
-      />
+      {selection.allWheels.length > 0 && (
+        <AdminLuckySpinWheelsPanel
+          publishedWheel={selection.publishedWheel}
+          draftWheels={selection.draftWheels}
+          maxDraftWheels={selection.maxDraftWheels}
+          selectedVersion={selectedWheel?.configVersion ?? null}
+          onSelect={setSelectedVersion}
+          onDelete={openDeleteWheel}
+        />
+      )}
 
-      {configOpen && (
-        <AdminLuckySpinConfigModal
-          key={`spin-cfg-${config?.configVersion ?? 0}`}
-          isOpen={configOpen}
-          config={config}
-          isSubmitting={spinState.mutationStatus === 'loading'}
-          error={spinState.mutationError}
-          onClose={() => {
-            setConfigOpen(false);
-          }}
-          onSubmit={(input) => {
-            void handleSaveConfig(input);
+      {!isLoading && selection.allWheels.length === 0 && pageError === null && (
+        <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
+          <EmptyState
+            mascotVariant="empty"
+            mascotSize={90}
+            title={t('spin_wheels_empty_title')}
+            description={t('spin_wheels_empty_desc')}
+            actionLabel={t('spin_wheels_add_btn')}
+            onActionClick={openCreateWheel}
+          />
+        </div>
+      )}
+
+      {selectedWheel && (
+        <SelectedWheelSlotsCard
+          wheel={selectedWheel}
+          isLoading={isLoading}
+          onOpenDialog={openDialog}
+          onDeleteWheel={openDeleteWheel}
+          onDeleteSlot={(selected, pct) => {
+            dispatch(
+              requestAdminDeleteConfirm({
+                kind: 'LUCKY_SPIN_REWARD',
+                id: selected.id,
+                name: selected.name,
+                rewardType: selected.rewardType,
+                normalizedProbabilityPct: pct,
+              }),
+            );
           }}
         />
       )}
 
-      {slotModalOpen && (
-        <AdminLuckySpinRewardModal
-          key={editingSlot ? `slot-${editingSlot.id}` : 'slot-new'}
-          isOpen={slotModalOpen}
-          editingSlot={editingSlot}
-          draftVersion={resolvedDraftVersion}
+      {createWheelOpen && (
+        <AdminLuckySpinCreateWheelModal
+          isOpen={createWheelOpen}
+          baseWheel={selection.publishedWheel}
           activeVouchers={activeVouchers}
-          isSubmitting={spinState.mutationStatus === 'loading'}
-          error={spinState.mutationError}
+          isSubmitting={spinState.wheelMutationStatus === 'loading'}
+          error={spinState.wheelMutationError}
           onClose={() => {
-            setSlotModalOpen(false);
+            setCreateWheelOpen(false);
           }}
           onSubmit={(input) => {
-            void handleSaveSlot(input);
+            void handleCreateWheel(input);
           }}
         />
       )}
 
-      {publishOpen && (
-        <AdminLuckySpinPublishModal
-          isOpen={publishOpen}
-          draftVersion={resolvedDraftVersion}
-          activeSlotCount={draftProbabilities.activeSlotCount}
-          totalCoinProbabilityPct={draftProbabilities.totalCoinProbabilityPct}
-          isPublishing={spinState.publishStatus === 'loading'}
-          publishError={spinState.publishError}
+      {selectedWheel?.status === 'DRAFT' && (
+        <AdminLuckySpinDraftWheelDialogs
+          dialog={dialog}
+          wheel={selectedWheel}
+          publishedVersion={selection.publishedWheel?.configVersion ?? null}
+          editingSlot={editingSlot}
           onClose={() => {
-            setPublishOpen(false);
+            setDialog(null);
           }}
-          onConfirmPublish={(input) => {
-            void handleConfirmPublish(input);
+        />
+      )}
+      {deletingWheel && (
+        <AdminLuckySpinDeleteWheelModal
+          isOpen
+          wheelName={deletingWheel.name}
+          configVersion={deletingWheel.configVersion}
+          slotCount={deletingWheel.slots.length}
+          isPublished={deletingWheel.status === 'PUBLISHED'}
+          isDeleting={spinState.wheelMutationStatus === 'loading'}
+          error={spinState.wheelMutationError}
+          onClose={() => {
+            setDeletingWheel(null);
+          }}
+          onConfirm={() => {
+            void handleConfirmDeleteWheel();
           }}
         />
       )}

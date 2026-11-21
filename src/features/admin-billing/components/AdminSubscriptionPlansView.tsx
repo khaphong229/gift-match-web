@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * MỤC 2 — Màn hình Quản lý Gói đăng ký Pro (`/admin/subscription-plans`):
- * - Khóa nút tắt gói mặc định `FREE`.
+ * MỤC 2 — Màn hình Quản lý Gói đăng ký (`/admin/subscription-plans`):
+ * - Cho phép chỉnh sửa thông tin & quyền lợi của gói mặc định `FREE` (giữ `priceVnd = 0`, `trialDays = 0` và khóa nút tắt `isActive = true`).
  * - Gắn nhãn lịch sử cho `PLUS_MONTHLY` (chỉ cho tắt nếu còn bật, không cho sửa).
  * - Biểu mẫu Tạo / Chỉnh sửa gói Pro khóa cứng `tier = 'PRO'` và chu kỳ `30` hoặc `365` ngày.
  */
@@ -21,29 +21,34 @@ import {
 } from '@/components/ui';
 import {
   clearAdminModuleErrors,
-  createAdminProPlan,
   deactivateAdminLegacyPlan,
   fetchAdminSubscriptionPlans,
   updateAdminProPlan,
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type {
   AdminSubscriptionPlanItemDto,
-  AdminUpsertProPlanInput,
+  AdminUpdateSubscriptionPlanInput,
 } from '@/features/admin-billing/types/adminM09.types';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
-import { AdminProSubscriptionPlanValidation } from '@/validations/AdminBillingValidation';
+import {
+  AdminFreeSubscriptionPlanValidation,
+  AdminProSubscriptionPlanValidation,
+} from '@/validations/AdminBillingValidation';
 import { parseFormInt, trimToNull, trimToUndefined } from '../utils/adminFormParsers';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 
 /**
- * Renders the Pro plan numeric benefits fieldset (`maxRecipients`, `dailyFreeSpins`, `bonusCoins`).
+ * Renders the plan numeric benefits fieldset (`maxRecipients`, `dailyFreeSpins`, `bonusCoins`).
  *
- * @param props - Controlled string values and setters for the three Pro benefits.
+ * @param props - Heading label, controlled string values, and setters for the three plan benefits.
  * @returns Benefits fieldset card.
  */
-const ProPlanBenefitsFields = (props: {
+const PlanBenefitsFields = (props: {
+  heading: string;
+  minRecipients: number;
+  maxRecipientsLimit: number;
   maxRecipients: string;
   dailyFreeSpins: string;
   bonusCoins: string;
@@ -55,7 +60,7 @@ const ProPlanBenefitsFields = (props: {
 
   return (
     <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4">
-      <p className="mb-2.5 text-xs font-extrabold text-[#1C1F26]">{t('plans_benefits_heading')}</p>
+      <p className="mb-2.5 text-xs font-extrabold text-[#1C1F26]">{props.heading}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label
@@ -67,7 +72,8 @@ const ProPlanBenefitsFields = (props: {
           <input
             id="pro-benefit-recipients"
             type="number"
-            min={0}
+            min={props.minRecipients}
+            max={props.maxRecipientsLimit}
             value={props.maxRecipients}
             onChange={(e) => {
               props.onChangeMaxRecipients(e.target.value);
@@ -87,6 +93,7 @@ const ProPlanBenefitsFields = (props: {
             id="pro-benefit-spins"
             type="number"
             min={0}
+            max={1000}
             value={props.dailyFreeSpins}
             onChange={(e) => {
               props.onChangeDailyFreeSpins(e.target.value);
@@ -106,6 +113,7 @@ const ProPlanBenefitsFields = (props: {
             id="pro-benefit-coins"
             type="number"
             min={0}
+            max={1_000_000}
             value={props.bonusCoins}
             onChange={(e) => {
               props.onChangeBonusCoins(e.target.value);
@@ -124,16 +132,15 @@ const ProPlanBenefitsFields = (props: {
  * @param plan - Optional editing plan DTO.
  * @returns `'PRO_YEARLY'` or `'PRO_MONTHLY'`.
  */
-const resolveInitialProCode = (
-  plan: AdminSubscriptionPlanItemDto | null,
-): 'PRO_MONTHLY' | 'PRO_YEARLY' =>
-  plan?.code === 'PRO_YEARLY' || plan?.billingCycleDays === 365 ? 'PRO_YEARLY' : 'PRO_MONTHLY';
+const resolveInitialProCode = (plan: AdminSubscriptionPlanItemDto): 'PRO_MONTHLY' | 'PRO_YEARLY' =>
+  plan.code === 'PRO_YEARLY' || plan.billingCycleDays === 365 ? 'PRO_YEARLY' : 'PRO_MONTHLY';
 
 type ProPlanFormDraft = {
   code: 'PRO_MONTHLY' | 'PRO_YEARLY';
   name: string;
   description: string;
   priceVnd: string;
+  billingCycleDays: string;
   trialDays: string;
   isActive: boolean;
   maxRecipients: string;
@@ -143,57 +150,44 @@ type ProPlanFormDraft = {
 };
 
 /**
- * Creates the initial controlled draft state for `ProPlanFormModal`.
+ * Creates the initial controlled draft state for `SubscriptionPlanFormModal`.
  *
- * @param plan - Optional editing plan DTO.
+ * @param plan - Target editing plan DTO.
  * @returns Initial form draft values.
  */
-const createInitialProPlanDraft = (plan: AdminSubscriptionPlanItemDto | null): ProPlanFormDraft => {
-  if (!plan) {
-    return {
-      code: 'PRO_MONTHLY',
-      name: 'GiftMatch Pro',
-      description: '',
-      priceVnd: '99000',
-      trialDays: '0',
-      isActive: true,
-      maxRecipients: '50',
-      dailyFreeSpins: '3',
-      bonusCoins: '300',
-      reason: '',
-    };
-  }
-
-  return {
-    code: resolveInitialProCode(plan),
-    name: plan.name,
-    description: plan.description ?? '',
-    priceVnd: String(plan.priceVnd),
-    trialDays: String(plan.trialDays),
-    isActive: plan.isActive,
-    maxRecipients: String(plan.benefits.maxRecipients),
-    dailyFreeSpins: String(plan.benefits.dailyFreeSpins),
-    bonusCoins: String(plan.benefits.bonusCoins),
-    reason: '',
-  };
-};
+const createInitialProPlanDraft = (plan: AdminSubscriptionPlanItemDto): ProPlanFormDraft => ({
+  code: resolveInitialProCode(plan),
+  name: plan.name,
+  description: plan.description ?? '',
+  priceVnd: String(plan.priceVnd),
+  billingCycleDays: String(plan.billingCycleDays > 0 ? plan.billingCycleDays : 30),
+  trialDays: String(plan.trialDays),
+  isActive: plan.isActive,
+  maxRecipients: String(plan.benefits.maxRecipients),
+  dailyFreeSpins: String(plan.benefits.dailyFreeSpins),
+  bonusCoins: String(plan.benefits.bonusCoins),
+  reason: '',
+});
 
 /**
- * Renders the Create / Edit Pro Subscription Plan modal (`tier` locked to `'PRO'`, `30 | 365` days).
+ * Renders the Edit Free or Pro Subscription Plan modal.
+ * When editing `FREE`, keeps `tier = 'FREE'`, `priceVnd = 0`, `trialDays = 0`, and `isActive = true`
+ * locked with helper notes while allowing `name`, `description`, `billingCycleDays` (`1..3650`),
+ * `benefits`, and `reason` updates.
  *
- * @param props - Open state, optional editing Pro plan, loading/error states, and submit callback.
- * @returns Pro plan editor modal.
+ * @param props - Editing plan, loading/error states, and update callback.
+ * @returns Subscription plan editor modal.
  */
-const ProPlanFormModal = (props: {
-  isOpen: boolean;
-  editingPlan: AdminSubscriptionPlanItemDto | null;
+const SubscriptionPlanFormModal = (props: {
+  editingPlan: AdminSubscriptionPlanItemDto;
   isSubmitting: boolean;
   mutationError: string | null;
   onClose: () => void;
-  onSubmit: (input: AdminUpsertProPlanInput) => void;
+  onSubmitUpdate: (input: AdminUpdateSubscriptionPlanInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
   const plan = props.editingPlan;
+  const isEditingFree = plan.code === 'FREE' || plan.tier === 'FREE';
 
   const [draft, setDraft] = useState<ProPlanFormDraft>(() => createInitialProPlanDraft(plan));
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -206,8 +200,54 @@ const ProPlanFormModal = (props: {
     event.preventDefault();
     setValidationError(null);
 
+    const parsedBenefits = {
+      maxRecipients: parseFormInt(draft.maxRecipients, 0),
+      dailyFreeSpins: parseFormInt(draft.dailyFreeSpins, 0),
+      bonusCoins: parseFormInt(draft.bonusCoins, 0),
+    };
+
+    if (isEditingFree) {
+      const freeParsed = AdminFreeSubscriptionPlanValidation.safeParse({
+        expectedVersion: plan.version,
+        code: plan.code,
+        tier: 'FREE',
+        name: draft.name.trim(),
+        description: trimToNull(draft.description),
+        priceVnd: 0,
+        billingCycle: null,
+        billingCycleDays: parseFormInt(draft.billingCycleDays, 0),
+        trialDays: 0,
+        isActive: true,
+        benefits: parsedBenefits,
+        reason: trimToUndefined(draft.reason),
+      });
+
+      if (!freeParsed.success) {
+        const [issue] = freeParsed.error.issues;
+        setValidationError(issue?.message ?? t('form_validation_failed'));
+        return;
+      }
+
+      props.onSubmitUpdate({
+        id: plan.id,
+        expectedVersion: freeParsed.data.expectedVersion,
+        code: freeParsed.data.code,
+        tier: 'FREE',
+        name: freeParsed.data.name,
+        description: freeParsed.data.description,
+        priceVnd: 0,
+        billingCycle: null,
+        billingCycleDays: freeParsed.data.billingCycleDays,
+        trialDays: 0,
+        isActive: true,
+        benefits: freeParsed.data.benefits,
+        reason: freeParsed.data.reason,
+      });
+      return;
+    }
+
     const parsed = AdminProSubscriptionPlanValidation.safeParse({
-      expectedVersion: plan?.version,
+      expectedVersion: plan.version,
       code: draft.code,
       tier: 'PRO',
       name: draft.name.trim(),
@@ -216,11 +256,7 @@ const ProPlanFormModal = (props: {
       billingCycleDays: draft.code === 'PRO_YEARLY' ? 365 : 30,
       trialDays: parseFormInt(draft.trialDays, 0),
       isActive: draft.isActive,
-      benefits: {
-        maxRecipients: parseFormInt(draft.maxRecipients, 0),
-        dailyFreeSpins: parseFormInt(draft.dailyFreeSpins, 0),
-        bonusCoins: parseFormInt(draft.bonusCoins, 0),
-      },
+      benefits: parsedBenefits,
       reason: trimToUndefined(draft.reason),
     });
 
@@ -230,9 +266,9 @@ const ProPlanFormModal = (props: {
       return;
     }
 
-    props.onSubmit({
-      id: plan?.id,
-      expectedVersion: plan?.version,
+    props.onSubmitUpdate({
+      id: plan.id,
+      expectedVersion: plan.version,
       code: parsed.data.code,
       tier: 'PRO',
       name: parsed.data.name,
@@ -247,59 +283,122 @@ const ProPlanFormModal = (props: {
   };
 
   const alertMessage = validationError ?? props.mutationError;
-  const modalSubtitle = plan
-    ? t('plans_edit_modal_subtitle', { code: plan.code, version: plan.version })
-    : t('plans_create_modal_subtitle');
+  const modalTitle = isEditingFree ? t('plans_edit_free_modal_title') : t('plans_edit_modal_title');
+  const modalSubtitle = t('plans_edit_modal_subtitle', { code: plan.code, version: plan.version });
 
   return (
-    <Modal
-      isOpen={props.isOpen}
-      size="lg"
-      onClose={props.onClose}
-      title={plan ? t('plans_edit_modal_title') : t('plans_create_modal_title')}
-      subtitle={modalSubtitle}
-    >
+    <Modal isOpen size="lg" onClose={props.onClose} title={modalTitle} subtitle={modalSubtitle}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {alertMessage !== null && (
           <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
         )}
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="pro-plan-code" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('plans_field_cycle')} *
-            </label>
-            <select
-              id="pro-plan-code"
-              disabled={Boolean(plan)}
-              value={draft.code}
-              onChange={(e) => {
-                patchDraft({
-                  code: e.target.value === 'PRO_YEARLY' ? 'PRO_YEARLY' : 'PRO_MONTHLY',
-                });
-              }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6]"
-            >
-              <option value="PRO_MONTHLY">{t('plans_cycle_monthly')}</option>
-              <option value="PRO_YEARLY">{t('plans_cycle_yearly')}</option>
-            </select>
-          </div>
+        {isEditingFree ? (
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor="free-plan-tier"
+                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              >
+                {t('plans_field_tier')}
+              </label>
+              <input
+                id="free-plan-tier"
+                type="text"
+                readOnly
+                disabled
+                value={t('plans_tier_free')}
+                className="h-10.5 w-full rounded-xl border border-[#E2DED6] bg-[#EFECE6] px-3 text-sm font-bold text-[#5B6170]"
+              />
+              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+                {t('plans_free_tier_locked_hint')}
+              </p>
+            </div>
 
-          <div>
-            <label htmlFor="pro-plan-name" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('plans_field_name')} *
-            </label>
-            <input
-              id="pro-plan-name"
-              type="text"
-              value={draft.name}
-              onChange={(e) => {
-                patchDraft({ name: e.target.value });
-              }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
-            />
+            <div>
+              <label
+                htmlFor="pro-plan-name"
+                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              >
+                {t('plans_field_name')} *
+              </label>
+              <input
+                id="pro-plan-name"
+                type="text"
+                minLength={3}
+                maxLength={100}
+                value={draft.name}
+                onChange={(e) => {
+                  patchDraft({ name: e.target.value });
+                }}
+                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="free-plan-cycle-days"
+                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              >
+                {t('plans_field_cycle_days')} *
+              </label>
+              <input
+                id="free-plan-cycle-days"
+                type="number"
+                min={1}
+                max={3650}
+                value={draft.billingCycleDays}
+                onChange={(e) => {
+                  patchDraft({ billingCycleDays: e.target.value });
+                }}
+                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]"
+              />
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="pro-plan-code"
+                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              >
+                {t('plans_field_cycle')} *
+              </label>
+              <select
+                id="pro-plan-code"
+                disabled
+                value={draft.code}
+                onChange={(e) => {
+                  patchDraft({
+                    code: e.target.value === 'PRO_YEARLY' ? 'PRO_YEARLY' : 'PRO_MONTHLY',
+                  });
+                }}
+                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6]"
+              >
+                <option value="PRO_MONTHLY">{t('plans_cycle_monthly')}</option>
+                <option value="PRO_YEARLY">{t('plans_cycle_yearly')}</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="pro-plan-name"
+                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              >
+                {t('plans_field_name')} *
+              </label>
+              <input
+                id="pro-plan-name"
+                type="text"
+                value={draft.name}
+                onChange={(e) => {
+                  patchDraft({ name: e.target.value });
+                }}
+                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              />
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
@@ -309,13 +408,19 @@ const ProPlanFormModal = (props: {
             <input
               id="pro-plan-price"
               type="number"
-              min={1}
-              value={draft.priceVnd}
+              min={isEditingFree ? 0 : 1}
+              disabled={isEditingFree}
+              value={isEditingFree ? '0' : draft.priceVnd}
               onChange={(e) => {
                 patchDraft({ priceVnd: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6] disabled:text-[#5B6170]"
             />
+            {isEditingFree && (
+              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+                {t('plans_free_price_locked_hint')}
+              </p>
+            )}
           </div>
 
           <div>
@@ -327,16 +432,25 @@ const ProPlanFormModal = (props: {
               type="number"
               min={0}
               max={365}
-              value={draft.trialDays}
+              disabled={isEditingFree}
+              value={isEditingFree ? '0' : draft.trialDays}
               onChange={(e) => {
                 patchDraft({ trialDays: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26] disabled:bg-[#EFECE6] disabled:text-[#5B6170]"
             />
+            {isEditingFree && (
+              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+                {t('plans_free_trial_locked_hint')}
+              </p>
+            )}
           </div>
         </div>
 
-        <ProPlanBenefitsFields
+        <PlanBenefitsFields
+          heading={isEditingFree ? t('plans_free_benefits_heading') : t('plans_benefits_heading')}
+          minRecipients={isEditingFree ? 1 : 0}
+          maxRecipientsLimit={isEditingFree ? 10_000 : 100_000}
           maxRecipients={draft.maxRecipients}
           dailyFreeSpins={draft.dailyFreeSpins}
           bonusCoins={draft.bonusCoins}
@@ -358,6 +472,7 @@ const ProPlanFormModal = (props: {
           <textarea
             id="pro-plan-desc"
             rows={2}
+            maxLength={isEditingFree ? 1000 : 500}
             value={draft.description}
             onChange={(e) => {
               patchDraft({ description: e.target.value });
@@ -366,16 +481,23 @@ const ProPlanFormModal = (props: {
           />
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+        <label
+          className={`flex items-center gap-2 text-xs font-bold ${
+            isEditingFree ? 'text-[#5B6170]' : 'cursor-pointer text-[#1C1F26]'
+          }`}
+        >
           <input
             type="checkbox"
-            checked={draft.isActive}
+            disabled={isEditingFree}
+            checked={isEditingFree ? true : draft.isActive}
             onChange={(e) => {
               patchDraft({ isActive: e.target.checked });
             }}
             className="h-4 w-4 accent-[#0E7C6B]"
           />
-          <span>{t('plans_field_is_active')}</span>
+          <span>
+            {isEditingFree ? t('plans_free_always_active_label') : t('plans_field_is_active')}
+          </span>
         </label>
 
         <div>
@@ -419,9 +541,13 @@ export const AdminSubscriptionPlansView = () => {
 
   const [search, setSearch] = useState('');
   const [tierFilter, setTierFilter] = useState<'ALL' | 'FREE' | 'PRO'>('ALL');
-  const [includeInactive, setIncludeInactive] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [includeInactive, setIncludeInactive] = useState(false);
   const [editingPlan, setEditingPlan] = useState<AdminSubscriptionPlanItemDto | null>(null);
+  const [lastUpdatedPlanName, setLastUpdatedPlanName] = useState<string | null>(null);
+
+  const visiblePlans = includeInactive
+    ? plansState.items
+    : plansState.items.filter((plan) => plan.isActive);
 
   useEffect(() => {
     void dispatch(
@@ -432,46 +558,48 @@ export const AdminSubscriptionPlansView = () => {
     );
   }, [dispatch, includeInactive, tierFilter]);
 
-  const handlePlanSubmit = async (input: AdminUpsertProPlanInput) => {
-    if (editingPlan && typeof input.expectedVersion === 'number') {
-      const res = await dispatch(
-        updateAdminProPlan({
-          ...input,
-          id: editingPlan.id,
-          expectedVersion: input.expectedVersion,
+  const handleUpdateSubmit = async (input: AdminUpdateSubscriptionPlanInput) => {
+    const res = await dispatch(updateAdminProPlan(input));
+    if (res.meta.requestStatus === 'fulfilled') {
+      setEditingPlan(null);
+      setLastUpdatedPlanName(input.name);
+      void dispatch(
+        fetchAdminSubscriptionPlans({
+          includeInactive,
+          tier: tierFilter === 'ALL' ? undefined : tierFilter,
+          search: trimToUndefined(search),
         }),
       );
-      if (res.meta.requestStatus === 'fulfilled') {
-        setModalOpen(false);
-      }
       return;
     }
-
-    const res = await dispatch(createAdminProPlan(input));
-    if (res.meta.requestStatus === 'fulfilled') {
-      setModalOpen(false);
+    if (
+      updateAdminProPlan.rejected.match(res) &&
+      (res.payload?.status === 409 ||
+        res.payload?.errorCode === 'SUBSCRIPTION_PLAN_VERSION_CONFLICT')
+    ) {
+      setEditingPlan(null);
+      void dispatch(
+        fetchAdminSubscriptionPlans({
+          includeInactive,
+          tier: tierFilter === 'ALL' ? undefined : tierFilter,
+          search: trimToUndefined(search),
+        }),
+      );
     }
   };
 
   return (
-    <AdminBillingShell
-      title={t('plans_page_title')}
-      subtitle={t('plans_page_subtitle')}
-      actions={
-        <Button
-          variant="primary"
-          size="sm"
-          leftIcon={<AppIcon name="plus" size={15} />}
-          onClick={() => {
-            dispatch(clearAdminModuleErrors());
-            setEditingPlan(null);
-            setModalOpen(true);
+    <AdminBillingShell title={t('plans_page_title')} subtitle={t('plans_page_subtitle')}>
+      {lastUpdatedPlanName !== null && (
+        <InlineAlert
+          variant="success"
+          title={t('plans_update_success_title')}
+          message={t('plans_update_success_desc', { name: lastUpdatedPlanName })}
+          onClose={() => {
+            setLastUpdatedPlanName(null);
           }}
-        >
-          {t('plans_create_btn')}
-        </Button>
-      }
-    >
+        />
+      )}
       {plansState.error && (
         <InlineAlert
           variant="error"
@@ -515,8 +643,8 @@ export const AdminSubscriptionPlansView = () => {
               className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
             >
               <option value="ALL">{t('plans_filter_tier_all')}</option>
-              <option value="PRO">PRO</option>
-              <option value="FREE">FREE</option>
+              <option value="PRO">{t('plans_tier_pro')}</option>
+              <option value="FREE">{t('plans_tier_free')}</option>
             </select>
 
             <label className="flex cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 py-2 text-xs font-bold text-[#1C1F26]">
@@ -533,7 +661,7 @@ export const AdminSubscriptionPlansView = () => {
           </div>
         </div>
 
-        {plansState.status !== 'loading' && plansState.items.length === 0 && (
+        {plansState.status !== 'loading' && visiblePlans.length === 0 && (
           <EmptyState
             mascotVariant="empty"
             mascotSize={92}
@@ -543,8 +671,8 @@ export const AdminSubscriptionPlansView = () => {
         )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {plansState.items.map((plan) => {
-            const isFree = plan.tier === 'FREE';
+          {visiblePlans.map((plan) => {
+            const isFree = plan.code === 'FREE' || plan.tier === 'FREE';
             const isLegacyPlus = plan.tier === 'PLUS';
 
             return (
@@ -572,7 +700,7 @@ export const AdminSubscriptionPlansView = () => {
                   <p className="mt-1 text-2xl font-black text-[#0E7C6B]">
                     {formatCurrencyVnd(plan.priceVnd)}
                     <span className="ml-1 text-xs font-semibold text-[#5B6170]">
-                      / {plan.billingCycleDays}d
+                      / {t('plans_cycle_days_unit', { days: plan.billingCycleDays })}
                     </span>
                   </p>
 
@@ -601,12 +729,6 @@ export const AdminSubscriptionPlansView = () => {
                 </div>
 
                 <div className="flex items-center justify-end gap-2 border-t border-[#E2DED6] pt-3">
-                  {isFree && (
-                    <Button variant="outline" size="sm" disabled>
-                      {t('plans_free_locked_btn')}
-                    </Button>
-                  )}
-
                   {isLegacyPlus && plan.isActive && (
                     <Button
                       variant="danger"
@@ -624,7 +746,7 @@ export const AdminSubscriptionPlansView = () => {
                     </Button>
                   )}
 
-                  {!isFree && !isLegacyPlus && (
+                  {!isLegacyPlus && (
                     <Button
                       variant="secondary"
                       size="sm"
@@ -632,7 +754,6 @@ export const AdminSubscriptionPlansView = () => {
                       onClick={() => {
                         dispatch(clearAdminModuleErrors());
                         setEditingPlan(plan);
-                        setModalOpen(true);
                       }}
                     >
                       {t('common_edit')}
@@ -645,18 +766,17 @@ export const AdminSubscriptionPlansView = () => {
         </div>
       </div>
 
-      {modalOpen && (
-        <ProPlanFormModal
-          key={editingPlan ? `pro-${editingPlan.id}-${editingPlan.version}` : 'pro-new'}
-          isOpen={modalOpen}
+      {editingPlan && (
+        <SubscriptionPlanFormModal
+          key={`plan-${editingPlan.id}-${editingPlan.version}`}
           editingPlan={editingPlan}
           isSubmitting={plansState.mutationStatus === 'loading'}
           mutationError={plansState.mutationError}
           onClose={() => {
-            setModalOpen(false);
+            setEditingPlan(null);
           }}
-          onSubmit={(input) => {
-            void handlePlanSubmit(input);
+          onSubmitUpdate={(input) => {
+            void handleUpdateSubmit(input);
           }}
         />
       )}

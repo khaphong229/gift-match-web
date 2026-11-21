@@ -280,6 +280,25 @@ describe('withdrawal HTTP service', () => {
         data: { reason: 'Đổi tài khoản nhận tiền' },
       });
     });
+
+    it('calls POST /wallet/bank-accounts/:id/verify to verify account holder via provider', async () => {
+      const spy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
+        data: {
+          ...sampleBankAccount,
+          verified: true,
+          verificationProvider: 'VIETQR_NAPAS',
+          verificationReasonCode: 'MATCHED',
+          verificationMessage: 'Xác minh thành công!',
+          checkedAt: '2026-11-19T10:00:00.000Z',
+        },
+      });
+
+      const result = await withdrawalService.verifyBankAccount({ id: 'ba-01' });
+
+      expect(spy).toHaveBeenCalledWith('/wallet/bank-accounts/ba-01/verify', {});
+      expect(result.verified).toBeTruthy();
+      expect(result.verificationStatus).toBe('VERIFIED');
+    });
   });
 
   describe('withdrawal order endpoints', () => {

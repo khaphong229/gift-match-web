@@ -5,7 +5,6 @@
 
 import type {
   AdminAsyncStatus,
-  AdminDashboardCoinsSummaryDto,
   AdminDeleteConfirmTarget,
   AdminDeletionFeedbackDto,
   AdminPaginationMetaDto,
@@ -15,9 +14,11 @@ import type {
   AdminLuckySpinConfigDto,
   AdminLuckySpinRewardItemDto,
   AdminLuckySpinStatisticsDto,
+  AdminLuckySpinWheelsOverviewDto,
   AdminVideoRewardSettingsDto,
   AdminVoucherItemDto,
   AdminVoucherRedemptionItemDto,
+  CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
 } from './adminEarnSpinVoucher.types';
@@ -89,6 +90,10 @@ export type AdminBillingState = {
     uploadError: string | null;
     uploadErrorCode: string | null;
     lastUploadResult: CloudinaryUploadRewardVideoResponseDto | null;
+    thumbnailUploadStatus: AdminAsyncStatus;
+    thumbnailUploadError: string | null;
+    thumbnailUploadErrorCode: string | null;
+    lastThumbnailUploadResult: CloudinaryUploadRewardThumbnailResponseDto | null;
     mutationStatus: AdminAsyncStatus;
     mutationError: string | null;
     settings: AdminVideoRewardSettingsDto | null;
@@ -110,6 +115,9 @@ export type AdminBillingState = {
     mutationError: string | null;
     publishStatus: AdminAsyncStatus;
     publishError: string | null;
+    wheels: AdminLuckySpinWheelsOverviewDto | null;
+    wheelMutationStatus: AdminAsyncStatus;
+    wheelMutationError: string | null;
   };
 
   vouchers: {
@@ -161,7 +169,6 @@ export type AdminBillingState = {
   };
 
   walletsAndLedger: {
-    dashboardSummary: AdminDashboardCoinsSummaryDto | null;
     wallets: AdminUserWalletListItemDto[];
     walletsMeta: AdminPaginationMetaDto;
     walletsStatus: AdminAsyncStatus;

@@ -10,14 +10,17 @@
  */
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, InlineAlert, Modal } from '@/components/ui';
 import type {
   AdminCreateVoucherInput,
   AdminImportVoucherCodesInput,
   AdminUpdateVoucherInput,
+  AdminVoucherCodeMode,
   AdminVoucherItemDto,
+  AdminVoucherPoolCodeItemDto,
+  AdminVoucherPoolCodeStatus,
 } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
@@ -31,6 +34,12 @@ import {
   trimToNull,
   trimToUndefined,
 } from '../utils/adminFormParsers';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import {
+  formatVoucherAutoGenRule,
+  generateFormattedVoucherCodes,
+  MAX_VOUCHER_AUTO_GENERATE_BATCH,
+} from '../utils/voucherCodeGenerator';
 
 type EditableVoucherStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED';
 type VoucherDiscountType = 'PERCENT' | 'FIXED_VND' | 'GIFT_ITEM';
@@ -40,6 +49,8 @@ type VoucherFormDraft = {
   title: string;
   description: string;
   sourceType: 'INTERNAL' | 'THIRD_PARTY';
+  codeMode: AdminVoucherCodeMode;
+  singleCode: string;
   partnerName: string;
   partnerLicenseRef: string;
   costCoin: string;
@@ -139,9 +150,16 @@ const buildVoucherUpdatePayload = (
     return basePayload;
   }
 
+  const nextSingleCode =
+    validated.singleCode && validated.singleCode !== editing.singleCode
+      ? validated.singleCode
+      : undefined;
+
   return {
     ...basePayload,
     sourceType: validated.sourceType,
+    codeMode: validated.codeMode,
+    singleCode: nextSingleCode,
     costCoin: validated.costCoin,
     validFrom: validated.validFrom,
     benefit: validated.benefit,
@@ -191,9 +209,9 @@ const VoucherBenefitConditionFields = (props: {
             }}
             className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-2.5 text-xs font-bold disabled:bg-[#EFECE6]"
           >
-            <option value="PERCENT">PERCENT</option>
-            <option value="FIXED_VND">FIXED_VND</option>
-            <option value="GIFT_ITEM">GIFT_ITEM</option>
+            <option value="PERCENT">{t('vouchers_discount_percent')}</option>
+            <option value="FIXED_VND">{t('vouchers_discount_fixed_vnd')}</option>
+            <option value="GIFT_ITEM">{t('vouchers_discount_gift_item')}</option>
           </select>
         </div>
 
@@ -300,6 +318,8 @@ const createInitialVoucherDraft = (editing: AdminVoucherItemDto | null): Voucher
       title: '',
       description: '',
       sourceType: 'INTERNAL',
+      codeMode: 'MULTI_CODE',
+      singleCode: '',
       partnerName: '',
       partnerLicenseRef: '',
       costCoin: '200',
@@ -322,6 +342,8 @@ const createInitialVoucherDraft = (editing: AdminVoucherItemDto | null): Voucher
     title: editing.title,
     description: editing.description ?? '',
     sourceType: editing.sourceType,
+    codeMode: editing.codeMode,
+    singleCode: editing.singleCode ?? '',
     partnerName: editing.partnerName ?? '',
     partnerLicenseRef: editing.partnerLicenseRef ?? '',
     costCoin: String(editing.costCoin),
@@ -337,6 +359,128 @@ const createInitialVoucherDraft = (editing: AdminVoucherItemDto | null): Voucher
     status: resolveInitialVoucherStatus(editing.status),
     reason: '',
   };
+};
+
+/**
+ * Renders the Promo Code Issuance Mode selector (`SINGLE_CODE` vs `MULTI_CODE`)
+ * and the shared promo code input / auto-generator when `SINGLE_CODE` is active.
+ *
+ * @param props - Controlled `codeMode`, `singleCode`, `codePrefix`, lock state, and callbacks.
+ * @returns Code mode selector and optional shared code input panel.
+ */
+const VoucherCodeModeSection = (props: {
+  codeMode: AdminVoucherCodeMode;
+  singleCode: string;
+  codePrefix: string;
+  existingMaskedSingleCode: string | null;
+  hasIssued: boolean;
+  onChangeCodeMode: (next: AdminVoucherCodeMode) => void;
+  onChangeSingleCode: (next: string) => void;
+}) => {
+  const t = useTranslations('AdminBilling');
+  const isSingle = props.codeMode === 'SINGLE_CODE';
+
+  const handleAutoGenSingle = () => {
+    const [generated] = generateFormattedVoucherCodes({
+      codePrefix: props.codePrefix,
+      count: 1,
+    });
+    if (generated) {
+      props.onChangeSingleCode(generated);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
+      <p className="text-xs font-bold text-[#1C1F26]">{t('vouchers_code_mode_label')} *</p>
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <button
+          type="button"
+          disabled={props.hasIssued}
+          onClick={() => {
+            props.onChangeCodeMode('SINGLE_CODE');
+          }}
+          className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+            isSingle
+              ? 'border-[#0E7C6B] bg-[#E8F5F1]'
+              : 'border-[#D5D1C8] bg-white hover:border-[#0E7C6B]/50'
+          }`}
+        >
+          <span className="text-xs font-extrabold text-[#1C1F26]">
+            {t('vouchers_code_mode_single')}
+          </span>
+          <span className="text-[11px] font-medium text-[#5B6170]">
+            {t('vouchers_code_mode_single_desc')}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          disabled={props.hasIssued}
+          onClick={() => {
+            props.onChangeCodeMode('MULTI_CODE');
+          }}
+          className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+            isSingle
+              ? 'border-[#D5D1C8] bg-white hover:border-[#0E7C6B]/50'
+              : 'border-[#0E7C6B] bg-[#E8F5F1]'
+          }`}
+        >
+          <span className="text-xs font-extrabold text-[#1C1F26]">
+            {t('vouchers_code_mode_multi')}
+          </span>
+          <span className="text-[11px] font-medium text-[#5B6170]">
+            {t('vouchers_code_mode_multi_desc')}
+          </span>
+        </button>
+      </div>
+
+      {isSingle && (
+        <div className="flex flex-col gap-2 rounded-xl border border-[#C9E3DC] bg-white p-3">
+          <label htmlFor="vc-single-code" className="text-xs font-bold text-[#1C1F26]">
+            {t('vouchers_field_single_code')} {props.existingMaskedSingleCode === null ? '*' : ''}
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="vc-single-code"
+              type="text"
+              disabled={props.hasIssued}
+              value={props.singleCode}
+              placeholder={props.existingMaskedSingleCode ?? t('vouchers_single_code_placeholder')}
+              onChange={(e) => {
+                props.onChangeSingleCode(e.target.value.toUpperCase());
+              }}
+              className="h-10 flex-1 rounded-xl border border-[#C9C5BD] bg-white px-3 font-mono text-xs font-bold tracking-wider uppercase disabled:bg-[#EFECE6]"
+            />
+            {!props.hasIssued && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                leftIcon={<AppIcon name="sparkle" size={14} />}
+                onClick={handleAutoGenSingle}
+              >
+                {t('vouchers_single_code_generate_btn')}
+              </Button>
+            )}
+          </div>
+          {props.existingMaskedSingleCode !== null &&
+            !props.hasIssued &&
+            props.singleCode.trim().length === 0 && (
+              <p className="text-[11px] font-semibold text-[#0E7C6B]">
+                {t('vouchers_single_code_current_hint', {
+                  masked: props.existingMaskedSingleCode,
+                })}
+              </p>
+            )}
+          <p className="text-[11px] font-medium text-[#5B6170]">
+            {t('vouchers_single_code_quota_hint')}
+          </p>
+        </div>
+      )}
+    </div>
+  );
 };
 
 /**
@@ -428,12 +572,20 @@ export const AdminVoucherFormModal = (props: {
       return;
     }
 
+    const existingHasSingleCode =
+      editing !== null && editing.codeMode === 'SINGLE_CODE' && editing.singleCodeMasked !== null;
+    const normalizedSingleCode =
+      draft.codeMode === 'SINGLE_CODE' ? trimToNull(draft.singleCode.toUpperCase()) : null;
+
     const parsed = AdminVoucherFormValidation.safeParse({
       expectedVersion: editing?.version,
       codePrefix: draft.codePrefix.trim().toUpperCase(),
       title: draft.title.trim(),
       description: trimToNull(draft.description),
       sourceType: draft.sourceType,
+      codeMode: draft.codeMode,
+      singleCode: normalizedSingleCode,
+      requireSingleCode: draft.codeMode === 'SINGLE_CODE' && !existingHasSingleCode,
       partnerName: trimToNull(draft.partnerName),
       partnerLicenseRef: trimToNull(draft.partnerLicenseRef),
       costCoin: parseFormInt(draft.costCoin, 0),
@@ -465,6 +617,8 @@ export const AdminVoucherFormModal = (props: {
       title: parsed.data.title,
       description: parsed.data.description,
       sourceType: parsed.data.sourceType,
+      codeMode: parsed.data.codeMode ?? 'MULTI_CODE',
+      singleCode: parsed.data.singleCode ?? undefined,
       partnerName: parsed.data.partnerName,
       partnerLicenseRef: parsed.data.partnerLicenseRef,
       costCoin: parsed.data.costCoin,
@@ -545,6 +699,20 @@ export const AdminVoucherFormModal = (props: {
           </div>
         </div>
 
+        <VoucherCodeModeSection
+          codeMode={draft.codeMode}
+          singleCode={draft.singleCode}
+          codePrefix={draft.codePrefix}
+          existingMaskedSingleCode={editing?.singleCodeMasked ?? null}
+          hasIssued={hasIssued}
+          onChangeCodeMode={(next) => {
+            patchDraft({ codeMode: next });
+          }}
+          onChangeSingleCode={(next) => {
+            patchDraft({ singleCode: next });
+          }}
+        />
+
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-4">
           <div>
             <label htmlFor="vc-source" className="mb-1 block text-xs font-bold text-[#1C1F26]">
@@ -561,8 +729,8 @@ export const AdminVoucherFormModal = (props: {
               }}
               className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold disabled:bg-[#EFECE6]"
             >
-              <option value="INTERNAL">INTERNAL</option>
-              <option value="THIRD_PARTY">THIRD_PARTY</option>
+              <option value="INTERNAL">{t('vouchers_source_internal')}</option>
+              <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
             </select>
           </div>
 
@@ -673,9 +841,9 @@ export const AdminVoucherFormModal = (props: {
               }}
               className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold"
             >
-              <option value="DRAFT">DRAFT</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="PAUSED">PAUSED</option>
+              <option value="DRAFT">{t('status_draft')}</option>
+              <option value="ACTIVE">{t('status_active')}</option>
+              <option value="PAUSED">{t('status_paused')}</option>
             </select>
           </div>
         </div>
@@ -733,6 +901,126 @@ export const AdminVoucherFormModal = (props: {
         </div>
       </form>
     </Modal>
+  );
+};
+
+/**
+ * Renders the Auto-Generate Promo Codes bar inside `AdminVoucherImportCodesModal`,
+ * allowing Admin to choose the desired quantity (`1..500`) and generate rule-compliant codes.
+ *
+ * @param props - Target voucher, currently staged codes, error callback, and append handler.
+ * @returns Auto-generate quantity picker and trigger bar.
+ */
+const VoucherAutoGenerateCodesBar = (props: {
+  voucher: AdminVoucherItemDto;
+  existingCodes: readonly string[];
+  onValidationError: (message: string | null) => void;
+  onAppendGeneratedCodes: (codes: string[]) => void;
+}) => {
+  const t = useTranslations('AdminBilling');
+  const remainingQuotaGap = Math.max(
+    0,
+    props.voucher.totalQuantity - (props.voucher.availableQuantity + props.voucher.issuedCount),
+  );
+  const initialCount =
+    remainingQuotaGap > 0 ? Math.min(MAX_VOUCHER_AUTO_GENERATE_BATCH, remainingQuotaGap) : 10;
+  const [countInput, setCountInput] = useState(String(initialCount));
+
+  const parsedCount = parseFormInt(countInput, 0);
+  const displayCount = parsedCount > 0 ? Math.min(MAX_VOUCHER_AUTO_GENERATE_BATCH, parsedCount) : 0;
+  const rulePreview = formatVoucherAutoGenRule(props.voucher.codePrefix);
+  const presetCounts = [10, 50, 100];
+
+  const handleGenerateClick = () => {
+    const requested = parseFormInt(countInput, 0);
+    if (requested < 1 || requested > MAX_VOUCHER_AUTO_GENERATE_BATCH) {
+      props.onValidationError(t('vouchers_import_autogen_invalid_count'));
+      return;
+    }
+    props.onValidationError(null);
+    const batch = generateFormattedVoucherCodes({
+      codePrefix: props.voucher.codePrefix,
+      count: requested,
+      existingCodes: props.existingCodes,
+    });
+    if (batch.length > 0) {
+      props.onAppendGeneratedCodes(batch);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-[#C9E3DC] bg-[#F2FAF7] p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-extrabold text-[#0E7C6B]">
+            {t('vouchers_import_autogen_title')}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
+            {t('vouchers_import_autogen_rule', { rule: rulePreview })}
+          </p>
+        </div>
+        <span className="rounded-lg border border-[#B8DDD3] bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-[#0E7C6B]">
+          {rulePreview}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+        <div className="sm:w-48">
+          <label htmlFor="vc-autogen-count" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            {t('vouchers_import_autogen_count_label')}
+          </label>
+          <input
+            id="vc-autogen-count"
+            type="number"
+            min={1}
+            max={MAX_VOUCHER_AUTO_GENERATE_BATCH}
+            value={countInput}
+            onChange={(e) => {
+              setCountInput(e.target.value);
+            }}
+            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-extrabold text-[#1C1F26]"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {presetCounts.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => {
+                setCountInput(String(preset));
+              }}
+              className="h-9 rounded-xl border border-[#C9C5BD] bg-white px-2.5 text-xs font-bold text-[#1C1F26] hover:border-[#0E7C6B] hover:text-[#0E7C6B]"
+            >
+              +{preset}
+            </button>
+          ))}
+          {remainingQuotaGap > 0 && remainingQuotaGap <= MAX_VOUCHER_AUTO_GENERATE_BATCH && (
+            <button
+              type="button"
+              onClick={() => {
+                setCountInput(String(remainingQuotaGap));
+              }}
+              className="h-9 rounded-xl border border-[#0E7C6B] bg-white px-2.5 text-xs font-bold text-[#0E7C6B]"
+            >
+              {t('vouchers_import_autogen_fill_remaining', { count: remainingQuotaGap })}
+            </button>
+          )}
+        </div>
+
+        <div className="sm:ml-auto">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            leftIcon={<AppIcon name="sparkle" size={14} />}
+            onClick={handleGenerateClick}
+          >
+            {t('vouchers_import_autogen_btn', { count: displayCount })}
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 };
 
@@ -827,6 +1115,19 @@ export const AdminVoucherImportCodesModal = (props: {
         {alertMessage !== null && (
           <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
         )}
+
+        <VoucherAutoGenerateCodesBar
+          voucher={props.voucher}
+          existingCodes={parsedLines}
+          onValidationError={setValidationError}
+          onAppendGeneratedCodes={(batch) => {
+            const appended = batch.join('\n');
+            const nextText = props.draftCodesText.trim()
+              ? `${props.draftCodesText.trim()}\n${appended}`
+              : appended;
+            props.onChangeDraftCodesText(nextText);
+          }}
+        />
 
         <div>
           <label htmlFor="vc-import-file" className="mb-1.5 block text-xs font-bold text-[#1C1F26]">
@@ -939,23 +1240,513 @@ export const AdminVoucherImportCodesModal = (props: {
   );
 };
 
+type PoolCodeFilterTab = 'ALL' | 'UNUSED' | 'USED' | 'VOIDED';
+const POOL_CODES_PAGE_SIZE = 15;
+
+/**
+ * Copies a promo code string to the clipboard safely.
+ *
+ * @param text - Code string to copy.
+ * @returns `true` if clipboard write succeeded.
+ */
+const copyPoolCodeSafely = async (text: string): Promise<boolean> => {
+  if (typeof navigator === 'undefined' || !navigator.clipboard) {
+    return false;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Checks whether a pool code item matches the selected usage filter tab.
+ *
+ * @param item - Pool code record.
+ * @param tab - Active filter tab.
+ * @returns `true` if the item belongs to `tab`.
+ */
+const matchesPoolCodeTab = (item: AdminVoucherPoolCodeItemDto, tab: PoolCodeFilterTab): boolean => {
+  if (tab === 'UNUSED') {
+    return item.status === 'AVAILABLE' && !item.isUsed;
+  }
+  if (tab === 'USED') {
+    return item.isUsed || item.status === 'ISSUED' || item.status === 'REDEEMED';
+  }
+  if (tab === 'VOIDED') {
+    return item.status === 'VOIDED' || item.status === 'EXPIRED';
+  }
+  return true;
+};
+
+/**
+ * Checks whether a pool code item matches the free-text search query.
+ *
+ * @param item - Pool code record.
+ * @param normalizedQuery - Lowercase trimmed search query.
+ * @returns `true` if matching or when query is empty.
+ */
+const matchesPoolCodeSearch = (
+  item: AdminVoucherPoolCodeItemDto,
+  normalizedQuery: string,
+): boolean => {
+  if (normalizedQuery.length === 0) {
+    return true;
+  }
+  const userToken = item.issuedToUserId === null ? '' : String(item.issuedToUserId);
+  const batchToken = (item.sourceBatchRef ?? '').toLowerCase();
+  return (
+    item.code.toLowerCase().includes(normalizedQuery) ||
+    item.maskedCode.toLowerCase().includes(normalizedQuery) ||
+    batchToken.includes(normalizedQuery) ||
+    userToken.includes(normalizedQuery)
+  );
+};
+
+/**
+ * Renders the usage status badge for an individual pool code row.
+ *
+ * @param props - Pool code lifecycle `status`.
+ * @returns Localized `Badge` component.
+ */
+const PoolCodeStatusBadge = (props: { status: AdminVoucherPoolCodeStatus }) => {
+  const t = useTranslations('AdminBilling');
+
+  if (props.status === 'AVAILABLE') {
+    return <Badge variant="success">{t('vouchers_pool_status_unused')}</Badge>;
+  }
+  if (props.status === 'REDEEMED') {
+    return <Badge variant="primary">{t('vouchers_pool_status_redeemed')}</Badge>;
+  }
+  if (props.status === 'ISSUED') {
+    return <Badge variant="warning">{t('vouchers_pool_status_issued')}</Badge>;
+  }
+  return <Badge variant="neutral">{t('vouchers_pool_status_voided')}</Badge>;
+};
+
+/**
+ * Renders a single row inside the pool-code inventory table.
+ *
+ * @param props - Pool code item, code visibility toggle, copied indicator, and copy callback.
+ * @returns Table row element.
+ */
+const VoucherPoolCodeTableRow = (props: {
+  item: AdminVoucherPoolCodeItemDto;
+  showFullCode: boolean;
+  isCopied: boolean;
+  onCopy: (item: AdminVoucherPoolCodeItemDto) => void;
+}) => {
+  const t = useTranslations('AdminBilling');
+  const shownCode = props.showFullCode ? props.item.code : props.item.maskedCode;
+  const timestamp = props.item.redeemedAt ?? props.item.issuedAt ?? props.item.createdAt;
+  const channelLabel =
+    props.item.channel === 'LUCKY_SPIN'
+      ? t('vouchers_pool_channel_spin')
+      : t('vouchers_pool_channel_wallet');
+
+  return (
+    <tr className="hover:bg-[#FAF8F4]">
+      <td className="px-2.5 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs font-extrabold tracking-wider text-[#1C1F26]">
+            {shownCode}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              props.onCopy(props.item);
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#D5D1C8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#0E7C6B] hover:border-[#0E7C6B]"
+          >
+            <AppIcon name={props.isCopied ? 'check' : 'copy'} size={12} />
+            {props.isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
+          </button>
+        </div>
+        {props.item.sourceBatchRef && (
+          <p className="mt-0.5 text-[11px] text-[#5B6170]">
+            {t('vouchers_pool_batch_prefix', { batch: props.item.sourceBatchRef })}
+          </p>
+        )}
+      </td>
+
+      <td className="px-2.5 py-2.5">
+        <PoolCodeStatusBadge status={props.item.status} />
+      </td>
+
+      <td className="px-2.5 py-2.5 text-xs">
+        {props.item.issuedToUserId === null ? (
+          <span className="text-[#5B6170]">{t('vouchers_pool_unassigned')}</span>
+        ) : (
+          <div>
+            <p className="font-bold text-[#1C1F26]">User #{props.item.issuedToUserId}</p>
+            <p className="text-[11px] text-[#5B6170]">{channelLabel}</p>
+          </div>
+        )}
+      </td>
+
+      <td className="px-2.5 py-2.5 text-[11px] font-medium text-[#5B6170]">
+        {formatDateTimeVi(timestamp)}
+      </td>
+    </tr>
+  );
+};
+
+/**
+ * Renders an inline discount code with a compact copy button for table rows (`SINGLE_CODE`).
+ *
+ * @param props - Decrypted `code` (when available) and fallback `maskedCode`.
+ * @returns Compact inline code & copy action.
+ */
+export const InlineVoucherCodeCopyBadge = (props: {
+  code: string | null;
+  maskedCode: string | null;
+}) => {
+  const t = useTranslations('AdminBilling');
+  const [isCopied, setIsCopied] = useState(false);
+
+  useEffect(() => {
+    const timerId = isCopied
+      ? window.setTimeout(() => {
+          setIsCopied(false);
+        }, 2000)
+      : null;
+    return () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [isCopied]);
+
+  const displayCode = props.code ?? props.maskedCode;
+  if (!displayCode) {
+    return null;
+  }
+
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+      <span className="font-mono text-[11px] font-extrabold tracking-wider text-[#0E7C6B] select-all">
+        {displayCode}
+      </span>
+      {props.code && (
+        <button
+          type="button"
+          onClick={async () => {
+            setIsCopied(await copyPoolCodeSafely(props.code ?? ''));
+          }}
+          className="inline-flex items-center gap-1 rounded-lg border border-[#D5D1C8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#0E7C6B] hover:border-[#0E7C6B]"
+        >
+          <AppIcon name={isCopied ? 'check' : 'copy'} size={12} />
+          {isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
+        </button>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Renders the dedicated issued discount code section inside `AdminVoucherDetailModal` for `SINGLE_CODE` vouchers,
+ * allowing Admin to view the full code, toggle masking, and copy the discount code with 1 click.
+ *
+ * @param props - Decrypted `code` and `maskedCode`.
+ * @returns Highlighted single-code display & copy card.
+ */
+const VoucherSingleCodeInspector = (props: { code: string | null; maskedCode: string | null }) => {
+  const t = useTranslations('AdminBilling');
+  const [showFullCode, setShowFullCode] = useState(true);
+  const [isCopied, setIsCopied] = useState(false);
+
+  useEffect(() => {
+    const timerId = isCopied
+      ? window.setTimeout(() => {
+          setIsCopied(false);
+        }, 2000)
+      : null;
+    return () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [isCopied]);
+
+  const shownCode =
+    showFullCode && props.code ? props.code : (props.maskedCode ?? props.code ?? '—');
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-extrabold text-[#1C1F26]">
+            {t('vouchers_single_code_section_title')}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
+            {t('vouchers_single_code_section_desc')}
+          </p>
+        </div>
+        {props.code && props.maskedCode && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            leftIcon={<AppIcon name="eye" size={14} />}
+            onClick={() => {
+              setShowFullCode((prev) => !prev);
+            }}
+          >
+            {showFullCode ? t('vouchers_pool_hide_codes') : t('vouchers_pool_show_codes')}
+          </Button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C9E3DC] bg-[#F2FBF8] px-4 py-3">
+        <span className="font-mono text-base font-black tracking-wider text-[#0E7C6B] select-all">
+          {shownCode}
+        </span>
+        {props.code && (
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            leftIcon={<AppIcon name={isCopied ? 'check' : 'copy'} size={14} />}
+            onClick={async () => {
+              setIsCopied(await copyPoolCodeSafely(props.code ?? ''));
+            }}
+          >
+            {isCopied ? t('vouchers_single_code_copied') : t('vouchers_single_code_copy_btn')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Renders the interactive warehouse code list (Unused vs Used filter tabs, search, reveal toggle,
+ * and pagination) inside `AdminVoucherDetailModal` for `MULTI_CODE` vouchers.
+ *
+ * @param props - Pool codes array and optional quick-import trigger.
+ * @returns Detailed pool-code inspector panel.
+ */
+const VoucherPoolCodesInspector = (props: {
+  poolCodes: readonly AdminVoucherPoolCodeItemDto[];
+  onOpenImport?: () => void;
+}) => {
+  const t = useTranslations('AdminBilling');
+  const [activeTab, setActiveTab] = useState<PoolCodeFilterTab>('ALL');
+  const [searchText, setSearchText] = useState('');
+  const [showFullCode, setShowFullCode] = useState(true);
+  const [page, setPage] = useState(1);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const unusedCount = props.poolCodes.filter((item) => matchesPoolCodeTab(item, 'UNUSED')).length;
+  const usedCount = props.poolCodes.filter((item) => matchesPoolCodeTab(item, 'USED')).length;
+  const voidedCount = props.poolCodes.filter((item) => matchesPoolCodeTab(item, 'VOIDED')).length;
+
+  const normalizedQuery = searchText.trim().toLowerCase();
+  const filtered = props.poolCodes.filter(
+    (item) => matchesPoolCodeTab(item, activeTab) && matchesPoolCodeSearch(item, normalizedQuery),
+  );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / POOL_CODES_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedItems = filtered.slice(
+    (safePage - 1) * POOL_CODES_PAGE_SIZE,
+    safePage * POOL_CODES_PAGE_SIZE,
+  );
+
+  const handleSelectTab = (nextTab: PoolCodeFilterTab) => {
+    setActiveTab(nextTab);
+    setPage(1);
+  };
+
+  useEffect(() => {
+    const timerId = copiedId
+      ? window.setTimeout(() => {
+          setCopiedId(null);
+        }, 2000)
+      : null;
+    return () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [copiedId]);
+
+  const handleCopyItem = async (item: AdminVoucherPoolCodeItemDto) => {
+    const ok = await copyPoolCodeSafely(item.code);
+    if (ok) {
+      setCopiedId(item.id);
+    }
+  };
+
+  const filterTabs: { key: PoolCodeFilterTab; label: string; visible: boolean }[] = [
+    {
+      key: 'ALL',
+      label: t('vouchers_pool_tab_all', { count: props.poolCodes.length }),
+      visible: true,
+    },
+    { key: 'UNUSED', label: t('vouchers_pool_tab_unused', { count: unusedCount }), visible: true },
+    { key: 'USED', label: t('vouchers_pool_tab_used', { count: usedCount }), visible: true },
+    {
+      key: 'VOIDED',
+      label: t('vouchers_pool_tab_voided', { count: voidedCount }),
+      visible: voidedCount > 0,
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-extrabold text-[#1C1F26]">{t('vouchers_pool_section_title')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            leftIcon={<AppIcon name="eye" size={14} />}
+            onClick={() => {
+              setShowFullCode((prev) => !prev);
+            }}
+          >
+            {showFullCode ? t('vouchers_pool_hide_codes') : t('vouchers_pool_show_codes')}
+          </Button>
+          {props.onOpenImport && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              leftIcon={<AppIcon name="plus" size={14} />}
+              onClick={props.onOpenImport}
+            >
+              {t('vouchers_pool_import_more_btn')}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {filterTabs
+            .filter((tab) => tab.visible)
+            .map((tab) => (
+              <Button
+                key={tab.key}
+                type="button"
+                size="sm"
+                variant={activeTab === tab.key ? 'primary' : 'outline'}
+                onClick={() => {
+                  handleSelectTab(tab.key);
+                }}
+              >
+                {tab.label}
+              </Button>
+            ))}
+        </div>
+
+        <input
+          type="search"
+          value={searchText}
+          placeholder={t('vouchers_pool_search_placeholder')}
+          onChange={(e) => {
+            setSearchText(e.target.value);
+            setPage(1);
+          }}
+          className="h-9 w-full rounded-xl border border-[#C9C5BD] bg-[#FAF8F4] px-3 text-xs font-medium text-[#1C1F26] sm:w-64"
+        />
+      </div>
+
+      {pagedItems.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[#D5D1C8] bg-[#FAF8F4] px-4 py-6 text-center text-xs font-semibold text-[#5B6170]">
+          {props.poolCodes.length === 0
+            ? t('vouchers_pool_empty_all')
+            : t('vouchers_pool_empty_filtered')}
+        </div>
+      ) : (
+        <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-xl border border-[#E2DED6]">
+          <table className="w-full text-left text-xs">
+            <thead className="sticky top-0 bg-[#FAF8F4] text-[11px] font-bold text-[#5B6170] uppercase">
+              <tr className="border-b border-[#E2DED6]">
+                <th className="px-2.5 py-2.5">{t('vouchers_pool_col_code')}</th>
+                <th className="px-2.5 py-2.5">{t('vouchers_pool_col_status')}</th>
+                <th className="px-2.5 py-2.5">{t('vouchers_pool_col_recipient')}</th>
+                <th className="px-2.5 py-2.5">{t('vouchers_pool_col_time')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2DED6]">
+              {pagedItems.map((item) => (
+                <VoucherPoolCodeTableRow
+                  key={item.id}
+                  item={item}
+                  showFullCode={showFullCode}
+                  isCopied={copiedId === item.id}
+                  onCopy={(target) => {
+                    void handleCopyItem(target);
+                  }}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {filtered.length > POOL_CODES_PAGE_SIZE && (
+        <div className="flex items-center justify-between pt-1 text-xs font-semibold text-[#5B6170]">
+          <span>
+            {t('vouchers_pool_page_indicator', {
+              page: safePage,
+              totalPages,
+              total: filtered.length,
+            })}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={safePage <= 1}
+              onClick={() => {
+                setPage(Math.max(1, safePage - 1));
+              }}
+            >
+              ‹
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={safePage >= totalPages}
+              onClick={() => {
+                setPage(Math.min(totalPages, safePage + 1));
+              }}
+            >
+              ›
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 /**
  * Renders the Voucher Pool Detail modal (`GET /admin/vouchers/:id`).
  *
- * @param props - Detailed voucher DTO and close handler.
+ * @param props - Detailed voucher DTO, optional quick-import trigger, and close handler.
  * @returns Voucher detail modal.
  */
 export const AdminVoucherDetailModal = (props: {
   voucher: AdminVoucherItemDto | null;
+  onOpenImport?: (voucher: AdminVoucherItemDto) => void;
   onClose: () => void;
 }) => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   const v = props.voucher;
 
   return (
     <Modal
       isOpen={Boolean(v)}
-      size="lg"
+      size="xl"
       onClose={props.onClose}
       title={t('vouchers_detail_modal_title')}
       subtitle={v ? `${v.codePrefix} — ${v.title}` : ''}
@@ -998,12 +1789,20 @@ export const AdminVoucherDetailModal = (props: {
             </div>
             <div>
               <p className="font-semibold text-[#5B6170]">{t('vouchers_field_source_type')}</p>
-              <Badge variant="neutral">{v.sourceType}</Badge>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <Badge variant="neutral">{labels.formatVoucherSourceType(v.sourceType)}</Badge>
+                <Badge variant={v.codeMode === 'SINGLE_CODE' ? 'primary' : 'neutral'}>
+                  {v.codeMode === 'SINGLE_CODE'
+                    ? t('vouchers_badge_single_code')
+                    : t('vouchers_badge_multi_code')}
+                </Badge>
+              </div>
             </div>
             <div>
               <p className="font-semibold text-[#5B6170]">{t('vouchers_field_discount_type')}</p>
               <p className="mt-1 font-bold text-[#1C1F26]">
-                {v.benefit.discountType}: {v.benefit.discountValue}
+                {labels.formatVoucherDiscountType(v.benefit.discountType)}:{' '}
+                {v.benefit.discountValue}
               </p>
             </div>
             <div>
@@ -1011,6 +1810,28 @@ export const AdminVoucherDetailModal = (props: {
               <p className="mt-1 font-mono font-bold text-[#1C1F26]">v{v.version}</p>
             </div>
           </div>
+
+          {v.codeMode === 'SINGLE_CODE' && (
+            <VoucherSingleCodeInspector
+              key={`single-insp-${v.id}-${v.version}`}
+              code={v.singleCode}
+              maskedCode={v.singleCodeMasked}
+            />
+          )}
+
+          {v.codeMode === 'MULTI_CODE' && (
+            <VoucherPoolCodesInspector
+              key={`pool-insp-${v.id}-${v.version}`}
+              poolCodes={v.poolCodes}
+              onOpenImport={
+                props.onOpenImport
+                  ? () => {
+                      props.onOpenImport?.(v);
+                    }
+                  : undefined
+              }
+            />
+          )}
         </div>
       )}
     </Modal>

@@ -15,9 +15,11 @@ import type {
 import {
   buildVideoHeartbeatPayload,
   calculateSvgCircleDashOffset,
+  computeMascotRingProgress,
   computeSwipeTickDecision,
   computeVideoWatchStep,
   resolveEarnMediaErrorCode,
+  resolveTikTokSwipeIndex,
 } from '@/features/wallet/types/earnMedia.types';
 import type { WalletResponseDto } from '@/features/wallet/types/wallet.types';
 import { makeStore } from '@/stores/store';
@@ -29,6 +31,7 @@ import {
   fetchVideoFeed,
   fetchVideoRewardStatus,
   resetEarnMediaState,
+  resetSwipeSession,
   selectActiveVideo,
   selectSwipeProduct,
   sendVideoSessionHeartbeat,
@@ -292,6 +295,54 @@ describe('video watch helpers', () => {
     });
   });
 
+  describe(computeMascotRingProgress, () => {
+    it('advances up to 97 percent before server eligibility and snaps to 100 percent when eligible or rewarded', () => {
+      expect(
+        computeMascotRingProgress({
+          watchedMs: 5000,
+          targetWatchMs: 10_000,
+          canEarn: true,
+          eligibleToClaim: false,
+          isRewarded: false,
+        }),
+      ).toBe(0.5);
+      expect(
+        computeMascotRingProgress({
+          watchedMs: 12_000,
+          targetWatchMs: 10_000,
+          canEarn: true,
+          eligibleToClaim: false,
+          isRewarded: false,
+        }),
+      ).toBe(0.97);
+      expect(
+        computeMascotRingProgress({
+          watchedMs: 10_000,
+          targetWatchMs: 10_000,
+          canEarn: true,
+          eligibleToClaim: true,
+          isRewarded: false,
+        }),
+      ).toBe(1);
+    });
+  });
+
+  describe(resolveTikTokSwipeIndex, () => {
+    it('steps forward on upward swipe and backward on downward swipe within feed bounds', () => {
+      expect(resolveTikTokSwipeIndex({ activeIndex: 0, totalItems: 4, deltaY: -80 })).toBe(1);
+      expect(resolveTikTokSwipeIndex({ activeIndex: 0, totalItems: 4, deltaY: 80 })).toBe(0);
+      expect(resolveTikTokSwipeIndex({ activeIndex: 2, totalItems: 4, deltaY: 75 })).toBe(1);
+      expect(
+        resolveTikTokSwipeIndex({
+          activeIndex: 1,
+          totalItems: 4,
+          deltaY: -25,
+          velocityYPxPerMs: -0.65,
+        }),
+      ).toBe(2);
+    });
+  });
+
   describe(resolveEarnMediaErrorCode, () => {
     it('detects known codes from errorCode or message text', () => {
       expect(
@@ -340,15 +391,19 @@ describe('earnMediaSlice', () => {
       expect(started.swipe.rewardedTodayCount).toBe(2);
     });
 
-    it('ignores late session responses for a previously selected product', () => {
-      const selected = earnMediaReducer(undefined, selectSwipeProduct(8));
-      const late = earnMediaReducer(selected, {
+    it('preserves the active swipe session when selecting another gift and only clears on resetSwipeSession', () => {
+      const started = earnMediaReducer(earnMediaReducer(undefined, selectSwipeProduct(7)), {
         type: startSwipeProductView.fulfilled.type,
         payload: startProductView,
         meta: { arg: { productId: 7 } },
       });
+      const switchedGift = earnMediaReducer(started, selectSwipeProduct(8));
 
-      expect(late.swipe.session).toBeNull();
+      expect(switchedGift.swipe.selectedProductId).toBe(8);
+      expect(switchedGift.swipe.session?.sessionId).toBe('pv-1');
+
+      const closedModal = earnMediaReducer(switchedGift, resetSwipeSession());
+      expect(closedModal.swipe.session).toBeNull();
     });
 
     it('restores the initial state on resetEarnMediaState', () => {
@@ -368,8 +423,13 @@ describe('earnMediaSlice', () => {
       );
 
       const state = store.getState();
-      expect(state.earnMedia.swipe.rewardedProductIds).toStrictEqual([7]);
-      expect(state.earnMedia.swipe.remainingDailyRewards).toBe(2);
+      expect(state.earnMedia.swipe).toMatchObject({
+        rewardedProductIds: [7],
+        remainingDailyRewards: 2,
+        session: null,
+        rewardCoin: 40,
+        minDurationSeconds: 60,
+      });
       expect(state.wallet.wallet?.availableCoin).toBe(1260);
       expect(state.auth.user?.coinBalance).toBe(1260);
 
@@ -559,6 +619,41 @@ describe('earnMediaSlice', () => {
       expect(rejected.video.eligibleToClaim).toBeFalsy();
       expect(rejected.video.rewardStatus?.dailyCapReached).toBeTruthy();
       expect(rejected.video.rewardStatus?.remaining).toBe(0);
+    });
+
+    it('unlocks previously rewarded videos when watchDate advances to a new day', () => {
+      const baseStatus: VideoRewardStatusResponseDto = {
+        userId: 42,
+        watchDate: '2026-11-18',
+        timeZone: 'Asia/Ho_Chi_Minh',
+        enabled: true,
+        settingsVersion: 1,
+        coinPerView: 15,
+        minWatchSeconds: 30,
+        dailyLimit: 5,
+        earnedToday: 15,
+        remaining: 4,
+        rewardedSessionsToday: 1,
+        repeatRewardAllowed: false,
+        dailyCapReached: false,
+        balance: 1250,
+      };
+      const dayOneFeed = earnMediaReducer(undefined, {
+        type: fetchVideoFeed.fulfilled.type,
+        payload: buildFeed([{ ...buildVideoItem('vid-1', 1), alreadyRewarded: true }], null),
+        meta: { arg: undefined },
+      });
+      const withDayOneStatus = earnMediaReducer(dayOneFeed, {
+        type: fetchVideoRewardStatus.fulfilled.type,
+        payload: baseStatus,
+      });
+      expect(withDayOneStatus.video.rewardedVideoIds).toStrictEqual(['vid-1']);
+
+      const nextDay = earnMediaReducer(withDayOneStatus, {
+        type: fetchVideoRewardStatus.fulfilled.type,
+        payload: { ...baseStatus, watchDate: '2026-11-19', earnedToday: 0, remaining: 5 },
+      });
+      expect(nextDay.video.rewardedVideoIds).toStrictEqual([]);
     });
   });
 });

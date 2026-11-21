@@ -16,6 +16,7 @@ import type { WalletResponseDto } from '@/features/wallet/types/wallet.types';
 import { makeStore } from '@/stores/store';
 import {
   clearLuckySpinFeedback,
+  dismissLuckySpinRewardModal,
   executeLuckySpin,
   fetchLuckySpinConfig,
   fetchLuckySpinHistory,
@@ -221,6 +222,22 @@ describe('luckySpinSlice', () => {
       expect(afterRevealState.luckySpin.lastSpinResult?.coinsWon).toBe(50);
       expect(afterRevealState.luckySpin.todayQuota?.remainingFreeSpinsToday).toBe(0);
       expect(afterRevealState.luckySpin.todayQuota?.usedPaidSpinsToday).toBe(1);
+    });
+
+    it('opens reward modal on reveal and dismisses it while preserving lastSpinResult', () => {
+      const base = luckySpinReducer(undefined, resetLuckySpinState());
+      const withPending = luckySpinReducer(base, {
+        type: executeLuckySpin.fulfilled.type,
+        payload: sampleSpinOutcome,
+      });
+      expect(withPending.isRewardModalOpen).toBeFalsy();
+
+      const revealed = luckySpinReducer(withPending, revealLuckySpinResult());
+      expect(revealed.isRewardModalOpen).toBeTruthy();
+
+      const dismissed = luckySpinReducer(revealed, dismissLuckySpinRewardModal());
+      expect(dismissed.isRewardModalOpen).toBeFalsy();
+      expect(dismissed.lastSpinResult?.spinLogId).toBe(701);
     });
 
     it('synchronizes availableCoin across walletSlice and authSlice on reveal', async () => {

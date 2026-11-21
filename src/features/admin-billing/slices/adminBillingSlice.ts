@@ -12,20 +12,23 @@ import { extractBillingError } from '@/features/billing/utils/billingHttp';
 import { adminBillingService } from '../services/adminBillingService';
 import type { AdminBillingState } from '../types/adminBillingState.types';
 import type {
-  AdminDashboardCoinsSummaryDto,
   AdminDeleteConfirmTarget,
   AdminDeletionFeedbackDto,
   AdminPaginationMetaDto,
   AdminVersionConflictNoticeDto,
 } from '../types/adminCommon.types';
 import type {
+  AdminCreateLuckySpinWheelInput,
   AdminCreateRewardVideoInput,
   AdminCreateVoucherInput,
+  AdminDeleteLuckySpinWheelResponseDto,
   AdminImportVoucherCodesInput,
   AdminImportVoucherCodesResponseDto,
   AdminLuckySpinConfigDto,
   AdminLuckySpinRewardItemDto,
   AdminLuckySpinStatisticsDto,
+  AdminLuckySpinWheelDto,
+  AdminLuckySpinWheelsOverviewDto,
   AdminPublishLuckySpinInput,
   AdminRewardVideosQueryParams,
   AdminRewardVideosResponseDto,
@@ -40,6 +43,7 @@ import type {
   AdminVoucherRedemptionsResponseDto,
   AdminVouchersQueryParams,
   AdminVouchersResponseDto,
+  CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
 } from '../types/adminEarnSpinVoucher.types';
@@ -56,7 +60,7 @@ import type {
   AdminSubscriptionPlanItemDto,
   AdminSubscriptionPlanQueryParams,
   AdminUpdateBankInput,
-  AdminUpsertProPlanInput,
+  AdminUpdateSubscriptionPlanInput,
 } from '../types/adminM09.types';
 import type {
   AdminApproveWithdrawalInput,
@@ -80,6 +84,8 @@ import type {
   AdminWithdrawalsQueryParams,
   AdminWithdrawalsResponseDto,
 } from '../types/adminWithdrawalWalletReferral.types';
+import { localizeAdminLuckySpinError } from '../utils/luckySpinErrorMessages';
+import { localizeAdminRewardVideoError } from '../utils/rewardVideoErrorMessages';
 
 type AdminSliceThunkConfig = {
   state: { adminBilling: AdminBillingState };
@@ -109,6 +115,35 @@ const createDefaultMeta = (limit = 20): AdminPaginationMetaDto => ({
  */
 export const isAdminVersionConflictError = (errorInfo: BillingApiErrorInfo): boolean =>
   errorInfo.status === 409 || errorInfo.errorCode.toUpperCase().includes('VERSION_CONFLICT');
+
+/**
+ * Merges a create/update voucher mutation response with any submitted/previously loaded `singleCode` and `poolCodes`.
+ *
+ * @param prev - Previous cached voucher item or detail, if any.
+ * @param next - Updated voucher item returned by `POST / PATCH /admin/vouchers`.
+ * @param rawSubmittedSingleCode - Optional `singleCode` submitted in the mutation form.
+ * @returns Merged `AdminVoucherItemDto` preserving plain code visibility.
+ */
+const mergeMutatedVoucherItem = (
+  prev: AdminVoucherItemDto | null,
+  next: AdminVoucherItemDto,
+  rawSubmittedSingleCode?: string | null,
+): AdminVoucherItemDto => {
+  const submitted =
+    typeof rawSubmittedSingleCode === 'string' && rawSubmittedSingleCode.trim().length > 0
+      ? rawSubmittedSingleCode.trim().toUpperCase()
+      : null;
+  const resolvedSingleCode =
+    next.codeMode === 'SINGLE_CODE'
+      ? (next.singleCode ?? submitted ?? prev?.singleCode ?? null)
+      : null;
+
+  return {
+    ...next,
+    singleCode: resolvedSingleCode,
+    poolCodes: next.poolCodes.length > 0 ? next.poolCodes : (prev?.poolCodes ?? []),
+  };
+};
 
 /**
  * Creates the clean initial state for `adminBillingSlice`.
@@ -161,6 +196,10 @@ export const createInitialAdminBillingState = (): AdminBillingState => ({
     uploadError: null,
     uploadErrorCode: null,
     lastUploadResult: null,
+    thumbnailUploadStatus: 'idle',
+    thumbnailUploadError: null,
+    thumbnailUploadErrorCode: null,
+    lastThumbnailUploadResult: null,
     mutationStatus: 'idle',
     mutationError: null,
     settings: null,
@@ -182,6 +221,9 @@ export const createInitialAdminBillingState = (): AdminBillingState => ({
     mutationError: null,
     publishStatus: 'idle',
     publishError: null,
+    wheels: null,
+    wheelMutationStatus: 'idle',
+    wheelMutationError: null,
   },
 
   vouchers: {
@@ -233,7 +275,6 @@ export const createInitialAdminBillingState = (): AdminBillingState => ({
   },
 
   walletsAndLedger: {
-    dashboardSummary: null,
     wallets: [],
     walletsMeta: createDefaultMeta(20),
     walletsStatus: 'idle',
@@ -379,32 +420,17 @@ export const fetchAdminSubscriptionPlans = createAsyncThunk<
 });
 
 /**
- * Creates a Pro subscription plan (`POST /admin/subscription-plans`).
- */
-export const createAdminProPlan = createAsyncThunk<
-  AdminSubscriptionPlanItemDto,
-  AdminUpsertProPlanInput,
-  AdminSliceThunkConfig
->('adminBilling/createAdminProPlan', async (input, thunkApi) => {
-  try {
-    return await adminBillingService.createSubscriptionPlan(input);
-  } catch (error) {
-    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể tạo gói đăng ký Pro'));
-  }
-});
-
-/**
- * Updates a Pro subscription plan (`PATCH /admin/subscription-plans/:id`), auto-reloading on `409`.
+ * Updates an existing `FREE` or `PRO` subscription plan (`PATCH /admin/subscription-plans/:id`), auto-reloading on `409`.
  */
 export const updateAdminProPlan = createAsyncThunk<
   AdminSubscriptionPlanItemDto,
-  AdminUpsertProPlanInput & { id: number; expectedVersion: number },
+  AdminUpdateSubscriptionPlanInput,
   AdminSliceThunkConfig
 >('adminBilling/updateAdminProPlan', async (input, thunkApi) => {
   try {
     return await adminBillingService.updateSubscriptionPlan(input);
   } catch (error) {
-    const err = extractBillingError(error, 'Không thể cập nhật gói đăng ký Pro');
+    const err = extractBillingError(error, 'Không thể cập nhật gói đăng ký');
     if (isAdminVersionConflictError(err)) {
       thunkApi.dispatch(
         recordAdminVersionConflict({
@@ -492,7 +518,26 @@ export const uploadAdminRewardVideo = createAsyncThunk<
     return await adminBillingService.uploadRewardVideoFile(file);
   } catch (error) {
     return thunkApi.rejectWithValue(
-      extractBillingError(error, 'Không thể tải tệp video lên Cloudinary'),
+      localizeAdminRewardVideoError(
+        extractBillingError(error, 'Không thể tải tệp video lên hệ thống'),
+      ),
+    );
+  }
+});
+
+/**
+ * Uploads a custom thumbnail image (`POST /admin/reward-videos/upload-thumbnail`).
+ */
+export const uploadAdminRewardThumbnail = createAsyncThunk<
+  CloudinaryUploadRewardThumbnailResponseDto,
+  File,
+  AdminSliceThunkConfig
+>('adminBilling/uploadAdminRewardThumbnail', async (file, thunkApi) => {
+  try {
+    return await adminBillingService.uploadRewardThumbnailFile(file);
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      extractBillingError(error, 'Không thể tải ảnh bìa lên hệ thống'),
     );
   }
 });
@@ -525,7 +570,9 @@ export const createAdminRewardVideo = createAsyncThunk<
   try {
     return await adminBillingService.createRewardVideo(input);
   } catch (error) {
-    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể lưu video nhận xu mới'));
+    return thunkApi.rejectWithValue(
+      localizeAdminRewardVideoError(extractBillingError(error, 'Không thể lưu video nhận xu mới')),
+    );
   }
 });
 
@@ -540,7 +587,9 @@ export const updateAdminRewardVideo = createAsyncThunk<
   try {
     return await adminBillingService.updateRewardVideo(input);
   } catch (error) {
-    const err = extractBillingError(error, 'Không thể cập nhật video nhận xu');
+    const err = localizeAdminRewardVideoError(
+      extractBillingError(error, 'Không thể cập nhật video nhận xu'),
+    );
     if (isAdminVersionConflictError(err)) {
       thunkApi.dispatch(
         recordAdminVersionConflict({
@@ -603,11 +652,12 @@ export const updateAdminVideoRewardSettings = createAsyncThunk<
 // =============================================================================
 
 /**
- * Fetches Lucky Spin wheel config, DRAFT rewards, and statistics in parallel.
+ * Fetches Lucky Spin wheel config (with multi-wheel overview), DRAFT rewards, and statistics in parallel.
  */
 export const fetchAdminLuckySpinAll = createAsyncThunk<
   {
     config: AdminLuckySpinConfigDto;
+    wheels: AdminLuckySpinWheelsOverviewDto;
     rewards: AdminLuckySpinRewardItemDto[];
     statistics: AdminLuckySpinStatisticsDto;
   },
@@ -615,15 +665,17 @@ export const fetchAdminLuckySpinAll = createAsyncThunk<
   AdminSliceThunkConfig
 >('adminBilling/fetchAdminLuckySpinAll', async (_arg, thunkApi) => {
   try {
-    const [config, rewards, statistics] = await Promise.all([
-      adminBillingService.getLuckySpinConfig(),
+    const [overview, rewards, statistics] = await Promise.all([
+      adminBillingService.getLuckySpinConfigOverview(),
       adminBillingService.getLuckySpinRewards(),
       adminBillingService.getLuckySpinStatistics(),
     ]);
-    return { config, rewards, statistics };
+    return { config: overview.config, wheels: overview.wheels, rewards, statistics };
   } catch (error) {
     return thunkApi.rejectWithValue(
-      extractBillingError(error, 'Không thể tải cấu hình và các ô quà vòng quay may mắn'),
+      localizeAdminLuckySpinError(
+        extractBillingError(error, 'Không thể tải cấu hình và các ô quà vòng quay may mắn'),
+      ),
     );
   }
 });
@@ -641,7 +693,9 @@ export const updateAdminLuckySpinConfig = createAsyncThunk<
     void thunkApi.dispatch(fetchAdminLuckySpinAll());
     return updated;
   } catch (error) {
-    const err = extractBillingError(error, 'Không thể cập nhật cấu hình vòng quay');
+    const err = localizeAdminLuckySpinError(
+      extractBillingError(error, 'Không thể cập nhật cấu hình vòng quay'),
+    );
     if (isAdminVersionConflictError(err)) {
       thunkApi.dispatch(
         recordAdminVersionConflict({
@@ -669,7 +723,9 @@ export const createAdminLuckySpinReward = createAsyncThunk<
     void thunkApi.dispatch(fetchAdminLuckySpinAll());
     return created;
   } catch (error) {
-    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể thêm ô quà vòng quay'));
+    return thunkApi.rejectWithValue(
+      localizeAdminLuckySpinError(extractBillingError(error, 'Không thể thêm ô quà vòng quay')),
+    );
   }
 });
 
@@ -686,7 +742,9 @@ export const updateAdminLuckySpinReward = createAsyncThunk<
     void thunkApi.dispatch(fetchAdminLuckySpinAll());
     return updated;
   } catch (error) {
-    const err = extractBillingError(error, 'Không thể cập nhật ô quà vòng quay');
+    const err = localizeAdminLuckySpinError(
+      extractBillingError(error, 'Không thể cập nhật ô quà vòng quay'),
+    );
     if (isAdminVersionConflictError(err)) {
       void thunkApi.dispatch(fetchAdminLuckySpinAll());
     }
@@ -695,7 +753,7 @@ export const updateAdminLuckySpinReward = createAsyncThunk<
 });
 
 /**
- * Publishes the DRAFT Lucky Spin configuration (`POST /admin/lucky-spin/publish`).
+ * Publishes a DRAFT Lucky Spin wheel (`POST /admin/lucky-spin/publish`).
  */
 export const publishAdminLuckySpin = createAsyncThunk<
   AdminLuckySpinConfigDto,
@@ -708,7 +766,47 @@ export const publishAdminLuckySpin = createAsyncThunk<
     return published;
   } catch (error) {
     return thunkApi.rejectWithValue(
-      extractBillingError(error, 'Không thể xuất bản cấu hình vòng quay'),
+      localizeAdminLuckySpinError(
+        extractBillingError(error, 'Không thể xuất bản cấu hình vòng quay'),
+      ),
+    );
+  }
+});
+
+/**
+ * Creates a whole new DRAFT wheel with all reward slots (`POST /admin/lucky-spin/wheels`).
+ */
+export const createAdminLuckySpinWheel = createAsyncThunk<
+  AdminLuckySpinWheelDto,
+  AdminCreateLuckySpinWheelInput,
+  AdminSliceThunkConfig
+>('adminBilling/createAdminLuckySpinWheel', async (input, thunkApi) => {
+  try {
+    const created = await adminBillingService.createLuckySpinWheel(input);
+    void thunkApi.dispatch(fetchAdminLuckySpinAll());
+    return created;
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      localizeAdminLuckySpinError(extractBillingError(error, 'Không thể tạo vòng quay mới')),
+    );
+  }
+});
+
+/**
+ * Deletes a DRAFT wheel and its slots (`DELETE /admin/lucky-spin/wheels/:configVersion`).
+ */
+export const deleteAdminLuckySpinWheel = createAsyncThunk<
+  AdminDeleteLuckySpinWheelResponseDto,
+  number,
+  AdminSliceThunkConfig
+>('adminBilling/deleteAdminLuckySpinWheel', async (configVersion, thunkApi) => {
+  try {
+    const deleted = await adminBillingService.deleteLuckySpinWheel(configVersion);
+    void thunkApi.dispatch(fetchAdminLuckySpinAll());
+    return deleted;
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      localizeAdminLuckySpinError(extractBillingError(error, 'Không thể xóa vòng quay')),
     );
   }
 });
@@ -1017,23 +1115,6 @@ export const rejectAdminWithdrawal = createAsyncThunk<
 // =============================================================================
 
 /**
- * Fetches optional dashboard coin circulation summary (`GET /admin/billing/dashboard`).
- */
-export const fetchAdminDashboardCoinsSummary = createAsyncThunk<
-  AdminDashboardCoinsSummaryDto,
-  undefined,
-  AdminSliceThunkConfig
->('adminBilling/fetchAdminDashboardCoinsSummary', async (_arg, thunkApi) => {
-  try {
-    return await adminBillingService.getBillingDashboardSummary();
-  } catch (error) {
-    return thunkApi.rejectWithValue(
-      extractBillingError(error, 'Không thể tải thống kê tổng quan ví xu'),
-    );
-  }
-});
-
-/**
  * Fetches user wallets (`GET /admin/wallets`).
  */
 export const fetchAdminUserWallets = createAsyncThunk<
@@ -1209,6 +1290,7 @@ export const confirmAdminDelete = createAsyncThunk<
         id: target.id,
         reason: cleanReason,
       });
+      void thunkApi.dispatch(fetchAdminLuckySpinAll());
       return {
         target,
         feedback: {
@@ -1238,8 +1320,9 @@ export const confirmAdminDelete = createAsyncThunk<
 
     return null;
   } catch (error) {
+    const err = extractBillingError(error, 'Không thể thực hiện thao tác xóa bản ghi');
     return thunkApi.rejectWithValue(
-      extractBillingError(error, 'Không thể thực hiện thao tác xóa bản ghi'),
+      target.kind === 'LUCKY_SPIN_REWARD' ? localizeAdminLuckySpinError(err) : err,
     );
   }
 });
@@ -1304,9 +1387,12 @@ const adminBillingSlice = createSlice({
       state.rewardVideos.mutationError = null;
       state.rewardVideos.uploadError = null;
       state.rewardVideos.uploadErrorCode = null;
+      state.rewardVideos.thumbnailUploadError = null;
+      state.rewardVideos.thumbnailUploadErrorCode = null;
       state.rewardVideos.settingsError = null;
       state.luckySpin.mutationError = null;
       state.luckySpin.publishError = null;
+      state.luckySpin.wheelMutationError = null;
       state.vouchers.mutationError = null;
       state.conversionAndWithdrawalSettings.ruleMutationError = null;
       state.conversionAndWithdrawalSettings.settingsMutationError = null;
@@ -1325,6 +1411,10 @@ const adminBillingSlice = createSlice({
       state.rewardVideos.uploadError = null;
       state.rewardVideos.uploadErrorCode = null;
       state.rewardVideos.lastUploadResult = null;
+      state.rewardVideos.thumbnailUploadStatus = 'idle';
+      state.rewardVideos.thumbnailUploadError = null;
+      state.rewardVideos.thumbnailUploadErrorCode = null;
+      state.rewardVideos.lastThumbnailUploadResult = null;
     },
 
     /**
@@ -1435,18 +1525,6 @@ const adminBillingSlice = createSlice({
           state.forbiddenAccess = true;
         }
       })
-      .addCase(createAdminProPlan.pending, (state) => {
-        state.plans.mutationStatus = 'loading';
-        state.plans.mutationError = null;
-      })
-      .addCase(createAdminProPlan.fulfilled, (state, action) => {
-        state.plans.mutationStatus = 'succeeded';
-        state.plans.items = [action.payload, ...state.plans.items];
-      })
-      .addCase(createAdminProPlan.rejected, (state, action) => {
-        state.plans.mutationStatus = 'failed';
-        state.plans.mutationError = action.payload?.message ?? 'Không thể tạo gói Pro';
-      })
       .addCase(updateAdminProPlan.pending, (state) => {
         state.plans.mutationStatus = 'loading';
         state.plans.mutationError = null;
@@ -1513,6 +1591,20 @@ const adminBillingSlice = createSlice({
         state.rewardVideos.uploadStatus = 'failed';
         state.rewardVideos.uploadError = action.payload?.message ?? 'Tải tệp video thất bại';
         state.rewardVideos.uploadErrorCode = action.payload?.errorCode ?? null;
+      })
+      .addCase(uploadAdminRewardThumbnail.pending, (state) => {
+        state.rewardVideos.thumbnailUploadStatus = 'loading';
+        state.rewardVideos.thumbnailUploadError = null;
+        state.rewardVideos.thumbnailUploadErrorCode = null;
+      })
+      .addCase(uploadAdminRewardThumbnail.fulfilled, (state, action) => {
+        state.rewardVideos.thumbnailUploadStatus = 'succeeded';
+        state.rewardVideos.lastThumbnailUploadResult = action.payload;
+      })
+      .addCase(uploadAdminRewardThumbnail.rejected, (state, action) => {
+        state.rewardVideos.thumbnailUploadStatus = 'failed';
+        state.rewardVideos.thumbnailUploadError = action.payload?.message ?? 'Tải ảnh bìa thất bại';
+        state.rewardVideos.thumbnailUploadErrorCode = action.payload?.errorCode ?? null;
       })
       .addCase(fetchAdminRewardVideos.pending, (state) => {
         state.rewardVideos.status = 'loading';
@@ -1599,6 +1691,7 @@ const adminBillingSlice = createSlice({
         state.luckySpin.rewardsStatus = 'succeeded';
         state.luckySpin.statisticsStatus = 'succeeded';
         state.luckySpin.config = action.payload.config;
+        state.luckySpin.wheels = action.payload.wheels;
         state.luckySpin.rewards = action.payload.rewards;
         state.luckySpin.statistics = action.payload.statistics;
         state.forbiddenAccess = false;
@@ -1666,6 +1759,39 @@ const adminBillingSlice = createSlice({
         state.luckySpin.publishError =
           action.payload?.message ?? 'Không thể xuất bản cấu hình vòng quay';
       })
+      .addCase(createAdminLuckySpinWheel.pending, (state) => {
+        state.luckySpin.wheelMutationStatus = 'loading';
+        state.luckySpin.wheelMutationError = null;
+      })
+      .addCase(createAdminLuckySpinWheel.fulfilled, (state) => {
+        state.luckySpin.wheelMutationStatus = 'succeeded';
+      })
+      .addCase(createAdminLuckySpinWheel.rejected, (state, action) => {
+        state.luckySpin.wheelMutationStatus = 'failed';
+        state.luckySpin.wheelMutationError =
+          action.payload?.message ?? 'Không thể tạo vòng quay mới';
+      })
+      .addCase(deleteAdminLuckySpinWheel.pending, (state) => {
+        state.luckySpin.wheelMutationStatus = 'loading';
+        state.luckySpin.wheelMutationError = null;
+      })
+      .addCase(deleteAdminLuckySpinWheel.fulfilled, (state, action) => {
+        state.luckySpin.wheelMutationStatus = 'succeeded';
+        if (state.luckySpin.wheels) {
+          if (
+            state.luckySpin.wheels.publishedWheel?.configVersion === action.payload.configVersion
+          ) {
+            state.luckySpin.wheels.publishedWheel = null;
+          }
+          state.luckySpin.wheels.draftWheels = state.luckySpin.wheels.draftWheels.filter(
+            (wheel) => wheel.configVersion !== action.payload.configVersion,
+          );
+        }
+      })
+      .addCase(deleteAdminLuckySpinWheel.rejected, (state, action) => {
+        state.luckySpin.wheelMutationStatus = 'failed';
+        state.luckySpin.wheelMutationError = action.payload?.message ?? 'Không thể xóa vòng quay';
+      })
 
       // Mục 6 — Vouchers & Redemptions
       .addCase(fetchAdminVouchers.pending, (state) => {
@@ -1701,7 +1827,8 @@ const adminBillingSlice = createSlice({
       })
       .addCase(createAdminVoucher.fulfilled, (state, action) => {
         state.vouchers.mutationStatus = 'succeeded';
-        state.vouchers.items = [action.payload, ...state.vouchers.items];
+        const created = mergeMutatedVoucherItem(null, action.payload, action.meta.arg.singleCode);
+        state.vouchers.items = [created, ...state.vouchers.items];
         state.vouchers.meta.total += 1;
       })
       .addCase(createAdminVoucher.rejected, (state, action) => {
@@ -1716,10 +1843,16 @@ const adminBillingSlice = createSlice({
       .addCase(updateAdminVoucher.fulfilled, (state, action) => {
         state.vouchers.mutationStatus = 'succeeded';
         state.vouchers.items = state.vouchers.items.map((item) =>
-          item.id === action.payload.id ? action.payload : item,
+          item.id === action.payload.id
+            ? mergeMutatedVoucherItem(item, action.payload, action.meta.arg.singleCode)
+            : item,
         );
         if (state.vouchers.selectedDetail?.id === action.payload.id) {
-          state.vouchers.selectedDetail = action.payload;
+          state.vouchers.selectedDetail = mergeMutatedVoucherItem(
+            state.vouchers.selectedDetail,
+            action.payload,
+            action.meta.arg.singleCode,
+          );
         }
       })
       .addCase(updateAdminVoucher.rejected, (state, action) => {
@@ -1911,9 +2044,6 @@ const adminBillingSlice = createSlice({
       })
 
       // Mục 9 — Wallets & Ledger
-      .addCase(fetchAdminDashboardCoinsSummary.fulfilled, (state, action) => {
-        state.walletsAndLedger.dashboardSummary = action.payload;
-      })
       .addCase(fetchAdminUserWallets.pending, (state) => {
         state.walletsAndLedger.walletsStatus = 'loading';
         state.walletsAndLedger.walletsError = null;

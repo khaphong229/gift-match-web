@@ -25,8 +25,24 @@ export type CloudinaryUploadRewardVideoResponseDto = {
   cloudinaryPublicId: string;
   durationSeconds: number;
   aspectRatio: string;
+  width: number | null;
+  height: number | null;
   bytes: number;
   format: string;
+  storageDriver?: 'CLOUDINARY' | 'LOCAL';
+};
+
+/**
+ * Response returned by `POST /admin/reward-videos/upload-thumbnail`.
+ *
+ * @public
+ */
+export type CloudinaryUploadRewardThumbnailResponseDto = {
+  thumbnailUrl: string;
+  cloudinaryPublicId: string;
+  bytes: number;
+  format: string;
+  storageDriver: 'CLOUDINARY' | 'LOCAL';
 };
 
 /**
@@ -116,6 +132,8 @@ export type AdminUpdateRewardVideoInput = {
 
 /**
  * Global reward video settings DTO (`GET /admin/video-reward-settings` & `PUT /admin/video-reward-settings`).
+ * Coins per view come from each video's `rewardCoin` and the required watch time is the video's
+ * original `durationSeconds`; the only daily limit is `maxViewsPerDay` free rewarded views.
  * Note: `repeatRewardAllowed` is locked to `false` by hard domain policy.
  *
  * @public
@@ -123,9 +141,7 @@ export type AdminUpdateRewardVideoInput = {
 export type AdminVideoRewardSettingsDto = {
   version: number;
   enabled: boolean;
-  coinPerView: number;
-  minWatchSeconds: number;
-  maxCoinPerDay: number;
+  maxViewsPerDay: number;
   repeatRewardAllowed: boolean;
   effectiveAt: string | null;
   updatedAt: string | null;
@@ -139,9 +155,7 @@ export type AdminVideoRewardSettingsDto = {
 export type AdminUpdateVideoRewardSettingsInput = {
   expectedVersion?: number;
   enabled: boolean;
-  coinPerView: number;
-  minWatchSeconds: number;
-  maxCoinPerDay: number;
+  maxViewsPerDay: number;
   repeatRewardAllowed: false;
   effectiveAt?: string | null;
   changeReason?: string;
@@ -194,11 +208,7 @@ export type AdminUpdateLuckySpinConfigInput = {
   configVersion?: number;
   expectedVersion?: number;
   name: string;
-  dailyFreeSpins: number;
   freeSpinEnabled: boolean;
-  paidSpinEnabled: boolean;
-  paidSpinCostCoin: number;
-  dailyPaidSpinLimit: number;
   exposeWeightsPublicly: boolean;
   effectiveAt?: string | null;
   clonePublishedSlots?: boolean;
@@ -255,6 +265,132 @@ export type AdminPublishLuckySpinInput = {
   configVersion?: number;
   reason?: string;
 };
+
+/**
+ * Lifecycle status of a Lucky Spin wheel version.
+ *
+ * @public
+ */
+export type AdminLuckySpinWheelStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+
+/**
+ * Complete Lucky Spin wheel version (settings and every reward slot) returned inside `GET /admin/lucky-spin/config`.
+ *
+ * @public
+ */
+export type AdminLuckySpinWheelDto = {
+  id: number;
+  configVersion: number;
+  name: string;
+  status: AdminLuckySpinWheelStatus;
+  dailyFreeSpins: number;
+  freeSpinEnabled: boolean;
+  paidSpinEnabled: boolean;
+  paidSpinCostCoin: number;
+  dailyPaidSpinLimit: number;
+  exposeWeightsPublicly: boolean;
+  effectiveAt: string | null;
+  publishedAt: string | null;
+  changeReason: string | null;
+  totalActiveWeight: number;
+  totalNormalizedPct: number;
+  slots: AdminLuckySpinRewardItemDto[];
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+/**
+ * Multi-wheel overview (published wheel plus every DRAFT wheel) parsed from `GET /admin/lucky-spin/config`.
+ *
+ * @public
+ */
+export type AdminLuckySpinWheelsOverviewDto = {
+  publishedWheel: AdminLuckySpinWheelDto | null;
+  draftWheels: AdminLuckySpinWheelDto[];
+  maxDraftWheels: number;
+  maxTotalProbabilityPct: number;
+};
+
+/**
+ * Single reward slot row inside `POST /admin/lucky-spin/wheels`.
+ *
+ * @public
+ */
+export type AdminCreateLuckySpinWheelSlotInput = {
+  name: string;
+  rewardType: AdminLuckySpinRewardType;
+  probabilityPct: number;
+  coinAmount: number;
+  extraSpins: number;
+  voucherId?: string | null;
+  sortOrder: number;
+  isActive: boolean;
+};
+
+/**
+ * Request payload for `POST /admin/lucky-spin/wheels` (creates a whole DRAFT wheel with all slots).
+ *
+ * @public
+ */
+export type AdminCreateLuckySpinWheelInput = {
+  name: string;
+  freeSpinEnabled: boolean;
+  exposeWeightsPublicly: boolean;
+  changeReason?: string;
+  slots: AdminCreateLuckySpinWheelSlotInput[];
+};
+
+/**
+ * Response returned by `DELETE /admin/lucky-spin/wheels/:configVersion`.
+ *
+ * @public
+ */
+export type AdminDeleteLuckySpinWheelResponseDto = {
+  deleted: boolean;
+  configVersion: number;
+  deletedSlotsCount: number;
+};
+
+/**
+ * Default maximum number of DRAFT wheels kept alongside the published wheel.
+ */
+export const DEFAULT_MAX_LUCKY_SPIN_DRAFT_WHEELS = 4;
+
+/**
+ * Default maximum total drop rate (%) of a single Lucky Spin wheel.
+ */
+export const DEFAULT_MAX_LUCKY_SPIN_TOTAL_PCT = 100;
+
+/**
+ * Sums the drop rate percentages of active slots, rounded to 2 decimals.
+ *
+ * @param slots - Slots exposing `isActive` and a percentage value.
+ * @returns Total active percentage.
+ */
+export const sumActiveSlotProbabilityPct = (
+  slots: readonly { isActive: boolean; probabilityPct: number }[],
+): number => {
+  let total = 0;
+  for (const slot of slots) {
+    if (slot.isActive && Number.isFinite(slot.probabilityPct) && slot.probabilityPct > 0) {
+      total += slot.probabilityPct;
+    }
+  }
+  return Number(total.toFixed(2));
+};
+
+/**
+ * Sums the active probability weights (percentages) of a wheel's reward slots.
+ *
+ * @param slots - Wheel reward slots.
+ * @returns Total active percentage.
+ */
+export const sumWheelActivePct = (
+  slots: readonly Pick<AdminLuckySpinRewardItemDto, 'isActive' | 'probabilityWeight'>[],
+): number =>
+  sumActiveSlotProbabilityPct(
+    slots.map((slot) => ({ isActive: slot.isActive, probabilityPct: slot.probabilityWeight })),
+  );
 
 /**
  * Breakdown per reward type inside `GET /admin/lucky-spin/statistics`.
@@ -406,6 +542,42 @@ export type AdminVouchersQueryParams = {
 };
 
 /**
+ * Code issuance mode of an Admin voucher campaign:
+ * - `'SINGLE_CODE'`: Uses 1 shared promo code for every redemption (no code pool import needed).
+ * - `'MULTI_CODE'`: Uses unique promo codes per redemption imported into `voucher_code`.
+ *
+ * @public
+ */
+export type AdminVoucherCodeMode = 'MULTI_CODE' | 'SINGLE_CODE';
+
+/**
+ * Lifecycle status of an individual promo code inside `voucher_code`.
+ *
+ * @public
+ */
+export type AdminVoucherPoolCodeStatus = 'AVAILABLE' | 'ISSUED' | 'REDEEMED' | 'EXPIRED' | 'VOIDED';
+
+/**
+ * Individual promo code record inside a `MULTI_CODE` voucher pool (`GET /admin/vouchers/:id`).
+ *
+ * @public
+ */
+export type AdminVoucherPoolCodeItemDto = {
+  id: string;
+  code: string;
+  maskedCode: string;
+  status: AdminVoucherPoolCodeStatus;
+  isUsed: boolean;
+  sourceBatchRef: string | null;
+  issuedToUserId: number | null;
+  issuedAt: string | null;
+  redeemedAt: string | null;
+  channel: string | null;
+  orderOrUsageRef: string | null;
+  createdAt: string;
+};
+
+/**
  * Voucher campaign record returned by `GET /admin/vouchers` and `GET /admin/vouchers/:id`.
  *
  * @public
@@ -417,6 +589,10 @@ export type AdminVoucherItemDto = {
   title: string;
   description: string | null;
   sourceType: 'INTERNAL' | 'THIRD_PARTY';
+  codeMode: AdminVoucherCodeMode;
+  singleCodeMasked: string | null;
+  /** Plain shared code for `SINGLE_CODE` vouchers (only present on admin detail). */
+  singleCode: string | null;
   partnerName: string | null;
   partnerLicenseRef: string | null;
   costCoin: number;
@@ -429,6 +605,7 @@ export type AdminVoucherItemDto = {
   assignedPoolCodes: number;
   totalPoolCodes: number;
   remainingQuota: number;
+  poolCodes: AdminVoucherPoolCodeItemDto[];
   maxPerUser: number;
   validFrom: string;
   validUntil: string;
@@ -459,6 +636,8 @@ export type AdminCreateVoucherInput = {
   title: string;
   description?: string | null;
   sourceType: 'INTERNAL' | 'THIRD_PARTY';
+  codeMode?: AdminVoucherCodeMode;
+  singleCode?: string | null;
   partnerName?: string | null;
   partnerLicenseRef?: string | null;
   costCoin: number;
@@ -484,6 +663,8 @@ export type AdminUpdateVoucherInput = {
   title?: string;
   description?: string | null;
   sourceType?: 'INTERNAL' | 'THIRD_PARTY';
+  codeMode?: AdminVoucherCodeMode;
+  singleCode?: string | null;
   partnerName?: string | null;
   partnerLicenseRef?: string | null;
   costCoin?: number;
@@ -506,6 +687,7 @@ export type AdminImportVoucherCodesInput = {
   voucherId: string;
   codes?: string[];
   csvContent?: string;
+  autoGenerateCount?: number;
   sourceBatchRef?: string;
   partnerLicenseRef?: string;
   reason?: string;

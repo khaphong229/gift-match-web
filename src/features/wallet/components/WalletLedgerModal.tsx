@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AppIcon, ArrowRightIcon } from '@/components/icons';
+import { AppIcon } from '@/components/icons';
 import { Badge, Button, EmptyState, InlineAlert, Modal } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
@@ -9,32 +9,8 @@ import type {
   WalletLedgerFilterType,
   WalletLedgerItemDto,
   WalletLedgerSortOption,
-  WalletRecentLedgerEntryDto,
 } from '@/features/wallet/types/wallet.types';
 import { isValidWalletMonth, WalletLedgerSortSchema } from '@/validations/WalletValidation';
-
-const DEBIT_REASON_KEYWORDS = ['DEBIT', 'REDEEM', 'WITHDRAW', 'PAYOUT', 'SPEND', 'COST'];
-
-/**
- * Infers whether a compact recent ledger entry represents a coin credit or debit.
- *
- * @param entry - Recent ledger entry from `GET /wallet`.
- * @returns `true` for credits, `false` for debits.
- */
-const inferRecentEntryIsCredit = (entry: WalletRecentLedgerEntryDto): boolean => {
-  if (entry.amount < 0) {
-    return false;
-  }
-
-  const upperCode = entry.reasonCode.toUpperCase();
-  for (const keyword of DEBIT_REASON_KEYWORDS) {
-    if (upperCode.includes(keyword)) {
-      return false;
-    }
-  }
-
-  return true;
-};
 
 type NormalizedLedgerRow = {
   id: string;
@@ -195,70 +171,6 @@ const useWalletReasonLabel = () => {
 
     return isCredit ? t('reason_default_credit') : t('reason_default_debit');
   };
-};
-
-/**
- * Renders the 5-most-recent ledger entries summary section at the bottom of `/vi-xu`.
- *
- * @param props - Recent ledger entries from `GET /wallet`, loading flag, check-in CTA, and modal opener.
- * @returns Summary section card with quick link to open `?modal=ledger`.
- */
-export const WalletRecentLedgerSection = (props: {
-  ledgers: readonly WalletRecentLedgerEntryDto[];
-  isLoading: boolean;
-  todayCheckedIn: boolean;
-  onQuickCheckin: () => void;
-  onOpenFullLedger: () => void;
-}) => {
-  const t = useTranslations('Wallet');
-  const resolveReasonLabel = useWalletReasonLabel();
-
-  const recentFive = props.ledgers.slice(0, 5);
-  const rows: NormalizedLedgerRow[] = recentFive.map((item) => {
-    const isCredit = inferRecentEntryIsCredit(item);
-    return {
-      id: String(item.id),
-      reasonCode: item.reasonCode,
-      description: null,
-      createdAt: item.createdAt,
-      absAmount: Math.abs(item.amount),
-      balanceAfter: item.balanceAfter,
-      isCredit,
-    };
-  });
-
-  return (
-    <section className="flex flex-col gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-xs">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-lg font-extrabold text-[#1C1F26] sm:text-xl">
-            {t('recent_ledger_title')}
-          </h2>
-          <p className="mt-0.5 text-xs font-medium text-[#5B6170] sm:text-sm">
-            {t('recent_ledger_subtitle')}
-          </p>
-        </div>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          rightIcon={<ArrowRightIcon size={14} />}
-          onClick={props.onOpenFullLedger}
-        >
-          {t('recent_ledger_view_all')}
-        </Button>
-      </div>
-
-      <LedgerContentState
-        isLoading={props.isLoading}
-        skeletonCount={3}
-        rows={rows}
-        resolveReasonLabel={resolveReasonLabel}
-        emptyActionLabel={props.todayCheckedIn ? undefined : t('checkin_card_title')}
-        onEmptyActionClick={props.todayCheckedIn ? undefined : props.onQuickCheckin}
-      />
-    </section>
-  );
 };
 
 /**

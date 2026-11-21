@@ -84,15 +84,62 @@ describe('adminBillingService HTTP client', () => {
       });
       const payments = await adminBillingService.getPayments({ status: 'PAID' });
 
+      const patchSpy = vi.spyOn(axiosClient, 'patch').mockResolvedValueOnce({
+        data: {
+          id: 1,
+          code: 'FREE',
+          tier: 'FREE',
+          name: 'Gói Miễn Phí',
+          priceVnd: 0,
+          billingCycleDays: 30,
+          isActive: true,
+          version: 2,
+          benefits: { maxRecipients: 5, dailyFreeSpins: 2, bonusCoins: 20 },
+        },
+      });
+      const updatedFree = await adminBillingService.updateSubscriptionPlan({
+        id: 1,
+        expectedVersion: 1,
+        code: 'FREE',
+        tier: 'FREE',
+        name: 'Gói Miễn Phí',
+        description: 'Gói mặc định cho người dùng',
+        priceVnd: 0,
+        billingCycle: null,
+        billingCycleDays: 30,
+        trialDays: 0,
+        isActive: true,
+        benefits: { maxRecipients: 3, dailyFreeSpins: 1, bonusCoins: 0 },
+        reason: 'Cập nhật quyền lợi gói Miễn phí',
+      });
+
       expect(postSpy.mock.calls[0]?.[1]).toMatchObject({
         priceVnd: 99_000,
         price: 99_000,
         benefits: { maxRecipients: 50, dailyFreeSpins: 3, bonusCoins: 300 },
         features: { maxRecipients: 50, dailyFreeSpins: 3, bonusCoins: 300 },
       });
-      expect(createdPlan.tier).toBe('PRO');
+      expect(patchSpy.mock.calls[0]?.[0]).toBe('/admin/subscription-plans/1');
+      expect(patchSpy.mock.calls[0]?.[1]).toStrictEqual({
+        expectedVersion: 1,
+        tier: 'FREE',
+        name: 'Gói Miễn Phí',
+        description: 'Gói mặc định cho người dùng',
+        priceVnd: 0,
+        billingCycle: null,
+        billingCycleDays: 30,
+        trialDays: 0,
+        isActive: true,
+        benefits: { maxRecipients: 3, dailyFreeSpins: 1, bonusCoins: 0 },
+        effectiveAt: undefined,
+        reason: 'Cập nhật quyền lợi gói Miễn phí',
+      });
+      expect([updatedFree.tier, createdPlan.tier, payments.items[0]?.paymentId]).toStrictEqual([
+        'FREE',
+        'PRO',
+        'pay-01',
+      ]);
       expect(getSpy).toHaveBeenCalledWith('/admin/payments', { params: { status: 'PAID' } });
-      expect(payments.items[0]?.paymentId).toBe('pay-01');
     });
   });
 
@@ -104,6 +151,19 @@ describe('adminBillingService HTTP client', () => {
           thumbnailUrl: 'https://res.cloudinary.com/demo/video/upload/v1/rv.jpg',
           cloudinaryPublicId: 'giftmatch/rv',
           durationSeconds: 24,
+          aspectRatio: '3:4',
+          width: 1080,
+          height: 1440,
+          storageDriver: 'LOCAL',
+        },
+      });
+      postSpy.mockResolvedValueOnce({
+        data: {
+          thumbnailUrl: 'http://localhost:8080/api/v1/videos/media/rv_thumb_123456.png',
+          cloudinaryPublicId: 'local:rv_thumb_123456.png',
+          bytes: 512,
+          format: 'png',
+          storageDriver: 'LOCAL',
         },
       });
       const putSpy = vi.spyOn(axiosClient, 'put').mockResolvedValueOnce({
@@ -113,25 +173,57 @@ describe('adminBillingService HTTP client', () => {
           coinPerView: 15,
           minWatchSeconds: 10,
           maxCoinPerDay: 90,
+          maxViewsPerDay: 6,
           repeatRewardAllowed: false,
         },
       });
 
       const file = new File(['video-bytes'], 'promo.mp4', { type: 'video/mp4' });
+      const thumbFile = new File(['png-bytes'], 'thumb.png', { type: 'image/png' });
       const uploadRes = await adminBillingService.uploadRewardVideoFile(file);
+      const thumbRes = await adminBillingService.uploadRewardThumbnailFile(thumbFile);
       const settingsRes = await adminBillingService.updateVideoRewardSettings({
         expectedVersion: 1,
         enabled: true,
-        coinPerView: 15,
-        minWatchSeconds: 10,
-        maxCoinPerDay: 90,
+        maxViewsPerDay: 6,
         repeatRewardAllowed: false,
       });
 
-      expect(postSpy.mock.calls[0]?.[0]).toBe('/admin/reward-videos/upload');
-      expect(uploadRes.durationSeconds).toBe(24);
-      expect(putSpy.mock.calls[0]?.[1]).toMatchObject({ repeatRewardAllowed: false });
-      expect(settingsRes.repeatRewardAllowed).toBeFalsy();
+      expect(postSpy.mock.calls.map((c) => c[0])).toStrictEqual([
+        '/admin/reward-videos/upload',
+        '/admin/reward-videos/upload-thumbnail',
+      ]);
+      expect([
+        uploadRes.durationSeconds,
+        uploadRes.aspectRatio,
+        uploadRes.width,
+        uploadRes.height,
+        thumbRes.storageDriver,
+      ]).toStrictEqual([24, '3:4', 1080, 1440, 'LOCAL']);
+      expect(settingsRes).toStrictEqual({
+        version: 2,
+        enabled: true,
+        maxViewsPerDay: 6,
+        repeatRewardAllowed: false,
+        effectiveAt: null,
+        updatedAt: null,
+      });
+      expect(putSpy.mock.calls[0]?.[1]).toStrictEqual({
+        expectedVersion: 1,
+        enabled: true,
+        maxViewsPerDay: 6,
+        repeatRewardAllowed: false,
+      });
+    });
+
+    it('defaults maxViewsPerDay to 5 when video reward settings omit it', async () => {
+      vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: { activeSettings: { version: 3, enabled: false } },
+      });
+
+      const settings = await adminBillingService.getVideoRewardSettings();
+
+      expect(settings).toMatchObject({ version: 3, enabled: false, maxViewsPerDay: 5 });
     });
 
     it('sorts lucky spin rewards by sortOrder and imports voucher codes with masked redemptions', async () => {
@@ -176,6 +268,259 @@ describe('adminBillingService HTTP client', () => {
       expect(slots.map((s) => s.id)).toStrictEqual([1, 2]);
       expect(imported.importedCount).toBe(2);
       expect(redemptions.items[0]?.maskedCode).toBe('GIFT••••99');
+    });
+
+    it('parses published and draft wheels from the lucky spin config overview', async () => {
+      const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: {
+          publishedConfig: {
+            id: 1,
+            configVersion: 1,
+            name: 'Vòng quay đang chạy',
+            status: 'PUBLISHED',
+            slots: [
+              {
+                id: 11,
+                configVersion: 1,
+                name: 'Ô 1',
+                rewardType: 'COIN',
+                coinAmount: 10,
+                probabilityWeight: 100,
+                sortOrder: 1,
+                isActive: true,
+              },
+            ],
+          },
+          draftConfig: { configVersion: 3, name: 'Nháp mới nhất', status: 'DRAFT', slots: [] },
+          selectedConfig: { configVersion: 3, name: 'Nháp mới nhất', status: 'DRAFT', slots: [] },
+          history: [],
+          draftConfigs: [
+            { configVersion: 2, name: 'Nháp cũ', status: 'DRAFT', slots: [] },
+            {
+              configVersion: 3,
+              name: 'Nháp mới nhất',
+              status: 'DRAFT',
+              slots: [
+                {
+                  id: 32,
+                  configVersion: 3,
+                  name: 'B',
+                  rewardType: 'NONE',
+                  probabilityWeight: 40,
+                  sortOrder: 2,
+                  isActive: true,
+                },
+                {
+                  id: 31,
+                  configVersion: 3,
+                  name: 'A',
+                  rewardType: 'COIN',
+                  coinAmount: 5,
+                  probabilityWeight: 60,
+                  sortOrder: 1,
+                  isActive: true,
+                },
+              ],
+            },
+          ],
+          maxDraftWheels: 4,
+          maxTotalProbabilityPct: 100,
+        },
+      });
+
+      const overview = await adminBillingService.getLuckySpinConfigOverview();
+
+      expect(getSpy).toHaveBeenCalledWith('/admin/lucky-spin/config');
+      expect([
+        overview.wheels.publishedWheel?.configVersion,
+        overview.wheels.maxDraftWheels,
+      ]).toStrictEqual([1, 4]);
+      expect(overview.wheels.draftWheels.map((w) => w.configVersion)).toStrictEqual([3, 2]);
+      expect(overview.wheels.draftWheels[0]?.slots.map((s) => s.id)).toStrictEqual([31, 32]);
+      expect(overview.config).toMatchObject({
+        configVersion: 3,
+        publishedVersion: 1,
+        draftVersion: 3,
+        name: 'Nháp mới nhất',
+      });
+    });
+
+    it('creates a whole draft wheel and deletes a draft wheel by configVersion', async () => {
+      const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
+        data: {
+          configVersion: 5,
+          name: 'Vòng quay Tết',
+          status: 'DRAFT',
+          slots: [
+            {
+              id: 51,
+              configVersion: 5,
+              name: '10 xu',
+              rewardType: 'COIN',
+              coinAmount: 10,
+              probabilityWeight: 70,
+              sortOrder: 1,
+              isActive: true,
+            },
+            {
+              id: 52,
+              configVersion: 5,
+              name: 'Chúc may mắn',
+              rewardType: 'NONE',
+              probabilityWeight: 30,
+              sortOrder: 2,
+              isActive: true,
+            },
+          ],
+        },
+      });
+      const delSpy = vi.spyOn(axiosClient, 'delete').mockResolvedValueOnce({
+        data: { deleted: true, configVersion: 5, deletedSlotsCount: 2 },
+      });
+
+      const input = {
+        name: 'Vòng quay Tết',
+        freeSpinEnabled: true,
+        exposeWeightsPublicly: true,
+        slots: [
+          {
+            name: '10 xu',
+            rewardType: 'COIN' as const,
+            probabilityPct: 70,
+            coinAmount: 10,
+            extraSpins: 0,
+            voucherId: null,
+            sortOrder: 1,
+            isActive: true,
+          },
+          {
+            name: 'Chúc may mắn',
+            rewardType: 'NONE' as const,
+            probabilityPct: 30,
+            coinAmount: 0,
+            extraSpins: 0,
+            voucherId: null,
+            sortOrder: 2,
+            isActive: true,
+          },
+        ],
+      };
+      const created = await adminBillingService.createLuckySpinWheel(input);
+      const deleted = await adminBillingService.deleteLuckySpinWheel(5);
+
+      expect(postSpy.mock.calls[0]?.[0]).toBe('/admin/lucky-spin/wheels');
+      expect(postSpy.mock.calls[0]?.[1]).toStrictEqual(input);
+      expect({
+        configVersion: created.configVersion,
+        status: created.status,
+        slotCount: created.slots.length,
+      }).toStrictEqual({ configVersion: 5, status: 'DRAFT', slotCount: 2 });
+      expect(delSpy.mock.calls[0]?.[0]).toBe('/admin/lucky-spin/wheels/5');
+      expect(deleted).toStrictEqual({ deleted: true, configVersion: 5, deletedSlotsCount: 2 });
+    });
+
+    it('parses SINGLE_CODE voucher metadata and nested codeStockStats from detail endpoint', async () => {
+      vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: {
+          id: 'vc-single-1',
+          codePrefix: 'GMV',
+          title: 'Chào mừng thành viên mới',
+          sourceType: 'INTERNAL',
+          codeMode: 'SINGLE_CODE',
+          singleCodeMasked: '********2026',
+          costCoin: 200,
+          quantity: 100,
+          totalQuantity: 100,
+          availableQuantity: 92,
+          issuedCount: 8,
+          codeStockStats: {
+            totalPoolCodes: 100,
+            availablePoolCodes: 92,
+            assignedPoolCodes: 8,
+            remainingQuota: 92,
+          },
+          validFrom: '2026-11-01T00:00:00.000Z',
+          validUntil: '2026-12-31T00:00:00.000Z',
+          benefit: { discountType: 'PERCENT', discountValue: 10 },
+          conditions: {},
+          status: 'ACTIVE',
+          version: 2,
+          updatedAt: '2026-11-17T00:00:00.000Z',
+        },
+      });
+
+      const detail = await adminBillingService.getVoucherDetail('vc-single-1');
+
+      expect(detail.codeMode).toBe('SINGLE_CODE');
+      expect(detail.singleCodeMasked).toBe('********2026');
+      expect([detail.availablePoolCodes, detail.assignedPoolCodes]).toStrictEqual([92, 8]);
+    });
+
+    it('parses detailed unused and used poolCodes for MULTI_CODE voucher detail', async () => {
+      vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: {
+          id: 'vc-multi-1',
+          codePrefix: 'GMV',
+          title: 'Kho nhiều mã chi tiết',
+          sourceType: 'INTERNAL',
+          codeMode: 'MULTI_CODE',
+          costCoin: 150,
+          quantity: 10,
+          totalQuantity: 10,
+          availableQuantity: 2,
+          issuedCount: 1,
+          codeStockStats: {
+            totalPoolCodes: 3,
+            availablePoolCodes: 2,
+            assignedPoolCodes: 1,
+            remainingQuota: 2,
+          },
+          poolCodes: [
+            {
+              id: 'pc-1',
+              code: 'GMV-AAAA-2222',
+              maskedCode: '********2222',
+              status: 'ISSUED',
+              isUsed: true,
+              issuedToUserId: 7,
+              channel: 'WALLET_EXCHANGE',
+              createdAt: '2026-11-17T00:00:00.000Z',
+            },
+            {
+              id: 'pc-2',
+              code: 'GMV-BBBB-3333',
+              maskedCode: '********3333',
+              status: 'AVAILABLE',
+              isUsed: false,
+              issuedToUserId: null,
+              channel: null,
+              createdAt: '2026-11-17T00:00:00.000Z',
+            },
+          ],
+          validFrom: '2026-11-01T00:00:00.000Z',
+          validUntil: '2026-12-31T00:00:00.000Z',
+          benefit: { discountType: 'FIXED_VND', discountValue: 50_000 },
+          conditions: {},
+          status: 'ACTIVE',
+          version: 1,
+          updatedAt: '2026-11-17T00:00:00.000Z',
+        },
+      });
+
+      const detail = await adminBillingService.getVoucherDetail('vc-multi-1');
+
+      expect(detail.poolCodes).toHaveLength(2);
+      expect(detail.poolCodes[0]).toMatchObject({
+        code: 'GMV-AAAA-2222',
+        status: 'ISSUED',
+        isUsed: true,
+        issuedToUserId: 7,
+      });
+      expect(detail.poolCodes[1]).toMatchObject({
+        code: 'GMV-BBBB-3333',
+        status: 'AVAILABLE',
+        isUsed: false,
+      });
     });
   });
 

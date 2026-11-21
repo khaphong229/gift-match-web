@@ -29,6 +29,25 @@ import type {
 import { resolveEarnMediaErrorCode } from '@/features/wallet/types/earnMedia.types';
 
 const DEFAULT_MIN_VIEW_SECONDS = 30;
+const DEFAULT_SWIPE_SECONDS_STEP = 10;
+const DEFAULT_SWIPE_REWARD_COIN = 10;
+const DEFAULT_SWIPE_COIN_STEP = 10;
+const DEFAULT_SWIPE_DAILY_CAP = 5;
+
+/**
+ * Computes the progressive swipe duration and coin reward for a given `rewardedTodayCount`.
+ *
+ * @param rewardedTodayCount - Number of swipe turns already rewarded today.
+ * @param dailyRewardCap - Maximum swipe turns per day.
+ * @returns Progressive `minDurationSeconds` and `rewardCoin` for the next turn.
+ */
+const resolveProgressiveSwipeTier = (rewardedTodayCount: number, dailyRewardCap: number) => {
+  const turnIndex = Math.min(Math.max(0, rewardedTodayCount), Math.max(0, dailyRewardCap - 1));
+  return {
+    minDurationSeconds: DEFAULT_MIN_VIEW_SECONDS + turnIndex * DEFAULT_SWIPE_SECONDS_STEP,
+    rewardCoin: DEFAULT_SWIPE_REWARD_COIN + turnIndex * DEFAULT_SWIPE_COIN_STEP,
+  };
+};
 
 /**
  * Creates a clean swipe sub-state.
@@ -53,11 +72,11 @@ const createInitialSwipeState = (): SwipeEarnState => ({
   completeErrorCode: null,
   lastCompleted: null,
 
-  rewardCoin: 0,
+  rewardCoin: DEFAULT_SWIPE_REWARD_COIN,
   minDurationSeconds: DEFAULT_MIN_VIEW_SECONDS,
-  dailyRewardCap: 0,
+  dailyRewardCap: DEFAULT_SWIPE_DAILY_CAP,
   rewardedTodayCount: 0,
-  remainingDailyRewards: 0,
+  remainingDailyRewards: DEFAULT_SWIPE_DAILY_CAP,
   rewardedProductIds: [],
 });
 
@@ -118,6 +137,28 @@ const initialState: EarnMediaState = createInitialEarnMediaState();
  */
 const addUnique = <T>(list: readonly T[], value: T): T[] =>
   list.includes(value) ? [...list] : [...list, value];
+
+/**
+ * Syncs `rewardedVideoIds` against per-day `alreadyRewarded` flags returned by `GET /videos/feed`.
+ *
+ * @param currentIds - Previously tracked rewarded video IDs.
+ * @param incomingItems - Newly fetched feed items.
+ * @returns Updated rewarded video IDs for the current calendar day.
+ */
+const syncDailyRewardedVideoIds = (
+  currentIds: readonly string[],
+  incomingItems: readonly { videoId: string; alreadyRewarded?: boolean }[],
+): string[] => {
+  const rewardedSet = new Set(currentIds);
+  for (const item of incomingItems) {
+    if (item.alreadyRewarded === true) {
+      rewardedSet.add(item.videoId);
+    } else if (item.alreadyRewarded === false) {
+      rewardedSet.delete(item.videoId);
+    }
+  }
+  return [...rewardedSet];
+};
 
 /**
  * Resolves the minimum watch seconds for the active video from snapshot, item, or global settings.
@@ -284,7 +325,8 @@ const earnMediaSlice = createSlice({
   initialState,
   reducers: {
     /**
-     * Focuses the swipe timer on another product and discards the previous session.
+     * Focuses another gift card while keeping the current swipe session and timer intact
+     * (timer only resets on claim completion, modal exit, or page reload).
      *
      * @param state - Current earn-media state.
      * @param action - Product ID to focus.
@@ -295,14 +337,6 @@ const earnMediaSlice = createSlice({
       }
 
       state.swipe.selectedProductId = action.payload;
-      state.swipe.session = null;
-      state.swipe.startStatus = 'idle';
-      state.swipe.startError = null;
-      state.swipe.startErrorCode = null;
-      state.swipe.completeStatus = 'idle';
-      state.swipe.completeError = null;
-      state.swipe.completeErrorCode = null;
-      state.swipe.lastCompleted = null;
     },
 
     /**
@@ -427,11 +461,9 @@ const earnMediaSlice = createSlice({
         state.swipe.startStatus = 'loading';
         state.swipe.startError = null;
         state.swipe.startErrorCode = null;
-        state.swipe.session = null;
         state.swipe.completeStatus = 'idle';
         state.swipe.completeError = null;
         state.swipe.completeErrorCode = null;
-        state.swipe.lastCompleted = null;
       })
       .addCase(startSwipeProductView.fulfilled, (state, action) => {
         const { swipe } = state;
@@ -447,10 +479,6 @@ const earnMediaSlice = createSlice({
         }
 
         // Bá» qua pháº£n há»“i trá»… cá»§a sáº£n pháº©m cÅ© khi ngÆ°á»i dÃ¹ng Ä‘Ã£ chuyá»ƒn sang mÃ³n quÃ  khÃ¡c
-        if (action.meta.arg.productId !== swipe.selectedProductId) {
-          return;
-        }
-
         swipe.startStatus = 'succeeded';
         swipe.session = result;
       })
@@ -476,11 +504,22 @@ const earnMediaSlice = createSlice({
         const { swipe } = state;
         const result = action.payload;
 
-        swipe.completeStatus = 'succeeded';
+        swipe.completeStatus = 'idle';
+        swipe.startStatus = 'idle';
+        swipe.session = null;
         swipe.lastCompleted = result;
         swipe.rewardedTodayCount = result.rewardedTodayCount;
         swipe.remainingDailyRewards = result.remainingDailyRewards;
         swipe.rewardedProductIds = addUnique(swipe.rewardedProductIds, result.productId);
+
+        if (result.remainingDailyRewards > 0) {
+          const nextTier = resolveProgressiveSwipeTier(
+            result.rewardedTodayCount,
+            swipe.dailyRewardCap,
+          );
+          swipe.minDurationSeconds = nextTier.minDurationSeconds;
+          swipe.rewardCoin = nextTier.rewardCoin;
+        }
       })
       .addCase(completeSwipeProductView.rejected, (state, action) => {
         const { swipe } = state;
@@ -513,10 +552,17 @@ const earnMediaSlice = createSlice({
         video.feedEnabled = action.payload.enabled && action.payload.settings.enabled;
         video.settings = action.payload.settings;
         video.items = [...base, ...fresh].toSorted((a, b) => a.displayOrder - b.displayOrder);
+        video.rewardedVideoIds = syncDailyRewardedVideoIds(
+          video.rewardedVideoIds,
+          action.payload.items,
+        );
         video.nextCursor = action.payload.nextCursor;
         video.hasMore = action.payload.hasMore && action.payload.nextCursor !== null;
 
-        if (video.activeVideoId === null) {
+        const hasActiveVideo =
+          video.activeVideoId !== null &&
+          video.items.some((item) => item.videoId === video.activeVideoId);
+        if (!hasActiveVideo) {
           const firstOpen =
             video.items.find((item) => !video.rewardedVideoIds.includes(item.videoId)) ??
             video.items[0];
@@ -533,6 +579,12 @@ const earnMediaSlice = createSlice({
         state.video.rewardStatusFetch = 'loading';
       })
       .addCase(fetchVideoRewardStatus.fulfilled, (state, action) => {
+        if (
+          state.video.rewardStatus &&
+          state.video.rewardStatus.watchDate !== action.payload.watchDate
+        ) {
+          state.video.rewardedVideoIds = [];
+        }
         state.video.rewardStatusFetch = 'succeeded';
         state.video.rewardStatus = action.payload;
       })

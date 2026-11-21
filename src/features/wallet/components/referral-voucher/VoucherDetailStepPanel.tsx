@@ -19,6 +19,7 @@ import type {
   UserOwnedVoucherItemDto,
   VoucherErrorCode,
 } from '@/features/wallet/types/referralVoucher.types';
+import { isRewardWonVoucher } from '@/features/wallet/utils/voucherFormatters';
 
 /**
  * Maps an `OwnedVoucherStatus` to a UI Kit `Badge` variant.
@@ -108,7 +109,7 @@ const OwnedCodeSecurityBox = (props: {
   };
 
   return (
-    <div className="rounded-2xl border-[1.5px] border-dashed border-[#B8B4AC] bg-[#FAF8F4] p-4 sm:p-5">
+    <div className="rounded-2xl border-[1.5px] border-dashed border-[#DAD6CE] bg-[#F7F5F0] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold tracking-wider text-[#5B6170] uppercase">
@@ -195,20 +196,20 @@ const VoucherTermsMetadata = (props: {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {props.benefit && (
-        <div className="rounded-2xl border border-[#E2DED6] bg-white p-4">
+        <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
           <p className="text-xs font-bold text-[#5B6170]">{t('vou_benefit_label')}</p>
           <p className="mt-1 text-sm font-semibold text-[#1C1F26]">{props.benefit}</p>
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#E2DED6] bg-white p-4">
+      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
         <p className="text-xs font-bold text-[#5B6170]">{t('vou_validity_label')}</p>
         <p className="mt-1 text-sm font-semibold text-[#1C1F26]">{resolveValidityText()}</p>
       </div>
 
-      <div className="rounded-2xl border border-[#E2DED6] bg-white p-4 sm:col-span-2">
+      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4 sm:col-span-2">
         <p className="text-xs font-bold text-[#5B6170]">{t('vou_conditions_label')}</p>
-        <p className="mt-1 text-sm leading-relaxed font-medium text-[#374151]">
+        <p className="mt-1 text-sm leading-relaxed font-medium text-[#5B6170]">
           {props.conditions ?? t('vou_conditions_default')}
         </p>
       </div>
@@ -399,7 +400,7 @@ export const CatalogRedeemStepPanel = (props: {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-3xl border border-[#E2DED6] bg-[#FAF8F4] p-5">
+      <div className="rounded-[24px] border border-[#DAD6CE] bg-[#F7F5F0] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#FBF0D9]">
@@ -418,7 +419,9 @@ export const CatalogRedeemStepPanel = (props: {
                 </Badge>
               </div>
 
-              <h3 className="mt-2 font-serif text-xl font-bold text-[#1C1F26]">{voucher.title}</h3>
+              <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[#1C1F26]">
+                {voucher.title}
+              </h3>
               {voucher.description && (
                 <p className="mt-1 text-sm font-medium text-[#5B6170]">{voucher.description}</p>
               )}
@@ -511,13 +514,19 @@ export const OwnedVoucherDetailStepPanel = (props: {
     return t('vou_owned_status_revoked');
   };
 
+  const isRewardWon = isRewardWonVoucher(ownedVoucher);
+
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-3xl border border-[#E2DED6] bg-[#FAF8F4] p-5">
+      <div className="rounded-[24px] border border-[#DAD6CE] bg-[#F7F5F0] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#DDEFE5]">
-              <FeatureIcon name="gift-card" size={32} />
+            <div
+              className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl ${
+                isRewardWon ? 'bg-[#ECEEFB]' : 'bg-[#E2F1EE]'
+              }`}
+            >
+              <FeatureIcon name={isRewardWon ? 'lucky-spin' : 'gift-card'} size={32} />
             </div>
 
             <div>
@@ -525,16 +534,36 @@ export const OwnedVoucherDetailStepPanel = (props: {
                 <Badge variant={resolveOwnedVoucherBadgeVariant(ownedVoucher.status)}>
                   {resolveStatusText(ownedVoucher.status)}
                 </Badge>
+                <Badge
+                  variant={isRewardWon ? 'warning' : 'primary'}
+                  icon={<AppIcon name={isRewardWon ? 'sparkle' : 'coin'} size={12} />}
+                >
+                  {isRewardWon ? t('vou_origin_reward_badge') : t('vou_origin_exchanged_badge')}
+                </Badge>
+                {ownedVoucher.partnerName && (
+                  <Badge variant="tag" icon={<AppIcon name="tag" size={11} />}>
+                    {ownedVoucher.partnerName}
+                  </Badge>
+                )}
                 <Badge variant="neutral">
-                  {t('vou_paid_coins', { coins: formatCoinAmount(ownedVoucher.costCoinPaid) })}
+                  {isRewardWon
+                    ? t('vou_won_free_label')
+                    : t('vou_paid_coins', { coins: formatCoinAmount(ownedVoucher.costCoinPaid) })}
                 </Badge>
               </div>
 
-              <h3 className="mt-2 font-serif text-xl font-bold text-[#1C1F26]">
+              <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[#1C1F26]">
                 {ownedVoucher.title}
               </h3>
+              {ownedVoucher.description && (
+                <p className="mt-1 text-sm font-medium text-[#5B6170]">
+                  {ownedVoucher.description}
+                </p>
+              )}
               <p className="mt-1 text-xs font-medium text-[#5B6170]">
-                {t('vou_issued_at', { date: formatDateTimeVi(ownedVoucher.issuedAt) })}
+                {isRewardWon
+                  ? t('vou_won_at', { date: formatDateTimeVi(ownedVoucher.issuedAt) })
+                  : t('vou_issued_at', { date: formatDateTimeVi(ownedVoucher.issuedAt) })}
               </p>
             </div>
           </div>

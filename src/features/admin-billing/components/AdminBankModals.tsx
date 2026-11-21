@@ -19,7 +19,6 @@ import type {
   AdminUpdateBankInput,
 } from '@/features/admin-billing/types/adminM09.types';
 import {
-  ADMIN_PRESET_BANKS,
   AdminBulkBanksValidation,
   AdminCreateBankValidation,
   AdminUpdateBankValidation,
@@ -204,7 +203,7 @@ const DirectDebitCertificationSection = (props: {
         <span className="text-xs font-extrabold text-[#7A5300]">
           {t('banks_cert_section_title')}
         </span>
-        <Badge variant="warning">Direct Debit</Badge>
+        <Badge variant="warning">{t('banks_cert_badge')}</Badge>
       </div>
 
       <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
@@ -253,8 +252,12 @@ const DirectDebitCertificationSection = (props: {
             }}
             className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold text-[#1C1F26]"
           >
-            <option value="TINGEE_DIRECT_DEBIT_CERTIFIED">TINGEE_DIRECT_DEBIT_CERTIFIED</option>
-            <option value="MERCHANT_WHITELIST_CERTIFIED">MERCHANT_WHITELIST_CERTIFIED</option>
+            <option value="TINGEE_DIRECT_DEBIT_CERTIFIED">
+              {t('banks_source_tingee_certified')}
+            </option>
+            <option value="MERCHANT_WHITELIST_CERTIFIED">
+              {t('banks_source_merchant_whitelist')}
+            </option>
           </select>
         </div>
       </div>
@@ -324,43 +327,6 @@ const createInitialBankDraft = (editing: AdminBankItemDto | null): SingleBankFor
     note: editing.note ?? '',
     reason: '',
   };
-};
-
-/**
- * Renders quick-select buttons for popular Vietnam / UAT preset banks during single bank creation.
- *
- * @param props - Currently selected BIN and selection callback.
- * @returns Preset bank pills block.
- */
-const SingleBankPresetPicker = (props: {
-  selectedBin: string;
-  onSelectPreset: (preset: (typeof ADMIN_PRESET_BANKS)[number]) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <div>
-      <p className="mb-1.5 text-xs font-bold text-[#1C1F26]">{t('banks_preset_label')}</p>
-      <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-2.5">
-        {ADMIN_PRESET_BANKS.map((preset) => (
-          <button
-            key={preset.bankBin}
-            type="button"
-            onClick={() => {
-              props.onSelectPreset(preset);
-            }}
-            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-              props.selectedBin === preset.bankBin
-                ? 'bg-[#0E7C6B] text-white'
-                : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#EFECE6]'
-            }`}
-          >
-            {preset.bankCode} · {preset.shortName}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 };
 
 /**
@@ -467,20 +433,6 @@ export const AdminBankFormModal = (props: {
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {alertMessage !== null && (
           <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
-
-        {!editing && (
-          <SingleBankPresetPicker
-            selectedBin={draft.bankBin}
-            onSelectPreset={(preset) => {
-              patchDraft({
-                bankBin: preset.bankBin,
-                bankCode: preset.bankCode,
-                bankName: preset.bankName,
-                shortName: preset.shortName,
-              });
-            }}
-          />
         )}
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
@@ -661,8 +613,10 @@ export const AdminBankFormModal = (props: {
               }}
               className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold text-[#1C1F26]"
             >
-              <option value="PAUSE_RENEWAL_NOTIFY_USER">PAUSE_RENEWAL_NOTIFY_USER</option>
-              <option value="ALLOW_EXISTING_ACTIVE_MANDATES">ALLOW_EXISTING_ACTIVE_MANDATES</option>
+              <option value="PAUSE_RENEWAL_NOTIFY_USER">{t('banks_policy_pause_notify')}</option>
+              <option value="ALLOW_EXISTING_ACTIVE_MANDATES">
+                {t('banks_policy_allow_existing')}
+              </option>
             </select>
           </div>
 
@@ -768,34 +722,6 @@ export const AdminBulkBanksModal = (props: {
   const [reason, setReason] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const handleTogglePreset = (preset: (typeof ADMIN_PRESET_BANKS)[number]) => {
-    const targetRow = props.draftRows.find((row) => row.bankBin === preset.bankBin);
-    if (targetRow) {
-      props.onRequestRemoveDraftRow(targetRow);
-      return;
-    }
-
-    const seq = nextRowSeqRef.current;
-    nextRowSeqRef.current += 1;
-    props.onChangeDraftRows([
-      ...props.draftRows,
-      {
-        rowId: `preset-${preset.bankBin}-${seq}`,
-        bankBin: preset.bankBin,
-        bankCode: preset.bankCode,
-        bankName: preset.bankName,
-        shortName: preset.shortName,
-        enabled: true,
-        supportsWithdrawal: true,
-        supportsAutoRenew: false,
-        providerSupported: false,
-        verifiedAt: null,
-        source: 'MANUAL_ADMIN_ENTRY',
-        displayOrder: props.draftRows.length + 1,
-      },
-    ]);
-  };
-
   const handleAddEmptyRow = () => {
     const seq = nextRowSeqRef.current;
     nextRowSeqRef.current += 1;
@@ -884,31 +810,6 @@ export const AdminBulkBanksModal = (props: {
         {alertMessage !== null && (
           <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
         )}
-
-        <div>
-          <p className="mb-1.5 text-xs font-bold text-[#1C1F26]">{t('banks_preset_label')}</p>
-          <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-2.5">
-            {ADMIN_PRESET_BANKS.map((preset) => {
-              const selected = props.draftRows.some((r) => r.bankBin === preset.bankBin);
-              return (
-                <button
-                  key={preset.bankBin}
-                  type="button"
-                  onClick={() => {
-                    handleTogglePreset(preset);
-                  }}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                    selected
-                      ? 'bg-[#0E7C6B] text-white'
-                      : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#EFECE6]'
-                  }`}
-                >
-                  {preset.bankCode} ({preset.bankBin})
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
           <label htmlFor="bulk-bank-paste" className="mb-1 block text-xs font-bold text-[#1C1F26]">

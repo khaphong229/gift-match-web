@@ -34,6 +34,7 @@ import {
   setWithdrawalHistoryFilters,
   setWithdrawalTab,
   submitWithdrawal,
+  verifyBankAccount,
 } from '@/features/wallet/slices/withdrawalSlice';
 import type {
   ConversionRateResponseDto,
@@ -328,6 +329,25 @@ const ConversionCalculatorLoadedBody = (props: {
     return props.quoteError;
   };
 
+  const resolvePolicyBlockedReasonText = (): string => {
+    const rawReason = props.rate.withdrawalBlockedReason?.trim().toUpperCase() ?? '';
+    const minCoinsText = formatCoinAmount(props.rate.minCoinAmount);
+
+    if (rawReason === 'WITHDRAWABLE_POLICY_NOT_ENABLED') {
+      return t('wd_policy_reason_disabled');
+    }
+    if (rawReason === 'NO_WITHDRAWABLE_COIN_SOURCES_APPROVED') {
+      return t('wd_policy_reason_no_sources');
+    }
+    if (rawReason === 'INSUFFICIENT_AVAILABLE_COIN') {
+      return t('wd_policy_reason_insufficient_available', { min: minCoinsText });
+    }
+    if (rawReason === 'INSUFFICIENT_WITHDRAWABLE_COIN_FROM_ALLOWED_SOURCES') {
+      return t('wd_policy_reason_insufficient_sources', { min: minCoinsText });
+    }
+    return t('wd_policy_ineligible_desc');
+  };
+
   const inputErrorHint = resolveInputValidationHint();
   const quoteErrorText = resolveQuoteErrorText();
   const policyBlocked = !props.rate.enabled || !props.rate.withdrawalEligible;
@@ -342,7 +362,7 @@ const ConversionCalculatorLoadedBody = (props: {
         <InlineAlert
           variant="warning"
           title={t('wd_policy_ineligible_title')}
-          message={props.rate.withdrawalBlockedReason ?? t('wd_policy_ineligible_desc')}
+          message={resolvePolicyBlockedReasonText()}
         />
       )}
 
@@ -894,6 +914,8 @@ export const CoinWithdrawalModal = (props: {
   const bankMutationError = useAppSelector((state) => state.withdrawal.bankMutationError);
   const bankMutationErrorCode = useAppSelector((state) => state.withdrawal.bankMutationErrorCode);
   const deletingBankAccountId = useAppSelector((state) => state.withdrawal.deletingBankAccountId);
+  const verifyingBankAccountId = useAppSelector((state) => state.withdrawal.verifyingBankAccountId);
+  const bankVerifyResult = useAppSelector((state) => state.withdrawal.bankVerifyResult);
 
   const submitStatus = useAppSelector((state) => state.withdrawal.submitStatus);
   const submitError = useAppSelector((state) => state.withdrawal.submitError);
@@ -918,8 +940,15 @@ export const CoinWithdrawalModal = (props: {
 
     dispatch(setWithdrawalTab('convert'));
     dispatch(clearWithdrawalFeedback());
-    void dispatch(fetchConversionRate());
   }, [dispatch, props.isOpen]);
+
+  useEffect(() => {
+    if (!props.isOpen || step.mode !== 'tabs' || activeTab !== 'convert') {
+      return;
+    }
+
+    void dispatch(fetchConversionRate());
+  }, [activeTab, dispatch, props.isOpen, step.mode]);
 
   useEffect(() => {
     if (!props.isOpen) {
@@ -938,11 +967,13 @@ export const CoinWithdrawalModal = (props: {
   }, [dispatch, props.isOpen, step.mode]);
 
   useEffect(() => {
-    if (!props.isOpen || step.mode !== 'tabs' || activeTab !== 'history') {
+    if (!props.isOpen) {
       return;
     }
 
-    void dispatch(fetchWithdrawals(buildWithdrawalsQuery(withdrawalFilters)));
+    if (step.mode === 'tabs' && (activeTab === 'history' || activeTab === 'convert')) {
+      void dispatch(fetchWithdrawals(buildWithdrawalsQuery(withdrawalFilters)));
+    }
   }, [activeTab, dispatch, props.isOpen, step.mode, withdrawalFilters]);
 
   useEffect(() => {
@@ -969,7 +1000,7 @@ export const CoinWithdrawalModal = (props: {
   });
 
   const isSubStep = step.mode !== 'tabs';
-  const displayedWithdrawableCoin = conversionRate?.withdrawableCoinBalance ?? props.availableCoin;
+  const displayedWithdrawableCoin = conversionRate?.withdrawableCoinBalance ?? 0;
 
   const showHistoryFooter = step.mode === 'tabs' && activeTab === 'history';
   const modalFooter = showHistoryFooter ? (
@@ -1142,6 +1173,8 @@ export const CoinWithdrawalModal = (props: {
             isLoading={banksStatus === 'loading'}
             isMutating={bankMutationStatus === 'loading'}
             deletingBankAccountId={deletingBankAccountId}
+            verifyingBankAccountId={verifyingBankAccountId}
+            verifyResult={bankVerifyResult}
             listError={banksError}
             mutationError={bankMutationError}
             mutationErrorCode={bankMutationErrorCode}
@@ -1153,6 +1186,9 @@ export const CoinWithdrawalModal = (props: {
             }}
             onSubmitAddBank={(input) => {
               void dispatch(addBankAccount(input));
+            }}
+            onVerifyBank={(id) => {
+              void dispatch(verifyBankAccount({ id }));
             }}
             onDeleteBank={(input) => {
               void dispatch(removeBankAccount(input));

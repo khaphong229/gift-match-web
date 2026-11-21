@@ -10,9 +10,12 @@ import {
   clearAdminDeletionFeedback,
   clearAdminVersionConflictNotice,
   confirmAdminDelete,
+  createAdminLuckySpinWheel,
   createInitialAdminBillingState,
+  deleteAdminLuckySpinWheel,
   fetchAdminBanks,
   fetchAdminCoinSettings,
+  fetchAdminLuckySpinAll,
   fetchAdminWithdrawals,
   isAdminVersionConflictError,
   requestAdminDeleteConfirm,
@@ -243,6 +246,243 @@ describe('adminBilling Redux slice', () => {
 
       store.dispatch(clearAdminVersionConflictNotice());
       expect(store.getState().adminBilling.versionConflictNotice).toBeNull();
+    });
+  });
+
+  describe('lucky spin multi-wheel thunks', () => {
+    const wheelInput = {
+      name: 'Vòng quay Tết',
+      freeSpinEnabled: true,
+      exposeWeightsPublicly: true,
+      slots: [
+        {
+          name: '10 xu',
+          rewardType: 'COIN' as const,
+          probabilityPct: 100,
+          coinAmount: 10,
+          extraSpins: 0,
+          sortOrder: 1,
+          isActive: true,
+        },
+      ],
+    };
+
+    it('stores a localized error when the draft wheel limit is reached', async () => {
+      vi.spyOn(adminBillingService, 'createLuckySpinWheel').mockRejectedValueOnce(
+        new ApiError('Draft wheel limit reached', {
+          status: 409,
+          code: 'LUCKY_SPIN_DRAFT_WHEEL_LIMIT_REACHED',
+          details: {
+            errorCode: 'LUCKY_SPIN_DRAFT_WHEEL_LIMIT_REACHED',
+            message: 'Draft wheel limit reached',
+          },
+        }),
+      );
+
+      const store = makeStore();
+      const result = await store.dispatch(createAdminLuckySpinWheel(wheelInput));
+
+      expect(createAdminLuckySpinWheel.rejected.match(result)).toBeTruthy();
+      expect(store.getState().adminBilling.luckySpin.wheelMutationStatus).toBe('failed');
+      expect(store.getState().adminBilling.luckySpin.wheelMutationError).toContain(
+        'vòng quay nháp',
+      );
+    });
+
+    it('removes a deleted draft wheel and reloads the overview', async () => {
+      const draftWheel = {
+        id: 2,
+        configVersion: 2,
+        name: 'Nháp',
+        status: 'DRAFT' as const,
+        dailyFreeSpins: 1,
+        freeSpinEnabled: true,
+        paidSpinEnabled: true,
+        paidSpinCostCoin: 50,
+        dailyPaidSpinLimit: 10,
+        exposeWeightsPublicly: true,
+        effectiveAt: null,
+        publishedAt: null,
+        changeReason: null,
+        totalActiveWeight: 0,
+        totalNormalizedPct: 0,
+        slots: [],
+        createdAt: null,
+        updatedAt: null,
+      };
+      const overviewSpy = vi
+        .spyOn(adminBillingService, 'getLuckySpinConfigOverview')
+        .mockResolvedValue({
+          config: {
+            configVersion: 2,
+            publishedVersion: null,
+            draftVersion: 2,
+            name: 'Nháp',
+            dailyFreeSpins: 1,
+            freeSpinEnabled: true,
+            paidSpinEnabled: true,
+            paidSpinCostCoin: 50,
+            dailyPaidSpinLimit: 10,
+            exposeWeightsPublicly: true,
+            effectiveAt: null,
+            updatedAt: null,
+          },
+          wheels: {
+            publishedWheel: null,
+            draftWheels: [draftWheel],
+            maxDraftWheels: 4,
+            maxTotalProbabilityPct: 100,
+          },
+        });
+      vi.spyOn(adminBillingService, 'getLuckySpinRewards').mockResolvedValue([]);
+      vi.spyOn(adminBillingService, 'getLuckySpinStatistics').mockResolvedValue({
+        totalSpins: 0,
+        freeSpins: 0,
+        paidSpins: 0,
+        totalCoinsSpent: 0,
+        totalCoinsRewarded: 0,
+        totalVouchersIssued: 0,
+        byRewardType: [],
+      });
+      const deleteSpy = vi
+        .spyOn(adminBillingService, 'deleteLuckySpinWheel')
+        .mockResolvedValueOnce({
+          deleted: true,
+          configVersion: 2,
+          deletedSlotsCount: 0,
+        });
+
+      const store = makeStore();
+      await store.dispatch(fetchAdminLuckySpinAll());
+      expect(store.getState().adminBilling.luckySpin.wheels?.draftWheels).toHaveLength(1);
+
+      overviewSpy.mockResolvedValue({
+        config: {
+          configVersion: 1,
+          publishedVersion: null,
+          draftVersion: null,
+          name: 'Vòng quay GiftMatch',
+          dailyFreeSpins: 1,
+          freeSpinEnabled: true,
+          paidSpinEnabled: true,
+          paidSpinCostCoin: 50,
+          dailyPaidSpinLimit: 10,
+          exposeWeightsPublicly: true,
+          effectiveAt: null,
+          updatedAt: null,
+        },
+        wheels: {
+          publishedWheel: null,
+          draftWheels: [],
+          maxDraftWheels: 4,
+          maxTotalProbabilityPct: 100,
+        },
+      });
+      await store.dispatch(deleteAdminLuckySpinWheel(2));
+
+      expect(deleteSpy).toHaveBeenCalledWith(2);
+      expect(store.getState().adminBilling.luckySpin.wheels?.draftWheels).toHaveLength(0);
+      await vi.waitFor(() => {
+        expect(overviewSpy).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it('clears publishedWheel when the published wheel is deleted', async () => {
+      const publishedWheel = {
+        id: 1,
+        configVersion: 1,
+        name: 'Vòng quay v1',
+        status: 'PUBLISHED' as const,
+        dailyFreeSpins: 1,
+        freeSpinEnabled: true,
+        paidSpinEnabled: false,
+        paidSpinCostCoin: 20,
+        dailyPaidSpinLimit: 0,
+        exposeWeightsPublicly: false,
+        effectiveAt: null,
+        publishedAt: null,
+        changeReason: null,
+        totalActiveWeight: 100,
+        totalNormalizedPct: 100,
+        slots: [],
+        createdAt: null,
+        updatedAt: null,
+      };
+      const overviewSpy = vi
+        .spyOn(adminBillingService, 'getLuckySpinConfigOverview')
+        .mockResolvedValue({
+          config: {
+            configVersion: 1,
+            publishedVersion: 1,
+            draftVersion: null,
+            name: 'Vòng quay v1',
+            dailyFreeSpins: 1,
+            freeSpinEnabled: true,
+            paidSpinEnabled: false,
+            paidSpinCostCoin: 20,
+            dailyPaidSpinLimit: 0,
+            exposeWeightsPublicly: false,
+            effectiveAt: null,
+            updatedAt: null,
+          },
+          wheels: {
+            publishedWheel,
+            draftWheels: [],
+            maxDraftWheels: 4,
+            maxTotalProbabilityPct: 100,
+          },
+        });
+      vi.spyOn(adminBillingService, 'getLuckySpinRewards').mockResolvedValue([]);
+      vi.spyOn(adminBillingService, 'getLuckySpinStatistics').mockResolvedValue({
+        totalSpins: 0,
+        freeSpins: 0,
+        paidSpins: 0,
+        totalCoinsSpent: 0,
+        totalCoinsRewarded: 0,
+        totalVouchersIssued: 0,
+        byRewardType: [],
+      });
+      const deleteSpy = vi
+        .spyOn(adminBillingService, 'deleteLuckySpinWheel')
+        .mockResolvedValueOnce({
+          deleted: true,
+          configVersion: 1,
+          deletedSlotsCount: 4,
+        });
+
+      const store = makeStore();
+      await store.dispatch(fetchAdminLuckySpinAll());
+      expect(store.getState().adminBilling.luckySpin.wheels?.publishedWheel?.configVersion).toBe(1);
+
+      overviewSpy.mockResolvedValue({
+        config: {
+          configVersion: 1,
+          publishedVersion: null,
+          draftVersion: null,
+          name: 'Vòng quay GiftMatch',
+          dailyFreeSpins: 1,
+          freeSpinEnabled: true,
+          paidSpinEnabled: false,
+          paidSpinCostCoin: 20,
+          dailyPaidSpinLimit: 0,
+          exposeWeightsPublicly: false,
+          effectiveAt: null,
+          updatedAt: null,
+        },
+        wheels: {
+          publishedWheel: null,
+          draftWheels: [],
+          maxDraftWheels: 4,
+          maxTotalProbabilityPct: 100,
+        },
+      });
+      await store.dispatch(deleteAdminLuckySpinWheel(1));
+
+      expect(deleteSpy).toHaveBeenCalledWith(1);
+      expect(store.getState().adminBilling.luckySpin.wheels?.publishedWheel).toBeNull();
+      await vi.waitFor(() => {
+        expect(overviewSpy).toHaveBeenCalledTimes(2);
+      });
     });
   });
 });

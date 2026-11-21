@@ -185,6 +185,51 @@ describe('referralVoucher HTTP service', () => {
       });
     });
 
+    it('passes channel and search filters on GET /vouchers/me and normalizes summary and JSONB terms', async () => {
+      const spy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: {
+          userId: 18,
+          items: [
+            {
+              ...mockRedeemResponse,
+              channel: 'LUCKY_SPIN',
+              costCoinPaid: 0,
+              benefit: { discountType: 'PERCENT', discountValue: 20 },
+              conditions: { minOrderVnd: 150_000 },
+            },
+          ],
+          meta: { page: 1, limit: 12, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+          summary: {
+            totalAll: 3,
+            exchangedCount: 2,
+            rewardWonCount: 1,
+            usableCount: 3,
+            usedCount: 0,
+            expiredCount: 0,
+          },
+        },
+      });
+
+      const res = await referralVoucherService.getMyVouchers({
+        page: 1,
+        limit: 12,
+        channel: 'LUCKY_SPIN',
+        search: '  Highlands  ',
+      });
+
+      expect(spy).toHaveBeenCalledWith('/vouchers/me', {
+        params: {
+          page: 1,
+          limit: 12,
+          channel: 'LUCKY_SPIN',
+          search: 'Highlands',
+        },
+      });
+      expect(res.summary?.rewardWonCount).toBe(1);
+      expect(res.items[0]?.benefit).toBe('Giảm 20%');
+      expect(res.items[0]?.conditions).toContain('150.000đ');
+    });
+
     it('reveals real voucher code via GET /vouchers/:voucherId with userVoucherId and revealCode=true', async () => {
       const spy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
         data: {

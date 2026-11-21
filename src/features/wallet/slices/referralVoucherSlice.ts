@@ -97,10 +97,13 @@ const createInitialReferralVoucherState = (): ReferralVoucherState => ({
 
   myVoucherItems: [],
   myVouchersMeta: createInitialMeta(8),
+  myVouchersSummary: null,
   myVouchersFilters: {
     page: 1,
     limit: 8,
     status: 'ALL',
+    channel: 'ALL',
+    search: '',
   },
   myVouchersStatus: 'idle',
   myVouchersError: null,
@@ -132,6 +135,9 @@ const toOwnedVoucherItem = (payload: RedeemVoucherResponseDto): UserOwnedVoucher
   userId: payload.userId,
   codePrefix: payload.codePrefix,
   title: payload.title,
+  description: payload.description,
+  sourceType: payload.sourceType,
+  partnerName: payload.partnerName,
   costCoinPaid: payload.costCoinPaid,
   debitLedgerId: payload.debitLedgerId,
   maskedCode: payload.maskedCode,
@@ -143,6 +149,7 @@ const toOwnedVoucherItem = (payload: RedeemVoucherResponseDto): UserOwnedVoucher
   validUntil: payload.validUntil,
   status: payload.status,
   channel: payload.channel,
+  orderOrUsageRef: payload.orderOrUsageRef,
   issuedAt: payload.issuedAt,
   redeemedAt: payload.redeemedAt,
   idempotentReplay: payload.idempotentReplay,
@@ -401,20 +408,24 @@ const referralVoucherSlice = createSlice({
     },
 
     /**
-     * Updates owned voucher filters and resets `page` to `1` when status filter changes.
+     * Updates owned voucher filters and resets `page` to `1` when status, channel, or search criteria change.
      *
      * @param state - Current Referral & Voucher state.
      * @param action - Partial owned voucher filter updates.
      */
     setMyVouchersFilters: (state, action: PayloadAction<Partial<MyVouchersFiltersState>>) => {
       const updates = action.payload;
-      const statusChanged =
-        updates.status !== undefined && updates.status !== state.myVouchersFilters.status;
+      const criteriaChanged =
+        (updates.status !== undefined && updates.status !== state.myVouchersFilters.status) ||
+        (updates.channel !== undefined && updates.channel !== state.myVouchersFilters.channel) ||
+        (updates.search !== undefined && updates.search !== state.myVouchersFilters.search);
 
       state.myVouchersFilters = {
-        page: updates.page ?? (statusChanged ? 1 : state.myVouchersFilters.page),
+        page: updates.page ?? (criteriaChanged ? 1 : state.myVouchersFilters.page),
         limit: updates.limit ?? state.myVouchersFilters.limit,
         status: updates.status ?? state.myVouchersFilters.status,
+        channel: updates.channel ?? state.myVouchersFilters.channel,
+        search: updates.search ?? state.myVouchersFilters.search,
       };
     },
 
@@ -529,6 +540,9 @@ const referralVoucherSlice = createSlice({
           return item;
         });
         state.myVouchersMeta = action.payload.meta ?? createInitialMeta(8);
+        if (action.payload.summary) {
+          state.myVouchersSummary = action.payload.summary;
+        }
       })
       .addCase(fetchMyVouchers.rejected, (state, action) => {
         state.myVouchersStatus = 'failed';
@@ -565,6 +579,11 @@ const referralVoucherSlice = createSlice({
         if (existingIndex === -1) {
           state.myVoucherItems = [ownedEntry, ...state.myVoucherItems];
           state.myVouchersMeta.total += 1;
+          if (state.myVouchersSummary) {
+            state.myVouchersSummary.totalAll += 1;
+            state.myVouchersSummary.exchangedCount += 1;
+            state.myVouchersSummary.usableCount += 1;
+          }
         } else {
           state.myVoucherItems[existingIndex] = ownedEntry;
         }

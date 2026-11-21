@@ -8,9 +8,11 @@ import { buildIdempotentConfig, createIdempotencyKey } from '@/features/billing/
 import { axiosClient } from '@/libs/AxiosClient';
 import type { AdminDashboardCoinsSummaryDto } from '../types/adminCommon.types';
 import type {
+  AdminCreateLuckySpinWheelInput,
   AdminCreateRewardVideoInput,
   AdminCreateVoucherInput,
   AdminDeleteLuckySpinRewardResponseDto,
+  AdminDeleteLuckySpinWheelResponseDto,
   AdminDeleteRewardVideoResponseDto,
   AdminDeleteVoucherResponseDto,
   AdminImportVoucherCodesInput,
@@ -18,6 +20,8 @@ import type {
   AdminLuckySpinConfigDto,
   AdminLuckySpinRewardItemDto,
   AdminLuckySpinStatisticsDto,
+  AdminLuckySpinWheelDto,
+  AdminLuckySpinWheelsOverviewDto,
   AdminPublishLuckySpinInput,
   AdminRewardVideosQueryParams,
   AdminRewardVideosResponseDto,
@@ -32,6 +36,7 @@ import type {
   AdminVoucherRedemptionsResponseDto,
   AdminVouchersQueryParams,
   AdminVouchersResponseDto,
+  CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
 } from '../types/adminEarnSpinVoucher.types';
@@ -49,6 +54,7 @@ import type {
   AdminSubscriptionPlanItemDto,
   AdminSubscriptionPlanQueryParams,
   AdminUpdateBankInput,
+  AdminUpdateSubscriptionPlanInput,
   AdminUpsertProPlanInput,
 } from '../types/adminM09.types';
 import type {
@@ -86,6 +92,7 @@ import {
   parseAdminVoucherItem,
   parseAdminWalletLedgerItem,
   parseAdminWithdrawalItem,
+  parseCloudinaryThumbnailUploadResponse,
   parseCloudinaryUploadResponse,
   parseCoinConversionRuleItem,
   parseCoinSettingsVersionItem,
@@ -94,6 +101,8 @@ import {
   parseLuckySpinConfig,
   parseLuckySpinRewardItem,
   parseLuckySpinStatistics,
+  parseLuckySpinWheel,
+  parseLuckySpinWheelsOverview,
   parseRewardVideoItem,
   parseVideoRewardSettings,
   parseVoucherRedemptionItem,
@@ -330,30 +339,46 @@ export const adminBillingService = {
   },
 
   /**
-   * Updates an existing Pro subscription plan (`PATCH /admin/subscription-plans/:id`) with `expectedVersion`.
+   * Updates an existing `FREE` or `PRO` subscription plan (`PATCH /admin/subscription-plans/:id`) with `expectedVersion`.
    *
-   * @param input - Plan `id`, `expectedVersion`, and updated Pro fields.
+   * @param input - Plan `id`, `expectedVersion`, `tier`, and updated plan fields.
    * @returns Updated `AdminSubscriptionPlanItemDto`.
    */
   async updateSubscriptionPlan(
-    input: AdminUpsertProPlanInput & { id: number; expectedVersion: number },
+    input: AdminUpdateSubscriptionPlanInput,
   ): Promise<AdminSubscriptionPlanItemDto> {
     const config = buildIdempotentConfig(createIdempotencyKey('admin-plan-update'));
-    const body = {
-      expectedVersion: input.expectedVersion,
-      tier: 'PRO',
-      name: input.name,
-      description: input.description ?? null,
-      priceVnd: input.priceVnd,
-      price: input.priceVnd,
-      billingCycleDays: input.billingCycleDays,
-      trialDays: input.trialDays,
-      isActive: input.isActive,
-      benefits: input.benefits,
-      features: input.benefits,
-      effectiveAt: input.effectiveAt ?? undefined,
-      reason: input.reason ?? undefined,
-    };
+    const body =
+      input.tier === 'FREE'
+        ? {
+            expectedVersion: input.expectedVersion,
+            tier: 'FREE' as const,
+            name: input.name,
+            description: input.description ?? null,
+            priceVnd: 0,
+            billingCycle: null,
+            billingCycleDays: input.billingCycleDays,
+            trialDays: 0,
+            isActive: true,
+            benefits: input.benefits,
+            effectiveAt: input.effectiveAt ?? undefined,
+            reason: input.reason ?? undefined,
+          }
+        : {
+            expectedVersion: input.expectedVersion,
+            tier: 'PRO' as const,
+            name: input.name,
+            description: input.description ?? null,
+            priceVnd: input.priceVnd,
+            price: input.priceVnd,
+            billingCycleDays: input.billingCycleDays,
+            trialDays: input.trialDays,
+            isActive: input.isActive,
+            benefits: input.benefits,
+            features: input.benefits,
+            effectiveAt: input.effectiveAt ?? undefined,
+            reason: input.reason ?? undefined,
+          };
     const response = await axiosClient.patch<unknown>(
       `/admin/subscription-plans/${input.id}`,
       body,
@@ -363,7 +388,7 @@ export const adminBillingService = {
     if (parsed) {
       return parsed;
     }
-    throw new Error('Phản hồi cập nhật gói Pro không hợp lệ');
+    throw new Error('Phản hồi cập nhật gói đăng ký không hợp lệ');
   },
 
   /**
@@ -452,6 +477,32 @@ export const adminBillingService = {
       timeout: 120_000,
     });
     return parseCloudinaryUploadResponse(response.data);
+  },
+
+  /**
+   * Uploads a custom thumbnail image (`jpeg`/`png`/`webp`, `<= 10MB`) to Cloudinary or local fallback
+   * via `POST /admin/reward-videos/upload-thumbnail` (`multipart/form-data`, field `'file'`).
+   *
+   * @param file - Browser `File` instance selected by Admin.
+   * @returns Uploaded `thumbnailUrl`, `cloudinaryPublicId`, and `storageDriver`.
+   */
+  async uploadRewardThumbnailFile(file: File): Promise<CloudinaryUploadRewardThumbnailResponseDto> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const idempotent = buildIdempotentConfig(createIdempotencyKey('admin-thumb-upload'));
+
+    const response = await axiosClient.post<unknown>(
+      '/admin/reward-videos/upload-thumbnail',
+      formData,
+      {
+        headers: {
+          ...idempotent.headers,
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: 60_000,
+      },
+    );
+    return parseCloudinaryThumbnailUploadResponse(response.data);
   },
 
   /**
@@ -572,6 +623,60 @@ export const adminBillingService = {
   async getLuckySpinConfig(): Promise<AdminLuckySpinConfigDto> {
     const response = await axiosClient.get<unknown>('/admin/lucky-spin/config');
     return parseLuckySpinConfig(response.data);
+  },
+
+  /**
+   * Fetches Lucky Spin config together with the multi-wheel overview (`GET /admin/lucky-spin/config`).
+   *
+   * @returns Flattened `config` and `wheels` overview (published wheel and every DRAFT wheel).
+   */
+  async getLuckySpinConfigOverview(): Promise<{
+    config: AdminLuckySpinConfigDto;
+    wheels: AdminLuckySpinWheelsOverviewDto;
+  }> {
+    const response = await axiosClient.get<unknown>('/admin/lucky-spin/config');
+    return {
+      config: parseLuckySpinConfig(response.data),
+      wheels: parseLuckySpinWheelsOverview(response.data),
+    };
+  },
+
+  /**
+   * Creates a brand-new DRAFT wheel with all its reward slots (`POST /admin/lucky-spin/wheels`).
+   *
+   * @param input - Validated wheel settings and slot rows.
+   * @returns Created `AdminLuckySpinWheelDto`.
+   */
+  async createLuckySpinWheel(
+    input: AdminCreateLuckySpinWheelInput,
+  ): Promise<AdminLuckySpinWheelDto> {
+    const config = buildIdempotentConfig(createIdempotencyKey('admin-spin-wheel-add'));
+    const response = await axiosClient.post<unknown>('/admin/lucky-spin/wheels', input, config);
+    const parsed = parseLuckySpinWheel(response.data);
+    if (parsed) {
+      return parsed;
+    }
+    throw new Error('Phản hồi tạo vòng quay mới không hợp lệ');
+  },
+
+  /**
+   * Deletes a DRAFT wheel and all its slots (`DELETE /admin/lucky-spin/wheels/:configVersion`).
+   *
+   * @param configVersion - Target DRAFT wheel version.
+   * @returns Deletion summary.
+   */
+  async deleteLuckySpinWheel(configVersion: number): Promise<AdminDeleteLuckySpinWheelResponseDto> {
+    const response = await axiosClient.delete<unknown>(
+      `/admin/lucky-spin/wheels/${configVersion}`,
+      buildIdempotentConfig(createIdempotencyKey('admin-spin-wheel-del')),
+    );
+    const unwrapped = unwrapDataEnvelope(response.data);
+    const rec = isRecord(unwrapped) ? unwrapped : {};
+    return {
+      deleted: rec.deleted !== false,
+      configVersion: readNumber(rec, 'configVersion', configVersion),
+      deletedSlotsCount: readNumber(rec, 'deletedSlotsCount', 0),
+    };
   },
 
   /**

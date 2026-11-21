@@ -23,6 +23,8 @@ import type {
   DeleteBankAccountResponseDto,
   SubmitWithdrawalInput,
   SupportedUserBankDto,
+  VerifyBankAccountInput,
+  VerifyBankAccountResponseDto,
   WithdrawalHistoryFiltersState,
   WithdrawalItemDto,
   WithdrawalListQueryParams,
@@ -138,6 +140,8 @@ const createInitialWithdrawalState = (): WithdrawalState => ({
   bankMutationError: null,
   bankMutationErrorCode: null,
   deletingBankAccountId: null,
+  verifyingBankAccountId: null,
+  bankVerifyResult: null,
 
   submitStatus: 'idle',
   submitError: null,
@@ -275,6 +279,24 @@ export const removeBankAccount = createAsyncThunk<
 });
 
 /**
+ * Verifies a beneficiary bank account holder name via provider account inquiry
+ * (`POST /wallet/bank-accounts/:id/verify`).
+ */
+export const verifyBankAccount = createAsyncThunk<
+  VerifyBankAccountResponseDto,
+  VerifyBankAccountInput,
+  { rejectValue: BillingApiErrorInfo }
+>('withdrawal/verifyBankAccount', async (input, thunkApi) => {
+  try {
+    return await withdrawalService.verifyBankAccount(input);
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      extractBillingError(error, 'Không thể xác minh tài khoản ngân hàng lúc này'),
+    );
+  }
+});
+
+/**
  * Submits a withdrawal order (`POST /wallet/withdrawals`), immediately syncs `availableCoin` & `lockedCoin`
  * into `walletSlice` and `authSlice`, and automatically requests a fresh quote on `409` quote conflicts.
  */
@@ -367,6 +389,7 @@ const withdrawalSlice = createSlice({
       state.submitErrorCode = null;
       state.bankMutationError = null;
       state.bankMutationErrorCode = null;
+      state.bankVerifyResult = null;
     },
 
     /**
@@ -403,6 +426,7 @@ const withdrawalSlice = createSlice({
       state.step = { mode: 'bank-add', returnTo: action.payload };
       state.bankMutationError = null;
       state.bankMutationErrorCode = null;
+      state.bankVerifyResult = null;
     },
 
     /**
@@ -501,6 +525,7 @@ const withdrawalSlice = createSlice({
       state.banksError = null;
       state.bankMutationError = null;
       state.bankMutationErrorCode = null;
+      state.bankVerifyResult = null;
       state.submitError = null;
       state.submitErrorCode = null;
       state.withdrawalsError = null;
@@ -675,6 +700,42 @@ const withdrawalSlice = createSlice({
         state.bankMutationErrorCode = resolveWithdrawalErrorCode(action.payload);
         state.bankMutationError =
           action.payload?.message ?? action.error.message ?? 'Không thể gỡ tài khoản ngân hàng này';
+      })
+      .addCase(verifyBankAccount.pending, (state, action) => {
+        state.verifyingBankAccountId = action.meta.arg.id.trim();
+        state.bankMutationError = null;
+        state.bankMutationErrorCode = null;
+        state.bankVerifyResult = null;
+      })
+      .addCase(verifyBankAccount.fulfilled, (state, action) => {
+        const verifiedAccount = action.payload;
+        state.verifyingBankAccountId = null;
+        state.bankMutationError = null;
+        state.bankMutationErrorCode = null;
+        state.bankVerifyResult = verifiedAccount;
+
+        const existingIndex = state.bankAccounts.findIndex(
+          (item) => item.id === verifiedAccount.id,
+        );
+        if (existingIndex === -1) {
+          state.bankAccounts = [verifiedAccount, ...state.bankAccounts];
+        } else {
+          state.bankAccounts[existingIndex] = verifiedAccount;
+        }
+
+        state.selectedBankAccountId = resolveActiveBankSelection(
+          state.bankAccounts,
+          state.selectedBankAccountId,
+        );
+      })
+      .addCase(verifyBankAccount.rejected, (state, action) => {
+        state.verifyingBankAccountId = null;
+        state.bankVerifyResult = null;
+        state.bankMutationErrorCode = resolveWithdrawalErrorCode(action.payload);
+        state.bankMutationError =
+          action.payload?.message ??
+          action.error.message ??
+          'Không thể xác minh tài khoản ngân hàng lúc này';
       })
       .addCase(submitWithdrawal.pending, (state) => {
         state.submitStatus = 'loading';

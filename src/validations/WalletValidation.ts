@@ -36,6 +36,7 @@ export const WalletModalParamSchema = z.enum({
   video: 'video',
   referral: 'referral',
   vouchers: 'vouchers',
+  voucherVault: 'voucher-vault',
   withdrawal: 'withdrawal',
 });
 

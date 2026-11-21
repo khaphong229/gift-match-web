@@ -14,6 +14,7 @@ import { Badge, Button, CoinBadge, EmptyState, InlineAlert, Modal } from '@/comp
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
   clearLuckySpinFeedback,
+  dismissLuckySpinRewardModal,
   executeLuckySpin,
   fetchLuckySpinConfig,
   fetchLuckySpinHistory,
@@ -34,6 +35,7 @@ import type {
 import { resolveNumericUserId } from '@/features/wallet/types/luckySpin.types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { LuckySpinHistoryFooter, LuckySpinHistoryPanel } from './LuckySpinHistoryPanel';
+import { LuckySpinRewardModal } from './LuckySpinRewardModal';
 import { LuckySpinSvgWheel } from './LuckySpinSvgWheel';
 
 const SPIN_ANIMATION_DURATION_MS = 4000;
@@ -83,18 +85,8 @@ const StarryBackdropSvg = () => (
  * @param props - Available coin count, remaining free spins, and optional paid spin limit counters.
  * @returns Row of status pills above the wheel.
  */
-const WheelTopStatusRow = (props: {
-  availableCoin: number;
-  remainingFreeSpins: number;
-  dailyPaidSpinLimit: number | null;
-  usedPaidSpinsToday: number;
-}) => {
+const WheelTopStatusRow = (props: { availableCoin: number; remainingFreeSpins: number }) => {
   const t = useTranslations('Wallet');
-
-  const remainingPaid =
-    props.dailyPaidSpinLimit === null
-      ? null
-      : Math.max(0, props.dailyPaidSpinLimit - props.usedPaidSpinsToday);
 
   return (
     <div className="relative z-10 flex flex-wrap items-center justify-center gap-2.5">
@@ -104,18 +96,6 @@ const WheelTopStatusRow = (props: {
         <AppIcon name="star" size={15} strokeWidth={2.4} />
         <span>{t('spin_free_pill', { count: props.remainingFreeSpins })}</span>
       </span>
-
-      {props.dailyPaidSpinLimit !== null && remainingPaid !== null && (
-        <span className="inline-flex h-10.5 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 text-xs font-bold text-[#C9D1E8]">
-          <AppIcon name="coin" size={14} className="text-[#F2B544]" />
-          <span>
-            {t('spin_paid_limit_pill', {
-              remaining: remainingPaid,
-              limit: props.dailyPaidSpinLimit,
-            })}
-          </span>
-        </span>
-      )}
     </div>
   );
 };
@@ -275,14 +255,10 @@ const SpinResultCelebrationCard = (props: {
  */
 const SpinActionButtonsPanel = (props: {
   freeSpinEnabled: boolean;
-  paidSpinEnabled: boolean;
-  paidSpinCostCoin: number;
   remainingFreeSpins: number;
   canSpinFree: boolean;
-  canSpinPaid: boolean;
   isBusy: boolean;
   onSpinFree: () => void;
-  onSpinPaid: () => void;
 }) => {
   const t = useTranslations('Wallet');
 
@@ -293,38 +269,23 @@ const SpinActionButtonsPanel = (props: {
     freeLabel = t('spin_btn_free', { count: props.remainingFreeSpins });
   }
 
-  const paidLabel = props.isBusy
-    ? t('spin_btn_spinning')
-    : t('spin_btn_paid', { cost: formatCoinAmount(props.paidSpinCostCoin) });
+  if (!props.freeSpinEnabled) {
+    return null;
+  }
 
   return (
     <div className="relative z-10 flex w-full flex-col gap-2.5 sm:flex-row">
-      {props.freeSpinEnabled && (
-        <Button
-          variant="accent"
-          size="lg"
-          fullWidth
-          disabled={!props.canSpinFree || props.isBusy}
-          leftIcon={<AppIcon name="star" size={18} />}
-          onClick={props.onSpinFree}
-          className="shadow-[0_10px_24px_rgba(242,181,68,0.3)]"
-        >
-          {freeLabel}
-        </Button>
-      )}
-
-      {props.paidSpinEnabled && (
-        <Button
-          variant="secondary"
-          size="lg"
-          fullWidth
-          disabled={!props.canSpinPaid || props.isBusy}
-          leftIcon={<AppIcon name="coin" size={18} className="text-[#7A5300]" />}
-          onClick={props.onSpinPaid}
-        >
-          {paidLabel}
-        </Button>
-      )}
+      <Button
+        variant="accent"
+        size="lg"
+        fullWidth
+        disabled={!props.canSpinFree || props.isBusy}
+        leftIcon={<AppIcon name="star" size={18} />}
+        onClick={props.onSpinFree}
+        className="shadow-[0_10px_24px_rgba(242,181,68,0.3)]"
+      >
+        {freeLabel}
+      </Button>
     </div>
   );
 };
@@ -391,47 +352,34 @@ const RecentSpinsMiniCard = (props: {
 
 type WheelSpinAvailability = {
   remainingFreeSpins: number;
-  usedPaidSpinsToday: number;
   isBusy: boolean;
   canSpinFree: boolean;
-  canSpinPaid: boolean;
   canQuickSpin: boolean;
 };
 
 /**
- * Computes free/paid spin button eligibility and busy state from config, quota, and balance.
+ * Computes free spin button eligibility and busy state from config and quota.
  *
- * @param options - Active wheel config, daily quota, fallback spins, balance, and busy flags.
+ * @param options - Active wheel config, daily quota, fallback spins, and busy flags.
  * @returns Derived spin availability flags and quota counters.
  */
 const resolveWheelSpinAvailability = (options: {
   config: LuckySpinConfigResponseDto;
   todayQuota: LuckySpinTodayQuotaDto | null;
   fallbackTodaySpinsLeft: number;
-  availableCoin: number;
   isSubmittingSpin: boolean;
   isWheelAnimating: boolean;
 }): WheelSpinAvailability => {
   const remainingFreeSpins =
     options.todayQuota?.remainingFreeSpinsToday ?? options.fallbackTodaySpinsLeft;
-  const usedPaidSpinsToday = options.todayQuota?.usedPaidSpinsToday ?? 0;
-  const isPaidLimitReached =
-    options.config.dailyPaidSpinLimit !== null &&
-    usedPaidSpinsToday >= options.config.dailyPaidSpinLimit;
   const isBusy = options.isSubmittingSpin || options.isWheelAnimating;
   const canSpinFree = options.config.freeSpinEnabled && remainingFreeSpins > 0;
-  const canSpinPaid =
-    options.config.paidSpinEnabled &&
-    !isPaidLimitReached &&
-    options.availableCoin >= options.config.paidSpinCostCoin;
 
   return {
     remainingFreeSpins,
-    usedPaidSpinsToday,
     isBusy,
     canSpinFree,
-    canSpinPaid,
-    canQuickSpin: (canSpinFree || canSpinPaid) && !isBusy,
+    canQuickSpin: canSpinFree && !isBusy,
   };
 };
 
@@ -501,7 +449,6 @@ const LuckySpinWheelScreen = (props: {
     config: props.config,
     todayQuota: props.todayQuota,
     fallbackTodaySpinsLeft: props.fallbackTodaySpinsLeft,
-    availableCoin: props.availableCoin,
     isSubmittingSpin: props.isSubmittingSpin,
     isWheelAnimating: props.isWheelAnimating,
   });
@@ -509,10 +456,6 @@ const LuckySpinWheelScreen = (props: {
   const handleQuickSpin = () => {
     if (availability.canSpinFree) {
       props.onSpin('FREE');
-      return;
-    }
-    if (availability.canSpinPaid) {
-      props.onSpin('PAID');
     }
   };
 
@@ -523,8 +466,6 @@ const LuckySpinWheelScreen = (props: {
       <WheelTopStatusRow
         availableCoin={props.availableCoin}
         remainingFreeSpins={availability.remainingFreeSpins}
-        dailyPaidSpinLimit={props.config.dailyPaidSpinLimit}
-        usedPaidSpinsToday={availability.usedPaidSpinsToday}
       />
 
       <LuckySpinSvgWheel
@@ -537,17 +478,11 @@ const LuckySpinWheelScreen = (props: {
 
       <SpinActionButtonsPanel
         freeSpinEnabled={props.config.freeSpinEnabled}
-        paidSpinEnabled={props.config.paidSpinEnabled}
-        paidSpinCostCoin={props.config.paidSpinCostCoin}
         remainingFreeSpins={availability.remainingFreeSpins}
         canSpinFree={availability.canSpinFree}
-        canSpinPaid={availability.canSpinPaid}
         isBusy={availability.isBusy}
         onSpinFree={() => {
           props.onSpin('FREE');
-        }}
-        onSpinPaid={() => {
-          props.onSpin('PAID');
         }}
       />
 
@@ -608,6 +543,7 @@ export const LuckySpinModal = (props: {
   const isWheelAnimating = useAppSelector((state) => state.luckySpin.isWheelAnimating);
   const wheelRotationDeg = useAppSelector((state) => state.luckySpin.wheelRotationDeg);
   const lastSpinResult = useAppSelector((state) => state.luckySpin.lastSpinResult);
+  const isRewardModalOpen = useAppSelector((state) => state.luckySpin.isRewardModalOpen);
   const spinError = useAppSelector((state) => state.luckySpin.spinError);
   const spinErrorCode = useAppSelector((state) => state.luckySpin.spinErrorCode);
 
@@ -635,6 +571,7 @@ export const LuckySpinModal = (props: {
       return;
     }
 
+    dispatch(dismissLuckySpinRewardModal());
     dispatch(setLuckySpinModalView('wheel'));
     void dispatch(fetchLuckySpinConfig());
   }, [props.isOpen, dispatch]);
@@ -678,6 +615,7 @@ export const LuckySpinModal = (props: {
     }
 
     void dispatch(finalizeLuckySpinReveal());
+    dispatch(dismissLuckySpinRewardModal());
     if (hasSpunInSessionRef.current) {
       hasSpunInSessionRef.current = false;
       void dispatch(fetchWalletOverview());
@@ -701,12 +639,23 @@ export const LuckySpinModal = (props: {
     }
 
     void dispatch(finalizeLuckySpinReveal());
+    dispatch(dismissLuckySpinRewardModal());
     if (hasSpunInSessionRef.current) {
       hasSpunInSessionRef.current = false;
       void dispatch(fetchWalletOverview());
     }
 
     props.onClose();
+  };
+
+  const handleDismissRewardModal = () => {
+    dispatch(dismissLuckySpinRewardModal());
+  };
+
+  const handleOpenVoucherWallet = () => {
+    dispatch(dismissLuckySpinRewardModal());
+    dispatch(clearLuckySpinFeedback());
+    router.replace('/vi-xu?modal=voucher-vault&source=LUCKY_SPIN', { scroll: false });
   };
 
   const handleExecuteSpin = async (mode: LuckySpinMode) => {
@@ -776,78 +725,88 @@ export const LuckySpinModal = (props: {
     />
   ) : undefined;
 
+  const activeRewardModalResult =
+    props.isOpen && isRewardModalOpen && !isWheelAnimating ? lastSpinResult : null;
+
   return (
-    <Modal
-      isOpen={props.isOpen}
-      onClose={handleCloseModal}
-      onBack={
-        isHistoryView
-          ? () => {
+    <>
+      <Modal
+        isOpen={props.isOpen}
+        onClose={activeRewardModalResult ? handleDismissRewardModal : handleCloseModal}
+        onBack={
+          isHistoryView
+            ? () => {
+                dispatch(setLuckySpinModalView('wheel'));
+              }
+            : undefined
+        }
+        backLabel={isHistoryView ? t('spin_back_to_wheel') : undefined}
+        headerExtra={headerHistoryTrigger}
+        surface="navy"
+        size="lg"
+        closeOnBackdrop={!isWheelAnimating && !activeRewardModalResult}
+        title={isHistoryView ? t('spin_history_title') : t('spin_modal_title')}
+        subtitle={modalSubtitle}
+        footer={modalFooter}
+      >
+        {isHistoryView ? (
+          <LuckySpinHistoryPanel
+            todayQuota={todayQuota}
+            items={historyItems}
+            filters={historyFilters}
+            isLoading={historyStatus === 'loading'}
+            errorMessage={historyError}
+            onUpdateFilters={handleUpdateHistoryFilters}
+            onRetry={() => {
+              if (resolvedUserId !== null) {
+                void dispatch(fetchLuckySpinHistory(buildHistoryQuery(resolvedUserId)));
+              }
+            }}
+            onBackToWheel={() => {
               dispatch(setLuckySpinModalView('wheel'));
-            }
-          : undefined
-      }
-      backLabel={isHistoryView ? t('spin_back_to_wheel') : undefined}
-      headerExtra={headerHistoryTrigger}
-      surface="navy"
-      size="lg"
-      closeOnBackdrop={!isWheelAnimating}
-      title={isHistoryView ? t('spin_history_title') : t('spin_modal_title')}
-      subtitle={modalSubtitle}
-      footer={modalFooter}
-    >
-      {isHistoryView ? (
-        <LuckySpinHistoryPanel
-          todayQuota={todayQuota}
-          dailyPaidSpinLimit={config?.dailyPaidSpinLimit ?? null}
-          items={historyItems}
-          filters={historyFilters}
-          isLoading={historyStatus === 'loading'}
-          errorMessage={historyError}
-          onUpdateFilters={handleUpdateHistoryFilters}
-          onRetry={() => {
-            if (resolvedUserId !== null) {
-              void dispatch(fetchLuckySpinHistory(buildHistoryQuery(resolvedUserId)));
-            }
-          }}
-          onBackToWheel={() => {
-            dispatch(setLuckySpinModalView('wheel'));
-          }}
-        />
-      ) : (
-        <LuckySpinWheelScreen
-          config={config}
-          isLoadingConfig={configStatus === 'loading'}
-          configErrorCode={configErrorCode}
-          availableCoin={props.availableCoin}
-          todayQuota={todayQuota}
-          fallbackTodaySpinsLeft={props.fallbackTodaySpinsLeft}
-          rotationDeg={wheelRotationDeg}
-          isWheelAnimating={isWheelAnimating}
-          isSubmittingSpin={spinStatus === 'loading'}
-          lastSpinResult={lastSpinResult}
-          spinError={spinError}
-          spinErrorCode={spinErrorCode}
-          historyItems={historyItems}
-          historyTotal={historyTotal}
-          onReloadConfig={() => {
-            void dispatch(fetchLuckySpinConfig());
-          }}
-          onSpin={(mode) => {
-            void handleExecuteSpin(mode);
-          }}
-          onNavigateUpgrade={() => {
-            handleCloseModal();
-            router.push('/goi-cao-cap');
-          }}
-          onDismissFeedback={() => {
-            dispatch(clearLuckySpinFeedback());
-          }}
-          onOpenHistory={() => {
-            dispatch(setLuckySpinModalView('history'));
-          }}
-        />
-      )}
-    </Modal>
+            }}
+          />
+        ) : (
+          <LuckySpinWheelScreen
+            config={config}
+            isLoadingConfig={configStatus === 'loading'}
+            configErrorCode={configErrorCode}
+            availableCoin={props.availableCoin}
+            todayQuota={todayQuota}
+            fallbackTodaySpinsLeft={props.fallbackTodaySpinsLeft}
+            rotationDeg={wheelRotationDeg}
+            isWheelAnimating={isWheelAnimating}
+            isSubmittingSpin={spinStatus === 'loading'}
+            lastSpinResult={lastSpinResult}
+            spinError={spinError}
+            spinErrorCode={spinErrorCode}
+            historyItems={historyItems}
+            historyTotal={historyTotal}
+            onReloadConfig={() => {
+              void dispatch(fetchLuckySpinConfig());
+            }}
+            onSpin={(mode) => {
+              void handleExecuteSpin(mode);
+            }}
+            onNavigateUpgrade={() => {
+              handleCloseModal();
+              router.push('/goi-cao-cap');
+            }}
+            onDismissFeedback={() => {
+              dispatch(clearLuckySpinFeedback());
+            }}
+            onOpenHistory={() => {
+              dispatch(setLuckySpinModalView('history'));
+            }}
+          />
+        )}
+      </Modal>
+
+      <LuckySpinRewardModal
+        result={activeRewardModalResult}
+        onClose={handleDismissRewardModal}
+        onOpenVouchers={handleOpenVoucherWallet}
+      />
+    </>
   );
 };

@@ -230,8 +230,8 @@ export type AdminSubscriptionPlanItemDto = {
 };
 
 /**
- * Request payload for creating (`POST /admin/subscription-plans`) or updating (`PATCH /admin/subscription-plans/:id`)
- * a Pro subscription plan (`tier` strictly `'PRO'`, `billingCycleDays` strictly `30 | 365`).
+ * Request payload for creating (`POST /admin/subscription-plans`) a Pro subscription plan
+ * (`tier` strictly `'PRO'`, `billingCycleDays` strictly `30 | 365`).
  *
  * @public
  */
@@ -244,6 +244,33 @@ export type AdminUpsertProPlanInput = {
   description?: string | null;
   priceVnd: number;
   billingCycleDays: 30 | 365;
+  trialDays: number;
+  isActive: boolean;
+  benefits: {
+    maxRecipients: number;
+    dailyFreeSpins: number;
+    bonusCoins: number;
+  };
+  effectiveAt?: string | null;
+  reason?: string;
+};
+
+/**
+ * Request payload for updating (`PATCH /admin/subscription-plans/:id`) an existing `FREE` or `PRO` plan.
+ * For `FREE`, `priceVnd` is `0`, `trialDays` is `0`, and `isActive` remains locked to `true`.
+ *
+ * @public
+ */
+export type AdminUpdateSubscriptionPlanInput = {
+  id: number;
+  expectedVersion: number;
+  code: string;
+  tier: 'FREE' | 'PRO';
+  name: string;
+  description?: string | null;
+  priceVnd: number;
+  billingCycle?: 'MONTHLY' | 'YEARLY' | null;
+  billingCycleDays: number;
   trialDays: number;
   isActive: boolean;
   benefits: {

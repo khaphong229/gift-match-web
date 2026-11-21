@@ -49,6 +49,7 @@ const createInitialLuckySpinState = (): LuckySpinState => ({
   wheelRotationDeg: 0,
   pendingSpinResult: null,
   lastSpinResult: null,
+  isRewardModalOpen: false,
   spinError: null,
   spinErrorCode: null,
 
@@ -241,6 +242,7 @@ const luckySpinSlice = createSlice({
 
       state.pendingSpinResult = null;
       state.lastSpinResult = result;
+      state.isRewardModalOpen = true;
       state.isWheelAnimating = false;
       state.todayQuota = buildUpdatedTodayQuota(state.todayQuota, result);
 
@@ -291,6 +293,15 @@ const luckySpinSlice = createSlice({
     },
 
     /**
+     * Closes the standalone congratulations/result popup while preserving `lastSpinResult` on the wheel screen.
+     *
+     * @param state - Current Lucky Spin Redux state.
+     */
+    dismissLuckySpinRewardModal: (state) => {
+      state.isRewardModalOpen = false;
+    },
+
+    /**
      * Clears transient error banners and last-won celebration card inside `LuckySpinModal`.
      *
      * @param state - Current Lucky Spin Redux state.
@@ -300,6 +311,7 @@ const luckySpinSlice = createSlice({
       state.spinErrorCode = null;
       state.historyError = null;
       state.lastSpinResult = null;
+      state.isRewardModalOpen = false;
     },
 
     /**
@@ -335,6 +347,7 @@ const luckySpinSlice = createSlice({
         state.spinError = null;
         state.spinErrorCode = null;
         state.lastSpinResult = null;
+        state.isRewardModalOpen = false;
       })
       .addCase(executeLuckySpin.fulfilled, (state, action) => {
         const result = action.payload;
@@ -344,6 +357,7 @@ const luckySpinSlice = createSlice({
         state.spinError = null;
         state.spinErrorCode = null;
         state.pendingSpinResult = result;
+        state.isRewardModalOpen = false;
         state.isWheelAnimating = true;
         state.wheelRotationDeg = calculateWheelTargetRotation(
           state.wheelRotationDeg,
@@ -357,6 +371,7 @@ const luckySpinSlice = createSlice({
         state.spinStatus = 'failed';
         state.isWheelAnimating = false;
         state.pendingSpinResult = null;
+        state.isRewardModalOpen = false;
         state.spinErrorCode = matchedCode;
         state.spinError =
           action.payload?.message ??
@@ -395,6 +410,7 @@ export const {
   setLuckySpinModalView,
   revealLuckySpinResult,
   setLuckySpinHistoryFilters,
+  dismissLuckySpinRewardModal,
   clearLuckySpinFeedback,
   resetLuckySpinState,
 } = luckySpinSlice.actions;

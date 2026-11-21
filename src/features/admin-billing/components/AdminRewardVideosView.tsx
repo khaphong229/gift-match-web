@@ -3,12 +3,13 @@
 /**
  * MỤC 4 — Màn hình Quản lý Video nhận xu & Cấu hình xem video (`/admin/reward-videos`):
  * - Hiển thị quy tắc nghiệp vụ cứng: xem đủ 100% thời lượng (`durationSeconds`) không tua nhanh,
- *   và mỗi video chỉ thưởng 1 lần trọn đời cho mỗi tài khoản (`VIDEO_REPEAT_REWARD_NOT_ALLOWED`).
+ *   và mỗi video thưởng tối đa 1 lần / 1 tài khoản / 1 ngày (`VIDEO_REPEAT_REWARD_NOT_ALLOWED`).
  * - Hỗ trợ upload file video lên Cloudinary (`POST /admin/reward-videos/upload`), xem trước 9:16,
  *   bật/tắt nhanh `PUBLISHED` / `UNPUBLISHED`, cấu hình chung xem video và xóa qua `AdminDeleteConfirmModal`.
  */
 
 import { useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, EmptyState, InlineAlert, SearchInput } from '@/components/ui';
@@ -21,6 +22,7 @@ import {
   requestAdminDeleteConfirm,
   updateAdminRewardVideo,
   updateAdminVideoRewardSettings,
+  uploadAdminRewardThumbnail,
   uploadAdminRewardVideo,
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type {
@@ -28,12 +30,14 @@ import type {
   AdminRewardVideoStatus,
   AdminUpdateRewardVideoInput,
   AdminUpdateVideoRewardSettingsInput,
+  CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
 } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { trimToUndefined } from '../utils/adminFormParsers';
+import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import {
   AdminRewardVideoFormModal,
   AdminVideoPreviewModal,
@@ -77,12 +81,27 @@ const isUploadedVideoPayload = (
   'cloudinaryPublicId' in payload;
 
 /**
+ * Checks whether an unknown thunk payload is a `CloudinaryUploadRewardThumbnailResponseDto`.
+ *
+ * @param payload - Unknown action payload.
+ * @returns `true` when payload contains uploaded thumbnail fields.
+ */
+const isUploadedThumbnailPayload = (
+  payload: unknown,
+): payload is CloudinaryUploadRewardThumbnailResponseDto =>
+  typeof payload === 'object' &&
+  payload !== null &&
+  'thumbnailUrl' in payload &&
+  !('videoUrl' in payload);
+
+/**
  * Renders the Admin Reward Videos & Global Video Settings screen (`/admin/reward-videos`).
  *
  * @returns Admin Reward Videos view.
  */
 export const AdminRewardVideosView = () => {
   const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const videosState = useAppSelector((state) => state.adminBilling.rewardVideos);
 
@@ -122,6 +141,16 @@ export const AdminRewardVideosView = () => {
   ): Promise<CloudinaryUploadRewardVideoResponseDto | null> => {
     const res = await dispatch(uploadAdminRewardVideo(file));
     if (res.meta.requestStatus === 'fulfilled' && isUploadedVideoPayload(res.payload)) {
+      return res.payload;
+    }
+    return null;
+  };
+
+  const handleUploadThumbnail = async (
+    file: File,
+  ): Promise<CloudinaryUploadRewardThumbnailResponseDto | null> => {
+    const res = await dispatch(uploadAdminRewardThumbnail(file));
+    if (res.meta.requestStatus === 'fulfilled' && isUploadedThumbnailPayload(res.payload)) {
       return res.payload;
     }
     return null;
@@ -183,14 +212,8 @@ export const AdminRewardVideosView = () => {
         </>
       }
     >
-      <InlineAlert
-        variant="info"
-        title={t('videos_hard_rule_title')}
-        message={t('videos_hard_rule_desc')}
-      />
-
       {settings && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
             <p className="text-xs font-semibold text-[#5B6170]">
               {t('videos_settings_enabled_label')}
@@ -203,21 +226,17 @@ export const AdminRewardVideosView = () => {
           </div>
           <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
             <p className="text-xs font-semibold text-[#5B6170]">
-              {t('videos_settings_coin_per_view')}
+              {t('videos_settings_max_free_views')}
             </p>
-            <div className="mt-1">
-              <CoinBadge amount={settings.coinPerView} size="sm" />
-            </div>
-          </div>
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-            <p className="text-xs font-semibold text-[#5B6170]">{t('videos_settings_max_day')}</p>
-            <div className="mt-1">
-              <CoinBadge amount={settings.maxCoinPerDay} size="sm" />
-            </div>
+            <p className="mt-1 text-sm font-extrabold text-[#0E7C6B]">
+              {t('videos_kpi_free_views_value', { count: settings.maxViewsPerDay })}
+            </p>
           </div>
           <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
             <p className="text-xs font-semibold text-[#5B6170]">{t('videos_kpi_lifetime_rule')}</p>
-            <p className="mt-1 text-sm font-extrabold text-[#0E7C6B]">1x / account</p>
+            <p className="mt-1 text-sm font-extrabold text-[#0E7C6B]">
+              {t('videos_kpi_lifetime_value')}
+            </p>
           </div>
         </div>
       )}
@@ -285,11 +304,11 @@ export const AdminRewardVideosView = () => {
             className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-bold text-[#1C1F26]"
           >
             <option value="ALL">{t('videos_filter_status_all')}</option>
-            <option value="PUBLISHED">PUBLISHED</option>
-            <option value="DRAFT">DRAFT</option>
-            <option value="PAUSED">PAUSED</option>
-            <option value="UNPUBLISHED">UNPUBLISHED</option>
-            <option value="ARCHIVED">ARCHIVED</option>
+            <option value="PUBLISHED">{t('status_published')}</option>
+            <option value="DRAFT">{t('status_draft')}</option>
+            <option value="PAUSED">{t('status_paused')}</option>
+            <option value="UNPUBLISHED">{t('status_unpublished')}</option>
+            <option value="ARCHIVED">{t('status_archived')}</option>
           </select>
         </div>
 
@@ -323,7 +342,7 @@ export const AdminRewardVideosView = () => {
               </thead>
               <tbody className="divide-y divide-[#E2DED6]">
                 {videosState.items.map((video) => {
-                  const effectiveCoin = video.rewardCoin ?? settings?.coinPerView ?? 0;
+                  const effectiveCoin = video.rewardCoin ?? 0;
 
                   return (
                     <tr key={video.videoId} className="hover:bg-[#F7F5F0]/60">
@@ -334,10 +353,26 @@ export const AdminRewardVideosView = () => {
                             onClick={() => {
                               setPreviewVideo(video);
                             }}
-                            className="flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#DAD6CE] bg-[#1C1F26] text-white"
+                            className="relative flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#DAD6CE] bg-[#1C1F26] text-white"
                             aria-label={t('videos_preview_btn')}
                           >
-                            <AppIcon name="play" size={16} />
+                            {video.thumbnailUrl ? (
+                              <>
+                                <Image
+                                  src={video.thumbnailUrl}
+                                  alt={video.title}
+                                  fill
+                                  sizes="40px"
+                                  className="object-cover"
+                                  unoptimized
+                                />
+                                <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-black/55">
+                                  <AppIcon name="play" size={13} />
+                                </span>
+                              </>
+                            ) : (
+                              <AppIcon name="play" size={16} />
+                            )}
                           </button>
                           <div>
                             <p className="font-extrabold text-[#1C1F26]">{video.title}</p>
@@ -358,7 +393,7 @@ export const AdminRewardVideosView = () => {
                       </td>
                       <td className="px-2.5 py-3.5">
                         <Badge variant={resolveVideoBadgeVariant(video.status)}>
-                          {video.status}
+                          {labels.formatVideoStatus(video.status)}
                         </Badge>
                       </td>
                       <td className="px-2.5 py-3.5 font-mono text-xs font-bold text-[#5B6170]">
@@ -444,16 +479,19 @@ export const AdminRewardVideosView = () => {
           key={editingVideo ? `rv-${editingVideo.videoId}-${editingVideo.version}` : 'rv-new'}
           isOpen={formOpen}
           editingVideo={editingVideo}
-          defaultCoinPerView={settings?.coinPerView ?? 15}
           uploadStatus={videosState.uploadStatus}
           uploadError={videosState.uploadError}
           uploadErrorCode={videosState.uploadErrorCode}
+          thumbnailUploadStatus={videosState.thumbnailUploadStatus}
+          thumbnailUploadError={videosState.thumbnailUploadError}
+          thumbnailUploadErrorCode={videosState.thumbnailUploadErrorCode}
           isSubmitting={videosState.mutationStatus === 'loading'}
           mutationError={videosState.mutationError}
           onClose={() => {
             setFormOpen(false);
           }}
           onUploadFile={handleUploadFile}
+          onUploadThumbnailFile={handleUploadThumbnail}
           onSubmitCreate={(input) => {
             void handleCreateVideo(input);
           }}
