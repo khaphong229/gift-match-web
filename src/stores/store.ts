@@ -1,12 +1,16 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import { adminBillingReducer } from '@/features/admin-billing/slices/adminBillingSlice';
 import { authReducer } from '@/features/auth/slices/authSlice';
 import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
 import { notificationReducer } from '@/features/notification/slices/notificationSlice';
 import { recipientReducer } from '@/features/recipient/slices/recipientSlice';
+import { earnMediaReducer } from '@/features/wallet/slices/earnMediaSlice';
 import { luckySpinReducer } from '@/features/wallet/slices/luckySpinSlice';
+import { referralVoucherReducer } from '@/features/wallet/slices/referralVoucherSlice';
 import { walletReducer } from '@/features/wallet/slices/walletSlice';
+import { withdrawalReducer } from '@/features/wallet/slices/withdrawalSlice';
 
 const rootReducer = combineReducers({
   auth: authReducer,
@@ -15,6 +19,10 @@ const rootReducer = combineReducers({
   recipient: recipientReducer,
   wallet: walletReducer,
   luckySpin: luckySpinReducer,
+  earnMedia: earnMediaReducer,
+  referralVoucher: referralVoucherReducer,
+  withdrawal: withdrawalReducer,
+  adminBilling: adminBillingReducer,
 });
 
 /**
