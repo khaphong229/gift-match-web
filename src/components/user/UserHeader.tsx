@@ -97,6 +97,28 @@ const UserNotificationsDropdown = (props: {
               </div>
             ))}
           </div>
+
+          <div className="mt-3 border-t border-[#E2DED6] pt-2.5 text-center">
+            <Link
+              href="/thong-bao"
+              onClick={props.onToggle}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline"
+            >
+              <span>Xem tất cả thông báo</span>
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </Link>
+          </div>
         </div>
       )}
     </div>
@@ -212,6 +234,14 @@ const UserProfileDropdown = (props: {
             <span>Ví xu quà tặng</span>
           </Link>
           <Link
+            href="/thong-bao"
+            onClick={props.onClose}
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+          >
+            <BellIcon size={16} />
+            <span>Trung tâm thông báo</span>
+          </Link>
+          <Link
             href="/admin"
             onClick={props.onClose}
             className="flex items-center gap-3 rounded-xl px-3 py-2 text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
@@ -282,7 +312,10 @@ export const UserHeader = (props: UserHeaderProps) => {
       return props.activeNav === item.id;
     }
     if (item.href === '/trang-chu') {
-      return pathname === '/trang-chu';
+      return pathname === '/trang-chu' || pathname === '/';
+    }
+    if (item.id === 'calendar') {
+      return pathname.startsWith('/lich') || pathname.startsWith('/calendar');
     }
     return pathname.startsWith(item.href);
   };

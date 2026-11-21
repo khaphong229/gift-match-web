@@ -1,0 +1,114 @@
+import type { Recipient } from '@/features/recipient/types';
+import type { ReminderEvent } from '../types';
+
+export type ProfileBirthdayEvent = ReminderEvent & {
+  isFromProfile: boolean;
+};
+
+/**
+ * Phân tích chuỗi ngày sinh (ISO hoặc DD/MM/YYYY) thành day, month, year.
+ */
+export const parseBirthdayString = (
+  rawBirthday?: string | null,
+): { day: number; month: number; birthYear?: number } | null => {
+  if (!rawBirthday || typeof rawBirthday !== 'string') {
+    return null;
+  }
+
+  const trimmed = rawBirthday.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  // Format 1: YYYY-MM-DD or YYYY-MM-DDTHH:mm:ss...
+  const isoMatch = /^(\d{4})-(\d{1,2})-(\d{1,2})/u.exec(trimmed);
+  if (isoMatch && isoMatch[1] && isoMatch[2] && isoMatch[3]) {
+    const year = Number.parseInt(isoMatch[1], 10);
+    const month = Number.parseInt(isoMatch[2], 10);
+    const day = Number.parseInt(isoMatch[3], 10);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return { day, month, birthYear: year };
+    }
+  }
+
+  // Format 2: DD/MM/YYYY
+  const vnMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/u.exec(trimmed);
+  if (vnMatch && vnMatch[1] && vnMatch[2] && vnMatch[3]) {
+    const day = Number.parseInt(vnMatch[1], 10);
+    const month = Number.parseInt(vnMatch[2], 10);
+    const year = Number.parseInt(vnMatch[3], 10);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return { day, month, birthYear: year };
+    }
+  }
+
+  return null;
+};
+
+/**
+ * Tự động chuyển đổi ngày sinh từ hồ sơ người nhận thành danh sách sự kiện sinh nhật định kỳ.
+ *
+ * Tự động loại trừ nếu người dùng đã tạo sự kiện sinh nhật thủ công cho người nhận đó.
+ */
+export const getRecipientBirthdayEvents = (
+  recipients: Recipient[] = [],
+  currentYear = new Date().getFullYear(),
+  existingEvents: ReminderEvent[] = [],
+): ProfileBirthdayEvent[] => {
+  const existingKeys = new Set(
+    existingEvents.map((e) => `${e.recipientId}-${e.eventType}-${e.eventDay}-${e.eventMonth}`),
+  );
+
+  const birthdayEvents: ProfileBirthdayEvent[] = [];
+
+  for (let index = 0; index < recipients.length; index += 1) {
+    const recipient = recipients[index];
+    if (!recipient || !recipient.birthday) {
+      continue;
+    }
+
+    const parsed = parseBirthdayString(recipient.birthday);
+    if (!parsed) {
+      continue;
+    }
+
+    const recipientNumericId = Number.parseInt(recipient.id, 10) || index + 1;
+    const dedupeKey = `${recipientNumericId}-BIRTHDAY-${parsed.day}-${parsed.month}`;
+
+    // Bỏ qua nếu đã có sự kiện sinh nhật được tạo thủ công trùng người nhận và ngày
+    if (existingKeys.has(dedupeKey)) {
+      continue;
+    }
+
+    const formattedMonth = String(parsed.month).padStart(2, '0');
+    const formattedDay = String(parsed.day).padStart(2, '0');
+    const nextOccurrenceSolar = `${currentYear}-${formattedMonth}-${formattedDay}`;
+
+    birthdayEvents.push({
+      id: -1000 - recipientNumericId,
+      userId: 1,
+      recipientId: recipientNumericId,
+      recipientNameSnapshot: recipient.name,
+      recipientRelationship: recipient.customRelationship || recipient.relationship || 'Người nhận',
+      title: `Sinh nhật ${recipient.name}`,
+      eventType: 'BIRTHDAY',
+      calendarType: 'SOLAR',
+      eventDay: parsed.day,
+      eventMonth: parsed.month,
+      eventYear: parsed.birthYear,
+      isLeapLunarMonth: false,
+      repeatYearly: true,
+      nextOccurrenceSolar,
+      remindDaysBefore: [7, 3, 1],
+      remindTime: '08:00:00',
+      notifyChannels: ['WEB_PUSH', 'EMAIL'],
+      isActive: true,
+      notes: recipient.notes || 'Tự động tạo từ ngày sinh trong hồ sơ người nhận',
+      createdAt: recipient.createdAt || new Date().toISOString(),
+      updatedAt: recipient.updatedAt || new Date().toISOString(),
+      isFromProfile: true,
+    });
+  }
+
+  return birthdayEvents;
+};

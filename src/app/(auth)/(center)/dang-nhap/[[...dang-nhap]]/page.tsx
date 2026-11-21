@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { AuthCard } from '@/features/auth/components';
+import { SignInCard } from '@/features/auth/components';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('SignIn');
@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Trang Đăng nhập GiftMatch (khớp giao diện Auth-Login-cds9.html).
+// Trang Đăng nhập GiftMatch.
 export default function SignInPage() {
-  return <AuthCard initialMode="sign-in" />;
+  return <SignInCard />;
 }

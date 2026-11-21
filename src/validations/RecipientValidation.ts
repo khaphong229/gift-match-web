@@ -24,8 +24,18 @@ export const RecipientValidation = z.object({
     friend: 'friend',
     family: 'family',
     colleague: 'colleague',
+    teacher: 'teacher',
     other: 'other',
   }),
+
+  gender: z
+    .enum({
+      female: 'female',
+      male: 'male',
+      other: 'other',
+    })
+    .optional()
+    .or(z.literal('')),
 
   /**
    * Ngày sinh — tùy chọn, định dạng ISO 8601 (YYYY-MM-DD).
