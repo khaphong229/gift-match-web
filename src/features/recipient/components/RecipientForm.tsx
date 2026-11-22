@@ -10,7 +10,9 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
+import { useCallback, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { SuccessToast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { RecipientValidation } from '@/validations/RecipientValidation';
 import type { RecipientFormValues } from '@/validations/RecipientValidation';
@@ -25,18 +27,23 @@ import { createRecipient } from '../slices/recipientSlice';
 export const RecipientForm = () => {
   const t = useTranslations('RecipientForm');
   const dispatch = useAppDispatch();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Lấy trạng thái loading và lỗi từ Redux
   const status = useAppSelector((state) => state.recipient.status);
   const errorMessage = useAppSelector((state) => state.recipient.errorMessage);
 
   const isLoading = status === 'loading';
+  const closeToast = useCallback(() => {
+    setToastMessage(null);
+  }, []);
 
   const form = useForm<RecipientFormValues>({
     resolver: zodResolver(RecipientValidation),
     defaultValues: {
       name: '',
       relationship: 'friend',
+      gender: '',
       birthday: '',
       notes: '',
     },
@@ -53,6 +60,7 @@ export const RecipientForm = () => {
       createRecipient({
         name: values.name,
         relationship: values.relationship,
+        gender: values.gender === '' ? undefined : values.gender,
         // Chỉ gửi birthday nếu user có nhập
         birthday: values.birthday === '' ? undefined : values.birthday,
         notes: values.notes === '' ? undefined : values.notes,
@@ -63,11 +71,13 @@ export const RecipientForm = () => {
     // eslint-disable-next-line unicorn/prefer-regexp-test -- RTK ActionMatcher, không phải RegExp
     if (createRecipient.fulfilled.match(result)) {
       form.reset();
+      setToastMessage('Đã tạo hồ sơ người nhận.');
     }
   };
 
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
+      {toastMessage && <SuccessToast message={toastMessage} onClose={closeToast} />}
       <h2 className="mb-4 text-lg font-semibold text-gray-900">{t('title')}</h2>
 
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4" noValidate>
@@ -125,6 +135,7 @@ export const RecipientForm = () => {
             <option value="friend">{t('relationship_friend')}</option>
             <option value="family">{t('relationship_family')}</option>
             <option value="colleague">{t('relationship_colleague')}</option>
+            <option value="teacher">{t('relationship_teacher')}</option>
             <option value="other">{t('relationship_other')}</option>
           </select>
           {form.formState.errors.relationship && (
@@ -132,6 +143,26 @@ export const RecipientForm = () => {
               {form.formState.errors.relationship.message}
             </p>
           )}
+        </div>
+
+        <div>
+          <label
+            htmlFor="recipient-gender"
+            className="mb-1 block text-sm font-medium text-gray-700"
+          >
+            {t('label_gender')} <span className="text-xs text-gray-400">({t('optional')})</span>
+          </label>
+          <select
+            id="recipient-gender"
+            disabled={isLoading}
+            {...form.register('gender')}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-50"
+          >
+            <option value="">{t('gender_unspecified')}</option>
+            <option value="female">{t('gender_female')}</option>
+            <option value="male">{t('gender_male')}</option>
+            <option value="other">{t('gender_other')}</option>
+          </select>
         </div>
 
         {/* ── Ngày sinh (tùy chọn) ── */}

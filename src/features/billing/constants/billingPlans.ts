@@ -1,14 +1,10 @@
 /**
  * Hằng số danh mục gói thành viên mẫu cho phân hệ Billing & Subscription (SVC-5).
  *
- * Dùng cho cấu hình dự phòng VietQR ở luồng Checkout và dữ liệu mẫu kiểm thử.
+ * Dùng cho cấu hình dự phòng VietQR Tingee ở luồng Checkout và dữ liệu mẫu kiểm thử.
  */
 
-import type {
-  PaidBillingPlanId,
-  SubscriptionPlanDto,
-  VietQrTransferInfo,
-} from '@/features/billing/types';
+import type { SubscriptionPlanDto } from '@/features/billing/types';
 
 /** Cấu hình cờ tính năng cho trang Gói thành viên (`/goi-cao-cap`) */
 export const SUBSCRIPTION_FEATURE_FLAGS: {
@@ -74,25 +70,3 @@ export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlanDto[] = [
     },
   },
 ];
-
-/**
- * Sinh thông tin chuyển khoản VietQR mặc định theo gói đang chọn khi chưa có phiên từ server.
- *
- * @param planId - Mã gói trả phí được chọn ('monthly' hoặc 'yearly').
- * @returns Cấu hình thông tin chuyển khoản ngân hàng chuẩn VietQR.
- */
-export const buildDefaultVietQrInfo = (planId: PaidBillingPlanId): VietQrTransferInfo => {
-  const plusPlan = DEFAULT_SUBSCRIPTION_PLANS.find((plan) => plan.tier === 'PLUS');
-  const monthlyPrice = plusPlan?.price ?? 79_000;
-  const amountVnd = planId === 'yearly' ? 629_000 : monthlyPrice;
-  const planSuffix = planId === 'yearly' ? 'PRE1Y' : 'PRE1M';
-
-  return {
-    bankName: 'Vietcombank',
-    accountNumber: '1031 2345 678',
-    accountHolder: 'CONG TY GIFTMATCH',
-    amountVnd,
-    transferContent: `GM USER ${planSuffix}`,
-    qrExpiresInMinutes: 15,
-  };
-};

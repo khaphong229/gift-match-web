@@ -11,4 +11,5 @@ export { Modal } from './Modal';
 export type { ModalProps, ModalSize, ModalSurfaceVariant } from './Modal';
 export { ProductCard } from './ProductCard';
 export { SearchInput } from './SearchInput';
+export { SuccessToast } from './SuccessToast';
 export { Toast } from './Toast';

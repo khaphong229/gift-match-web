@@ -9,6 +9,7 @@
  */
 
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { isAxiosError } from 'axios';
 import { recipientApi } from '../services/recipientApi';
 import type { Recipient, RecipientState, CreateRecipientPayload } from '../types';
 
@@ -21,6 +22,24 @@ const initialState: RecipientState = {
   selectedId: null,
   status: 'idle',
   errorMessage: null,
+};
+
+type ApiErrorResponse = {
+  message?: string | string[];
+};
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (isAxiosError<ApiErrorResponse>(error)) {
+    const message = error.response?.data?.message;
+    if (typeof message === 'string' && message.trim()) {
+      return message;
+    }
+    if (Array.isArray(message) && message.length > 0) {
+      return message.join(' ');
+    }
+  }
+
+  return error instanceof Error && error.message ? error.message : fallback;
 };
 
 // ─────────────────────────────────────────
@@ -36,45 +55,9 @@ export const fetchRecipients = createAsyncThunk<Recipient[], undefined, { reject
   async (_arg, { rejectWithValue }) => {
     try {
       const data = await recipientApi.getAll();
-      let rawList: unknown[] = [];
-      if (Array.isArray(data)) {
-        rawList = data;
-      } else if (
-        data &&
-        typeof data === 'object' &&
-        'data' in data &&
-        Array.isArray((data as { data: unknown[] }).data)
-      ) {
-        rawList = (data as { data: unknown[] }).data;
-      }
-
-      return rawList.map((item: unknown) => {
-        const r = item as Record<string, unknown>;
-        return {
-          id: String(r.id),
-          userId: typeof r.userId === 'number' ? r.userId : undefined,
-          name: typeof r.name === 'string' ? r.name : '',
-          relationship: typeof r.relationship === 'string' ? r.relationship.toLowerCase() : 'other',
-          birthday: typeof r.birthday === 'string' ? r.birthday : undefined,
-          notes: typeof r.notes === 'string' ? r.notes : undefined,
-          gender: typeof r.gender === 'string' ? r.gender : undefined,
-          ageGroup: typeof r.ageGroup === 'string' ? r.ageGroup : undefined,
-          interestSlugs: Array.isArray(r.interestSlugs) ? (r.interestSlugs as string[]) : [],
-          avoidSlugs: Array.isArray(r.avoidSlugs) ? (r.avoidSlugs as string[]) : [],
-          budgetMin: typeof r.budgetMin === 'number' ? r.budgetMin : undefined,
-          budgetMax: typeof r.budgetMax === 'number' ? r.budgetMax : undefined,
-          completenessScore:
-            typeof r.completenessScore === 'number' ? r.completenessScore : undefined,
-          createdAt: typeof r.createdAt === 'string' ? r.createdAt : new Date().toISOString(),
-          updatedAt: typeof r.updatedAt === 'string' ? r.updatedAt : new Date().toISOString(),
-        };
-      });
+      return data;
     } catch (error) {
-      // Chuẩn hóa lỗi thành string để lưu vào state
-      if (error instanceof Error) {
-        return rejectWithValue(error.message);
-      }
-      return rejectWithValue('Không thể tải danh sách người nhận');
+      return rejectWithValue(getErrorMessage(error, 'Không thể tải danh sách người nhận'));
     }
   },
 );
@@ -90,39 +73,10 @@ export const createRecipient = createAsyncThunk<
   { rejectValue: string }
 >('recipient/createRecipient', async (payload, { rejectWithValue }) => {
   try {
-    const res = await recipientApi.create(payload);
-    const item = (
-      res && typeof res === 'object' && 'data' in res && (res as { data: unknown }).data
-        ? (res as { data: unknown }).data
-        : res
-    ) as Record<string, unknown>;
-
-    return {
-      id: String(item.id ?? Date.now()),
-      userId: typeof item.userId === 'number' ? item.userId : undefined,
-      name: typeof item.name === 'string' ? item.name : payload.name,
-      relationship:
-        typeof item.relationship === 'string'
-          ? item.relationship.toLowerCase()
-          : payload.relationship.toLowerCase(),
-      birthday: typeof item.birthday === 'string' ? item.birthday : payload.birthday,
-      notes: typeof item.notes === 'string' ? item.notes : payload.notes,
-      gender: typeof item.gender === 'string' ? item.gender : undefined,
-      ageGroup: typeof item.ageGroup === 'string' ? item.ageGroup : undefined,
-      interestSlugs: Array.isArray(item.interestSlugs) ? (item.interestSlugs as string[]) : [],
-      avoidSlugs: Array.isArray(item.avoidSlugs) ? (item.avoidSlugs as string[]) : [],
-      budgetMin: typeof item.budgetMin === 'number' ? item.budgetMin : undefined,
-      budgetMax: typeof item.budgetMax === 'number' ? item.budgetMax : undefined,
-      completenessScore:
-        typeof item.completenessScore === 'number' ? item.completenessScore : undefined,
-      createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
-      updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
-    };
+    const data = await recipientApi.create(payload);
+    return data;
   } catch (error) {
-    if (error instanceof Error) {
-      return rejectWithValue(error.message);
-    }
-    return rejectWithValue('Không thể tạo người nhận');
+    return rejectWithValue(getErrorMessage(error, 'Không thể tạo người nhận'));
   }
 });
 
@@ -139,10 +93,7 @@ export const deleteRecipient = createAsyncThunk<string, string, { rejectValue: s
       // Trả về id để slice biết cần xóa item nào khỏi danh sách
       return id;
     } catch (error) {
-      if (error instanceof Error) {
-        return rejectWithValue(error.message);
-      }
-      return rejectWithValue('Không thể xóa người nhận');
+      return rejectWithValue(getErrorMessage(error, 'Không thể xóa người nhận'));
     }
   },
 );

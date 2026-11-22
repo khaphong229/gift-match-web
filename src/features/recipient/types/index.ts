@@ -10,7 +10,9 @@
 // ─────────────────────────────────────────
 
 /** Mối quan hệ giữa user và người nhận */
-type RecipientRelationship = 'friend' | 'family' | 'colleague' | 'other';
+export type RecipientRelationship = 'friend' | 'family' | 'colleague' | 'teacher' | 'other';
+
+export type RecipientGender = 'female' | 'male' | 'other';
 
 /** Entity người nhận quà — phản ánh dữ liệu từ server */
 export type Recipient = {
@@ -21,9 +23,10 @@ export type Recipient = {
   /** Tên người nhận */
   name: string;
   /** Mối quan hệ với user */
-  relationship: string;
-  /** Giới tính */
-  gender?: string;
+  relationship: RecipientRelationship;
+  /** Tên mối quan hệ tùy chỉnh khi relationship được chuẩn hóa thành other */
+  customRelationship?: string;
+  gender?: RecipientGender;
   /** Nhóm tuổi */
   ageGroup?: string;
   /** Danh sách slug sở thích */
@@ -66,23 +69,6 @@ export type RecipientState = {
 // API Response Types
 // ─────────────────────────────────────────
 
-/** Response từ API khi tạo/lấy 1 người nhận (hỗ trợ cả dạng bọc { data } hoặc trả trực tiếp entity) */
-export type RecipientApiResponse =
-  | {
-      data: Recipient;
-    }
-  | Recipient;
-
-/** Response từ API khi lấy danh sách người nhận (hỗ trợ mảng thô hoặc pagination object) */
-export type RecipientListApiResponse =
-  | Recipient[]
-  | {
-      data: Recipient[];
-      total?: number;
-      page?: number;
-      limit?: number;
-    };
-
 // ─────────────────────────────────────────
 // Form / Action Payloads
 // ─────────────────────────────────────────
@@ -91,6 +77,8 @@ export type RecipientListApiResponse =
 export type CreateRecipientPayload = {
   name: string;
   relationship: RecipientRelationship;
+  customRelationship?: string;
+  gender?: RecipientGender;
   birthday?: string;
   notes?: string;
 };

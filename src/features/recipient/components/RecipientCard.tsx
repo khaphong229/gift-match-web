@@ -15,6 +15,7 @@ const RELATIONSHIP_EMOJI: Record<string, string> = {
   friend: '👫',
   family: '👨‍👩‍👧',
   colleague: '💼',
+  teacher: '📚',
   other: '🤝',
   mother: '👩‍👧',
   father: '👨‍👧',
@@ -122,7 +123,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">{props.recipient.name}</p>
             <span className="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
-              {relationshipLabel}
+              {props.recipient.customRelationship ?? relationshipLabel}
             </span>
           </div>
         </button>

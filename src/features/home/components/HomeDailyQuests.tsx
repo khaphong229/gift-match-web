@@ -66,7 +66,7 @@ export const HomeDailyQuests = (props: { className?: string }) => (
       </div>
 
       <div className="flex items-center justify-between border-t border-[#E2DED6] pt-4">
-        <Link href="/vi-xu" className="w-full">
+        <Link href="/vi-xu?modal=lucky-spin" className="w-full">
           <Button variant="accent" size="sm" fullWidth>
             Quay ngay bây giờ
           </Button>

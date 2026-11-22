@@ -11,7 +11,8 @@
  */
 
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { SuccessToast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { deleteRecipient, fetchRecipients, selectRecipient } from '../slices/recipientSlice';
 import { RecipientCard } from './RecipientCard';
@@ -39,6 +40,7 @@ const RecipientSkeleton = () => (
 export const RecipientList = () => {
   const t = useTranslations('Recipient');
   const dispatch = useAppDispatch();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Lấy dữ liệu từ Redux store
   const rawItems = useAppSelector((state) => state.recipient.items);
@@ -46,6 +48,9 @@ export const RecipientList = () => {
   const status = useAppSelector((state) => state.recipient.status);
   const selectedId = useAppSelector((state) => state.recipient.selectedId);
   const errorMessage = useAppSelector((state) => state.recipient.errorMessage);
+  const closeToast = useCallback(() => {
+    setToastMessage(null);
+  }, []);
 
   // Tải danh sách người nhận khi component mount
   // Chỉ fetch 1 lần — nếu cần refresh, cần dispatch lại từ nơi khác
@@ -69,12 +74,18 @@ export const RecipientList = () => {
    *
    * @param id - ID của người nhận cần xóa.
    */
-  const handleDelete = (id: string) => {
-    void dispatch(deleteRecipient(id));
+  const handleDelete = async (id: string) => {
+    try {
+      await dispatch(deleteRecipient(id)).unwrap();
+      setToastMessage('Đã xóa hồ sơ người nhận.');
+    } catch {
+      // The rejected thunk updates the list error state.
+    }
   };
 
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
+      {toastMessage && <SuccessToast message={toastMessage} onClose={closeToast} />}
       {/* Header: tiêu đề + số lượng */}
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-900">{t('list_title')}</h2>
