@@ -7,12 +7,12 @@ const OCCASION_LABEL_MAP: Record<string, string> = {
   'sinh-nhat': '🎂 Sinh nhật',
   '20-10': '💐 Ngày Phụ nữ VN (20/10)',
   '20-11': '📚 Ngày Nhà giáo VN (20/11)',
-  'tet': '🧧 Tết Nguyên Đán',
+  tet: '🧧 Tết Nguyên Đán',
   'ky-niem': '🥂 Kỷ niệm ngày yêu/cưới',
-  'valentine': '❤️ Valentine (14/2)',
+  valentine: '❤️ Valentine (14/2)',
   'giang-sinh': '🎄 Giáng sinh (Noel)',
   'khong-xac-dinh': '✨ Dịp ngẫu nhiên / Khác',
-  'other': '🎁 Khác',
+  other: '🎁 Khác',
 };
 
 const OCCASION_GRADIENTS = [
@@ -25,9 +25,19 @@ const OCCASION_GRADIENTS = [
 ];
 
 const RELATIONSHIP_DISTRIBUTION = [
-  { label: 'Người yêu / Vợ chồng', icon: '❤️', percent: 42, gradient: 'from-[#E11D48] to-rose-400' },
+  {
+    label: 'Người yêu / Vợ chồng',
+    icon: '❤️',
+    percent: 42,
+    gradient: 'from-[#E11D48] to-rose-400',
+  },
   { label: 'Bạn bè & Tri kỷ', icon: '🤝', percent: 28, gradient: 'from-[#3B44B0] to-indigo-400' },
-  { label: 'Bố mẹ & Người thân', icon: '👨‍👩‍👦', percent: 18, gradient: 'from-[#0E7C6B] to-emerald-400' },
+  {
+    label: 'Bố mẹ & Người thân',
+    icon: '👨‍👩‍👦',
+    percent: 18,
+    gradient: 'from-[#0E7C6B] to-emerald-400',
+  },
   { label: 'Đồng nghiệp & Sếp', icon: '👔', percent: 12, gradient: 'from-[#D97706] to-amber-400' },
 ];
 
@@ -49,9 +59,7 @@ export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) =
               <CalendarIcon size={20} strokeWidth={2.4} />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-[#1C1F26]">
-                Phân bố theo Dịp tặng quà
-              </h3>
+              <h3 className="text-base font-extrabold text-[#1C1F26]">Phân bố theo Dịp tặng quà</h3>
               <p className="text-xs font-medium text-[#6F7582]">
                 Tần suất người dùng tìm kiếm theo từng sự kiện trong năm
               </p>
@@ -66,7 +74,9 @@ export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) =
           {occasions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <span className="text-2xl">📊</span>
-              <p className="mt-2 text-xs font-medium text-[#6F7582]">Chưa có dữ liệu thống kê dịp</p>
+              <p className="mt-2 text-xs font-medium text-[#6F7582]">
+                Chưa có dữ liệu thống kê dịp
+              </p>
             </div>
           ) : (
             occasions.map((occ, idx) => {

@@ -12,31 +12,41 @@ type AdminMatchingRulesProps = {
 
 const getTierBadge = (tier: number) => {
   switch (tier) {
-    case 1:
-      return { label: 'Tầng 1: Lọc cứng & Loại trừ', color: 'bg-emerald-50 text-[#0E7C6B] border-emerald-200/80' };
-    case 2:
-      return { label: 'Tầng 2: Điểm phù hợp & Cảm xúc', color: 'bg-indigo-50 text-[#3B44B0] border-indigo-200/80' };
-    case 3:
-      return { label: 'Tầng 3: Tối ưu MMR & Đa dạng', color: 'bg-purple-50 text-[#7C3AED] border-purple-200/80' };
-    default:
+    case 1: {
+      return {
+        label: 'Tầng 1: Lọc cứng & Loại trừ',
+        color: 'bg-emerald-50 text-[#0E7C6B] border-emerald-200/80',
+      };
+    }
+    case 2: {
+      return {
+        label: 'Tầng 2: Điểm phù hợp & Cảm xúc',
+        color: 'bg-indigo-50 text-[#3B44B0] border-indigo-200/80',
+      };
+    }
+    case 3: {
+      return {
+        label: 'Tầng 3: Tối ưu MMR & Đa dạng',
+        color: 'bg-purple-50 text-[#7C3AED] border-purple-200/80',
+      };
+    }
+    default: {
       return { label: `Tầng ${tier}`, color: 'bg-gray-50 text-gray-700 border-gray-200' };
+    }
   }
 };
 
 const getSliderBounds = (ruleCode: string) => {
   if (ruleCode === 'DUPLICATE_GIFT_PENALTY') {
-    return { min: -5.0, max: 0.0, step: 0.1 };
+    return { min: -5, max: 0, step: 0.1 };
   }
   if (ruleCode === 'MMR_DIVERSITY') {
-    return { min: 0.1, max: 1.0, step: 0.05 };
+    return { min: 0.1, max: 1, step: 0.05 };
   }
-  return { min: 0.0, max: 4.0, step: 0.1 };
+  return { min: 0, max: 4, step: 0.1 };
 };
 
-export const AdminMatchingRules = ({
-  rules,
-  onUpdateRule,
-}: AdminMatchingRulesProps) => {
+export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesProps) => {
   const [localRules, setLocalRules] = useState<MatchingRuleConfig[]>(rules);
   const [savingId, setSavingId] = useState<number | null>(null);
   const [successId, setSuccessId] = useState<number | null>(null);
@@ -53,9 +63,7 @@ export const AdminMatchingRules = ({
   };
 
   const handleToggleActive = (id: number, active: boolean) => {
-    setLocalRules((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, isActive: active } : r)),
-    );
+    setLocalRules((prev) => prev.map((r) => (r.id === id ? { ...r, isActive: active } : r)));
   };
 
   const handleSave = async (rule: MatchingRuleConfig) => {
@@ -64,7 +72,7 @@ export const AdminMatchingRules = ({
     setSavingId(null);
     if (ok) {
       setSuccessId(rule.id);
-      setTimeout(() => setSuccessId(null), 2500);
+      setTimeout(() =>{  setSuccessId(null); }, 2500);
     }
   };
 
@@ -86,13 +94,14 @@ export const AdminMatchingRules = ({
               </span>
             </div>
             <p className="text-xs font-medium text-[#6F7582]">
-              Kéo thanh trượt điều chỉnh điểm số cộng/trừ và hệ số đa dạng hóa $\lambda$ theo thời gian thực
+              Kéo thanh trượt điều chỉnh điểm số cộng/trừ và hệ số đa dạng hóa $\lambda$ theo thời
+              gian thực
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 self-start text-xs font-bold text-[#5B6170]">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
           <span>7 Quy tắc đang kiểm soát</span>
         </div>
       </div>
@@ -118,7 +127,7 @@ export const AdminMatchingRules = ({
                 {/* Rule Info */}
                 <div className="max-w-xl space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-extrabold text-[#0E7C6B] bg-[#E2F1EE] px-2 py-0.5 rounded-md">
+                    <span className="rounded-md bg-[#E2F1EE] px-2 py-0.5 font-mono text-xs font-extrabold text-[#0E7C6B]">
                       {rule.ruleCode}
                     </span>
                     <span
@@ -127,14 +136,14 @@ export const AdminMatchingRules = ({
                       {tierInfo.label}
                     </span>
                   </div>
-                  <div className="text-sm font-bold text-[#1C1F26] group-hover:text-[#0E7C6B] transition-colors">
+                  <div className="text-sm font-bold text-[#1C1F26] transition-colors group-hover:text-[#0E7C6B]">
                     {rule.ruleName}
                   </div>
                   <div className="flex items-center gap-3 text-xs text-[#6F7582]">
                     <span>
                       Giới hạn trần:{' '}
                       <strong className="text-[#1C1F26]">
-                        {rule.maxCap !== null ? `${rule.maxCap}đ` : 'Không giới hạn'}
+                        {rule.maxCap === null ? 'Không giới hạn' : `${rule.maxCap}đ`}
                       </strong>
                     </span>
                   </div>
@@ -150,9 +159,9 @@ export const AdminMatchingRules = ({
                       max={bounds.max}
                       step={bounds.step}
                       value={rule.scoreDelta}
-                      onChange={(e) => handleScoreChange(rule.id, parseFloat(e.target.value))}
+                      onChange={(e) =>{  handleScoreChange(rule.id, Number.parseFloat(e.target.value)); }}
                       disabled={!rule.isActive}
-                      className="h-2 w-28 sm:w-36 cursor-pointer appearance-none rounded-lg bg-[#EFECE6] accent-[#0E7C6B] disabled:opacity-50"
+                      className="h-2 w-28 cursor-pointer appearance-none rounded-lg bg-[#EFECE6] accent-[#0E7C6B] disabled:opacity-50 sm:w-36"
                     />
 
                     {/* Live Value Tag */}
@@ -161,8 +170,8 @@ export const AdminMatchingRules = ({
                         type="number"
                         step={bounds.step}
                         value={rule.scoreDelta}
-                        onChange={(e) =>
-                          handleScoreChange(rule.id, parseFloat(e.target.value) || 0)
+                        onChange={(e) =>{ 
+                          handleScoreChange(rule.id, Number.parseFloat(e.target.value) || 0); }
                         }
                         disabled={!rule.isActive}
                         className="w-14 text-center font-mono text-xs font-extrabold text-[#1C1F26] focus:outline-hidden disabled:bg-transparent"
@@ -179,7 +188,7 @@ export const AdminMatchingRules = ({
                       type="button"
                       role="switch"
                       aria-checked={rule.isActive}
-                      onClick={() => handleToggleActive(rule.id, !rule.isActive)}
+                      onClick={() =>{  handleToggleActive(rule.id, !rule.isActive); }}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
                         rule.isActive ? 'bg-[#0E7C6B]' : 'bg-gray-300'
                       }`}
@@ -198,7 +207,7 @@ export const AdminMatchingRules = ({
                   {/* Save Button */}
                   <button
                     type="button"
-                    onClick={() => handleSave(rule)}
+                    onClick={ async () => handleSave(rule)}
                     disabled={isSaving}
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold shadow-xs transition-all duration-200 hover:-translate-y-0.5 ${
                       isSuccess
@@ -211,14 +220,14 @@ export const AdminMatchingRules = ({
                         <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
                         Lưu...
                       </span>
-                    ) : isSuccess ? (
+                    ) : (isSuccess ? (
                       <>
                         <CheckIcon size={14} strokeWidth={2.6} />
                         Đã lưu!
                       </>
                     ) : (
                       'Cập nhật'
-                    )}
+                    ))}
                   </button>
                 </div>
               </div>

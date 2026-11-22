@@ -179,7 +179,7 @@ describe('matchingApi service', () => {
     expect(postSpy).toHaveBeenCalledWith('/matching/ai/parse-intent', {
       message: 'Tìm quà 20/10 cho mẹ 500k',
     });
-    expect(result.isGiftRelated).toBe(true);
+    expect(result.isGiftRelated).toBeTruthy();
     expect(result.extractedCriteria.relationship).toBe('mother');
   });
 
@@ -188,7 +188,7 @@ describe('matchingApi service', () => {
 
     const result = await matchingApi.parseAiIntent('hãy gợi ý quà');
 
-    expect(result.isGiftRelated).toBe(true);
+    expect(result.isGiftRelated).toBeTruthy();
     expect(result.source).toBe('rule_based_fallback');
   });
 });

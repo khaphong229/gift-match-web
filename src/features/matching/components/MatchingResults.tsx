@@ -114,10 +114,9 @@ export const MatchingResults = () => {
       badgeClass: 'bg-[#E8F4EC] text-[#1E6B3A] border-[#C3E4CD]',
       titlePrefix: 'An Toàn & Chu Đáo',
       psychologyStrategy: 'Hài lòng 98% · Không sợ chọn sai',
-      psychologyReason:
-        /cô|thầy|giáo viên|sếp|đối tác/i.test(recipientDisplay)
-          ? `Dựa trên tâm lý "Risk Aversion" (ngại rủi ro): Món quà trang trọng, thanh lịch và thiết thực, đảm bảo ${recipientDisplay} luôn hài lòng và trân quý khi sử dụng.`
-          : `Dựa trên tâm lý "Risk Aversion" (ngại rủi ro): Món quà thiết thực, dễ sử dụng hàng ngày và vừa vặn ngân sách, đảm bảo ${recipientDisplay} luôn đón nhận với nụ cười hài lòng và dùng được ngay.`,
+      psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/i.test(recipientDisplay)
+        ? `Dựa trên tâm lý "Risk Aversion" (ngại rủi ro): Món quà trang trọng, thanh lịch và thiết thực, đảm bảo ${recipientDisplay} luôn hài lòng và trân quý khi sử dụng.`
+        : `Dựa trên tâm lý "Risk Aversion" (ngại rủi ro): Món quà thiết thực, dễ sử dụng hàng ngày và vừa vặn ngân sách, đảm bảo ${recipientDisplay} luôn đón nhận với nụ cười hài lòng và dùng được ngay.`,
       product: safeProduct,
       isHero: false,
     },
@@ -127,10 +126,9 @@ export const MatchingResults = () => {
       badgeClass: 'bg-[#0E7C6B] text-white border-[#0A5F52]',
       titlePrefix: 'Độc Lạ & Bất Ngờ',
       psychologyStrategy: '🔥 89% người mua chọn phương án này',
-      psychologyReason:
-        /cô|thầy|giáo viên|sếp|đối tác/i.test(recipientDisplay)
-          ? `Ứng dụng hiệu ứng đỉnh điểm (Peak-End Rule): Món quà mang tính độc bản, trang trọng và sâu sắc. Đây là "Sweet Spot" giúp tạo dấu ấn cảm xúc khó phai và bày tỏ trọn vẹn tấm lòng tri ân tới ${recipientDisplay}!`
-          : `Ứng dụng hiệu ứng đỉnh điểm (Peak-End Rule): Món quà mang tính độc bản, bất ngờ và sâu sắc. Đây là "Sweet Spot" giúp tạo dấu ấn cảm xúc khó phai và gắn kết tình cảm sâu sắc nhất cùng ${recipientDisplay}!`,
+      psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/i.test(recipientDisplay)
+        ? `Ứng dụng hiệu ứng đỉnh điểm (Peak-End Rule): Món quà mang tính độc bản, trang trọng và sâu sắc. Đây là "Sweet Spot" giúp tạo dấu ấn cảm xúc khó phai và bày tỏ trọn vẹn tấm lòng tri ân tới ${recipientDisplay}!`
+        : `Ứng dụng hiệu ứng đỉnh điểm (Peak-End Rule): Món quà mang tính độc bản, bất ngờ và sâu sắc. Đây là "Sweet Spot" giúp tạo dấu ấn cảm xúc khó phai và gắn kết tình cảm sâu sắc nhất cùng ${recipientDisplay}!`,
       product: heroProduct,
       isHero: true,
     },
@@ -210,11 +208,16 @@ export const MatchingResults = () => {
             <h2 className="text-base font-bold text-[#0A5F52]">
               Kiến Trúc 3 Lựa Chọn Tâm Lý Học (The Rule of Three & Goldilocks Choice)
             </h2>
-            <p className="mt-1 text-xs text-[#5B6170] sm:text-sm leading-relaxed">
-              Theo tâm lý học hành vi, đưa ra quá nhiều lựa chọn sẽ gây tê liệt quyết định. GiGi đã tối ưu hóa thành <strong>3 chiến lược quà tặng khác biệt</strong> để bạn dễ dàng cân nhắc: 
-              <span className="font-semibold text-[#1E6B3A]"> Lựa chọn An toàn</span> (thiết thực, rủi ro 0%), 
-              <span className="font-semibold text-[#0E7C6B]"> Lựa chọn Độc lạ</span> (tâm điểm bất ngờ, GiGi khuyên dùng), và 
-              <span className="font-semibold text-[#7A5410]"> Lựa chọn Sang trọng</span> (mỏ neo đẳng cấp).
+            <p className="mt-1 text-xs leading-relaxed text-[#5B6170] sm:text-sm">
+              Theo tâm lý học hành vi, đưa ra quá nhiều lựa chọn sẽ gây tê liệt quyết định. GiGi đã
+              tối ưu hóa thành <strong>3 chiến lược quà tặng khác biệt</strong> để bạn dễ dàng cân
+              nhắc:
+              <span className="font-semibold text-[#1E6B3A]"> Lựa chọn An toàn</span> (thiết thực,
+              rủi ro 0%),
+              <span className="font-semibold text-[#0E7C6B]"> Lựa chọn Độc lạ</span> (tâm điểm bất
+              ngờ, GiGi khuyên dùng), và
+              <span className="font-semibold text-[#7A5410]"> Lựa chọn Sang trọng</span> (mỏ neo
+              đẳng cấp).
             </p>
           </div>
         </div>
@@ -294,9 +297,9 @@ export const MatchingResults = () => {
                   bgIndex={choice.product.bgIndex}
                   imageUrl={choice.product.imageUrl}
                   isWishlisted={choice.product.isWishlisted}
-                  onSelect={() => handleSelectProduct(choice.product)}
-                  onToggleWishlist={() =>
-                    handleToggleWishlist(choice.product.id, choice.product.isWishlisted)
+                  onSelect={() =>{  handleSelectProduct(choice.product); }}
+                  onToggleWishlist={() =>{ 
+                    handleToggleWishlist(choice.product.id, choice.product.isWishlisted); }
                   }
                 />
               </div>
@@ -313,7 +316,7 @@ export const MatchingResults = () => {
 
                 <button
                   type="button"
-                  onClick={() => handleSelectProduct(choice.product)}
+                  onClick={() =>{  handleSelectProduct(choice.product); }}
                   className={`mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition-all ${
                     choice.isHero
                       ? 'bg-[#0E7C6B] text-white shadow-sm hover:bg-[#0A5F52]'
@@ -334,7 +337,7 @@ export const MatchingResults = () => {
         <section className="mt-6 flex flex-col items-center gap-4">
           <button
             type="button"
-            onClick={() => setShowMore(!showMore)}
+            onClick={() =>{  setShowMore(!showMore); }}
             className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-6 py-3 text-xs font-bold text-[#1C1F26] shadow-xs transition-colors hover:bg-[#F7F5F0]"
           >
             <FilterIcon size={14} />
@@ -350,7 +353,7 @@ export const MatchingResults = () => {
           </button>
 
           {showMore && (
-            <div className="w-full pt-4 animate-in fade-in slide-in-from-top-3 duration-300">
+            <div className="animate-in fade-in slide-in-from-top-3 w-full pt-4 duration-300">
               <div className="mb-4">
                 <h3 className="text-lg font-bold text-[#1C1F26]">Các lựa chọn mở rộng khác</h3>
                 <p className="text-xs text-[#5B6170]">
@@ -374,10 +377,8 @@ export const MatchingResults = () => {
                     bgIndex={product.bgIndex}
                     imageUrl={product.imageUrl}
                     isWishlisted={product.isWishlisted}
-                    onSelect={() => handleSelectProduct(product)}
-                    onToggleWishlist={() =>
-                      handleToggleWishlist(product.id, product.isWishlisted)
-                    }
+                    onSelect={() =>{  handleSelectProduct(product); }}
+                    onToggleWishlist={() =>{  handleToggleWishlist(product.id, product.isWishlisted); }}
                   />
                 ))}
               </div>

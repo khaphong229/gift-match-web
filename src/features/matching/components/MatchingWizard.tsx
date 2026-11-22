@@ -38,7 +38,12 @@ import {
   toggleMeaning,
   toggleWishlistProduct,
 } from '../slices/matchingSlice';
-import type { GiftProduct, GigiAiIntentResult, MatchingCriteria, MatchingRelationship } from '../types';
+import type {
+  GiftProduct,
+  GigiAiIntentResult,
+  MatchingCriteria,
+  MatchingRelationship,
+} from '../types';
 import { MatchingProductDetailModal } from './MatchingProductDetailModal';
 import { MatchingProgress } from './MatchingProgress';
 
@@ -116,24 +121,33 @@ const QUICK_PROMPTS = [
 const getAdviceForRelationship = (rel: MatchingRelationship, name: string): string => {
   switch (rel) {
     case 'mother':
-    case 'parent':
+    case 'parent': {
       return `Dành cho ${name || 'Mẹ'}: Ưu tiên các món quà ấm áp, chăm sóc sức khỏe, trà thảo mộc hoặc khăn lụa thể hiện lòng biết ơn và sự hiếu kính.`;
-    case 'father':
+    }
+    case 'father': {
       return `Dành cho ${name || 'Bố'}: Nên trang trọng, thiết thực, tốt cho sức khỏe hoặc thú vui tao nhã (trà ngon, đồ thủ công, đồ da).`;
-    case 'lover':
+    }
+    case 'lover': {
       return `Dành cho ${name || 'Người yêu'}: Ưu tiên quà tặng lãng mạn, tinh tế, nến thơm, mỹ phẩm, trang sức giúp gắn kết tình cảm.`;
-    case 'boss':
+    }
+    case 'boss': {
       return `Dành cho ${name || 'Sếp'}: Lựa chọn quà tặng trang trọng, cao cấp (bút ký, đồ da, trà thượng hạng) thể hiện sự trân trọng và chuyên nghiệp.`;
-    case 'partner':
+    }
+    case 'partner': {
       return `Dành cho ${name || 'Đối tác'}: Quà tặng lịch sự, chỉn chu, mang thông điệp hợp tác bền vững, chúc khởi sắc và thăng tiến.`;
-    case 'friend':
+    }
+    case 'friend': {
       return `Dành cho ${name || 'Bạn bè'}: Quà tặng trẻ trung, thiết thực theo sở thích hoặc đồ ăn vặt, phụ kiện độc đáo.`;
-    case 'colleague':
+    }
+    case 'colleague': {
       return `Dành cho ${name || 'Đồng nghiệp'}: Quà tặng tinh tế, hữu ích nơi văn phòng hoặc góc làm việc thư giãn.`;
-    case 'child':
+    }
+    case 'child': {
       return `Dành cho ${name || 'Bé yêu'}: Ưu tiên an toàn, màu sắc sinh động, đồ chơi hoặc thời trang trẻ em.`;
-    default:
+    }
+    default: {
       return `Món quà chân thành, đúng sở thích và nằm trong tầm ngân sách sẽ mang lại niềm vui lớn nhất cho ${name || 'người nhận'}.`;
+    }
   }
 };
 
@@ -141,7 +155,7 @@ const getAdviceForRelationship = (rel: MatchingRelationship, name: string): stri
 const containsVietnamesePhrase = (text: string, phrases: string[]): boolean => {
   const norm = ` ${text.toLowerCase()} `;
   return phrases.some((phrase) => {
-    const p = phrase.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const p = phrase.toLowerCase().replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const regex = new RegExp(
       `(?<=^|[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ])${p}(?=[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]|$)`,
       'i',
@@ -170,7 +184,9 @@ const parseGiftQuery = (text: string) => {
   } else if (containsVietnamesePhrase(lower, ['mẹ', 'má', 'mẹ yêu', 'mẹ ruột', 'mom', 'mother'])) {
     relationship = 'mother';
     recipientName = 'Mẹ';
-  } else if (containsVietnamesePhrase(lower, ['bố', 'ba', 'cha', 'tía', 'bố yêu', 'dad', 'father'])) {
+  } else if (
+    containsVietnamesePhrase(lower, ['bố', 'ba', 'cha', 'tía', 'bố yêu', 'dad', 'father'])
+  ) {
     relationship = 'father';
     recipientName = 'Bố';
   } else if (
@@ -189,7 +205,9 @@ const parseGiftQuery = (text: string) => {
   ) {
     relationship = 'lover';
     recipientName = 'Người yêu';
-  } else if (containsVietnamesePhrase(lower, ['sếp', 'boss', 'cấp trên', 'trưởng phòng', 'giám đốc'])) {
+  } else if (
+    containsVietnamesePhrase(lower, ['sếp', 'boss', 'cấp trên', 'trưởng phòng', 'giám đốc'])
+  ) {
     relationship = 'boss';
     recipientName = 'Sếp';
   } else if (containsVietnamesePhrase(lower, ['đối tác', 'khách hàng', 'partner'])) {
@@ -298,41 +316,36 @@ const parseGiftQuery = (text: string) => {
   );
 
   if (rangeMatch) {
-    let rawMin = Number((rangeMatch[1] ?? '').replace(',', '.'));
+    const rawMin = Number((rangeMatch[1] ?? '').replace(',', '.'));
     const unitMin = rangeMatch[2]?.toLowerCase();
-    let rawMax = Number((rangeMatch[3] ?? '').replace(',', '.'));
+    const rawMax = Number((rangeMatch[3] ?? '').replace(',', '.'));
     const unitMax = rangeMatch[4]?.toLowerCase();
 
     let max = rawMax;
     if (unitMax === 'tr' || unitMax === 'triệu') {
       max *= 1_000_000;
     } else if (unitMax === 'k' || unitMax === 'nghìn' || unitMax === 'ngàn') {
-      max *= 1_000;
+      max *= 1000;
     } else if (max <= 10) {
       max *= 1_000_000;
     } else if (max <= 1000) {
-      max *= 1_000;
+      max *= 1000;
     }
 
     let min = rawMin;
     if (unitMin === 'tr' || unitMin === 'triệu') {
       min *= 1_000_000;
     } else if (unitMin === 'k' || unitMin === 'nghìn' || unitMin === 'ngàn') {
-      min *= 1_000;
+      min *= 1000;
     } else if (!unitMin) {
       if (unitMax === 'tr' || unitMax === 'triệu' || max >= 1_000_000) {
         if (rawMin <= 10) {
           min *= 1_000_000;
         } else {
-          min *= 1_000;
+          min *= 1000;
         }
-      } else if (
-        unitMax === 'k' ||
-        unitMax === 'nghìn' ||
-        unitMax === 'ngàn' ||
-        max <= 1_000_000
-      ) {
-        min *= 1_000;
+      } else if (unitMax === 'k' || unitMax === 'nghìn' || unitMax === 'ngàn' || max <= 1_000_000) {
+        min *= 1000;
       }
     }
 
@@ -350,11 +363,11 @@ const parseGiftQuery = (text: string) => {
     if (unit === 'tr' || unit === 'triệu') {
       val *= 1_000_000;
     } else if (unit === 'k' || unit === 'nghìn') {
-      val *= 1_000;
+      val *= 1000;
     } else if (val < 100) {
       val *= 1_000_000;
     } else if (val <= 1000) {
-      val *= 1_000;
+      val *= 1000;
     }
     budgetMin = Math.max(50_000, Math.round(val * 0.3));
     budgetMax = val;
@@ -411,22 +424,28 @@ const parseGiftQuery = (text: string) => {
 
   // Tự động bổ sung sở thích và ý nghĩa chuẩn khi nhận diện người nhận là giáo viên / nghỉ hưu
   if (recipientName && /cô|thầy|giáo viên/i.test(recipientName)) {
-    if (!interests.includes('Trà thảo mộc')) interests.push('Trà thảo mộc');
-    if (!interests.includes('Chăm sóc sức khỏe')) interests.push('Chăm sóc sức khỏe');
-    if (!interests.includes('Đồ công sở & Bút ký')) interests.push('Đồ công sở & Bút ký');
-    if (!meanings.includes('Biết ơn & Trân quý')) meanings.push('Biết ơn & Trân quý');
-    if (!meanings.includes('Sức khỏe & Dồi dào')) meanings.push('Sức khỏe & Dồi dào');
+    if (!interests.includes('Trà thảo mộc')) {interests.push('Trà thảo mộc');}
+    if (!interests.includes('Chăm sóc sức khỏe')) {interests.push('Chăm sóc sức khỏe');}
+    if (!interests.includes('Đồ công sở & Bút ký')) {interests.push('Đồ công sở & Bút ký');}
+    if (!meanings.includes('Biết ơn & Trân quý')) {meanings.push('Biết ơn & Trân quý');}
+    if (!meanings.includes('Sức khỏe & Dồi dào')) {meanings.push('Sức khỏe & Dồi dào');}
   }
 
   // 5. Nhận diện tone từ keywords
   let tone: string | undefined;
   if (containsVietnamesePhrase(lower, ['nghỉ hưu', 'về hưu', 'kỷ niệm', 'tri ân', 'trang trọng'])) {
     tone = 'formal';
-  } else if (containsVietnamesePhrase(lower, ['người yêu', 'bạn gái', 'bạn trai', 'vợ', 'chồng', 'lãng mạn'])) {
+  } else if (
+    containsVietnamesePhrase(lower, ['người yêu', 'bạn gái', 'bạn trai', 'vợ', 'chồng', 'lãng mạn'])
+  ) {
     tone = 'romantic';
-  } else if (containsVietnamesePhrase(lower, ['buồn', 'stress', 'mệt', 'thăm ốm', 'chữa lành', 'an ủi'])) {
+  } else if (
+    containsVietnamesePhrase(lower, ['buồn', 'stress', 'mệt', 'thăm ốm', 'chữa lành', 'an ủi'])
+  ) {
     tone = 'healing';
-  } else if (containsVietnamesePhrase(lower, ['tân gia', 'thăng chức', 'khai trương', 'chúc mừng'])) {
+  } else if (
+    containsVietnamesePhrase(lower, ['tân gia', 'thăng chức', 'khai trương', 'chúc mừng'])
+  ) {
     tone = 'celebratory';
   }
 
@@ -462,7 +481,9 @@ export const MatchingWizard = () => {
 
   const [inputAnswer, setInputAnswer] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [currentStep, setCurrentStep] = useState<'recipient' | 'occasion' | 'budget' | 'interests' | 'results'>('recipient');
+  const [currentStep, setCurrentStep] = useState<
+    'recipient' | 'occasion' | 'budget' | 'interests' | 'results'
+  >('recipient');
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -692,7 +713,7 @@ export const MatchingWizard = () => {
       e.preventDefault();
     }
     const text = (manualText ?? inputAnswer).trim();
-    if (!text) return;
+    if (!text) {return;}
 
     if (!manualText) {
       setInputAnswer('');
@@ -738,10 +759,8 @@ export const MatchingWizard = () => {
     const extracted = aiResult.extractedCriteria;
 
     const targetRel =
-      (extracted.relationship as MatchingRelationship | undefined) ??
-      localParsed.relationship;
-    const targetRecipientName =
-      extracted.recipientName ?? localParsed.recipientName;
+      (extracted.relationship) ?? localParsed.relationship;
+    const targetRecipientName = extracted.recipientName ?? localParsed.recipientName;
     const targetOccasion = extracted.occasion ?? localParsed.occasion;
     const targetBudgetMin = extracted.budgetMin ?? localParsed.budgetMin;
     const targetBudgetMax = extracted.budgetMax ?? localParsed.budgetMax;
@@ -749,30 +768,22 @@ export const MatchingWizard = () => {
       extracted.gender ??
       (/\b(nữ|bạn gái|cô|chị|mẹ|vợ|bà xã)\b/i.test(text)
         ? 'female'
-        : /\b(nam|bạn trai|anh|bố|ba|chồng|ông xã)\b/i.test(text)
+        : (/\b(nam|bạn trai|anh|bố|ba|chồng|ông xã)\b/i.test(text)
           ? 'male'
-          : criteria.gender);
+          : criteria.gender));
     const targetStage =
       extracted.relationshipStage ??
       (/mới quen|mới yêu|mới hẹn hò|mới tìm hiểu|vừa quen/i.test(text)
         ? 'new_dating'
         : criteria.relationshipStage);
-    const combinedInterests = Array.from(
-      new Set([
-        ...(extracted.interests ?? []),
-        ...localParsed.interests,
-      ]),
-    );
-    const combinedMeanings = Array.from(
-      new Set([
-        ...(extracted.meanings ?? []),
-        ...localParsed.meanings,
-      ]),
-    );
+    const combinedInterests = [...new Set([...extracted.interests ?? [], ...localParsed.interests])];
+    const combinedMeanings = [...new Set([...extracted.meanings ?? [], ...localParsed.meanings])];
 
     const hasExplicitBudget =
       Boolean(targetBudgetMax) ||
-      /\b(\d+\s*(?:k|tr|triệu|nghìn|đ|vnd|lít|củ)|dưới\s*\d+|khoảng\s*\d+|tầm\s*\d+|ngân sách|giá tầm)\b/i.test(text);
+      /\b(\d+\s*(?:k|tr|triệu|nghìn|đ|vnd|lít|củ)|dưới\s*\d+|khoảng\s*\d+|tầm\s*\d+|ngân sách|giá tầm)\b/i.test(
+        text,
+      );
 
     const wantsInstantResults =
       hasExplicitBudget ||
@@ -800,26 +811,24 @@ export const MatchingWizard = () => {
 
       const resolvedInterests =
         combinedInterests.length > 0
-          ? Array.from(new Set([...baseInterests, ...combinedInterests]))
-          : relChanged
+          ? [...new Set([...baseInterests, ...combinedInterests])]
+          : (relChanged
             ? (defaultInterestsForRel[finalRel] ?? [])
-            : baseInterests;
+            : baseInterests);
 
       const mergedCriteria: MatchingCriteria = {
         ...criteria,
         recipientId: undefined,
         relationship: finalRel,
         recipientName:
-          targetRecipientName ??
-          (relChanged ? undefined : criteria.recipientName) ??
-          'Người nhận',
+          targetRecipientName ?? (relChanged ? undefined : criteria.recipientName) ?? 'Người nhận',
         occasion: targetOccasion ?? criteria.occasion,
         budgetMin: targetBudgetMin ?? criteria.budgetMin,
         budgetMax: targetBudgetMax ?? criteria.budgetMax,
         interests: resolvedInterests,
         meanings:
           combinedMeanings.length > 0
-            ? Array.from(new Set([...baseMeanings, ...combinedMeanings]))
+            ? [...new Set([...baseMeanings, ...combinedMeanings])]
             : baseMeanings,
         gender: targetGender,
         relationshipStage: targetStage,
@@ -865,10 +874,10 @@ export const MatchingWizard = () => {
       if (budgetMatch) {
         let val = Number((budgetMatch[1] ?? '').replace(',', '.'));
         const unit = budgetMatch[2]?.toLowerCase();
-        if (unit === 'tr' || unit === 'triệu') val *= 1_000_000;
-        else if (unit === 'k' || unit === 'nghìn') val *= 1_000;
-        else if (val < 100) val *= 1_000_000;
-        else if (val <= 1000) val *= 1_000;
+        if (unit === 'tr' || unit === 'triệu') {val *= 1_000_000;}
+        else if (unit === 'k' || unit === 'nghìn') {val *= 1_000;}
+        else if (val < 100) {val *= 1_000_000;}
+        else if (val <= 1000) {val *= 1_000;}
 
         const updatedCriteria: MatchingCriteria = {
           ...criteria,
@@ -979,7 +988,8 @@ export const MatchingWizard = () => {
   const canShowResults = Boolean(criteria.relationship && criteria.budgetMax > 0);
 
   const relationshipLabel =
-    relationshipOptions.find((r) => r.value === criteria.relationship)?.label ?? criteria.relationship;
+    relationshipOptions.find((r) => r.value === criteria.relationship)?.label ??
+    criteria.relationship;
 
   // Tính toán bước Stepper động theo ngữ cảnh (đảm bảo hiển thị đúng từng bước và sạch khi mới vào)
   const stepperStep: 1 | 2 | 3 | 4 = (() => {
@@ -1039,8 +1049,8 @@ export const MatchingWizard = () => {
                 <h1 className="truncate text-base font-bold text-[#1C1F26]">
                   GiGi Trợ Lý Tìm Quà Thông Minh
                 </h1>
-                <p className="text-xs text-[#0E7C6B] font-medium flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#0E7C6B] animate-pulse" />
+                <p className="flex items-center gap-1.5 text-xs font-medium text-[#0E7C6B]">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#0E7C6B]" />
                   Đang trực tuyến · Tư vấn tức thì
                 </p>
               </div>
@@ -1049,7 +1059,7 @@ export const MatchingWizard = () => {
             <button
               type="button"
               onClick={handleResetChat}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-xs font-semibold text-[#5B6170] hover:bg-[#F7F5F0] cursor-pointer"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-xs font-semibold text-[#5B6170] hover:bg-[#F7F5F0]"
             >
               <RefreshIcon size={14} />
               <span>Tìm mới</span>
@@ -1057,7 +1067,10 @@ export const MatchingWizard = () => {
           </div>
 
           {/* Danh sách tin nhắn hội thoại (Cuộn nội bộ êm ái, không giật màn hình) */}
-          <div ref={chatContainerRef} className="flex-1 overflow-y-auto bg-[#FBFAF7] p-4 sm:p-6 space-y-5">
+          <div
+            ref={chatContainerRef}
+            className="flex-1 space-y-5 overflow-y-auto bg-[#FBFAF7] p-4 sm:p-6"
+          >
             {messages.map((msg) => (
               <div key={msg.id} className="space-y-3">
                 {msg.sender === 'user' ? (
@@ -1076,7 +1089,7 @@ export const MatchingWizard = () => {
                         alt="GiGi"
                         width={36}
                         height={36}
-                        className="h-9 w-9 shrink-0 mt-0.5"
+                        className="mt-0.5 h-9 w-9 shrink-0"
                       />
                       <div className="max-w-[88%] rounded-[20px] rounded-bl-[6px] bg-white p-3.5 px-4.5 text-[15px] leading-relaxed text-[#1C1F26] shadow-[0_4px_14px_rgba(28,31,38,0.06)]">
                         <div>{msg.text}</div>
@@ -1113,7 +1126,9 @@ export const MatchingWizard = () => {
                               imageUrl={prod.imageUrl}
                               isWishlisted={prod.isWishlisted}
                               onSelect={() => dispatch(setSelectedProduct(prod))}
-                              onToggleWishlist={() => handleToggleWishlist(prod.id, prod.isWishlisted)}
+                              onToggleWishlist={() =>{ 
+                                handleToggleWishlist(prod.id, prod.isWishlisted); }
+                              }
                             />
                           ))}
                         </div>
@@ -1147,10 +1162,12 @@ export const MatchingWizard = () => {
                           <button
                             key={opt.value}
                             type="button"
-                            onClick={() => handleSelectRecipient(opt)}
+                            onClick={() =>{  handleSelectRecipient(opt); }}
                             className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0A5F52]"
                           >
-                            <span>{opt.icon} {opt.label}</span>
+                            <span>
+                              {opt.icon} {opt.label}
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -1163,10 +1180,12 @@ export const MatchingWizard = () => {
                           <button
                             key={occ.slug}
                             type="button"
-                            onClick={() => handleSelectOccasion(occ)}
+                            onClick={() =>{  handleSelectOccasion(occ); }}
                             className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0A5F52]"
                           >
-                            <span>{occ.icon} {occ.label}</span>
+                            <span>
+                              {occ.icon} {occ.label}
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -1179,7 +1198,7 @@ export const MatchingWizard = () => {
                           <button
                             key={preset.label}
                             type="button"
-                            onClick={() => handleSelectBudget(preset)}
+                            onClick={() =>{  handleSelectBudget(preset); }}
                             className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-bold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#0E7C6B] hover:text-white"
                           >
                             {preset.label}
@@ -1200,7 +1219,9 @@ export const MatchingWizard = () => {
                       <div className="ml-12 space-y-3 pt-1">
                         {/* Sở thích */}
                         <div className="space-y-1.5">
-                          <span className="text-xs font-bold text-[#5B6170]">Gợi ý sở thích phổ biến:</span>
+                          <span className="text-xs font-bold text-[#5B6170]">
+                            Gợi ý sở thích phổ biến:
+                          </span>
                           <div className="flex flex-wrap gap-1.5">
                             {interestOptions.map((item) => {
                               const isChecked = criteria.interests.includes(item);
@@ -1224,7 +1245,9 @@ export const MatchingWizard = () => {
 
                         {/* Ý nghĩa */}
                         <div className="space-y-1.5">
-                          <span className="text-xs font-bold text-[#5B6170]">Thông điệp muốn gửi:</span>
+                          <span className="text-xs font-bold text-[#5B6170]">
+                            Thông điệp muốn gửi:
+                          </span>
                           <div className="flex flex-wrap gap-1.5">
                             {meaningOptions.map((m) => {
                               const isChecked = criteria.meanings.includes(m.label);
@@ -1274,11 +1297,13 @@ export const MatchingWizard = () => {
                   height={36}
                   className="h-9 w-9 shrink-0"
                 />
-                <div className="rounded-[20px] rounded-bl-[6px] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(28,31,38,0.06)] flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#0E7C6B] animate-bounce" />
-                  <span className="h-2 w-2 rounded-full bg-[#0E7C6B] animate-bounce [animation-delay:0.2s]" />
-                  <span className="h-2 w-2 rounded-full bg-[#0E7C6B] animate-bounce [animation-delay:0.4s]" />
-                  <span className="text-xs font-medium text-[#5B6170] ml-2">GiGi đang lọc quà phù hợp...</span>
+                <div className="flex items-center gap-1.5 rounded-[20px] rounded-bl-[6px] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(28,31,38,0.06)]">
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#0E7C6B]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#0E7C6B] [animation-delay:0.2s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#0E7C6B] [animation-delay:0.4s]" />
+                  <span className="ml-2 text-xs font-medium text-[#5B6170]">
+                    GiGi đang lọc quà phù hợp...
+                  </span>
                 </div>
               </div>
             )}
@@ -1308,7 +1333,7 @@ export const MatchingWizard = () => {
               <input
                 type="text"
                 value={inputAnswer}
-                onChange={(e) => setInputAnswer(e.target.value)}
+                onChange={(e) =>{  setInputAnswer(e.target.value); }}
                 placeholder="Nhập tự nhiên, vd: 'Tìm quà sinh nhật cho mẹ tầm 500k'..."
                 className="flex-1 rounded-full border border-[#DAD6CE] bg-[#FDFCFB] px-5 py-3 text-sm font-medium text-[#1C1F26] placeholder-[#8C92A0] shadow-inner transition-all focus:border-[#0E7C6B] focus:bg-white focus:ring-2 focus:ring-[#0E7C6B]/20 focus:outline-hidden"
               />
@@ -1321,7 +1346,8 @@ export const MatchingWizard = () => {
               </button>
             </form>
             <div className="mt-2 text-center text-[11px] font-medium text-[#8C92A0]">
-              Mẹo: Bạn có thể chọn nhanh các nút phía trên hoặc gõ câu nói tự do để GiGi AI tự bóc tách tiêu chí.
+              Mẹo: Bạn có thể chọn nhanh các nút phía trên hoặc gõ câu nói tự do để GiGi AI tự bóc
+              tách tiêu chí.
             </div>
           </div>
         </section>
@@ -1336,7 +1362,14 @@ export const MatchingWizard = () => {
                 className="relative h-[86px] w-[86px] shrink-0"
               >
                 <svg className="h-[86px] w-[86px] -rotate-90" viewBox="0 0 86 86">
-                  <circle cx="43" cy="43" r={radius} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="8" />
+                  <circle
+                    cx="43"
+                    cy="43"
+                    r={radius}
+                    fill="none"
+                    stroke="rgba(255,255,255,0.12)"
+                    strokeWidth="8"
+                  />
                   <circle
                     cx="43"
                     cy="43"
@@ -1362,10 +1395,10 @@ export const MatchingWizard = () => {
 
               <div>
                 <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#F2B544] uppercase">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#F2B544] animate-pulse" />
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#F2B544]" />
                   GIGI ĐÃ HIỂU
                 </div>
-                <div className="text-lg font-black truncate max-w-[170px] text-white">
+                <div className="max-w-[170px] truncate text-lg font-black text-white">
                   {criteria.relationship
                     ? `${criteria.recipientName || relationshipLabel} · ${understandingPercent}%`
                     : `Chờ thông tin · ${understandingPercent}%`}
@@ -1373,9 +1406,9 @@ export const MatchingWizard = () => {
                 <div className="text-xs text-[#94A3B8]">
                   {understandingPercent >= 50
                     ? 'Đủ tiêu chí để gợi ý chuẩn xác'
-                    : understandingPercent > 0
+                    : (understandingPercent > 0
                       ? 'Đang tiếp tục lắng nghe...'
-                      : 'Hãy chọn đối tượng nhận quà để bắt đầu'}
+                      : 'Hãy chọn đối tượng nhận quà để bắt đầu')}
                 </div>
               </div>
             </div>
@@ -1397,7 +1430,7 @@ export const MatchingWizard = () => {
                     <CheckIcon size={12} strokeWidth={2.4} />
                   </span>
                 ) : (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[#7C8293] font-bold text-[10px]">
+                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[10px] font-bold text-[#7C8293]">
                     ·
                   </span>
                 )}
@@ -1407,7 +1440,7 @@ export const MatchingWizard = () => {
                     {criteria.relationship ? (
                       `${criteria.recipientName || relationshipLabel} (${relationshipLabel})`
                     ) : (
-                      <span className="text-[#7C8293] font-normal italic">Chưa chọn</span>
+                      <span className="font-normal text-[#7C8293] italic">Chưa chọn</span>
                     )}
                   </div>
                 </div>
@@ -1419,14 +1452,16 @@ export const MatchingWizard = () => {
                     <CheckIcon size={12} strokeWidth={2.4} />
                   </span>
                 ) : (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[#7C8293] font-bold text-[10px]">
+                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[10px] font-bold text-[#7C8293]">
                     ·
                   </span>
                 )}
                 <div>
                   <div className="font-bold text-[#5B6170]">Dịp tặng</div>
                   <div className="text-sm font-semibold text-[#1C1F26]">
-                    {criteria.occasion || <span className="text-[#7C8293] font-normal italic">Chưa chọn</span>}
+                    {criteria.occasion || (
+                      <span className="font-normal text-[#7C8293] italic">Chưa chọn</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1437,7 +1472,7 @@ export const MatchingWizard = () => {
                     <CheckIcon size={12} strokeWidth={2.4} />
                   </span>
                 ) : (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[#7C8293] font-bold text-[10px]">
+                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[10px] font-bold text-[#7C8293]">
                     ·
                   </span>
                 )}
@@ -1447,7 +1482,7 @@ export const MatchingWizard = () => {
                     {criteria.budgetMax > 0 ? (
                       `${criteria.budgetMin.toLocaleString('vi-VN')}đ – ${criteria.budgetMax.toLocaleString('vi-VN')}đ`
                     ) : (
-                      <span className="text-[#7C8293] font-normal italic">Chưa chọn</span>
+                      <span className="font-normal text-[#7C8293] italic">Chưa chọn</span>
                     )}
                   </div>
                 </div>
@@ -1491,14 +1526,14 @@ export const MatchingWizard = () => {
             className={`flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-base font-extrabold shadow-md transition-all duration-300 ${
               canShowResults
                 ? 'cursor-pointer bg-gradient-to-r from-[#0E7C6B] to-[#129A85] text-white shadow-[#0E7C6B]/25 hover:from-[#0A5F52] hover:to-[#0E7C6B] hover:shadow-xl active:scale-98'
-                : 'opacity-50 cursor-not-allowed pointer-events-none bg-[#E7E3DA] text-[#8C92A0]'
+                : 'pointer-events-none cursor-not-allowed bg-[#E7E3DA] text-[#8C92A0] opacity-50'
             }`}
           >
             <span>Xem gợi ý ngay</span>
             <ArrowRightIcon size={18} strokeWidth={2.6} />
           </button>
           {!canShowResults && (
-            <p className="text-center text-xs text-[#7C8293] mt-1">
+            <p className="mt-1 text-center text-xs text-[#7C8293]">
               Chọn người nhận và ngân sách để xem gợi ý
             </p>
           )}

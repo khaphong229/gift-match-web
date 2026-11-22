@@ -19,13 +19,13 @@ import type {
 
 const computeUnderstandingScore = (criteria: MatchingCriteria): number => {
   let score = 0;
-  if (criteria.relationship) score += 2.0;
-  if (criteria.occasion) score += 1.5;
-  if (criteria.budgetMax > 0) score += 2.0;
-  if (criteria.interests && criteria.interests.length > 0) score += 1.5;
-  if (criteria.meanings && criteria.meanings.length > 0) score += 1.0;
-  if (criteria.recipientName) score += 1.0;
-  if (criteria.avoidNotes) score += 1.0;
+  if (criteria.relationship) {score += 2.0;}
+  if (criteria.occasion) {score += 1.5;}
+  if (criteria.budgetMax > 0) {score += 2.0;}
+  if (criteria.interests && criteria.interests.length > 0) {score += 1.5;}
+  if (criteria.meanings && criteria.meanings.length > 0) {score += 1.0;}
+  if (criteria.recipientName) {score += 1.0;}
+  if (criteria.avoidNotes) {score += 1.0;}
   return Number(Math.min(10, score).toFixed(1));
 };
 
@@ -418,7 +418,7 @@ export const matchingApi = {
    */
   async getRecommendations(criteria: MatchingCriteria): Promise<MatchingApiResponse> {
     const userId = getStoredUserId();
-    const recipientId = criteria.recipientId;
+    const {recipientId} = criteria;
     const relationship = RELATIONSHIP_MAP[criteria.relationship] ?? 'PARTNER';
     const occasionSlug =
       OCCASION_SLUG_MAP[criteria.occasion] ?? (slugify(criteria.occasion) || 'sinh-nhat');
@@ -615,8 +615,7 @@ export const matchingApi = {
   async parseAiIntent(message: string): Promise<GigiAiIntentResult> {
     try {
       const response = await axiosClient.post<
-        | { success?: boolean; data?: GigiAiIntentResult }
-        | GigiAiIntentResult
+        { success?: boolean; data?: GigiAiIntentResult } | GigiAiIntentResult
       >('/matching/ai/parse-intent', { message });
 
       const raw = response.data as unknown;

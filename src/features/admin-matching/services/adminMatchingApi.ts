@@ -15,7 +15,7 @@ const fallbackStats: AdminMatchingStats = {
   completedSessions: 18,
   failedCompensatedSessions: 2,
   pendingSessions: 0,
-  successRatePercentage: 90.0,
+  successRatePercentage: 90,
   occasionBreakdown: [
     { occasionSlug: 'sinh-nhat', count: 9 },
     { occasionSlug: '20-10', count: 5 },
@@ -24,8 +24,8 @@ const fallbackStats: AdminMatchingStats = {
     { occasionSlug: 'ky-niem', count: 1 },
   ],
   averageBudget: {
-    avgBudgetMin: 250000,
-    avgBudgetMax: 950000,
+    avgBudgetMin: 250_000,
+    avgBudgetMax: 950_000,
   },
 };
 
@@ -36,7 +36,7 @@ const fallbackRules: MatchingRuleConfig[] = [
     ruleName: 'Cộng điểm khớp Tag sở thích của người nhận (Tầng 1)',
     tierLevel: 1,
     scoreDelta: 1.5,
-    maxCap: 3.0,
+    maxCap: 3,
     isActive: true,
     updatedAt: new Date().toISOString(),
   },
@@ -85,8 +85,8 @@ const fallbackRules: MatchingRuleConfig[] = [
     ruleCode: 'BUDGET_PROXIMITY',
     ruleName: 'Cộng điểm tiệm cận trần ngân sách Sweet Spot (65%-98%)',
     tierLevel: 2,
-    scoreDelta: 1.0,
-    maxCap: 1.0,
+    scoreDelta: 1,
+    maxCap: 1,
     isActive: true,
     updatedAt: new Date().toISOString(),
   },
@@ -96,7 +96,7 @@ const fallbackRules: MatchingRuleConfig[] = [
     ruleName: 'Đa dạng hóa danh mục gợi ý MMR (Lambda: 0.1 - 1.0)',
     tierLevel: 3,
     scoreDelta: 0.7,
-    maxCap: 1.0,
+    maxCap: 1,
     isActive: true,
     updatedAt: new Date().toISOString(),
   },

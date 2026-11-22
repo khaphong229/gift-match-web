@@ -39,20 +39,16 @@ export const MatchingProgress = (props: MatchingProgressProps) => {
                 className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition-all duration-300 ${
                   isCompleted
                     ? 'bg-[#E2F1EE] text-[#0E7C6B] ring-2 ring-[#0E7C6B]/30'
-                    : isCurrent
+                    : (isCurrent
                       ? 'bg-gradient-to-br from-[#0E7C6B] to-[#129A85] text-white shadow-md ring-4 ring-[#E2F1EE]'
-                      : 'border border-[#E7E3DA] bg-white text-[#8C92A0]'
+                      : 'border border-[#E7E3DA] bg-white text-[#8C92A0]')
                 }`}
               >
                 {isCompleted ? <CheckIcon size={14} strokeWidth={2.8} /> : step.number}
               </span>
               <span
-                className={`text-xs sm:text-sm font-extrabold transition-colors ${
-                  isCurrent
-                    ? 'text-[#0E7C6B]'
-                    : isCompleted
-                      ? 'text-[#1C1F26]'
-                      : 'text-[#8C92A0]'
+                className={`text-xs font-extrabold transition-colors sm:text-sm ${
+                  isCurrent ? 'text-[#0E7C6B]' : (isCompleted ? 'text-[#1C1F26]' : 'text-[#8C92A0]')
                 }`}
               >
                 {step.label}
@@ -60,11 +56,11 @@ export const MatchingProgress = (props: MatchingProgressProps) => {
             </div>
 
             {index < steps.length - 1 && (
-              <div className="h-[2px] w-5 sm:w-8 overflow-hidden rounded-full bg-[#E7E3DA]">
+              <div className="h-[2px] w-5 overflow-hidden rounded-full bg-[#E7E3DA] sm:w-8">
                 <div
                   className={`h-full transition-all duration-500 ${
                     props.currentStep > step.number
-                      ? 'bg-gradient-to-r from-[#0E7C6B] to-[#129A85] w-full'
+                      ? 'w-full bg-gradient-to-r from-[#0E7C6B] to-[#129A85]'
                       : 'w-0'
                   }`}
                 />

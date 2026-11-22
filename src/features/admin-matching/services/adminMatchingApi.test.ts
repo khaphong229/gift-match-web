@@ -21,9 +21,9 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
       completedSessions: 95,
       failedCompensatedSessions: 5,
       pendingSessions: 0,
-      successRatePercentage: 95.0,
+      successRatePercentage: 95,
       occasionBreakdown: [{ occasionSlug: 'sinh-nhat', count: 50 }],
-      averageBudget: { avgBudgetMin: 300000, avgBudgetMax: 800000 },
+      averageBudget: { avgBudgetMin: 300_000, avgBudgetMax: 800_000 },
     };
 
     vi.mocked(axiosClient.get).mockResolvedValueOnce({
@@ -32,7 +32,7 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
 
     const stats = await adminMatchingApi.getStats();
     expect(stats.totalSessions).toBe(100);
-    expect(stats.successRatePercentage).toBe(95.0);
+    expect(stats.successRatePercentage).toBe(95);
     expect(axiosClient.get).toHaveBeenCalledWith('/matching/admin/stats');
   });
 
@@ -49,8 +49,8 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
       items: [
         {
           id: 'test-session-1',
-          budgetMin: 100000,
-          budgetMax: 500000,
+          budgetMin: 100_000,
+          budgetMax: 500_000,
           status: 'COMPLETED' as const,
           createdAt: '2026-11-17T00:00:00.000Z',
           recommendations: [],
@@ -72,13 +72,13 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
 
   it('should update rule config via PATCH /matching/admin/rules/:id', async () => {
     vi.mocked(axiosClient.patch).mockResolvedValueOnce({
-      data: { success: true, data: { id: 1, scoreDelta: 2.0, isActive: true } },
+      data: { success: true, data: { id: 1, scoreDelta: 2, isActive: true } },
     });
 
-    const success = await adminMatchingApi.updateRule(1, { scoreDelta: 2.0, isActive: true });
-    expect(success).toBe(true);
+    const success = await adminMatchingApi.updateRule(1, { scoreDelta: 2, isActive: true });
+    expect(success).toBeTruthy();
     expect(axiosClient.patch).toHaveBeenCalledWith('/matching/admin/rules/1', {
-      scoreDelta: 2.0,
+      scoreDelta: 2,
       isActive: true,
     });
   });
@@ -89,7 +89,7 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
     });
 
     const success = await adminMatchingApi.deleteSession('sess-123');
-    expect(success).toBe(true);
+    expect(success).toBeTruthy();
     expect(axiosClient.delete).toHaveBeenCalledWith('/matching/admin/sessions/sess-123');
   });
 });

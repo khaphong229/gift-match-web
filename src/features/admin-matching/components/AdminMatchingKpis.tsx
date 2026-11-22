@@ -72,14 +72,14 @@ export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) 
 
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#6F7582]">
+                <span className="text-[11px] font-bold tracking-wider text-[#6F7582] uppercase">
                   {card.title}
                 </span>
                 <div className="mt-1 flex items-center gap-1.5">
                   <span
                     className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${card.badgeColor}`}
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70 animate-pulse" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current opacity-70" />
                     {card.badge}
                   </span>
                 </div>

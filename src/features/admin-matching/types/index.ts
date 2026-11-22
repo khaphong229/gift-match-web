@@ -8,10 +8,10 @@ export type AdminMatchingStats = {
   failedCompensatedSessions: number;
   pendingSessions: number;
   successRatePercentage: number;
-  occasionBreakdown: Array<{
+  occasionBreakdown: {
     occasionSlug: string;
     count: number;
-  }>;
+  }[];
   averageBudget: {
     avgBudgetMin: number;
     avgBudgetMax: number;

@@ -1,12 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  CloseIcon,
-  SearchIcon,
-  SparkleIcon,
-  TrashIcon,
-} from '@/components/icons';
+import { CloseIcon, SearchIcon, SparkleIcon, TrashIcon } from '@/components/icons';
 import type { AdminMatchingSession } from '../types';
 
 type AdminMatchingSessionsTableProps = {
@@ -23,9 +18,9 @@ const OCCASION_NAMES: Record<string, string> = {
   'sinh-nhat': 'Sinh nhật',
   '20-10': '20/10 Phụ nữ VN',
   '20-11': '20/11 Nhà giáo VN',
-  'tet': 'Tết Nguyên Đán',
+  tet: 'Tết Nguyên Đán',
   'ky-niem': 'Kỷ niệm',
-  'valentine': 'Valentine 14/2',
+  valentine: 'Valentine 14/2',
 };
 
 const RELATIONSHIP_LABELS: Record<string, string> = {
@@ -61,8 +56,7 @@ export const AdminMatchingSessionsTable = ({
       (s.relationship ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (s.occasionSlug ?? '').toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesStatus =
-      statusFilter === 'ALL' || s.status === statusFilter;
+    const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
@@ -93,7 +87,8 @@ export const AdminMatchingSessionsTable = ({
             </span>
           </div>
           <p className="text-xs font-medium text-[#6F7582]">
-            Theo dõi chi tiết các truy vấn người dùng, tiêu chí AI bóc tách và sản phẩm được xếp hạng
+            Theo dõi chi tiết các truy vấn người dùng, tiêu chí AI bóc tách và sản phẩm được xếp
+            hạng
           </p>
         </div>
 
@@ -104,10 +99,10 @@ export const AdminMatchingSessionsTable = ({
               type="text"
               placeholder="Tìm theo mã ID, đối tượng, dịp..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-9 w-64 rounded-full border border-[#DAD6CE] bg-white pl-9 pr-3 text-xs font-medium text-[#1C1F26] placeholder-[#8C92A0] transition-colors focus:border-[#0E7C6B] focus:ring-1 focus:ring-[#0E7C6B] focus:outline-hidden"
+              onChange={(e) =>{  setSearchTerm(e.target.value); }}
+              className="h-9 w-64 rounded-full border border-[#DAD6CE] bg-white pr-3 pl-9 text-xs font-medium text-[#1C1F26] placeholder-[#8C92A0] transition-colors focus:border-[#0E7C6B] focus:ring-1 focus:ring-[#0E7C6B] focus:outline-hidden"
             />
-            <span className="pointer-events-none absolute left-3 top-2.5 text-[#8C92A0]">
+            <span className="pointer-events-none absolute top-2.5 left-3 text-[#8C92A0]">
               <SearchIcon size={14} />
             </span>
           </div>
@@ -118,14 +113,14 @@ export const AdminMatchingSessionsTable = ({
               <button
                 key={st}
                 type="button"
-                onClick={() => setStatusFilter(st)}
+                onClick={() =>{  setStatusFilter(st); }}
                 className={`cursor-pointer rounded-full px-3 py-1 transition-all ${
                   statusFilter === st
                     ? 'bg-white text-[#1C1F26] shadow-xs'
                     : 'text-[#6F7582] hover:text-[#1C1F26]'
                 }`}
               >
-                {st === 'ALL' ? 'Tất cả' : st === 'COMPLETED' ? 'Hoàn tất' : 'Bồi hoàn'}
+                {st === 'ALL' ? 'Tất cả' : (st === 'COMPLETED' ? 'Hoàn tất' : 'Bồi hoàn')}
               </button>
             ))}
           </div>
@@ -135,15 +130,15 @@ export const AdminMatchingSessionsTable = ({
       {/* Table */}
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left text-xs text-[#1C1F26]">
-          <thead className="border-b border-[#F0ECE1] bg-[#FAF8F5] text-[11px] font-extrabold uppercase tracking-wider text-[#6F7582]">
+          <thead className="border-b border-[#F0ECE1] bg-[#FAF8F5] text-[11px] font-extrabold tracking-wider text-[#6F7582] uppercase">
             <tr>
-              <th className="py-3.5 px-4">Mã phiên (ID)</th>
-              <th className="py-3.5 px-4">Đối tượng & Dịp</th>
-              <th className="py-3.5 px-4">Ngân sách</th>
-              <th className="py-3.5 px-4">Top 1 Gợi ý từ AI</th>
-              <th className="py-3.5 px-4">Trạng thái</th>
-              <th className="py-3.5 px-4">Thời gian</th>
-              <th className="py-3.5 px-4 text-right">Thao tác</th>
+              <th className="px-4 py-3.5">Mã phiên (ID)</th>
+              <th className="px-4 py-3.5">Đối tượng & Dịp</th>
+              <th className="px-4 py-3.5">Ngân sách</th>
+              <th className="px-4 py-3.5">Top 1 Gợi ý từ AI</th>
+              <th className="px-4 py-3.5">Trạng thái</th>
+              <th className="px-4 py-3.5">Thời gian</th>
+              <th className="px-4 py-3.5 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F0ECE1]">
@@ -156,7 +151,7 @@ export const AdminMatchingSessionsTable = ({
                   </div>
                 </td>
               </tr>
-            ) : filteredSessions.length === 0 ? (
+            ) : (filteredSessions.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-12 text-center text-[#6F7582]">
                   Không tìm thấy phiên matching nào phù hợp.
@@ -165,8 +160,12 @@ export const AdminMatchingSessionsTable = ({
             ) : (
               filteredSessions.map((session) => {
                 const topGift = session.recommendations?.[0];
-                const occasion = OCCASION_NAMES[session.occasionSlug ?? ''] ?? session.occasionSlug ?? 'Chung';
-                const relLabel = RELATIONSHIP_LABELS[session.relationship ?? ''] ?? session.relationship ?? 'Chưa rõ';
+                const occasion =
+                  OCCASION_NAMES[session.occasionSlug ?? ''] ?? session.occasionSlug ?? 'Chung';
+                const relLabel =
+                  RELATIONSHIP_LABELS[session.relationship ?? ''] ??
+                  session.relationship ??
+                  'Chưa rõ';
                 const isCompleted = session.status === 'COMPLETED';
 
                 return (
@@ -174,16 +173,16 @@ export const AdminMatchingSessionsTable = ({
                     key={session.id}
                     className="group transition-colors duration-150 hover:bg-[#F9F8F5]"
                   >
-                    <td className="py-3.5 px-4">
-                      <span className="rounded-md bg-[#FAF8F5] px-2 py-1 font-mono text-[11px] font-bold text-[#0E7C6B] border border-[#E7E3DA] group-hover:border-[#0E7C6B]/40">
+                    <td className="px-4 py-3.5">
+                      <span className="rounded-md border border-[#E7E3DA] bg-[#FAF8F5] px-2 py-1 font-mono text-[11px] font-bold text-[#0E7C6B] group-hover:border-[#0E7C6B]/40">
                         {session.id.slice(0, 8)}...
                       </span>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="px-4 py-3.5">
                       <div className="font-bold text-[#1C1F26]">{relLabel}</div>
                       <div className="text-[11px] font-medium text-[#6F7582]">{occasion}</div>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="px-4 py-3.5">
                       <div className="font-bold text-[#1C1F26]">
                         {session.budgetMax.toLocaleString('vi-VN')}đ
                       </div>
@@ -191,17 +190,20 @@ export const AdminMatchingSessionsTable = ({
                         Từ {session.budgetMin.toLocaleString('vi-VN')}đ
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 max-w-xs">
+                    <td className="max-w-xs px-4 py-3.5">
                       {topGift ? (
                         <div>
-                          <div className="truncate font-semibold text-[#1C1F26]" title={topGift.productName}>
+                          <div
+                            className="truncate font-semibold text-[#1C1F26]"
+                            title={topGift.productName}
+                          >
                             {topGift.productName}
                           </div>
                           <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
                             <span className="font-bold text-[#0E7C6B]">
                               {topGift.price.toLocaleString('vi-VN')}đ
                             </span>
-                            <span className="rounded bg-[#E2F1EE] px-1.5 py-0.2 text-[10px] font-extrabold text-[#0E7C6B]">
+                            <span className="py-0.2 rounded bg-[#E2F1EE] px-1.5 text-[10px] font-extrabold text-[#0E7C6B]">
                               ★ {topGift.matchScore}đ
                             </span>
                           </div>
@@ -210,7 +212,7 @@ export const AdminMatchingSessionsTable = ({
                         <span className="text-[#8C92A0]">Chưa có kết quả</span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="px-4 py-3.5">
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                           isCompleted
@@ -226,7 +228,7 @@ export const AdminMatchingSessionsTable = ({
                         {isCompleted ? 'Hoàn tất' : 'Bồi hoàn'}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[11px] text-[#6F7582]">
+                    <td className="px-4 py-3.5 font-mono text-[11px] text-[#6F7582]">
                       {new Date(session.createdAt).toLocaleDateString('vi-VN', {
                         day: '2-digit',
                         month: '2-digit',
@@ -234,20 +236,20 @@ export const AdminMatchingSessionsTable = ({
                         minute: '2-digit',
                       })}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="px-4 py-3.5 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() => setSelectedSession(session)}
-                          className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3 py-1 text-[11px] font-bold text-[#1C1F26] shadow-2xs hover:bg-[#F4F2EB] hover:border-[#0E7C6B] transition-all"
+                          onClick={() =>{  setSelectedSession(session); }}
+                          className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3 py-1 text-[11px] font-bold text-[#1C1F26] shadow-2xs transition-all hover:border-[#0E7C6B] hover:bg-[#F4F2EB]"
                         >
                           Chi tiết
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(session.id)}
+                          onClick={ async () => handleDelete(session.id)}
                           disabled={deletingId === session.id}
-                          className="cursor-pointer rounded-full p-1.5 text-[#8C92A0] hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                          className="cursor-pointer rounded-full p-1.5 text-[#8C92A0] transition-colors hover:bg-rose-50 hover:text-rose-600"
                           title="Xóa phiên này"
                         >
                           <TrashIcon size={14} />
@@ -257,7 +259,7 @@ export const AdminMatchingSessionsTable = ({
                   </tr>
                 );
               })
-            )}
+            ))}
           </tbody>
         </table>
       </div>
@@ -269,16 +271,16 @@ export const AdminMatchingSessionsTable = ({
           <button
             type="button"
             disabled={currentPage <= 1}
-            onClick={() => onPageChange(currentPage - 1)}
-            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1F26] shadow-2xs hover:bg-[#F4F2EB] disabled:opacity-40 transition-colors"
+            onClick={() =>{  onPageChange(currentPage - 1); }}
+            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1F26] shadow-2xs transition-colors hover:bg-[#F4F2EB] disabled:opacity-40"
           >
             Trang trước
           </button>
           <button
             type="button"
             disabled={filteredSessions.length < 15}
-            onClick={() => onPageChange(currentPage + 1)}
-            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1F26] shadow-2xs hover:bg-[#F4F2EB] disabled:opacity-40 transition-colors"
+            onClick={() =>{  onPageChange(currentPage + 1); }}
+            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1F26] shadow-2xs transition-colors hover:bg-[#F4F2EB] disabled:opacity-40"
           >
             Trang sau
           </button>
@@ -288,7 +290,7 @@ export const AdminMatchingSessionsTable = ({
       {/* MODAL CHI TIẾT PHIÊN */}
       {selectedSession && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[#E7E3DA] bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+          <div className="animate-in fade-in zoom-in-95 w-full max-w-2xl overflow-hidden rounded-3xl border border-[#E7E3DA] bg-white p-6 shadow-2xl duration-200">
             <div className="flex items-center justify-between border-b border-[#F0ECE1] pb-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -300,14 +302,19 @@ export const AdminMatchingSessionsTable = ({
                   </h4>
                 </div>
                 <p className="mt-1 text-xs text-[#6F7582]">
-                  {RELATIONSHIP_LABELS[selectedSession.relationship ?? ''] ?? selectedSession.relationship} · Dịp: {OCCASION_NAMES[selectedSession.occasionSlug ?? ''] ?? selectedSession.occasionSlug} · Ngân sách:{' '}
-                  {selectedSession.budgetMin.toLocaleString('vi-VN')}đ – {selectedSession.budgetMax.toLocaleString('vi-VN')}đ
+                  {RELATIONSHIP_LABELS[selectedSession.relationship ?? ''] ??
+                    selectedSession.relationship}{' '}
+                  · Dịp:{' '}
+                  {OCCASION_NAMES[selectedSession.occasionSlug ?? ''] ??
+                    selectedSession.occasionSlug}{' '}
+                  · Ngân sách: {selectedSession.budgetMin.toLocaleString('vi-VN')}đ –{' '}
+                  {selectedSession.budgetMax.toLocaleString('vi-VN')}đ
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedSession(null)}
-                className="cursor-pointer rounded-full p-2 text-[#8C92A0] hover:bg-[#F4F2EB] hover:text-[#1C1F26] transition-colors"
+                onClick={() =>{  setSelectedSession(null); }}
+                className="cursor-pointer rounded-full p-2 text-[#8C92A0] transition-colors hover:bg-[#F4F2EB] hover:text-[#1C1F26]"
               >
                 <CloseIcon size={18} />
               </button>
@@ -315,8 +322,9 @@ export const AdminMatchingSessionsTable = ({
 
             <div className="mt-4 max-h-[60vh] space-y-3 overflow-y-auto pr-1">
               <div className="flex items-center justify-between">
-                <h5 className="text-[11px] font-extrabold uppercase tracking-wider text-[#6F7582]">
-                  Top Quà được thuật toán AI chấm điểm ({selectedSession.recommendations?.length ?? 0} món):
+                <h5 className="text-[11px] font-extrabold tracking-wider text-[#6F7582] uppercase">
+                  Top Quà được thuật toán AI chấm điểm (
+                  {selectedSession.recommendations?.length ?? 0} món):
                 </h5>
                 <span className="text-[11px] font-bold text-[#0E7C6B]">Sắp xếp theo MMR Rank</span>
               </div>
@@ -330,13 +338,13 @@ export const AdminMatchingSessionsTable = ({
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0E7C6B] to-emerald-600 font-mono text-xs font-black text-white shadow-xs">
                       {idx + 1}
                     </span>
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="font-extrabold text-[#1C1F26]">{rec.productName}</div>
                       <div className="mt-1 flex items-center gap-2">
                         <span className="font-extrabold text-[#0E7C6B]">
                           {rec.price.toLocaleString('vi-VN')}đ
                         </span>
-                        <span className="rounded-md bg-[#E2F1EE] px-2 py-0.5 font-bold text-[10px] text-[#0E7C6B]">
+                        <span className="rounded-md bg-[#E2F1EE] px-2 py-0.5 text-[10px] font-bold text-[#0E7C6B]">
                           Điểm phù hợp: {rec.matchScore} / 10
                         </span>
                       </div>
@@ -345,7 +353,7 @@ export const AdminMatchingSessionsTable = ({
                           {rec.matchReasons.map((r, i) => (
                             <span
                               key={i}
-                              className="rounded-md bg-white px-2 py-0.5 text-[10px] font-semibold text-[#5B6170] border border-[#E7E3DA]"
+                              className="rounded-md border border-[#E7E3DA] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#5B6170]"
                             >
                               ✓ {r}
                             </span>
@@ -353,7 +361,7 @@ export const AdminMatchingSessionsTable = ({
                         </div>
                       )}
                       {rec.meaningStatement && (
-                        <p className="mt-2 rounded-xl bg-[#F4F2EB]/60 p-2 italic text-[11px] text-[#5B6170]">
+                        <p className="mt-2 rounded-xl bg-[#F4F2EB]/60 p-2 text-[11px] text-[#5B6170] italic">
                           &ldquo;{rec.meaningStatement}&rdquo;
                         </p>
                       )}
@@ -361,15 +369,17 @@ export const AdminMatchingSessionsTable = ({
                   </div>
                 ))
               ) : (
-                <p className="py-6 text-center text-xs text-[#6F7582]">Không có sản phẩm nào trong phiên này.</p>
+                <p className="py-6 text-center text-xs text-[#6F7582]">
+                  Không có sản phẩm nào trong phiên này.
+                </p>
               )}
             </div>
 
             <div className="mt-6 flex justify-end border-t border-[#F0ECE1] pt-4">
               <button
                 type="button"
-                onClick={() => setSelectedSession(null)}
-                className="cursor-pointer rounded-full bg-[#1C1F26] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-black transition-all"
+                onClick={() =>{  setSelectedSession(null); }}
+                className="cursor-pointer rounded-full bg-[#1C1F26] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs transition-all hover:bg-black"
               >
                 Đóng
               </button>

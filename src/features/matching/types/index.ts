@@ -161,13 +161,7 @@ export type GigiAiIntentResult = {
     emotionalTone?: string;
     greetingAdvice?: string;
     gender?: 'male' | 'female' | 'unknown';
-    relationshipStage?:
-      | 'new_dating'
-      | 'dating'
-      | 'committed'
-      | 'married'
-      | 'unknown';
+    relationshipStage?: 'new_dating' | 'dating' | 'committed' | 'married' | 'unknown';
   };
   source: 'gemini' | 'rule_based_fallback' | 'cache';
 };
-

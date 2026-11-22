@@ -167,7 +167,9 @@ const recipientSlice = createSlice({
       .addCase(deleteRecipient.fulfilled, (state, action) => {
         state.status = 'idle';
         // Lọc bỏ item có id vừa xóa
-        state.items = (state.items ?? []).filter((item) => String(item.id) !== String(action.payload));
+        state.items = (state.items ?? []).filter(
+          (item) => String(item.id) !== String(action.payload),
+        );
         // Bỏ chọn nếu item bị xóa đang được chọn
         if (String(state.selectedId) === String(action.payload)) {
           state.selectedId = null;
