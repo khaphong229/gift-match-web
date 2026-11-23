@@ -55,7 +55,10 @@ async function fetchVapidPublicKey(): Promise<string | null> {
 }
 
 // Đăng ký nhận Web Push Notification
-export async function subscribeToPushNotifications(userId = 1): Promise<{
+export async function subscribeToPushNotifications(
+  userId = 1,
+  email?: string,
+): Promise<{
   success: boolean;
   permission: NotificationPermission | 'unsupported';
   message?: string;
@@ -112,8 +115,9 @@ export async function subscribeToPushNotifications(userId = 1): Promise<{
     }
 
     // 4. Đồng bộ về Backend Reminder Service
+    const emailParam = email ? `&email=${encodeURIComponent(email)}` : '';
     const response = await fetch(
-      `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${userId}`,
+      `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${userId}${emailParam}`,
       {
         method: 'POST',
         headers: {
@@ -126,6 +130,7 @@ export async function subscribeToPushNotifications(userId = 1): Promise<{
             auth: subJson.keys.auth,
           },
           userAgent: navigator.userAgent,
+          email,
         }),
       },
     );

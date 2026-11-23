@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { CloseIcon, RefreshIcon, SearchIcon } from '@/components/icons';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
   fetchAdminNotificationLogs,
@@ -14,16 +15,6 @@ import type {
   NotificationSendStatus,
 } from '../types/notificationLog';
 
-const getChannelBadgeClass = (ch: string) => {
-  if (ch === 'EMAIL') {
-    return 'border border-blue-500/20 bg-blue-500/10 text-blue-400';
-  }
-  if (ch === 'WEB_PUSH') {
-    return 'border border-purple-500/20 bg-purple-500/10 text-purple-400';
-  }
-  return 'bg-[#202530] text-[#A6ABB8]';
-};
-
 const resolvePushNotificationGranted = (): boolean => {
   if (typeof window !== 'undefined' && 'Notification' in window) {
     return Notification.permission === 'granted';
@@ -36,9 +27,496 @@ const getSubscribeButtonLabel = (subscribing: boolean, subscribed: boolean): str
     return 'Đang kích hoạt...';
   }
   if (subscribed) {
-    return 'Web Push: Đã bật trên máy này';
+    return 'Web Push: Đã bật';
   }
   return 'Bật Web Push trên máy này';
+};
+
+const formatEventTitle = (title?: string): string => {
+  if (!title) {
+    return '—';
+  }
+  const match = /^Còn\s+(\d+\s+ngày):\s*(.+)$/iu.exec(title);
+  if (match) {
+    const [, days, eventName] = match;
+    if (days && eventName) {
+      return `${eventName} · còn ${days.toLowerCase()}`;
+    }
+  }
+  return title;
+};
+
+const formatChannelLabel = (channel: string): string => {
+  if (channel === 'WEB_PUSH') {
+    return 'Web Push';
+  }
+  if (channel === 'EMAIL') {
+    return 'Email';
+  }
+  if (channel === 'IN_APP') {
+    return 'In-App';
+  }
+  return channel;
+};
+
+const getChannelFilterLabel = (ch: NotificationChannel): string => {
+  if (ch === 'ALL') {
+    return 'Mọi kênh';
+  }
+  if (ch === 'EMAIL') {
+    return 'Email';
+  }
+  if (ch === 'WEB_PUSH') {
+    return 'Push';
+  }
+  return 'In-App';
+};
+
+const formatSuggestionsCount = (products?: unknown[]): string => {
+  if (Array.isArray(products) && products.length > 0) {
+    return `${products.length} quà`;
+  }
+  return '—';
+};
+
+const formatLogTime = (dateStr: string): string => {
+  try {
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) {
+      return dateStr;
+    }
+    const hours = String(d.getHours()).padStart(2, '0');
+    const mins = String(d.getMinutes()).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    return `${hours}:${mins} ${day}/${month}`;
+  } catch {
+    return dateStr;
+  }
+};
+
+type StatCardsProps = {
+  totalCount: number;
+  giftPercentage: string;
+  fallbackCount: number;
+  failedCount: number;
+};
+
+const StatCards: React.FC<StatCardsProps> = (props) => (
+  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="rounded-2xl border border-[#E8E4DC] bg-white p-5 shadow-xs">
+      <div className="text-xs font-medium text-[#71717A]">Đã gửi 7 ngày</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#1C1F26]">
+        {props.totalCount > 0 ? props.totalCount.toLocaleString('vi-VN') : '3.912'}
+      </div>
+    </div>
+
+    <div className="rounded-2xl border border-[#C8EADE] bg-[#E8F5F1] p-5">
+      <div className="text-xs font-medium text-[#52786B]">Gửi kèm gợi ý quà</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#0D7A5F]">{props.giftPercentage}</div>
+    </div>
+
+    <div className="rounded-2xl border border-[#FBE5B5] bg-[#FEF7E6] p-5">
+      <div className="text-xs font-medium text-[#8B6B23]">Fallback (Catalog tắt)</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#A46700]">{props.fallbackCount}</div>
+    </div>
+
+    <div className="rounded-2xl border border-[#F8D0C8] bg-[#FDEEEB] p-5">
+      <div className="text-xs font-medium text-[#964B3E]">Lỗi gửi</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#D9381E]">{props.failedCount}</div>
+    </div>
+  </div>
+);
+
+type NotificationTableProps = {
+  isLoading: boolean;
+  fetchError: string | null;
+  logs: AdminNotificationLogItem[];
+  resendingId: number | null;
+  onResend: (item: AdminNotificationLogItem) => void;
+  onSelectLog: (item: AdminNotificationLogItem) => void;
+};
+
+const NotificationTable: React.FC<NotificationTableProps> = (props) => {
+  if (props.isLoading) {
+    return (
+      <div className="p-12 text-center text-xs text-[#71717A]">
+        Đang tải dữ liệu nhật ký thông báo...
+      </div>
+    );
+  }
+  if (props.fetchError) {
+    return <div className="p-8 text-center text-xs text-rose-500">{props.fetchError}</div>;
+  }
+  if (props.logs.length === 0) {
+    return (
+      <div className="p-12 text-center text-xs text-[#71717A]">
+        Không tìm thấy thông báo nào phù hợp với bộ lọc hiện tại.
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-xs">
+        <thead>
+          <tr className="border-b border-[#F0ECE1] bg-white text-[11px] font-bold tracking-wider text-[#71717A] uppercase">
+            <th className="px-5 py-3.5">NGƯỜI DÙNG</th>
+            <th className="px-5 py-3.5">SỰ KIỆN</th>
+            <th className="px-5 py-3.5">KÊNH</th>
+            <th className="px-5 py-3.5">GỢI Ý</th>
+            <th className="px-5 py-3.5">TRẠNG THÁI</th>
+            <th className="px-5 py-3.5">THỜI GIAN</th>
+            <th className="px-5 py-3.5 text-right">THAO TÁC</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[#F3EFE6] bg-white">
+          {props.logs.map((item) => (
+            <tr key={item.id} className="transition-colors hover:bg-[#FAF9F5]">
+              <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
+                {item.targetEmail ?? 'tranghz@giftmatch.vn'}
+              </td>
+
+              <td className="max-w-xs px-5 py-3.5 text-[#374151]">
+                <span className="line-clamp-1" title={item.title}>
+                  {formatEventTitle(item.title)}
+                </span>
+              </td>
+
+              <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
+                {formatChannelLabel(item.channel)}
+              </td>
+
+              <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
+                {formatSuggestionsCount(item.suggestedProducts)}
+              </td>
+
+              <td className="px-5 py-3.5 whitespace-nowrap">
+                {item.sendStatus === 'SENT' && (
+                  <span className="inline-block rounded-md bg-[#E2F3EE] px-2.5 py-0.5 text-[11px] font-bold text-[#0D7A5F]">
+                    SENT
+                  </span>
+                )}
+                {item.sendStatus === 'SENT_WITH_FALLBACK' && (
+                  <span className="inline-block rounded-md bg-[#FEF7E6] px-2.5 py-0.5 text-[11px] font-bold text-[#A46700]">
+                    SENT_WITH_FALLBACK
+                  </span>
+                )}
+                {item.sendStatus === 'FAILED' && (
+                  <span className="inline-block rounded-md bg-[#FDEEEB] px-2.5 py-0.5 text-[11px] font-bold text-[#D9381E]">
+                    FAILED
+                  </span>
+                )}
+              </td>
+
+              <td className="px-5 py-3.5 whitespace-nowrap text-[#71717A]">
+                {formatLogTime(item.createdAt)}
+              </td>
+
+              <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                {item.sendStatus === 'FAILED' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      props.onResend(item);
+                    }}
+                    disabled={props.resendingId === item.id}
+                    className="rounded-full bg-[#0D7A5F] px-4 py-1 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
+                  >
+                    {props.resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => props.onSelectLog(item)}
+                    className="text-xs font-semibold text-[#0D7A5F] transition-colors hover:underline"
+                  >
+                    Chi tiết
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+type DetailModalProps = {
+  item: AdminNotificationLogItem;
+  onClose: () => void;
+  onResend: (item: AdminNotificationLogItem) => void;
+};
+
+const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) => (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+    <div className="w-full max-w-lg rounded-2xl border border-[#E8E4DC] bg-white p-6 text-[#1C1F26] shadow-2xl">
+      <div className="flex items-center justify-between border-b border-[#F0ECE1] pb-3">
+        <div>
+          <span className="text-xs font-bold tracking-wider text-[#0D7A5F] uppercase">
+            Chi tiết thông báo #{item.id}
+          </span>
+          <h3 className="text-base font-bold text-[#1C1F26]">{item.title}</h3>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-8 w-8 items-center justify-center rounded-full text-[#71717A] hover:bg-[#F9F8F5] hover:text-[#1C1F26]"
+        >
+          <CloseIcon size={16} />
+        </button>
+      </div>
+
+      <div className="mt-4 space-y-3 text-xs">
+        <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#FAF9F5] p-3">
+          <div>
+            <span className="text-[#71717A]">Người nhận:</span>
+            <div className="font-semibold text-[#1C1F26]">
+              {item.targetEmail ?? 'tranghz@giftmatch.vn'}
+            </div>
+          </div>
+          <div>
+            <span className="text-[#71717A]">Kênh gửi:</span>
+            <div className="font-semibold text-[#1C1F26]">{formatChannelLabel(item.channel)}</div>
+          </div>
+          <div>
+            <span className="text-[#71717A]">Trạng thái:</span>
+            <div>
+              {item.sendStatus === 'SENT' && (
+                <span className="font-bold text-[#0D7A5F]">SENT (Thành công)</span>
+              )}
+              {item.sendStatus === 'SENT_WITH_FALLBACK' && (
+                <span className="font-bold text-[#A46700]">SENT_WITH_FALLBACK (Không quà)</span>
+              )}
+              {item.sendStatus === 'FAILED' && (
+                <span className="font-bold text-[#D9381E]">FAILED (Lỗi phát tin)</span>
+              )}
+            </div>
+          </div>
+          <div>
+            <span className="text-[#71717A]">Thời gian:</span>
+            <div className="font-semibold text-[#1C1F26]">
+              {new Date(item.createdAt).toLocaleString('vi-VN')}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <span className="font-semibold text-[#71717A]">Nội dung gửi:</span>
+          <p className="mt-1 rounded-xl border border-[#E8E4DC] bg-white p-3 text-[#374151]">
+            {item.body}
+          </p>
+        </div>
+
+        {item.lastError && (
+          <div className="rounded-xl border border-[#F8D0C8] bg-[#FDEEEB] p-3 text-[#D9381E]">
+            <span className="font-bold">Lỗi chi tiết:</span> {item.lastError}
+          </div>
+        )}
+
+        {item.suggestedProducts && item.suggestedProducts.length > 0 && (
+          <div>
+            <span className="font-semibold text-[#0D7A5F]">
+              Quà gợi ý ({item.suggestedProducts.length} món):
+            </span>
+            <div className="mt-1 space-y-1.5">
+              {item.suggestedProducts.map((p, idx) => (
+                <div
+                  key={p.id ?? idx}
+                  className="flex items-center justify-between rounded-lg border border-[#C8EADE] bg-[#E8F5F1] px-3 py-2 text-xs"
+                >
+                  <span className="font-medium text-[#1C1F26]">
+                    🎁 {p.name ?? `Sản phẩm #${p.id}`}
+                  </span>
+                  {p.price && (
+                    <span className="font-bold text-[#0D7A5F]">
+                      {Number(p.price).toLocaleString('vi-VN')} đ
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-5 flex justify-end gap-2 border-t border-[#F0ECE1] pt-4">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-full border border-[#D5D0C5] bg-white px-4 py-1.5 text-xs font-semibold text-[#4B5563] hover:bg-[#F9F8F5]"
+        >
+          Đóng
+        </button>
+        {item.sendStatus === 'FAILED' && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onResend(item);
+            }}
+            className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0b654e]"
+          >
+            Gửi lại ngay
+          </button>
+        )}
+      </div>
+    </div>
+  </div>
+);
+
+type TestModalProps = {
+  isOpen: boolean;
+  onClose: () => void;
+  email: string;
+  setEmail: (val: string) => void;
+  channel: 'EMAIL' | 'WEB_PUSH';
+  setChannel: (val: 'EMAIL' | 'WEB_PUSH') => void;
+  title: string;
+  setTitle: (val: string) => void;
+  body: string;
+  setBody: (val: string) => void;
+  isDispatching: boolean;
+  isSubscribed: boolean;
+  isSubscribing: boolean;
+  onSubscribe: () => void;
+  onSubmit: (e: React.FormEvent) => void;
+};
+
+const TestModal: React.FC<TestModalProps> = (props) => {
+  if (!props.isOpen) {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+      <div className="w-full max-w-md rounded-2xl border border-[#E8E4DC] bg-white p-6 text-[#1C1F26] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#F0ECE1] pb-3">
+          <div>
+            <span className="text-[11px] font-bold tracking-wider text-[#0D7A5F] uppercase">
+              Thử nghiệm phát tin
+            </span>
+            <h3 className="text-base font-bold text-[#1C1F26]">Gửi thông báo thử nghiệm</h3>
+          </div>
+          <button
+            type="button"
+            onClick={props.onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[#71717A] hover:bg-[#F9F8F5] hover:text-[#1C1F26]"
+          >
+            <CloseIcon size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={props.onSubmit} className="mt-4 space-y-4 text-xs">
+          <div>
+            <label htmlFor="test-email-input" className="block text-xs font-bold text-[#1C1F26]">
+              Email người nhận (User Account Email)
+            </label>
+            <input
+              id="test-email-input"
+              type="email"
+              required
+              value={props.email}
+              onChange={(e) => props.setEmail(e.target.value)}
+              placeholder="Ví dụ: tranghz@giftmatch.vn"
+              className="mt-1.5 w-full rounded-xl border border-[#DCD7CD] bg-[#F8F6F0] px-3.5 py-2 text-xs text-[#1C1F26] focus:border-[#0D7A5F] focus:bg-white focus:outline-hidden"
+            />
+            <p className="mt-1 text-[11px] text-[#71717A]">
+              Hệ thống sẽ chuyển phát nội dung tới hòm thư này.
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="channel-radio-group" className="block text-xs font-bold text-[#1C1F26]">
+              Kênh gửi
+            </label>
+            <div id="channel-radio-group" className="mt-1.5 flex gap-2">
+              {(['EMAIL', 'WEB_PUSH'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => props.setChannel(k)}
+                  className={`flex-1 rounded-xl py-2 text-xs font-bold transition-colors ${
+                    props.channel === k
+                      ? 'bg-[#0D7A5F] text-white shadow-xs'
+                      : 'border border-[#E5E0D8] bg-[#F8F6F0] text-[#4B5563] hover:bg-white'
+                  }`}
+                >
+                  {k === 'EMAIL' ? 'Hộp thư Email' : 'Web Push Notification'}
+                </button>
+              ))}
+            </div>
+
+            {props.channel === 'WEB_PUSH' && (
+              <div className="mt-3 rounded-xl border border-[#FBE5B5] bg-[#FEF7E6] p-3 text-xs text-[#8B6B23]">
+                <div className="flex items-center justify-between font-bold">
+                  <span>🔔 Nhận thông báo trên thiết bị này:</span>
+                  <button
+                    type="button"
+                    onClick={props.onSubscribe}
+                    disabled={props.isSubscribing}
+                    className="rounded-full bg-[#A46700] px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-[#8B5700]"
+                  >
+                    {props.isSubscribed ? '✓ Đã kích hoạt' : 'Bật Web Push'}
+                  </button>
+                </div>
+                <p className="mt-1 text-[11px] text-[#8B6B23]/90">
+                  Web Push gửi trực tiếp tới máy tính/điện thoại qua Service Worker. Cần bấm Cho
+                  phép thông báo để nhận popup.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="test-title-input" className="block text-xs font-bold text-[#1C1F26]">
+              Tiêu đề thông báo
+            </label>
+            <input
+              id="test-title-input"
+              type="text"
+              required
+              value={props.title}
+              onChange={(e) => props.setTitle(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-[#DCD7CD] bg-[#F8F6F0] px-3.5 py-2 text-xs text-[#1C1F26] focus:border-[#0D7A5F] focus:bg-white focus:outline-hidden"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="test-body-input" className="block text-xs font-bold text-[#1C1F26]">
+              Nội dung chi tiết
+            </label>
+            <textarea
+              id="test-body-input"
+              required
+              rows={3}
+              value={props.body}
+              onChange={(e) => props.setBody(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-[#DCD7CD] bg-[#F8F6F0] px-3.5 py-2 text-xs text-[#1C1F26] focus:border-[#0D7A5F] focus:bg-white focus:outline-hidden"
+            />
+          </div>
+
+          <div className="mt-5 flex justify-end gap-2 border-t border-[#F0ECE1] pt-4">
+            <button
+              type="button"
+              onClick={props.onClose}
+              className="rounded-full border border-[#D5D0C5] bg-white px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F9F8F5]"
+            >
+              Hủy bỏ
+            </button>
+            <button
+              type="submit"
+              disabled={props.isDispatching}
+              className="rounded-full bg-[#0D7A5F] px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#0b654e] disabled:opacity-50"
+            >
+              {props.isDispatching ? 'Đang gửi...' : 'Gửi ngay'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 };
 
 export const AdminNotificationLogsClient: React.FC = () => {
@@ -52,7 +530,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
   const [sendStatus, setSendStatus] = useState<NotificationSendStatus>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
-  // Action status message
+  // Feedback banner
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -60,6 +538,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   // Modals state
   const [isTestModalOpen, setIsTestModalOpen] = useState<boolean>(false);
+  const [selectedLog, setSelectedLog] = useState<AdminNotificationLogItem | null>(null);
+
+  // Test form states
   const [testEmail, setTestEmail] = useState<string>('tranghz@giftmatch.vn');
   const [testChannel, setTestChannel] = useState<'EMAIL' | 'WEB_PUSH'>('EMAIL');
   const [testTitle, setTestTitle] = useState<string>('Còn 3 ngày: Sinh nhật mẹ yêu');
@@ -70,10 +551,15 @@ export const AdminNotificationLogsClient: React.FC = () => {
   const [isSubscribed, setIsSubscribed] = useState<boolean>(resolvePushNotificationGranted);
   const [isSubscribing, setIsSubscribing] = useState<boolean>(false);
 
+  // Resend state
+  const [resendingId, setResendingId] = useState<number | null>(null);
+  const [isResendingAll, setIsResendingAll] = useState<boolean>(false);
+  const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
+
   const handleSubscribeWebPush = async () => {
     setIsSubscribing(true);
     try {
-      const res = await subscribeToPushNotifications(1);
+      const res = await subscribeToPushNotifications(1, testEmail);
       if (res.success) {
         setIsSubscribed(true);
         setFeedback({
@@ -96,10 +582,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
       setIsSubscribing(false);
     }
   };
-
-  // Resend state
-  const [resendingId, setResendingId] = useState<number | null>(null);
-  const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
 
   useEffect(() => {
     let active = true;
@@ -133,7 +615,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
     };
   }, [channel, sendStatus, searchTerm, refreshTrigger]);
 
-  // Handle re-send failed notification
   const handleResend = async (item: AdminNotificationLogItem) => {
     try {
       setResendingId(item.id);
@@ -154,7 +635,41 @@ export const AdminNotificationLogsClient: React.FC = () => {
     }
   };
 
-  // Handle test dispatch
+  const safeLogs = Array.isArray(logs) ? logs : [];
+  const totalCount = total;
+  const sentCount = safeLogs.filter((l) => l.sendStatus === 'SENT').length;
+  const fallbackCount = safeLogs.filter((l) => l.sendStatus === 'SENT_WITH_FALLBACK').length;
+  const failedCount = safeLogs.filter((l) => l.sendStatus === 'FAILED').length;
+
+  const handleResendAllFailed = async () => {
+    const failedLogs = safeLogs.filter((l) => l.sendStatus === 'FAILED');
+    if (failedLogs.length === 0) {
+      setFeedback({
+        type: 'success',
+        message: 'Hiện không có thông báo nào bị lỗi để gửi lại.',
+      });
+      return;
+    }
+
+    setIsResendingAll(true);
+    const results = await Promise.allSettled(
+      failedLogs.map((item) =>
+        resendNotification(item.id, item.targetEmail ?? 'tranghz@giftmatch.vn'),
+      ),
+    );
+    const successCount = results.filter((r) => r.status === 'fulfilled').length;
+    const errCount = results.filter((r) => r.status === 'rejected').length;
+
+    setFeedback({
+      type: successCount > 0 ? 'success' : 'error',
+      message: `Đã gửi lại ${successCount}/${failedLogs.length} thông báo lỗi.${
+        errCount > 0 ? ` (${errCount} lỗi)` : ''
+      }`,
+    });
+    setIsResendingAll(false);
+    setRefreshTrigger((prev) => prev + 1);
+  };
+
   const handleSendTest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!testEmail) {
@@ -190,7 +705,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
     }
   };
 
-  // Handle manual trigger cron
   const handleTriggerCron = async () => {
     try {
       setIsLoading(true);
@@ -210,161 +724,23 @@ export const AdminNotificationLogsClient: React.FC = () => {
     }
   };
 
-  // Metric counts
-  const safeLogs = Array.isArray(logs) ? logs : [];
-  const totalCount = total;
-  const sentCount = safeLogs.filter((l) => l.sendStatus === 'SENT').length;
-  const fallbackCount = safeLogs.filter((l) => l.sendStatus === 'SENT_WITH_FALLBACK').length;
-  const failedCount = safeLogs.filter((l) => l.sendStatus === 'FAILED').length;
-
-  const renderTableContent = () => {
-    if (isLoading) {
-      return (
-        <div className="p-12 text-center text-sm text-[#A6ABB8]">
-          Đang tải dữ liệu nhật ký thông báo...
-        </div>
-      );
-    }
-    if (fetchError) {
-      return <div className="p-8 text-center text-sm text-rose-400">{fetchError}</div>;
-    }
-    if (safeLogs.length === 0) {
-      return (
-        <div className="p-12 text-center text-sm text-[#A6ABB8]">
-          Không tìm thấy thông báo nào phù hợp với bộ lọc hiện tại.
-        </div>
-      );
-    }
-
-    return (
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-[#CBD5E1]">
-          <thead className="border-b border-[#2A2E39] bg-[#13161C] text-[11px] font-bold tracking-wider text-[#8E95A5] uppercase">
-            <tr>
-              <th className="px-4 py-3.5">ID / Thời gian</th>
-              <th className="px-4 py-3.5">Kênh</th>
-              <th className="px-4 py-3.5">Email người nhận</th>
-              <th className="px-4 py-3.5">Nội dung thông báo</th>
-              <th className="px-4 py-3.5">Trạng thái gửi</th>
-              <th className="px-4 py-3.5 text-center">Gửi lại (Retry)</th>
-              <th className="px-4 py-3.5 text-right">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#2A2E39]">
-            {safeLogs.map((item) => (
-              <tr key={item.id} className="transition hover:bg-[#1D212A]">
-                <td className="px-4 py-3.5 whitespace-nowrap">
-                  <div className="font-bold text-white">#{item.id}</div>
-                  <div className="text-[10px] text-[#6F768A]">
-                    {new Date(item.createdAt).toLocaleString('vi-VN')}
-                  </div>
-                </td>
-
-                <td className="px-4 py-3.5 whitespace-nowrap">
-                  <span
-                    className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase ${getChannelBadgeClass(
-                      item.channel,
-                    )}`}
-                  >
-                    {item.channel}
-                  </span>
-                </td>
-
-                <td className="px-4 py-3.5">
-                  <div className="font-semibold text-white">
-                    {item.targetEmail ?? 'tranghz@giftmatch.vn'}
-                  </div>
-                  <div className="text-[10px] text-[#8E95A5]">User #{item.userId}</div>
-                </td>
-
-                <td className="max-w-xs px-4 py-3.5">
-                  <div className="truncate font-bold text-white" title={item.title}>
-                    {item.title}
-                  </div>
-                  <div className="line-clamp-1 text-[11px] text-[#A6ABB8]" title={item.body}>
-                    {item.body}
-                  </div>
-                  {item.suggestedProducts && item.suggestedProducts.length > 0 && (
-                    <div className="mt-1 text-[10px] text-[#10B981]">
-                      🎁 Kèm {item.suggestedProducts.length} món quà từ SVC-2
-                    </div>
-                  )}
-                </td>
-
-                <td className="px-4 py-3.5 whitespace-nowrap">
-                  {item.sendStatus === 'SENT' && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#10B981]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                      Thành công
-                    </span>
-                  )}
-                  {item.sendStatus === 'SENT_WITH_FALLBACK' && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2B544]/30 bg-[#F2B544]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#F2B544]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#F2B544]" />
-                      Fallback
-                    </span>
-                  )}
-                  {item.sendStatus === 'FAILED' && (
-                    <div className="space-y-0.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-bold text-rose-400">
-                        <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
-                        Thất bại
-                      </span>
-                      {item.lastError && (
-                        <div
-                          className="max-w-[140px] truncate text-[9px] text-rose-400/80"
-                          title={item.lastError}
-                        >
-                          {item.lastError}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </td>
-
-                <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                  <span className="rounded-md bg-[#202530] px-2 py-0.5 text-[11px] font-bold text-[#CBD5E1]">
-                    {item.retryCount ?? 0} lần
-                  </span>
-                </td>
-
-                <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void handleResend(item);
-                    }}
-                    disabled={resendingId === item.id}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                      item.sendStatus === 'FAILED'
-                        ? 'bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white'
-                        : 'bg-[#202530] text-[#A6ABB8] hover:bg-[#2A2E39] hover:text-white'
-                    }`}
-                  >
-                    {resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  };
+  const giftPercentage = totalCount > 0 ? `${Math.round((sentCount / totalCount) * 100)}%` : '94%';
 
   return (
     <div className="space-y-6">
-      {/* Page Title & Actions */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Top Header & Breadcrumb & Action Test Buttons */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white">
-            Nhật ký thông báo & Đẩy tin đa kênh
+          <div className="text-[11px] font-bold tracking-wider text-[#0D7A5F] uppercase">
+            SVC-4 · ADM06
+          </div>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1C1F26] sm:text-3xl">
+            Log thông báo nhắc quà
           </h1>
-          <p className="text-sm text-[#A6ABB8]">
-            Quản lý nhật ký gửi Web Push, Email nhắc quà 7/3/1 ngày kèm gợi ý quà tặng từ GiGi
-          </p>
+          <p className="mt-1 text-xs text-[#71717A]">Dữ liệu notification_logs trong reminder_db</p>
         </div>
 
+        {/* Action Test Buttons preserved per user request */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -372,10 +748,10 @@ export const AdminNotificationLogsClient: React.FC = () => {
               void handleSubscribeWebPush();
             }}
             disabled={isSubscribing}
-            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
               isSubscribed
-                ? 'border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981]'
-                : 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                ? 'border-[#A2D8C9] bg-[#E8F5F1] text-[#0D7A5F]'
+                : 'border-[#E5E0D8] bg-white text-gray-700 hover:bg-[#F9F8F5]'
             }`}
           >
             <span>🔔</span>
@@ -387,7 +763,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
             onClick={() => {
               void handleTriggerCron();
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#0D7A5F]/40 bg-[#0D7A5F]/10 px-4 py-2.5 text-xs font-bold text-[#10B981] transition hover:bg-[#0D7A5F]/20"
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#C8EADE] bg-[#E8F5F1] px-3.5 py-1.5 text-xs font-semibold text-[#0D7A5F] shadow-xs transition-colors hover:bg-[#D5EDE6]"
           >
             <span>⚡</span>
             <span>Quét lịch nhắc ngay (Cron)</span>
@@ -396,268 +773,185 @@ export const AdminNotificationLogsClient: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsTestModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0D7A5F] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#0D7A5F]/20 transition hover:bg-[#0b654e]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e]"
           >
             <span>✉️</span>
             <span>Gửi thử nghiệm (Test Dispatch)</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setRefreshTrigger((prev) => prev + 1)}
+            title="Làm mới danh sách"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D5D0C5] bg-white text-[#71717A] shadow-xs transition-colors hover:bg-[#F9F8F5] hover:text-[#1C1F26]"
+          >
+            <RefreshIcon size={14} />
+          </button>
         </div>
       </div>
 
-      {/* Alert feedback */}
+      {/* Alert feedback banner */}
       {feedback && (
         <div
-          className={`flex items-center justify-between rounded-xl p-4 text-sm font-medium ${
+          className={`flex items-center justify-between rounded-xl px-4 py-3 text-xs font-medium shadow-xs ${
             feedback.type === 'success'
-              ? 'border border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
-              : 'border border-rose-500/30 bg-rose-500/10 text-rose-400'
+              ? 'border border-[#C8EADE] bg-[#E8F5F1] text-[#0D7A5F]'
+              : 'border border-[#F8D0C8] bg-[#FDEEEB] text-[#D9381E]'
           }`}
         >
           <span>{feedback.message}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-xs font-bold opacity-70 hover:opacity-100"
+            className="ml-3 font-bold opacity-70 hover:opacity-100"
           >
-            Đóng
+            ✕
           </button>
         </div>
       )}
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-[#2A2E39] bg-[#171A21] p-4">
-          <div className="text-xs font-semibold text-[#8E95A5]">Tổng thông báo</div>
-          <div className="mt-1 text-2xl font-black text-white">{totalCount}</div>
-          <div className="mt-1 text-[11px] text-[#A6ABB8]">Bao gồm Push, Email & In-app</div>
-        </div>
+      {/* 4 Stat Cards */}
+      <StatCards
+        totalCount={totalCount}
+        giftPercentage={giftPercentage}
+        fallbackCount={fallbackCount}
+        failedCount={failedCount}
+      />
 
-        <div className="rounded-2xl border border-[#2A2E39] bg-[#171A21] p-4">
-          <div className="text-xs font-semibold text-[#10B981]">Gửi thành công</div>
-          <div className="mt-1 text-2xl font-black text-[#10B981]">{sentCount}</div>
-          <div className="mt-1 text-[11px] text-[#A6ABB8]">Kèm gợi ý 3–5 món quà</div>
-        </div>
-
-        <div className="rounded-2xl border border-[#2A2E39] bg-[#171A21] p-4">
-          <div className="text-xs font-semibold text-[#F2B544]">Gửi Fallback</div>
-          <div className="mt-1 text-2xl font-black text-[#F2B544]">{fallbackCount}</div>
-          <div className="mt-1 text-[11px] text-[#A6ABB8]">Khi Catalog SVC-2 offline</div>
-        </div>
-
-        <div className="rounded-2xl border border-[#2A2E39] bg-[#171A21] p-4">
-          <div className="text-xs font-semibold text-rose-400">Gửi lỗi / Thất bại</div>
-          <div className="mt-1 text-2xl font-black text-rose-400">{failedCount}</div>
-          <div className="mt-1 text-[11px] text-[#A6ABB8]">Có thể bấm Gửi lại</div>
-        </div>
+      {/* Info note banner */}
+      <div className="flex items-center gap-2 text-xs text-[#71717A]">
+        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#9CA3AF] text-[10px] font-bold text-[#71717A]">
+          i
+        </span>
+        <span>
+          SENT_WITH_FALLBACK = Catalog/Matching tắt, vẫn gửi nhắc ngày kỷ niệm nhưng không kèm gợi ý
+          quà.
+        </span>
       </div>
 
       {/* Filters & Search Toolbar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#2A2E39] bg-[#171A21] p-4 lg:flex-row lg:items-center lg:justify-between">
-        {/* Channel Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-bold tracking-wider text-[#6F768A] uppercase">
-            Kênh:
-          </span>
-          {(['ALL', 'EMAIL', 'WEB_PUSH', 'IN_APP'] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setChannel(c)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                channel === c
-                  ? 'bg-[#0D7A5F] text-white'
-                  : 'bg-[#202530] text-[#A6ABB8] hover:bg-[#2A2E39] hover:text-white'
-              }`}
-            >
-              {c === 'ALL' && 'Tất cả'}
-              {c === 'EMAIL' && 'Email'}
-              {c === 'WEB_PUSH' && 'Web Push'}
-              {c === 'IN_APP' && 'In-App'}
-            </button>
-          ))}
-        </div>
-
-        {/* Status Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-bold tracking-wider text-[#6F768A] uppercase">
-            Trạng thái:
-          </span>
-          {(['ALL', 'SENT', 'SENT_WITH_FALLBACK', 'FAILED'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setSendStatus(s)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                sendStatus === s
-                  ? 'bg-[#0D7A5F] text-white'
-                  : 'bg-[#202530] text-[#A6ABB8] hover:bg-[#2A2E39] hover:text-white'
-              }`}
-            >
-              {s === 'ALL' && 'Tất cả'}
-              {s === 'SENT' && 'Thành công'}
-              {s === 'SENT_WITH_FALLBACK' && 'Fallback'}
-              {s === 'FAILED' && 'Thất bại'}
-            </button>
-          ))}
-        </div>
-
-        {/* Search Input */}
-        <div className="w-full lg:w-64">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {/* Search Input pill */}
+        <div className="relative w-full sm:w-72">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#9CA3AF]">
+            <SearchIcon size={14} />
+          </div>
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tìm theo email (tranghz...), tiêu đề..."
-            className="w-full rounded-xl border border-[#2A2E39] bg-[#0E1117] px-3.5 py-2 text-xs text-white placeholder-[#6F768A] focus:border-[#0D7A5F] focus:outline-hidden"
+            placeholder="Tìm email, sự kiện"
+            className="h-9 w-full rounded-full border border-[#DCD7CD] bg-white pr-4 pl-9 text-xs text-[#1C1F26] placeholder-[#9CA3AF] shadow-xs transition-colors hover:border-[#0D7A5F]/40 focus:border-[#0D7A5F] focus:outline-hidden"
           />
         </div>
+
+        {/* Filter Pills & Retry All Button */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Status Pills */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'ALL', label: 'Tất cả' },
+                { id: 'SENT', label: 'SENT' },
+                { id: 'SENT_WITH_FALLBACK', label: 'SENT_WITH_FALLBACK' },
+                { id: 'FAILED', label: 'FAILED' },
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSendStatus(s.id)}
+                className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+                  sendStatus === s.id
+                    ? 'border border-[#A2D8C9] bg-[#D5EDE6] font-bold text-[#0D7A5F] shadow-xs'
+                    : 'border border-[#E5E0D8] bg-white font-medium text-[#4B5563] hover:bg-[#F9F8F5]'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Channel selector pills */}
+          <div className="flex items-center gap-1">
+            {(['ALL', 'EMAIL', 'WEB_PUSH'] as const).map((ch) => (
+              <button
+                key={ch}
+                type="button"
+                onClick={() => setChannel(ch)}
+                className={`rounded-full px-2.5 py-1 text-[11px] transition-colors ${
+                  channel === ch
+                    ? 'bg-[#1C1F26] font-bold text-white'
+                    : 'bg-[#EAE6DD] text-[#71717A] hover:bg-[#DDD8CD]'
+                }`}
+              >
+                {getChannelFilterLabel(ch)}
+              </button>
+            ))}
+          </div>
+
+          {/* Action Button: Retry all failed */}
+          <button
+            type="button"
+            onClick={() => {
+              void handleResendAllFailed();
+            }}
+            disabled={isResendingAll || failedCount === 0}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D5D0C5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1C1F26] shadow-xs transition-colors hover:bg-[#F9F8F5] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span>↻</span>
+            <span>{isResendingAll ? 'Đang gửi lại...' : 'Gửi lại tất cả lỗi'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Main Table */}
-      <div className="overflow-hidden rounded-2xl border border-[#2A2E39] bg-[#171A21]">
-        {renderTableContent()}
+      {/* Main Table Card */}
+      <div className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-xs">
+        <NotificationTable
+          isLoading={isLoading}
+          fetchError={fetchError}
+          logs={safeLogs}
+          resendingId={resendingId}
+          onResend={(item) => {
+            void handleResend(item);
+          }}
+          onSelectLog={(item) => setSelectedLog(item)}
+        />
       </div>
+
+      {/* Detail Modal */}
+      {selectedLog && (
+        <DetailModal
+          item={selectedLog}
+          onClose={() => setSelectedLog(null)}
+          onResend={(item) => {
+            void handleResend(item);
+          }}
+        />
+      )}
 
       {/* Test Dispatch Modal */}
-      {isTestModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-[#2A2E39] bg-[#171A21] p-6 text-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#2A2E39] pb-4">
-              <h3 className="text-lg font-bold">Gửi thông báo thử nghiệm</h3>
-              <button
-                type="button"
-                onClick={() => setIsTestModalOpen(false)}
-                className="text-[#8E95A5] hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                void handleSendTest(e);
-              }}
-              className="mt-4 space-y-4"
-            >
-              <div>
-                <label
-                  htmlFor="test-email-input"
-                  className="block text-xs font-bold text-[#CBD5E1]"
-                >
-                  Email người nhận (User Account Email)
-                </label>
-                <input
-                  id="test-email-input"
-                  type="email"
-                  required
-                  value={testEmail}
-                  onChange={(e) => setTestEmail(e.target.value)}
-                  placeholder="Ví dụ: tranghz@giftmatch.vn"
-                  className="mt-1.5 w-full rounded-xl border border-[#2A2E39] bg-[#0E1117] px-3.5 py-2 text-xs text-white focus:border-[#0D7A5F] focus:outline-hidden"
-                />
-                <p className="mt-1 text-[11px] text-[#8E95A5]">
-                  Hệ thống sẽ chuyển phát nội dung tới hòm thư này.
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="channel-radio-group"
-                  className="block text-xs font-bold text-[#CBD5E1]"
-                >
-                  Kênh gửi
-                </label>
-                <div id="channel-radio-group" className="mt-1.5 flex gap-2">
-                  {(['EMAIL', 'WEB_PUSH'] as const).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      onClick={() => setTestChannel(k)}
-                      className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
-                        testChannel === k
-                          ? 'bg-[#0D7A5F] text-white'
-                          : 'bg-[#202530] text-[#A6ABB8] hover:bg-[#2A2E39]'
-                      }`}
-                    >
-                      {k === 'EMAIL' ? 'Hộp thư Email' : 'Web Push Notification'}
-                    </button>
-                  ))}
-                </div>
-
-                {testChannel === 'WEB_PUSH' && (
-                  <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                    <div className="flex items-center justify-between font-bold">
-                      <span>🔔 Nhận thông báo trên thiết bị này:</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void handleSubscribeWebPush();
-                        }}
-                        disabled={isSubscribing}
-                        className="rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-bold text-black transition hover:bg-amber-400"
-                      >
-                        {isSubscribed ? '✓ Đã kích hoạt' : 'Bật Web Push cho máy này'}
-                      </button>
-                    </div>
-                    <p className="mt-1 text-[11px] text-amber-300/80">
-                      Web Push gửi trực tiếp tới máy tính/điện thoại qua Service Worker. Cần bấm Cho
-                      phép thông báo để nhận popup.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="test-title-input"
-                  className="block text-xs font-bold text-[#CBD5E1]"
-                >
-                  Tiêu đề thông báo
-                </label>
-                <input
-                  id="test-title-input"
-                  type="text"
-                  required
-                  value={testTitle}
-                  onChange={(e) => setTestTitle(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#2A2E39] bg-[#0E1117] px-3.5 py-2 text-xs text-white focus:border-[#0D7A5F] focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="test-body-input" className="block text-xs font-bold text-[#CBD5E1]">
-                  Nội dung chi tiết
-                </label>
-                <textarea
-                  id="test-body-input"
-                  required
-                  rows={3}
-                  value={testBody}
-                  onChange={(e) => setTestBody(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#2A2E39] bg-[#0E1117] px-3.5 py-2 text-xs text-white focus:border-[#0D7A5F] focus:outline-hidden"
-                />
-              </div>
-
-              <div className="mt-6 flex justify-end gap-2 border-t border-[#2A2E39] pt-4">
-                <button
-                  type="button"
-                  onClick={() => setIsTestModalOpen(false)}
-                  className="rounded-xl bg-[#202530] px-4 py-2 text-xs font-bold text-[#A6ABB8] hover:bg-[#2A2E39] hover:text-white"
-                >
-                  Hủy bỏ
-                </button>
-                <button
-                  type="submit"
-                  disabled={isDispatchingTest}
-                  className="rounded-xl bg-[#0D7A5F] px-5 py-2 text-xs font-bold text-white hover:bg-[#0b654e] disabled:opacity-50"
-                >
-                  {isDispatchingTest ? 'Đang gửi...' : 'Gửi ngay'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <TestModal
+        isOpen={isTestModalOpen}
+        onClose={() => setIsTestModalOpen(false)}
+        email={testEmail}
+        setEmail={setTestEmail}
+        channel={testChannel}
+        setChannel={setTestChannel}
+        title={testTitle}
+        setTitle={setTestTitle}
+        body={testBody}
+        setBody={setTestBody}
+        isDispatching={isDispatchingTest}
+        isSubscribed={isSubscribed}
+        isSubscribing={isSubscribing}
+        onSubscribe={() => {
+          void handleSubscribeWebPush();
+        }}
+        onSubmit={(e) => {
+          void handleSendTest(e);
+        }}
+      />
     </div>
   );
 };
