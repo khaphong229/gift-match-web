@@ -10,9 +10,7 @@ const REMINDER_API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   'http://localhost:3004';
 
-export async function fetchAdminNotificationLogs(
-  params?: QueryAdminNotificationLogParams,
-): Promise<AdminNotificationLogsResponse> {
+const buildNotificationQueryString = (params?: QueryAdminNotificationLogParams): string => {
   const query = new URLSearchParams();
   if (params?.channel && params.channel !== 'ALL') {
     query.set('channel', params.channel);
@@ -29,12 +27,39 @@ export async function fetchAdminNotificationLogs(
   if (params?.limit) {
     query.set('limit', String(params.limit));
   }
+  return query.toString();
+};
 
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs?${query.toString()}`);
+const resolveTotalCount = (rawTotal: unknown, items: AdminNotificationLogItem[]): number => {
+  if (typeof rawTotal === 'number') {
+    return rawTotal;
+  }
+  return items.length;
+};
+
+export async function fetchAdminNotificationLogs(
+  params?: QueryAdminNotificationLogParams,
+): Promise<AdminNotificationLogsResponse> {
+  const queryString = buildNotificationQueryString(params);
+  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs?${queryString}`);
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}: Không thể tải nhật ký thông báo`);
   }
-  return res.json();
+  const json = await res.json();
+  const rawData =
+    json && typeof json === 'object' && 'data' in json && json.data ? json.data : json;
+
+  const items: AdminNotificationLogItem[] = Array.isArray(rawData?.items) ? rawData.items : [];
+  const total = resolveTotalCount(rawData?.total, items);
+  const page = typeof rawData?.page === 'number' ? rawData.page : 1;
+  const limit = typeof rawData?.limit === 'number' ? rawData.limit : 20;
+
+  return {
+    items,
+    total,
+    page,
+    limit,
+  };
 }
 
 export async function resendNotification(
@@ -50,7 +75,8 @@ export async function resendNotification(
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message ?? `Lỗi gửi lại thông báo (#${res.status})`);
   }
-  return res.json();
+  const json = await res.json();
+  return json?.data ?? json;
 }
 
 export async function testDispatchNotification(
@@ -65,7 +91,8 @@ export async function testDispatchNotification(
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message ?? `Lỗi gửi thử nghiệm (#${res.status})`);
   }
-  return res.json();
+  const json = await res.json();
+  return json?.data ?? json;
 }
 
 export async function triggerCronScan(forceAll = false): Promise<{
@@ -84,5 +111,6 @@ export async function triggerCronScan(forceAll = false): Promise<{
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.message ?? `Lỗi quét lịch (#${res.status})`);
   }
-  return res.json();
+  const json = await res.json();
+  return json?.data ?? json;
 }

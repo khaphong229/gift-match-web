@@ -62,20 +62,21 @@ const getStatusBadge = (status: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAI
   };
 };
 
-const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[]) => {
+const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] = []) => {
+  const safeLogs = Array.isArray(logs) ? logs : [];
   if (isLoading) {
     return (
       <div className="py-6 text-center text-xs font-medium text-[#7C8293]">Đang tải nhật ký...</div>
     );
   }
-  if (logs.length === 0) {
+  if (safeLogs.length === 0) {
     return (
       <div className="py-6 text-center text-xs font-medium text-[#7C8293]">
         Chưa có nhật ký gửi thông báo nào trong hệ thống.
       </div>
     );
   }
-  return logs.map((log) => {
+  return safeLogs.map((log) => {
     const statusInfo = getStatusBadge(log.sendStatus);
     const channelBadgeClass =
       log.channel === 'EMAIL' ? 'bg-[#EBF2FE] text-[#1D63ED]' : 'bg-[#E2F1EE] text-[#0E7C6B]';
@@ -140,7 +141,7 @@ export const AdminHeader = (props: AdminHeaderProps) => {
   const adminRoleLabel =
     typeof user?.role === 'object' ? user.role.name : (user?.role ?? 'Quản trị viên cấp cao');
 
-  const failedCount = logs.filter(
+  const failedCount = (Array.isArray(logs) ? logs : []).filter(
     (item) => item.sendStatus === 'FAILED' || item.sendStatus === 'SENT_WITH_FALLBACK',
   ).length;
 
@@ -151,10 +152,12 @@ export const AdminHeader = (props: AdminHeaderProps) => {
       try {
         const res = await fetchAdminNotificationLogs({ limit: 5 });
         if (!isCancelled) {
-          setLogs(res.items);
+          setLogs(Array.isArray(res?.items) ? res.items : []);
         }
       } catch {
-        // Fallback gracefully if API is offline
+        if (!isCancelled) {
+          setLogs([]);
+        }
       } finally {
         if (!isCancelled) {
           setIsLoadingLogs(false);

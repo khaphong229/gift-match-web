@@ -66,11 +66,12 @@ export const AdminNotificationLogsClient: React.FC = () => {
           search: searchTerm,
         });
         if (active) {
-          setLogs(data.items);
-          setTotal(data.total);
+          setLogs(Array.isArray(data?.items) ? data.items : []);
+          setTotal(typeof data?.total === 'number' ? data.total : 0);
         }
       } catch (error: unknown) {
         if (active) {
+          setLogs([]);
           setFetchError((error as Error)?.message ?? 'Không thể tải danh sách nhật ký');
         }
       } finally {
@@ -163,10 +164,11 @@ export const AdminNotificationLogsClient: React.FC = () => {
   };
 
   // Metric counts
+  const safeLogs = Array.isArray(logs) ? logs : [];
   const totalCount = total;
-  const sentCount = logs.filter((l) => l.sendStatus === 'SENT').length;
-  const fallbackCount = logs.filter((l) => l.sendStatus === 'SENT_WITH_FALLBACK').length;
-  const failedCount = logs.filter((l) => l.sendStatus === 'FAILED').length;
+  const sentCount = safeLogs.filter((l) => l.sendStatus === 'SENT').length;
+  const fallbackCount = safeLogs.filter((l) => l.sendStatus === 'SENT_WITH_FALLBACK').length;
+  const failedCount = safeLogs.filter((l) => l.sendStatus === 'FAILED').length;
 
   const renderTableContent = () => {
     if (isLoading) {
@@ -179,7 +181,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
     if (fetchError) {
       return <div className="p-8 text-center text-sm text-rose-400">{fetchError}</div>;
     }
-    if (logs.length === 0) {
+    if (safeLogs.length === 0) {
       return (
         <div className="p-12 text-center text-sm text-[#A6ABB8]">
           Không tìm thấy thông báo nào phù hợp với bộ lọc hiện tại.
@@ -202,7 +204,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#2A2E39]">
-            {logs.map((item) => (
+            {safeLogs.map((item) => (
               <tr key={item.id} className="transition hover:bg-[#1D212A]">
                 <td className="px-4 py-3.5 whitespace-nowrap">
                   <div className="font-bold text-white">#{item.id}</div>
