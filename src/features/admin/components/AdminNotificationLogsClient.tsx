@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
   fetchAdminNotificationLogs,
   resendNotification,
@@ -21,6 +22,23 @@ const getChannelBadgeClass = (ch: string) => {
     return 'border border-purple-500/20 bg-purple-500/10 text-purple-400';
   }
   return 'bg-[#202530] text-[#A6ABB8]';
+};
+
+const resolvePushNotificationGranted = (): boolean => {
+  if (typeof window !== 'undefined' && 'Notification' in window) {
+    return Notification.permission === 'granted';
+  }
+  return false;
+};
+
+const getSubscribeButtonLabel = (subscribing: boolean, subscribed: boolean): string => {
+  if (subscribing) {
+    return 'Đang kích hoạt...';
+  }
+  if (subscribed) {
+    return 'Web Push: Đã bật trên máy này';
+  }
+  return 'Bật Web Push trên máy này';
 };
 
 export const AdminNotificationLogsClient: React.FC = () => {
@@ -49,6 +67,35 @@ export const AdminNotificationLogsClient: React.FC = () => {
     'GiGi đã gợi ý 3 món quà chuẩn gu cho Mẹ. Nhấn để chọn quà ngay!',
   );
   const [isDispatchingTest, setIsDispatchingTest] = useState<boolean>(false);
+  const [isSubscribed, setIsSubscribed] = useState<boolean>(resolvePushNotificationGranted);
+  const [isSubscribing, setIsSubscribing] = useState<boolean>(false);
+
+  const handleSubscribeWebPush = async () => {
+    setIsSubscribing(true);
+    try {
+      const res = await subscribeToPushNotifications(1);
+      if (res.success) {
+        setIsSubscribed(true);
+        setFeedback({
+          type: 'success',
+          message:
+            'Đã kích hoạt Web Push trên trình duyệt này! Giờ bạn có thể gửi thử nghiệm để nhận thông báo popup.',
+        });
+      } else {
+        setFeedback({
+          type: 'error',
+          message: res.error ?? 'Không thể đăng ký Web Push trên trình duyệt này.',
+        });
+      }
+    } catch (error: unknown) {
+      setFeedback({
+        type: 'error',
+        message: (error as Error)?.message ?? 'Lỗi khi kích hoạt Web Push',
+      });
+    } finally {
+      setIsSubscribing(false);
+    }
+  };
 
   // Resend state
   const [resendingId, setResendingId] = useState<number | null>(null);
@@ -322,6 +369,22 @@ export const AdminNotificationLogsClient: React.FC = () => {
           <button
             type="button"
             onClick={() => {
+              void handleSubscribeWebPush();
+            }}
+            disabled={isSubscribing}
+            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition ${
+              isSubscribed
+                ? 'border-[#10B981]/40 bg-[#10B981]/10 text-[#10B981]'
+                : 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+            }`}
+          >
+            <span>🔔</span>
+            <span>{getSubscribeButtonLabel(isSubscribing, isSubscribed)}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               void handleTriggerCron();
             }}
             className="inline-flex items-center gap-2 rounded-xl border border-[#0D7A5F]/40 bg-[#0D7A5F]/10 px-4 py-2.5 text-xs font-bold text-[#10B981] transition hover:bg-[#0D7A5F]/20"
@@ -520,6 +583,28 @@ export const AdminNotificationLogsClient: React.FC = () => {
                     </button>
                   ))}
                 </div>
+
+                {testChannel === 'WEB_PUSH' && (
+                  <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+                    <div className="flex items-center justify-between font-bold">
+                      <span>🔔 Nhận thông báo trên thiết bị này:</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleSubscribeWebPush();
+                        }}
+                        disabled={isSubscribing}
+                        className="rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-bold text-black transition hover:bg-amber-400"
+                      >
+                        {isSubscribed ? '✓ Đã kích hoạt' : 'Bật Web Push cho máy này'}
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-amber-300/80">
+                      Web Push gửi trực tiếp tới máy tính/điện thoại qua Service Worker. Cần bấm Cho
+                      phép thông báo để nhận popup.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div>
