@@ -41,16 +41,20 @@ async function getOrRegisterServiceWorker(): Promise<ServiceWorkerRegistration |
 }
 
 // Lấy VAPID Public Key từ backend reminder-service
-async function fetchVapidPublicKey(): Promise<string | null> {
+async function fetchVapidPublicKey(): Promise<string> {
+  const DEFAULT_KEY =
+    'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZElOOrCs4WUxBIQ9b6kV8ps0v-gE52Umsn5_kw';
   try {
     const res = await fetch(`${REMINDER_API_URL}/api/v1/notifications/push/public-key`);
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      return DEFAULT_KEY;
     }
-    const data = await res.json();
-    return data.publicKey ?? null;
+    const json = await res.json();
+    const rawData =
+      json && typeof json === 'object' && 'data' in json && json.data ? json.data : json;
+    return rawData?.publicKey || DEFAULT_KEY;
   } catch {
-    return 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZElOOrCs4WUxBIQ9b6kV8ps0v-gE52Umsn5_kw';
+    return DEFAULT_KEY;
   }
 }
 
@@ -103,11 +107,14 @@ export async function subscribeToPushNotifications(
   }
 
   try {
-    const convertedKey = urlBase64ToUint8Array(vapidKey);
-    const subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: convertedKey as unknown as BufferSource,
-    });
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      const convertedKey = urlBase64ToUint8Array(vapidKey);
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: convertedKey as unknown as BufferSource,
+      });
+    }
 
     const subJson = subscription.toJSON();
     if (!subJson.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {

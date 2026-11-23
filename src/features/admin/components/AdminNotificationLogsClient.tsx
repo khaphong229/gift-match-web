@@ -497,25 +497,9 @@ const TestModal: React.FC<TestModalProps> = (props) => {
             </div>
 
             {props.channel === 'WEB_PUSH' && (
-              <div className="mt-3 rounded-xl border border-[#FBE5B5] bg-[#FEF7E6] p-3.5 text-xs text-[#8B6B23]">
-                <div className="flex items-center gap-1.5 font-bold text-[#A46700]">
-                  <span>🔔</span>
-                  <span>Cơ chế phát thông báo Web Push</span>
-                </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#8B6B23]">
-                  Web Push được chuyển phát trực tiếp tới trình duyệt hoặc thiết bị mà tài khoản{' '}
-                  <strong className="text-[#A46700]">{props.email || 'người nhận'}</strong> đã đăng
-                  nhập và cho phép thông báo qua Service Worker.
-                </p>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-[#8B6B23]/90">
-                  Khi bạn bấm <strong>Gửi ngay</strong>, hệ thống sẽ kiểm tra xem tài khoản này đã
-                  có thiết bị nào kích hoạt Web Push chưa và trả về kết quả cụ thể.
-                </p>
-                <p className="mt-2 border-t border-[#FBE5B5] pt-1.5 text-[11px] text-[#8B6B23]">
-                  💡 <em>Mẹo thử ngay:</em> Bấm nút{' '}
-                  <strong>&quot;🔔 Bật Web Push trên máy này&quot;</strong> ở góc trên bên phải màn
-                  hình Admin để kích hoạt nhận thông báo cho tài khoản của bạn trên trình duyệt này!
-                </p>
+              <div className="mt-2.5 rounded-xl border border-[#FBE5B5] bg-[#FEF7E6] px-3.5 py-2 text-[11px] text-[#8B6B23]">
+                🔔 Gửi popup tới thiết bị đã bật thông báo của{' '}
+                <strong className="text-[#A46700]">{props.email || 'tài khoản này'}</strong>.
               </div>
             )}
           </div>
