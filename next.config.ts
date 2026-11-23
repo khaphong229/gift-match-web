@@ -24,8 +24,12 @@ const baseConfig: NextConfig = {
 
     return Promise.resolve([
       {
+        source: '/api/v1/:path*',
+        destination: `${apiGatewayUrl}/api/v1/:path*`,
+      },
+      {
         source: '/api/:path*',
-        destination: `${apiGatewayUrl}/api/:path*`,
+        destination: `${apiGatewayUrl}/api/v1/:path*`,
       },
     ]);
   },

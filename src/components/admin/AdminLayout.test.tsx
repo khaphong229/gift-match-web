@@ -43,7 +43,7 @@ describe('Admin layout components', () => {
     it('wraps children inside sidebar and header layout', async () => {
       await render(
         <NextIntlClientProvider locale="vi" messages={messages}>
-          <AdminLayout title="Tiêu đề mẫu">
+          <AdminLayout title="Tiêu đề mẫu" skipAuthCheck>
             <div>Nội dung trang quản trị</div>
           </AdminLayout>
         </NextIntlClientProvider>,

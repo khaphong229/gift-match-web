@@ -158,11 +158,37 @@ export type CreateAxiosClientOptions = {
   withCredentials?: boolean;
 };
 
-const normalizeBaseUrl = (rawUrl?: string): string => {
+export const normalizeBaseUrl = (rawUrl?: string): string => {
   if (!rawUrl) {
-    return '/api';
+    return '/api/v1';
   }
-  return rawUrl.replace(/\/+$/, '').replace(/\/v1$/, '');
+  const clean = rawUrl.replace(/\/+$/u, '');
+  if (clean.endsWith('/api/v1')) {
+    return clean;
+  }
+  if (clean.endsWith('/api')) {
+    return `${clean}/v1`;
+  }
+  return `${clean}/api/v1`;
+};
+
+const normalizeRequestUrl = (url?: string): string | undefined => {
+  if (!url) {
+    return url;
+  }
+  if (url === '/api/v1' || url === '/v1' || url === '/api') {
+    return '/';
+  }
+  if (url.startsWith('/api/v1/')) {
+    return url.replace('/api/v1/', '/');
+  }
+  if (url.startsWith('/v1/')) {
+    return url.replace('/v1/', '/');
+  }
+  if (url.startsWith('/api/')) {
+    return url.replace('/api/', '/');
+  }
+  return url;
 };
 
 /**
@@ -182,11 +208,11 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
     withCredentials: options?.withCredentials ?? false,
   });
 
-  // Request Interceptor: Tự động đính kèm token xác thực nếu có trong bộ nhớ trình duyệt
+  // Request Interceptor: Chuẩn hóa đường dẫn đảm bảo luôn tới /api/v1 và tự động đính kèm token xác thực nếu có
   instance.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
-      if (config.url?.startsWith('/api/v1/')) {
-        config.url = config.url.replace('/api/v1/', '/v1/');
+      if (config.url) {
+        config.url = normalizeRequestUrl(config.url);
       }
       if (typeof window !== 'undefined') {
         const token =

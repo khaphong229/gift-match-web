@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BellIcon,
   CalendarIcon,
@@ -19,7 +19,14 @@ import {
 import { CoinBadge } from '@/components/ui/CoinBadge';
 import { InitialsAvatar } from '@/components/ui/InitialsAvatar';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import type { AuthNotification, AuthUser } from '@/features/auth/types';
+import type { AuthUser } from '@/features/auth/types';
+import {
+  fetchNotifications,
+  markAllAsReadThunk,
+  markAsReadThunk,
+} from '@/features/notification/slices/notificationSlice';
+import type { NotificationItem } from '@/features/notification/types';
+import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 
 export type UserNavSection = 'gift' | 'recipients' | 'calendar' | 'wishlist' | 'coin';
 
@@ -37,33 +44,81 @@ const navItems: NavItemConfig[] = [
   { id: 'coin', label: 'Ví xu thưởng', href: '/vi-xu' },
 ];
 
+const formatNotificationTime = (createdAt?: string): string => {
+  if (!createdAt) {
+    return '';
+  }
+  const diffMs = Date.now() - new Date(createdAt).getTime();
+  if (Number.isNaN(diffMs)) {
+    return createdAt;
+  }
+  const diffSec = Math.floor(diffMs / 1000);
+  if (diffSec < 60) {
+    return 'Vừa xong';
+  }
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) {
+    return `${diffMin} phút trước`;
+  }
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) {
+    return `${diffHours} giờ trước`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) {
+    return `${diffDays} ngày trước`;
+  }
+  return new Date(createdAt).toLocaleDateString('vi-VN');
+};
+
 const UserNotificationsDropdown = (props: {
-  notifications: AuthNotification[];
+  items: NotificationItem[];
+  unreadCount: number;
   isOpen: boolean;
   onToggle: () => void;
+  onItemClick: (item: NotificationItem) => void;
   onReadAll: () => void;
 }) => {
-  const unreadCount = props.notifications.filter((item) => !item.isRead).length;
+  const { isOpen, onToggle, items, unreadCount, onItemClick, onReadAll } = props;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const handlePointerDown = (event: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        onToggle();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [isOpen, onToggle]);
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={props.onToggle}
+        onClick={onToggle}
         className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
-        aria-label="Thông báo người dùng"
+        aria-label="Trung tâm thông báo"
+        title="Trung tâm thông báo"
       >
         <BellIcon size={19} />
         {unreadCount > 0 && (
-          <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-[#E5484D] ring-2 ring-white" />
+          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E5484D] px-1 text-[10px] font-black text-white ring-2 ring-white">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
         )}
       </button>
 
-      {props.isOpen && (
-        <div className="absolute right-0 z-50 mt-3 w-80 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-2xl sm:w-92">
+      {isOpen && (
+        <div className="absolute right-0 z-50 mt-3 w-84 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-2xl sm:w-96">
           <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-black text-[#1C1F26]">Thông báo</span>
+              <span className="text-sm font-black text-[#1C1F26]">Trung tâm thông báo</span>
               {unreadCount > 0 && (
                 <span className="rounded-full bg-[#E2F1EE] px-2 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
                   {unreadCount} mới
@@ -73,7 +128,7 @@ const UserNotificationsDropdown = (props: {
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={props.onReadAll}
+                onClick={onReadAll}
                 className="text-xs font-semibold text-[#0E7C6B] hover:underline"
               >
                 Đã đọc tất cả
@@ -81,30 +136,67 @@ const UserNotificationsDropdown = (props: {
             )}
           </div>
 
-          <div className="mt-3 flex max-h-72 flex-col gap-2.5 overflow-y-auto">
-            {props.notifications.map((item) => (
-              <div
-                key={item.id}
-                className={`rounded-xl p-3 text-left transition-colors ${
-                  item.isRead ? 'bg-transparent' : 'bg-[#F7F5F0]'
-                }`}
-              >
-                <p className="text-xs font-bold text-[#1C1F26]">{item.title}</p>
-                <p className="mt-0.5 text-xs text-[#5B6170]">{item.message}</p>
-                <span className="mt-1 block text-[10px] font-medium text-[#7C8293]">
-                  {item.createdAt}
-                </span>
+          <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
+            {items.length === 0 ? (
+              <div className="py-8 text-center text-xs font-medium text-[#7C8293]">
+                Chưa có thông báo nào dành cho bạn.
               </div>
-            ))}
+            ) : (
+              items.map((item) => {
+                let badgeClass = 'bg-[#ECEEFB] text-[#3B44B0]';
+                let badgeLabel = 'Hệ thống';
+                if (item.category === 'REMINDER') {
+                  badgeClass = 'bg-[#E2F1EE] text-[#0E7C6B]';
+                  badgeLabel = 'Nhắc quà';
+                } else if (item.category === 'COIN') {
+                  badgeClass = 'bg-[#FBF0D9] text-[#A46700]';
+                  badgeLabel = 'Gift Coin';
+                }
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onItemClick(item);
+                    }}
+                    className={`flex w-full items-start gap-2.5 rounded-xl p-3 text-left transition-colors ${
+                      item.isRead
+                        ? 'bg-transparent hover:bg-[#F7F5F0]'
+                        : 'bg-[#E2F1EE]/50 hover:bg-[#E2F1EE]'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
+                        >
+                          {badgeLabel}
+                        </span>
+                        <p className="truncate text-xs font-bold text-[#1C1F26]">{item.title}</p>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-xs text-[#5B6170]">{item.body}</p>
+                      <span className="mt-1.5 block text-[10px] font-medium text-[#7C8293]">
+                        {formatNotificationTime(item.createdAt)}
+                      </span>
+                    </div>
+
+                    {!item.isRead && (
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#0E7C6B]" />
+                    )}
+                  </button>
+                );
+              })
+            )}
           </div>
 
           <div className="mt-3 border-t border-[#E2DED6] pt-2.5 text-center">
             <Link
               href="/thong-bao"
-              onClick={props.onToggle}
+              onClick={onToggle}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline"
             >
-              <span>Xem tất cả thông báo</span>
+              <span>Xem tất cả thông báo chi tiết</span>
               <svg
                 width="12"
                 height="12"
@@ -114,6 +206,7 @@ const UserNotificationsDropdown = (props: {
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                aria-hidden="true"
               >
                 <polyline points="9 18 15 12 9 6" />
               </svg>
@@ -127,6 +220,7 @@ const UserNotificationsDropdown = (props: {
 
 const UserProfileDropdown = (props: {
   user: AuthUser;
+  isAdmin?: boolean;
   isOpen: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -233,22 +327,16 @@ const UserProfileDropdown = (props: {
             <CoinIcon size={16} />
             <span>Ví xu quà tặng</span>
           </Link>
-          <Link
-            href="/thong-bao"
-            onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
-          >
-            <BellIcon size={16} />
-            <span>Trung tâm thông báo</span>
-          </Link>
-          <Link
-            href="/admin"
-            onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
-          >
-            <SettingsIcon size={16} />
-            <span>Trang Quản trị Admin</span>
-          </Link>
+          {props.isAdmin && (
+            <Link
+              href="/admin"
+              onClick={props.onClose}
+              className="flex items-center gap-3 rounded-xl px-3 py-2 text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
+            >
+              <SettingsIcon size={16} />
+              <span>Trang Quản trị Admin</span>
+            </Link>
+          )}
         </div>
 
         <div className="border-t border-[#E2DED6] pt-2">
@@ -299,11 +387,19 @@ type UserHeaderProps = {
 export const UserHeader = (props: UserHeaderProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isAuthenticated, notifications, logout, readAllNotifications } = useAuth();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const dispatch = useAppDispatch();
+  const { items: notifications, unreadCount } = useAppSelector((state) => state.notification);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      void dispatch(fetchNotifications());
+    }
+  }, [dispatch, isAuthenticated]);
 
   const coinBalance = props.coinBalance ?? user?.coinBalance ?? 1250;
 
@@ -318,6 +414,20 @@ export const UserHeader = (props: UserHeaderProps) => {
       return pathname.startsWith('/lich') || pathname.startsWith('/calendar');
     }
     return pathname.startsWith(item.href);
+  };
+
+  const handleNotificationItemClick = (item: NotificationItem) => {
+    if (!item.isRead) {
+      void dispatch(markAsReadThunk(item.id));
+    }
+    setNotificationsOpen(false);
+    if (item.actionUrl) {
+      router.push(item.actionUrl);
+    }
+  };
+
+  const handleReadAllNotifications = () => {
+    void dispatch(markAllAsReadThunk());
   };
 
   const handleLogout = () => {
@@ -389,17 +499,20 @@ export const UserHeader = (props: UserHeaderProps) => {
             <CoinBadge amount={coinBalance} href="/vi-xu" />
 
             <UserNotificationsDropdown
-              notifications={notifications}
+              items={notifications}
+              unreadCount={unreadCount}
               isOpen={notificationsOpen}
               onToggle={() => {
                 setNotificationsOpen(!notificationsOpen);
                 setProfileDropdownOpen(false);
               }}
-              onReadAll={readAllNotifications}
+              onItemClick={handleNotificationItemClick}
+              onReadAll={handleReadAllNotifications}
             />
 
             <UserProfileDropdown
               user={user}
+              isAdmin={isAdmin}
               isOpen={profileDropdownOpen}
               onToggle={() => {
                 setProfileDropdownOpen(!profileDropdownOpen);

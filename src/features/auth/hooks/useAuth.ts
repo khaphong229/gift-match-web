@@ -25,11 +25,13 @@ import type {
   ResendOtpPayload,
   VerifyOtpPayload,
 } from '@/features/auth/types';
+import { isAdminUser } from '@/features/auth/utils/roleUtils';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 
 export type UseAuthReturn = {
   user: AuthUser | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   notifications: AuthNotification[];
   status: 'idle' | 'loading' | 'failed';
   errorMessage: string | null;
@@ -58,6 +60,7 @@ export const useAuth = (): UseAuthReturn => {
   return {
     user: auth.user,
     isAuthenticated: auth.isAuthenticated,
+    isAdmin: isAdminUser(auth.user),
     notifications: auth.notifications,
     status: auth.status,
     errorMessage: auth.errorMessage,
