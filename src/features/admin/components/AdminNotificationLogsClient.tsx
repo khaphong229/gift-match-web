@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CloseIcon, RefreshIcon, SearchIcon } from '@/components/icons';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
   fetchAdminNotificationLogs,
@@ -174,7 +175,7 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
           {props.logs.map((item) => (
             <tr key={item.id} className="transition-colors hover:bg-[#FAF9F5]">
               <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
-                {item.targetEmail ?? 'tranghz@giftmatch.vn'}
+                {item.targetEmail ?? 'tranghz2003@gmail.com'}
               </td>
 
               <td className="max-w-xs px-5 py-3.5 text-[#374151]">
@@ -294,7 +295,7 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
             <div>
               <span className="text-[#71717A]">Người nhận:</span>
               <div className="font-semibold text-[#1C1F26]">
-                {item.targetEmail ?? 'tranghz@giftmatch.vn'}
+                {item.targetEmail ?? 'tranghz2003@gmail.com'}
               </div>
             </div>
             <div>
@@ -466,7 +467,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
               required
               value={props.email}
               onChange={(e) => props.setEmail(e.target.value)}
-              placeholder="Ví dụ: tranghz@giftmatch.vn"
+              placeholder="Ví dụ: tranghz2003@gmail.com"
               className="mt-1.5 w-full rounded-xl border border-[#DCD7CD] bg-[#F8F6F0] px-3.5 py-2 text-xs text-[#1C1F26] focus:border-[#0D7A5F] focus:bg-white focus:outline-hidden"
             />
             <p className="mt-1 text-[11px] text-[#71717A]">
@@ -509,6 +510,11 @@ const TestModal: React.FC<TestModalProps> = (props) => {
                 <p className="mt-1.5 text-[11px] leading-relaxed text-[#8B6B23]/90">
                   Khi bạn bấm <strong>Gửi ngay</strong>, hệ thống sẽ kiểm tra xem tài khoản này đã
                   có thiết bị nào kích hoạt Web Push chưa và trả về kết quả cụ thể.
+                </p>
+                <p className="mt-2 border-t border-[#FBE5B5] pt-1.5 text-[11px] text-[#8B6B23]">
+                  💡 <em>Mẹo thử ngay:</em> Bấm nút{' '}
+                  <strong>&quot;🔔 Bật Web Push trên máy này&quot;</strong> ở góc trên bên phải màn
+                  hình Admin để kích hoạt nhận thông báo cho tài khoản của bạn trên trình duyệt này!
                 </p>
               </div>
             )}
@@ -585,8 +591,14 @@ export const AdminNotificationLogsClient: React.FC = () => {
   const [isTestModalOpen, setIsTestModalOpen] = useState<boolean>(false);
   const [selectedLog, setSelectedLog] = useState<AdminNotificationLogItem | null>(null);
 
+  const { user } = useAuth();
+  const [customEmail, setCustomEmail] = useState<string | null>(null);
+  const testEmail = customEmail ?? user?.email ?? 'tranghz2003@gmail.com';
+  const setTestEmail = (val: string) => {
+    setCustomEmail(val);
+  };
+
   // Test form states
-  const [testEmail, setTestEmail] = useState<string>('tranghz@giftmatch.vn');
   const [testChannel, setTestChannel] = useState<'EMAIL' | 'WEB_PUSH'>('EMAIL');
   const [testTitle, setTestTitle] = useState<string>('Còn 3 ngày: Sinh nhật mẹ yêu');
   const [testBody, setTestBody] = useState<string>(
@@ -605,14 +617,15 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   const handleSubscribeWebPush = async () => {
     setIsSubscribing(true);
+    const emailToBind = testEmail;
+    const currentUserId = typeof user?.id === 'number' ? user.id : Number(user?.id) || 1;
     try {
-      const res = await subscribeToPushNotifications(1, testEmail);
+      const res = await subscribeToPushNotifications(currentUserId, emailToBind);
       if (res.success) {
         setIsSubscribed(true);
         setFeedback({
           type: 'success',
-          message:
-            'Đã kích hoạt Web Push trên trình duyệt này! Giờ bạn có thể gửi thử nghiệm để nhận thông báo popup.',
+          message: `Đã kích hoạt Web Push trên trình duyệt này cho tài khoản ${emailToBind}! Giờ bạn có thể gửi thử nghiệm để nhận thông báo popup.`,
         });
       } else {
         setFeedback({
@@ -665,7 +678,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
   const handleResend = async (item: AdminNotificationLogItem) => {
     try {
       setResendingId(item.id);
-      const emailToUse = item.targetEmail ?? 'tranghz@giftmatch.vn';
+      const emailToUse = item.targetEmail ?? 'tranghz2003@gmail.com';
       const result = await resendNotification(item.id, emailToUse);
       setFeedback({
         type: 'success',
@@ -701,7 +714,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
     setIsResendingAll(true);
     const results = await Promise.allSettled(
       failedLogs.map((item) =>
-        resendNotification(item.id, item.targetEmail ?? 'tranghz@giftmatch.vn'),
+        resendNotification(item.id, item.targetEmail ?? 'tranghz2003@gmail.com'),
       ),
     );
     const successCount = results.filter((r) => r.status === 'fulfilled').length;
