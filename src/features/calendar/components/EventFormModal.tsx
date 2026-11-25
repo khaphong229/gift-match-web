@@ -269,6 +269,7 @@ const parseEventDate = (
 
 export const EventFormModal = (props: { onSuccess: (message: string) => void }) => {
   const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.auth.user);
   const isModalOpen = useAppSelector((state) => state.calendar.isModalOpen);
   const editingEvent = useAppSelector((state) => state.calendar.editingEvent);
   const createDate = useAppSelector((state) => state.calendar.createDate);
@@ -333,6 +334,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   const [calendarType, setCalendarType] = useState<CalendarType>('SOLAR');
   const [repeatYearly, setRepeatYearly] = useState(true);
   const [remindOffset, setRemindOffset] = useState<number>(3);
+  const [remindTime, setRemindTime] = useState<string>('08:00');
   const [channels, setChannels] = useState<string[]>(['WEB_PUSH', 'EMAIL']);
   const [notesValue, setNotesValue] = useState('');
 
@@ -414,6 +416,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setCalendarType('SOLAR');
     setRepeatYearly(true);
     setRemindOffset(3);
+    setRemindTime('08:00');
     setChannels(['WEB_PUSH', 'EMAIL']);
     setNotesValue('');
     setFormError(null);
@@ -504,6 +507,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       const maxRemind = Math.max(...(editingEvent.remindDaysBefore || [3]));
       const matchedOption = reminderOptions.find((opt) => opt.value === maxRemind);
       setRemindOffset(matchedOption ? matchedOption.value : 3);
+      setRemindTime(editingEvent.remindTime || '08:00');
 
       setChannels(editingEvent.notifyChannels || ['WEB_PUSH', 'EMAIL']);
       setNotesValue(editingEvent.notes || '');
@@ -518,6 +522,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
           `${createDate.year}-${String(createDate.month).padStart(2, '0')}-${String(createDate.day).padStart(2, '0')}`,
         );
         setYearStr(String(createDate.year));
+      } else {
+        setYearStr(String(new Date().getFullYear()));
       }
     }
   }, [createDate, editingEvent, isModalOpen]);
@@ -761,7 +767,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     }
 
     const payload = {
-      userId: 1,
+      userId: user?.id ? Number(user.id) : 5,
+      userEmail: user?.email || 'tranghz2003@gmail.com',
       recipientId: selectedRecipient.id,
       recipientNameSnapshot: selectedRecipient.name,
       recipientRelationship: selectedRecipient.role,
@@ -770,11 +777,11 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       calendarType,
       eventDay: parsedDate.day,
       eventMonth: parsedDate.month,
-      eventYear: parsedDate.year,
+      eventYear: parsedDate.year ?? new Date().getFullYear(),
       isLeapLunarMonth: false,
       repeatYearly,
       remindDaysBefore: isPastNonRecurringDate ? [] : remindDaysBefore,
-      remindTime: '08:00',
+      remindTime,
       notifyChannels: isPastNonRecurringDate ? [] : channels,
       notes: notesValue.trim() || undefined,
     };
@@ -1288,37 +1295,72 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
             </button>
           </div>
 
-          {/* Section 5: Nhắc trước (Dropdown Select) */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-semibold text-[#1C1F26]">
-              Nhắc trước <span className="text-[#C2321F]">*</span>
-            </span>
-            <div className="relative w-full min-w-0">
-              <select
-                value={remindOffset}
-                disabled={isPastNonRecurringDate}
-                onChange={(e) => {
-                  setRemindOffset(Number(e.target.value));
-                }}
-                className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B] disabled:cursor-not-allowed disabled:bg-[#F7F5F0] disabled:text-[#8C919C]"
-              >
-                {reminderOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon
-                size={16}
-                className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#5B6170]"
-                strokeWidth={2}
-              />
+          {/* Section 5: Nhắc trước & Khung giờ nhắc */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Nhắc trước (Dropdown Select) */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-[#1C1F26]">
+                Nhắc trước <span className="text-[#C2321F]">*</span>
+              </span>
+              <div className="relative w-full min-w-0">
+                <select
+                  value={remindOffset}
+                  disabled={isPastNonRecurringDate}
+                  onChange={(e) => {
+                    setRemindOffset(Number(e.target.value));
+                  }}
+                  className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B] disabled:cursor-not-allowed disabled:bg-[#F7F5F0] disabled:text-[#8C919C]"
+                >
+                  {reminderOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon
+                  size={16}
+                  className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#5B6170]"
+                  strokeWidth={2}
+                />
+              </div>
+              {isPastNonRecurringDate && (
+                <p className="text-[11px] font-medium text-[#5B6170]">
+                  Ngày đã qua và không lặp hằng năm; nhắc trước không khả dụng.
+                </p>
+              )}
             </div>
-            {isPastNonRecurringDate && (
+
+            {/* Khung giờ gửi thông báo (remindTime) */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-[#1C1F26]">
+                Khung giờ gửi thông báo <span className="text-[#C2321F]">*</span>
+              </span>
+              <div className="relative w-full min-w-0">
+                <select
+                  value={remindTime}
+                  disabled={isPastNonRecurringDate}
+                  onChange={(e) => {
+                    setRemindTime(e.target.value);
+                  }}
+                  className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B] disabled:cursor-not-allowed disabled:bg-[#F7F5F0] disabled:text-[#8C919C]"
+                >
+                  <option value="08:00">08:00 (Buổi sáng)</option>
+                  <option value="09:00">09:00 (Đầu giờ làm việc)</option>
+                  <option value="12:00">12:00 (Buổi trưa)</option>
+                  <option value="18:00">18:00 (Tan ca chiều)</option>
+                  <option value="20:00">20:00 (Buổi tối)</option>
+                  <option value="21:00">21:00 (Tối muộn)</option>
+                </select>
+                <ChevronDownIcon
+                  size={16}
+                  className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#5B6170]"
+                  strokeWidth={2}
+                />
+              </div>
               <p className="text-[11px] font-medium text-[#5B6170]">
-                Ngày đã qua và không lặp hằng năm; nhắc trước không khả dụng.
+                Hệ thống sẽ quét và gửi thông báo vào khung giờ này.
               </p>
-            )}
+            </div>
           </div>
 
           {/* Section 6: Kênh nhắc */}

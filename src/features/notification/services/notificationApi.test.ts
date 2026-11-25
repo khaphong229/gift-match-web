@@ -38,7 +38,7 @@ describe('notificationApi', () => {
 
     const result = await notificationApi.markAsRead(1);
     expect(axiosClient.patch).toHaveBeenCalledWith('/v1/notifications/1/read', null, {
-      params: { userId: 1 },
+      params: { userId: 5 },
     });
     expect(result).toStrictEqual(mockUpdated);
   });
@@ -50,7 +50,7 @@ describe('notificationApi', () => {
 
     const result = await notificationApi.updateSettings(payload);
     expect(axiosClient.put).toHaveBeenCalledWith('/v1/notifications/settings', payload, {
-      params: { userId: 1 },
+      params: { userId: 5 },
     });
     expect(result).toStrictEqual(mockResponse);
   });

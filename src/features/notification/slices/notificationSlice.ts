@@ -33,6 +33,12 @@ const initialState: NotificationState = {
   items: [],
   total: 0,
   unreadCount: 0,
+  categoryCounts: {
+    ALL: 0,
+    REMINDER: 0,
+    COIN: 0,
+    SYSTEM: 0,
+  },
   selectedCategory: 'ALL',
   settings: initialNotificationSettings,
   status: 'idle',
@@ -42,7 +48,17 @@ const initialState: NotificationState = {
 };
 
 export const fetchNotifications = createAsyncThunk<
-  { items: NotificationItem[]; total: number; unreadCount: number },
+  {
+    items: NotificationItem[];
+    total: number;
+    unreadCount: number;
+    categoryCounts?: {
+      ALL: number;
+      REMINDER: number;
+      COIN: number;
+      SYSTEM: number;
+    };
+  },
   { userId?: number; category?: NotificationCategory } | undefined
 >('notification/fetchNotifications', async (params, { rejectWithValue }) => {
   try {
@@ -56,10 +72,12 @@ export const fetchNotifications = createAsyncThunk<
 
 export const markAsReadThunk = createAsyncThunk<
   NotificationItem,
-  number
->('notification/markAsRead', async (id, { rejectWithValue }) => {
+  { id: number; userId?: number } | number
+>('notification/markAsRead', async (arg, { rejectWithValue }) => {
   try {
-    const res = await notificationApi.markAsRead(id);
+    const id = typeof arg === 'number' ? arg : arg.id;
+    const userId = typeof arg === 'number' ? undefined : arg.userId;
+    const res = await notificationApi.markAsRead(id, userId);
     return res;
   } catch (error) {
     const err = error as { message?: string };
@@ -69,10 +87,10 @@ export const markAsReadThunk = createAsyncThunk<
 
 export const markAllAsReadThunk = createAsyncThunk<
   { success: boolean },
-  void
->('notification/markAllAsRead', async (_, { rejectWithValue }) => {
+  number | undefined
+>('notification/markAllAsRead', async (userId, { rejectWithValue }) => {
   try {
-    const res = await notificationApi.markAllAsRead();
+    const res = await notificationApi.markAllAsRead(userId);
     return res;
   } catch (error) {
     const err = error as { message?: string };
@@ -82,10 +100,12 @@ export const markAllAsReadThunk = createAsyncThunk<
 
 export const deleteNotificationThunk = createAsyncThunk<
   number,
-  number
->('notification/deleteNotification', async (id, { rejectWithValue }) => {
+  { id: number; userId?: number } | number
+>('notification/deleteNotification', async (arg, { rejectWithValue }) => {
   try {
-    await notificationApi.deleteNotification(id);
+    const id = typeof arg === 'number' ? arg : arg.id;
+    const userId = typeof arg === 'number' ? undefined : arg.userId;
+    await notificationApi.deleteNotification(id, userId);
     return id;
   } catch (error) {
     const err = error as { message?: string };
@@ -148,6 +168,17 @@ export const notificationSlice = createSlice({
         state.items = action.payload.items;
         state.total = action.payload.total;
         state.unreadCount = action.payload.unreadCount;
+        if (action.payload.categoryCounts) {
+          state.categoryCounts = action.payload.categoryCounts;
+        } else {
+          const list = action.payload.items;
+          state.categoryCounts = {
+            ALL: list.length,
+            REMINDER: list.filter((n) => n.category === 'REMINDER').length,
+            COIN: list.filter((n) => n.category === 'COIN').length,
+            SYSTEM: list.filter((n) => n.category === 'SYSTEM').length,
+          };
+        }
       })
       .addCase(fetchNotifications.rejected, (state, action) => {
         state.status = 'failed';
@@ -177,6 +208,16 @@ export const notificationSlice = createSlice({
       const deleted = state.items.find((n) => n.id === action.payload);
       if (deleted && !deleted.isRead) {
         state.unreadCount = Math.max(0, state.unreadCount - 1);
+      }
+      if (deleted && state.categoryCounts) {
+        state.categoryCounts.ALL = Math.max(0, state.categoryCounts.ALL - 1);
+        if (deleted.category === 'REMINDER') {
+          state.categoryCounts.REMINDER = Math.max(0, state.categoryCounts.REMINDER - 1);
+        } else if (deleted.category === 'COIN') {
+          state.categoryCounts.COIN = Math.max(0, state.categoryCounts.COIN - 1);
+        } else if (deleted.category === 'SYSTEM') {
+          state.categoryCounts.SYSTEM = Math.max(0, state.categoryCounts.SYSTEM - 1);
+        }
       }
       state.items = state.items.filter((n) => n.id !== action.payload);
       state.total = Math.max(0, state.total - 1);

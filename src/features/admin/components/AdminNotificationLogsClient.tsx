@@ -168,7 +168,7 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
             <th className="px-5 py-3.5">GỢI Ý</th>
             <th className="px-5 py-3.5">TRẠNG THÁI</th>
             <th className="px-5 py-3.5">THỜI GIAN</th>
-            <th className="px-5 py-3.5 text-right">THAO TÁC</th>
+            <th className="px-5 py-3.5 text-right"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[#F3EFE6] bg-white">
@@ -208,6 +208,11 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
                     FAILED
                   </span>
                 )}
+                {item.sendStatus === 'PENDING' && (
+                  <span className="inline-block rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
+                    PENDING
+                  </span>
+                )}
               </td>
 
               <td className="px-5 py-3.5 whitespace-nowrap text-[#71717A]">
@@ -222,7 +227,7 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
                       props.onResend(item);
                     }}
                     disabled={props.resendingId === item.id}
-                    className="rounded-full bg-[#0D7A5F] px-4 py-1 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
+                    className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
                   >
                     {props.resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
                   </button>
@@ -313,6 +318,9 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
                 )}
                 {item.sendStatus === 'FAILED' && (
                   <span className="font-bold text-[#D9381E]">FAILED (Lỗi phát tin)</span>
+                )}
+                {item.sendStatus === 'PENDING' && (
+                  <span className="font-bold text-[#1D4ED8]">PENDING (Đang chờ đến giờ gửi)</span>
                 )}
               </div>
             </div>
@@ -877,10 +885,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
       />
 
       {/* Info note banner */}
-      <div className="flex items-center gap-2 text-xs text-[#71717A]">
-        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#9CA3AF] text-[10px] font-bold text-[#71717A]">
-          i
-        </span>
+      <div className="flex items-center gap-1.5 text-xs text-[#71717A]">
+        <span>ⓘ</span>
         <span>
           SENT_WITH_FALLBACK = Catalog/Matching tắt, vẫn gửi nhắc ngày kỷ niệm nhưng không kèm gợi ý
           quà.
@@ -913,6 +919,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                 { id: 'SENT', label: 'SENT' },
                 { id: 'SENT_WITH_FALLBACK', label: 'SENT_WITH_FALLBACK' },
                 { id: 'FAILED', label: 'FAILED' },
+                { id: 'PENDING', label: 'PENDING' },
               ] as const
             ).map((s) => (
               <button

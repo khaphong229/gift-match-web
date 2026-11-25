@@ -32,7 +32,8 @@ export const getCalendarMonthEvents = (
       return [];
     }
 
-    const eventYear = event.eventYear ?? getYearFromOccurrence(event);
+    const eventYear =
+      event.eventYear ?? (event.repeatYearly ? year : (getYearFromOccurrence(event) ?? year));
     if (!event.repeatYearly && eventYear !== year) {
       return [];
     }

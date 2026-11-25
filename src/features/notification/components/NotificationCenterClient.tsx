@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, type FC } from 'react';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
   closeSettingsModal,
@@ -15,6 +16,7 @@ import {
   setCategoryFilter,
   updateNotificationSettingsThunk,
 } from '../slices/notificationSlice';
+import { subscribeToPushNotifications } from '../services/pushNotification';
 import type { NotificationCategory, NotificationSettings } from '../types';
 import { NotificationCard } from './NotificationCard';
 import { NotificationSettingsModal } from './NotificationSettingsModal';
@@ -28,9 +30,14 @@ const CATEGORY_TABS: Array<{ id: NotificationCategory; label: string }> = [
 
 export const NotificationCenterClient: FC = () => {
   const dispatch = useAppDispatch();
+  const { user } = useAuth();
+  const currentUserId = user?.id ? Number(user.id) : 5;
+  const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
+
   const {
     items,
     unreadCount,
+    categoryCounts,
     selectedCategory,
     status,
     settings,
@@ -39,14 +46,26 @@ export const NotificationCenterClient: FC = () => {
 
   const isLoading = status === 'loading';
 
+  // Automatically re-bind push subscription for multi-account login if already granted
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      void subscribeToPushNotifications(currentUserId, currentUserEmail);
+    }
+  }, [currentUserId, currentUserEmail]);
+
   useEffect(() => {
     void dispatch(
       fetchNotifications({
+        userId: currentUserId,
         category: selectedCategory === 'ALL' ? undefined : selectedCategory,
       }),
     );
     void dispatch(fetchNotificationSettings());
-  }, [dispatch, selectedCategory]);
+  }, [dispatch, selectedCategory, currentUserId]);
 
   const handleTabChange = useCallback(
     (category: NotificationCategory) => {
@@ -57,20 +76,20 @@ export const NotificationCenterClient: FC = () => {
 
   const handleMarkAsRead = useCallback(
     (id: number) => {
-      void dispatch(markAsReadThunk(id));
+      void dispatch(markAsReadThunk({ id, userId: currentUserId }));
     },
-    [dispatch],
+    [dispatch, currentUserId],
   );
 
   const handleMarkAllAsRead = useCallback(() => {
-    void dispatch(markAllAsReadThunk());
-  }, [dispatch]);
+    void dispatch(markAllAsReadThunk(currentUserId));
+  }, [dispatch, currentUserId]);
 
   const handleDelete = useCallback(
     (id: number) => {
-      void dispatch(deleteNotificationThunk(id));
+      void dispatch(deleteNotificationThunk({ id, userId: currentUserId }));
     },
-    [dispatch],
+    [dispatch, currentUserId],
   );
 
   const handleOpenSettings = useCallback(() => {
@@ -105,6 +124,7 @@ export const NotificationCenterClient: FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {CATEGORY_TABS.map((tab) => {
             const isActive = selectedCategory === tab.id;
+            const count = categoryCounts?.[tab.id] ?? 0;
             return (
               <button
                 key={tab.id}
@@ -117,11 +137,15 @@ export const NotificationCenterClient: FC = () => {
                 }`}
               >
                 <span>{tab.label}</span>
-                {tab.id === 'ALL' && unreadCount > 0 && (
-                  <span className="ml-1 rounded-full bg-[#8FD3C7] px-1.5 py-0.2 text-[11px] font-black text-[#0B6B5D]">
-                    {unreadCount}
-                  </span>
-                )}
+                <span
+                  className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-black ${
+                    isActive
+                      ? 'bg-[#8FD3C7] text-[#0B6B5D]'
+                      : 'bg-[#EAE6DD] text-[#5B6170]'
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}

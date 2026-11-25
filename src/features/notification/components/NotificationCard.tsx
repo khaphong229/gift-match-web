@@ -76,7 +76,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
   return (
     <article
       onClick={handleCardClick}
-      className={`group relative flex items-center gap-4 rounded-[20px] p-4 sm:p-5 transition-all ${
+      className={`group relative flex cursor-pointer items-center gap-4 rounded-[20px] p-4 sm:p-5 transition-all ${
         isUnread
           ? 'border border-[#DAD6CE] bg-[#E2F1EE] shadow-xs'
           : 'border-2 border-[#E2DED6] bg-white hover:border-[#DAD6CE]'

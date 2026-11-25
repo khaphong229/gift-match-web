@@ -61,6 +61,12 @@ export type NotificationListResponse = {
   items: NotificationItem[];
   total: number;
   unreadCount: number;
+  categoryCounts?: {
+    ALL: number;
+    REMINDER: number;
+    COIN: number;
+    SYSTEM: number;
+  };
   page?: number;
   limit?: number;
 };
@@ -69,6 +75,12 @@ export type NotificationState = {
   items: NotificationItem[];
   total: number;
   unreadCount: number;
+  categoryCounts?: {
+    ALL: number;
+    REMINDER: number;
+    COIN: number;
+    SYSTEM: number;
+  };
   selectedCategory: NotificationCategory;
   settings: NotificationSettings;
   status: 'idle' | 'loading' | 'succeeded' | 'failed';

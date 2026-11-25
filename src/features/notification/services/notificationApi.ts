@@ -51,7 +51,7 @@ export const notificationApi = {
    */
   async markAsRead(id: number, userId?: number): Promise<NotificationItem> {
     const res = await axiosClient.patch<NotificationItem>(`/v1/notifications/${id}/read`, null, {
-      params: { userId: userId ?? 1 },
+      params: { userId: userId ?? 5 },
     });
     return res.data;
   },
@@ -63,7 +63,7 @@ export const notificationApi = {
     const res = await axiosClient.patch<{ success: boolean; updatedCount: number; unreadCount: number }>(
       '/v1/notifications/read-all',
       null,
-      { params: { userId: userId ?? 1 } },
+      { params: { userId: userId ?? 5 } },
     );
     return res.data;
   },
@@ -74,7 +74,7 @@ export const notificationApi = {
   async deleteNotification(id: number, userId?: number): Promise<{ deleted: boolean; id: number }> {
     const res = await axiosClient.delete<{ deleted: boolean; id: number }>(
       `/v1/notifications/${id}`,
-      { params: { userId: userId ?? 1 } },
+      { params: { userId: userId ?? 5 } },
     );
     return res.data;
   },
@@ -84,7 +84,7 @@ export const notificationApi = {
    */
   async getSettings(userId?: number): Promise<NotificationSettings> {
     const res = await axiosClient.get<NotificationSettings>('/v1/notifications/settings', {
-      params: { userId: userId ?? 1 },
+      params: { userId: userId ?? 5 },
     });
     return res.data;
   },
@@ -99,7 +99,7 @@ export const notificationApi = {
     const res = await axiosClient.put<NotificationSettings>(
       '/v1/notifications/settings',
       payload,
-      { params: { userId: userId ?? 1 } },
+      { params: { userId: userId ?? 5 } },
     );
     return res.data;
   },
