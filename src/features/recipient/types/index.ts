@@ -16,8 +16,10 @@ export type RecipientGender = 'female' | 'male' | 'other';
 
 /** Entity người nhận quà — phản ánh dữ liệu từ server */
 export type Recipient = {
-  /** ID duy nhất do server tạo */
+  /** ID duy nhất do server tạo (dạng string hoặc number đã chuẩn hóa thành string) */
   id: string;
+  /** ID người dùng sở hữu */
+  userId?: number;
   /** Tên người nhận */
   name: string;
   /** Mối quan hệ với user */
@@ -25,6 +27,18 @@ export type Recipient = {
   /** Tên mối quan hệ tùy chỉnh khi relationship được chuẩn hóa thành other */
   customRelationship?: string;
   gender?: RecipientGender;
+  /** Nhóm tuổi */
+  ageGroup?: string;
+  /** Danh sách slug sở thích */
+  interestSlugs?: string[];
+  /** Danh sách slug tránh tặng */
+  avoidSlugs?: string[];
+  /** Ngân sách tối thiểu */
+  budgetMin?: number;
+  /** Ngân sách tối đa */
+  budgetMax?: number;
+  /** Điểm hoàn thiện hồ sơ */
+  completenessScore?: number;
   /** Ngày sinh (định dạng ISO 8601, vd: "1995-03-15") — tùy chọn */
   birthday?: string;
   /** Ghi chú thêm về người nhận — tùy chọn */

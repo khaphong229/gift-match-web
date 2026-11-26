@@ -77,6 +77,24 @@
     "meta_title": "Gift recipients",
     "meta_description": "Manage your list of gift recipients."
   },
+  "MatchingPage": {
+    "meta_title": "Smart gift matching | GiGi AI",
+    "meta_description": "Smart gift recommendations based on personality, astrology, and budget."
+  },
+  "UserHeader": {
+    "home_label": "GiftMatch – Home",
+    "nav_gift": "Gift matching",
+    "nav_recipients": "Recipients",
+    "nav_calendar": "Calendar",
+    "nav_wishlist": "Wishlist",
+    "nav_coin": "Gift Coin",
+    "search_placeholder": "Who and what occasion?",
+    "notifications_aria": "Notifications",
+    "profile_aria": "Your account",
+    "wallet_aria": "Gift Coin wallet",
+    "mobile_menu_open": "Open navigation menu",
+    "mobile_menu_close": "Close navigation menu"
+  },
   "UserFooter": {
     "brand_description": "Meaningful and personalized gift recommendations. Gift Coins have no cash value. Prices and inventory are synced from partner marketplaces.",
     "section_products": "Products",

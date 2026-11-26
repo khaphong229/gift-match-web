@@ -9,15 +9,27 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowRightIcon, SearchIcon } from '@/components/icons';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
 export const HomeHeroBanner = (props: { className?: string }) => {
+  const router = useRouter();
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
 
   const displayName = user?.firstName ?? user?.name ?? 'bạn';
+
+  const handleSearchSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const query = searchQuery.trim();
+    if (query) {
+      router.push(`/goi-y-qua?q=${encodeURIComponent(query)}`);
+    } else {
+      router.push('/goi-y-qua');
+    }
+  };
 
   const quickPills = [
     {
@@ -26,7 +38,7 @@ export const HomeHeroBanner = (props: { className?: string }) => {
       avatarBg: '#4F5BD5',
       textColor: '#FFFFFF',
       label: 'Chị Lan · còn 3 ngày',
-      href: '/nguoi-nhan',
+      href: '/goi-y-qua?q=Chị+Lan+sinh+nhật',
     },
     {
       id: 'pill-2',
@@ -34,7 +46,7 @@ export const HomeHeroBanner = (props: { className?: string }) => {
       avatarBg: '#8FD3C7',
       textColor: '#1C1F26',
       label: 'Minh · kỷ niệm 25/10',
-      href: '/nguoi-nhan',
+      href: '/goi-y-qua?q=Minh+kỷ+niệm',
     },
     {
       id: 'pill-3',
@@ -42,7 +54,7 @@ export const HomeHeroBanner = (props: { className?: string }) => {
       avatarBg: '#F2B544',
       textColor: '#1C1F26',
       label: 'Mẹ · 20/10',
-      href: '/nguoi-nhan',
+      href: '/goi-y-qua?q=Mẹ+20/10',
     },
   ];
 
@@ -82,8 +94,11 @@ export const HomeHeroBanner = (props: { className?: string }) => {
             Chào {displayName}! Hôm nay tặng quà cho ai?
           </h1>
 
-          {/* Thanh tìm kiếm trực quan */}
-          <div className="relative flex h-14 w-full max-w-[560px] items-center rounded-full bg-white pr-1.5 pl-4 shadow-xl">
+          {/* Thanh tìm kiếm trực quan kết nối trực tiếp với GiGi AI Matching */}
+          <form
+            onSubmit={handleSearchSubmit}
+            className="relative flex h-14 w-full max-w-[560px] items-center rounded-full bg-white pr-1.5 pl-4 shadow-xl"
+          >
             <SearchIcon size={20} className="shrink-0 text-[#5B6170]" />
             <input
               type="text"
@@ -91,17 +106,17 @@ export const HomeHeroBanner = (props: { className?: string }) => {
               onChange={(e) => {
                 setSearchQuery(e.target.value);
               }}
-              placeholder="Tặng ai, dịp gì? VD: “Mẹ, sinh nhật, 500K”"
+              placeholder="Tặng ai, dịp gì? VD: “Người yêu, 20/11, 500K”"
               className="w-full bg-transparent px-3 text-sm font-semibold text-[#1C1F26] placeholder-[#5B6170] outline-none"
             />
-            <Link
-              href="/nguoi-nhan"
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#1C1F26] transition-transform hover:scale-105 active:scale-95"
+            <button
+              type="submit"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#1C1F26] transition-transform hover:scale-105 active:scale-95"
             >
               <span>Tìm quà</span>
               <ArrowRightIcon size={16} />
-            </Link>
-          </div>
+            </button>
+          </form>
 
           {/* Các huy hiệu sự kiện gần kề của người thân */}
           <div className="flex flex-wrap gap-2 pt-1">

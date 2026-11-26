@@ -4,6 +4,7 @@ import { authReducer } from '@/features/auth/slices/authSlice';
 import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
+import { matchingReducer } from '@/features/matching/slices/matchingSlice';
 import { notificationReducer } from '@/features/notification/slices/notificationSlice';
 import { recipientReducer } from '@/features/recipient/slices/recipientSlice';
 import { earnMediaReducer } from '@/features/wallet/slices/earnMediaSlice';
@@ -15,8 +16,11 @@ import { withdrawalReducer } from '@/features/wallet/slices/withdrawalSlice';
 const rootReducer = combineReducers({
   auth: authReducer,
   billing: billingReducer,
+  calendar: calendarReducer,
   counter: counterReducer,
   recipient: recipientReducer,
+  matching: matchingReducer,
+  notification: notificationReducer,
   wallet: walletReducer,
   luckySpin: luckySpinReducer,
   earnMedia: earnMediaReducer,

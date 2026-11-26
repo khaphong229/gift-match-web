@@ -295,6 +295,14 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
     },
     {
       kind: 'link',
+      label: 'Gợi ý & AI Matching',
+      href: '/admin/matching',
+      icon: SparkleIcon,
+      badge: 'SVC-3',
+      badgeVariant: 'primary',
+    },
+    {
+      kind: 'link',
       label: t('nav_products'),
       href: '/admin/products',
       icon: GiftIcon,

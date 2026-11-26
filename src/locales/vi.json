@@ -77,6 +77,24 @@
     "meta_title": "Người nhận quà",
     "meta_description": "Quản lý danh sách người nhận quà của bạn."
   },
+  "MatchingPage": {
+    "meta_title": "Gợi ý quà tặng chuẩn ý | GiGi AI",
+    "meta_description": "Gợi ý quà tặng thông minh dựa trên tính cách, cung mệnh và ngân sách cùng trợ lý GiGi."
+  },
+  "UserHeader": {
+    "home_label": "GiftMatch – Trang chủ",
+    "nav_gift": "Tặng quà",
+    "nav_recipients": "Người nhận",
+    "nav_calendar": "Lịch",
+    "nav_wishlist": "Wishlist",
+    "nav_coin": "Gift Coin",
+    "search_placeholder": "Tặng ai, dịp gì?",
+    "notifications_aria": "Thông báo",
+    "profile_aria": "Tài khoản của bạn",
+    "wallet_aria": "Ví Gift Coin",
+    "mobile_menu_open": "Mở bảng điều hướng",
+    "mobile_menu_close": "Đóng bảng điều hướng"
+  },
   "UserFooter": {
     "brand_description": "Gợi ý quà tặng phù hợp và có ý nghĩa. Gift Coin không quy đổi ra tiền mặt. Giá & tồn kho lấy từ sàn đối tác.",
     "section_products": "Sản phẩm",

@@ -40,6 +40,24 @@
     "meta_title": "Destinataires de cadeaux",
     "meta_description": "Gérez votre liste de destinataires de cadeaux."
   },
+  "MatchingPage": {
+    "meta_title": "Matching intelligent de cadeaux | GiGi AI",
+    "meta_description": "Recommandations intelligentes de cadeaux basées sur la personnalité, l'astrologie et le budget."
+  },
+  "UserHeader": {
+    "home_label": "GiftMatch – Accueil",
+    "nav_gift": "Idées cadeaux",
+    "nav_recipients": "Destinataires",
+    "nav_calendar": "Calendrier",
+    "nav_wishlist": "Liste d'envies",
+    "nav_coin": "Gift Coin",
+    "search_placeholder": "Pour qui et quelle occasion ?",
+    "notifications_aria": "Notifications",
+    "profile_aria": "Votre compte",
+    "wallet_aria": "Portefeuille Gift Coin",
+    "mobile_menu_open": "Ouvrir le menu de navigation",
+    "mobile_menu_close": "Fermer le menu de navigation"
+  },
   "RecipientForm": {
     "title": "Ajouter un nouveau destinataire",
     "label_name": "Nom",
