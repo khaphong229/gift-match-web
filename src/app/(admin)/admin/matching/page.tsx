@@ -124,7 +124,9 @@ export default function AdminMatchingPage() {
         sessions={sessions}
         total={totalSessions}
         currentPage={currentPage}
-        onPageChange={(newPage) => void loadData(newPage)}
+        onPageChange={async (newPage) => {
+          await loadData(newPage);
+        }}
         onDeleteSession={handleDeleteSession}
         onRefresh={handleRefresh}
         isLoading={isLoading}

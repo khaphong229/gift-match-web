@@ -46,7 +46,7 @@ type AdminMatchingOccasionsProps = {
 };
 
 export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) => {
-  const total = stats?.totalSessions || 1;
+  const total = stats?.totalSessions && stats.totalSessions > 0 ? stats.totalSessions : 1;
   const occasions = stats?.occasionBreakdown ?? [];
 
   return (
@@ -83,7 +83,7 @@ export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) =
               const label = OCCASION_LABEL_MAP[occ.occasionSlug] ?? occ.occasionSlug;
               const percent = Math.min(100, Math.round((occ.count / total) * 100));
               const gradient = OCCASION_GRADIENTS[idx % OCCASION_GRADIENTS.length];
-              const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : null;
+              const rankBadge = ['🥇', '🥈', '🥉'][idx] ?? null;
 
               return (
                 <div key={occ.occasionSlug} className="group space-y-1.5">

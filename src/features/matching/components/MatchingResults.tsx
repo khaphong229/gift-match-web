@@ -82,8 +82,8 @@ export const MatchingResults = () => {
   const relationshipLabel = RELATIONSHIP_LABEL_MAP[criteria.relationship] ?? 'Người thân';
 
   // Sắp xếp sản phẩm theo điểm phù hợp để phân bổ vào 3 vai trò tâm lý học
-  const sorted = [...filteredProducts].sort((a, b) => b.matchScore - a.matchScore);
-  const heroProduct = sorted[0];
+  const sorted = [...filteredProducts].toSorted((a, b) => b.matchScore - a.matchScore);
+  const [heroProduct] = sorted;
 
   if (!heroProduct) {
     return (
@@ -114,7 +114,7 @@ export const MatchingResults = () => {
       badgeClass: 'bg-[#E8F4EC] text-[#1E6B3A] border-[#C3E4CD]',
       titlePrefix: 'An Toàn & Chu Đáo',
       psychologyStrategy: 'Hài lòng 98% · Không sợ chọn sai',
-      psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/i.test(recipientDisplay)
+      psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay)
         ? `Dựa trên tâm lý "Risk Aversion" (ngại rủi ro): Món quà trang trọng, thanh lịch và thiết thực, đảm bảo ${recipientDisplay} luôn hài lòng và trân quý khi sử dụng.`
         : `Dựa trên tâm lý "Risk Aversion" (ngại rủi ro): Món quà thiết thực, dễ sử dụng hàng ngày và vừa vặn ngân sách, đảm bảo ${recipientDisplay} luôn đón nhận với nụ cười hài lòng và dùng được ngay.`,
       product: safeProduct,
@@ -126,7 +126,7 @@ export const MatchingResults = () => {
       badgeClass: 'bg-[#0E7C6B] text-white border-[#0A5F52]',
       titlePrefix: 'Độc Lạ & Bất Ngờ',
       psychologyStrategy: '🔥 89% người mua chọn phương án này',
-      psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/i.test(recipientDisplay)
+      psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay)
         ? `Ứng dụng hiệu ứng đỉnh điểm (Peak-End Rule): Món quà mang tính độc bản, trang trọng và sâu sắc. Đây là "Sweet Spot" giúp tạo dấu ấn cảm xúc khó phai và bày tỏ trọn vẹn tấm lòng tri ân tới ${recipientDisplay}!`
         : `Ứng dụng hiệu ứng đỉnh điểm (Peak-End Rule): Món quà mang tính độc bản, bất ngờ và sâu sắc. Đây là "Sweet Spot" giúp tạo dấu ấn cảm xúc khó phai và gắn kết tình cảm sâu sắc nhất cùng ${recipientDisplay}!`,
       product: heroProduct,
@@ -297,10 +297,12 @@ export const MatchingResults = () => {
                   bgIndex={choice.product.bgIndex}
                   imageUrl={choice.product.imageUrl}
                   isWishlisted={choice.product.isWishlisted}
-                  onSelect={() =>{  handleSelectProduct(choice.product); }}
-                  onToggleWishlist={() =>{ 
-                    handleToggleWishlist(choice.product.id, choice.product.isWishlisted); }
-                  }
+                  onSelect={() => {
+                    handleSelectProduct(choice.product);
+                  }}
+                  onToggleWishlist={() => {
+                    handleToggleWishlist(choice.product.id, choice.product.isWishlisted);
+                  }}
                 />
               </div>
 
@@ -316,7 +318,9 @@ export const MatchingResults = () => {
 
                 <button
                   type="button"
-                  onClick={() =>{  handleSelectProduct(choice.product); }}
+                  onClick={() => {
+                    handleSelectProduct(choice.product);
+                  }}
                   className={`mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition-all ${
                     choice.isHero
                       ? 'bg-[#0E7C6B] text-white shadow-sm hover:bg-[#0A5F52]'
@@ -337,7 +341,9 @@ export const MatchingResults = () => {
         <section className="mt-6 flex flex-col items-center gap-4">
           <button
             type="button"
-            onClick={() =>{  setShowMore(!showMore); }}
+            onClick={() => {
+              setShowMore(!showMore);
+            }}
             className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-6 py-3 text-xs font-bold text-[#1C1F26] shadow-xs transition-colors hover:bg-[#F7F5F0]"
           >
             <FilterIcon size={14} />
@@ -377,8 +383,12 @@ export const MatchingResults = () => {
                     bgIndex={product.bgIndex}
                     imageUrl={product.imageUrl}
                     isWishlisted={product.isWishlisted}
-                    onSelect={() =>{  handleSelectProduct(product); }}
-                    onToggleWishlist={() =>{  handleToggleWishlist(product.id, product.isWishlisted); }}
+                    onSelect={() => {
+                      handleSelectProduct(product);
+                    }}
+                    onToggleWishlist={() => {
+                      handleToggleWishlist(product.id, product.isWishlisted);
+                    }}
                   />
                 ))}
               </div>

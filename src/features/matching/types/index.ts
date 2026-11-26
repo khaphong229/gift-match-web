@@ -20,10 +20,10 @@ export type MatchingRelationship =
   | 'other';
 
 /** Mức độ thấu hiểu của người dùng về người nhận */
-export type UnderstandingLevel = 'new' | 'moderate' | 'deep';
+type UnderstandingLevel = 'new' | 'moderate' | 'deep';
 
 /** Danh sách cung hoàng đạo được GiGi tính toán */
-export type ZodiacSign =
+type ZodiacSign =
   | 'Song Ngư'
   | 'Bạch Dương'
   | 'Kim Ngưu'

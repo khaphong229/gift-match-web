@@ -1,14 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { axiosClient } from '@/libs/AxiosClient';
+import type * as AxiosClientModule from '@/libs/AxiosClient';
 import { adminMatchingApi } from './adminMatchingApi';
 
-vi.mock('@/libs/AxiosClient', () => ({
-  axiosClient: {
-    get: vi.fn(),
-    patch: vi.fn(),
-    delete: vi.fn(),
-  },
+const { mockGet, mockPatch, mockDelete } = vi.hoisted(() => ({
+  mockGet: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  mockPatch: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  mockDelete: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }));
+
+vi.mock(import('@/libs/AxiosClient'), async () => {
+  const actual = await vi.importActual<typeof AxiosClientModule>('@/libs/AxiosClient');
+  return {
+    ...actual,
+    axiosClient: Object.assign(actual.axiosClient, {
+      get: mockGet,
+      patch: mockPatch,
+      delete: mockDelete,
+    }),
+  };
+});
 
 describe('adminMatchingApi service (SVC-3 Admin)', () => {
   beforeEach(() => {
@@ -26,18 +36,18 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
       averageBudget: { avgBudgetMin: 300_000, avgBudgetMax: 800_000 },
     };
 
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({
+    mockGet.mockResolvedValueOnce({
       data: { success: true, data: mockStats },
     });
 
     const stats = await adminMatchingApi.getStats();
     expect(stats.totalSessions).toBe(100);
     expect(stats.successRatePercentage).toBe(95);
-    expect(axiosClient.get).toHaveBeenCalledWith('/matching/admin/stats');
+    expect(mockGet).toHaveBeenCalledWith('/matching/admin/stats');
   });
 
   it('should fallback gracefully when stats API fails', async () => {
-    vi.mocked(axiosClient.get).mockRejectedValueOnce(new Error('Network error'));
+    mockGet.mockRejectedValueOnce(new Error('Network error'));
 
     const stats = await adminMatchingApi.getStats();
     expect(stats).toBeDefined();
@@ -61,7 +71,7 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
       limit: 15,
     };
 
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({
+    mockGet.mockResolvedValueOnce({
       data: { success: true, data: mockSessions },
     });
 
@@ -71,25 +81,25 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
   });
 
   it('should update rule config via PATCH /matching/admin/rules/:id', async () => {
-    vi.mocked(axiosClient.patch).mockResolvedValueOnce({
+    mockPatch.mockResolvedValueOnce({
       data: { success: true, data: { id: 1, scoreDelta: 2, isActive: true } },
     });
 
     const success = await adminMatchingApi.updateRule(1, { scoreDelta: 2, isActive: true });
     expect(success).toBeTruthy();
-    expect(axiosClient.patch).toHaveBeenCalledWith('/matching/admin/rules/1', {
+    expect(mockPatch).toHaveBeenCalledWith('/matching/admin/rules/1', {
       scoreDelta: 2,
       isActive: true,
     });
   });
 
   it('should delete a session via DELETE /matching/admin/sessions/:id', async () => {
-    vi.mocked(axiosClient.delete).mockResolvedValueOnce({
+    mockDelete.mockResolvedValueOnce({
       data: { success: true },
     });
 
     const success = await adminMatchingApi.deleteSession('sess-123');
     expect(success).toBeTruthy();
-    expect(axiosClient.delete).toHaveBeenCalledWith('/matching/admin/sessions/sess-123');
+    expect(mockDelete).toHaveBeenCalledWith('/matching/admin/sessions/sess-123');
   });
 });

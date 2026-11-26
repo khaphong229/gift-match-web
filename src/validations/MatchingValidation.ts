@@ -36,5 +36,3 @@ export const MatchingValidation = z
     message: 'Ngân sách tối đa phải lớn hơn hoặc bằng ngân sách tối thiểu',
     path: ['budgetMax'],
   });
-
-export type MatchingFormValues = z.infer<typeof MatchingValidation>;

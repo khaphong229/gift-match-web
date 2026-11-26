@@ -117,80 +117,79 @@ const QUICK_PROMPTS = [
   'Tặng sếp nam lịch sự 1 triệu',
 ];
 
-/** Sinh lời khuyên động của GiGi theo đối tượng */
-const getAdviceForRelationship = (rel: MatchingRelationship, name: string): string => {
-  switch (rel) {
-    case 'mother':
-    case 'parent': {
-      return `Dành cho ${name || 'Mẹ'}: Ưu tiên các món quà ấm áp, chăm sóc sức khỏe, trà thảo mộc hoặc khăn lụa thể hiện lòng biết ơn và sự hiếu kính.`;
-    }
-    case 'father': {
-      return `Dành cho ${name || 'Bố'}: Nên trang trọng, thiết thực, tốt cho sức khỏe hoặc thú vui tao nhã (trà ngon, đồ thủ công, đồ da).`;
-    }
-    case 'lover': {
-      return `Dành cho ${name || 'Người yêu'}: Ưu tiên quà tặng lãng mạn, tinh tế, nến thơm, mỹ phẩm, trang sức giúp gắn kết tình cảm.`;
-    }
-    case 'boss': {
-      return `Dành cho ${name || 'Sếp'}: Lựa chọn quà tặng trang trọng, cao cấp (bút ký, đồ da, trà thượng hạng) thể hiện sự trân trọng và chuyên nghiệp.`;
-    }
-    case 'partner': {
-      return `Dành cho ${name || 'Đối tác'}: Quà tặng lịch sự, chỉn chu, mang thông điệp hợp tác bền vững, chúc khởi sắc và thăng tiến.`;
-    }
-    case 'friend': {
-      return `Dành cho ${name || 'Bạn bè'}: Quà tặng trẻ trung, thiết thực theo sở thích hoặc đồ ăn vặt, phụ kiện độc đáo.`;
-    }
-    case 'colleague': {
-      return `Dành cho ${name || 'Đồng nghiệp'}: Quà tặng tinh tế, hữu ích nơi văn phòng hoặc góc làm việc thư giãn.`;
-    }
-    case 'child': {
-      return `Dành cho ${name || 'Bé yêu'}: Ưu tiên an toàn, màu sắc sinh động, đồ chơi hoặc thời trang trẻ em.`;
-    }
-    default: {
-      return `Món quà chân thành, đúng sở thích và nằm trong tầm ngân sách sẽ mang lại niềm vui lớn nhất cho ${name || 'người nhận'}.`;
-    }
-  }
+let messageSequence = 0;
+const nextMessageId = (prefix: string): string => {
+  messageSequence += 1;
+  return `${prefix}-${messageSequence}`;
 };
 
-/** Kiểm tra xem văn bản có chứa cụm từ tiếng Việt không (chuẩn hóa ranh giới từ Unicode) */
+/**
+ * Sinh lời khuyên động của GiGi theo đối tượng.
+ *
+ * @param rel - Mối quan hệ với người nhận.
+ * @param name - Tên người nhận.
+ * @returns Lời khuyên phù hợp từ GiGi.
+ */
+const getAdviceForRelationship = (rel: MatchingRelationship, name: string): string => {
+  const displayName = name || 'người nhận';
+  const adviceByRel: Partial<Record<MatchingRelationship, string>> = {
+    mother: `Dành cho ${name || 'Mẹ'}: Ưu tiên các món quà ấm áp, chăm sóc sức khỏe, trà thảo mộc hoặc khăn lụa thể hiện lòng biết ơn và sự hiếu kính.`,
+    parent: `Dành cho ${name || 'Mẹ'}: Ưu tiên các món quà ấm áp, chăm sóc sức khỏe, trà thảo mộc hoặc khăn lụa thể hiện lòng biết ơn và sự hiếu kính.`,
+    father: `Dành cho ${name || 'Bố'}: Nên trang trọng, thiết thực, tốt cho sức khỏe hoặc thú vui tao nhã (trà ngon, đồ thủ công, đồ da).`,
+    lover: `Dành cho ${name || 'Người yêu'}: Ưu tiên quà tặng lãng mạn, tinh tế, nến thơm, mỹ phẩm, trang sức giúp gắn kết tình cảm.`,
+    boss: `Dành cho ${name || 'Sếp'}: Lựa chọn quà tặng trang trọng, cao cấp (bút ký, đồ da, trà thượng hạng) thể hiện sự trân trọng và chuyên nghiệp.`,
+    partner: `Dành cho ${name || 'Đối tác'}: Quà tặng lịch sự, chỉn chu, mang thông điệp hợp tác bền vững, chúc khởi sắc và thăng tiến.`,
+    friend: `Dành cho ${name || 'Bạn bè'}: Quà tặng trẻ trung, thiết thực theo sở thích hoặc đồ ăn vặt, phụ kiện độc đáo.`,
+    colleague: `Dành cho ${name || 'Đồng nghiệp'}: Quà tặng tinh tế, hữu ích nơi văn phòng hoặc góc làm việc thư giãn.`,
+    child: `Dành cho ${name || 'Bé yêu'}: Ưu tiên an toàn, màu sắc sinh động, đồ chơi hoặc thời trang trẻ em.`,
+  };
+  return (
+    adviceByRel[rel] ??
+    `Món quà chân thành, đúng sở thích và nằm trong tầm ngân sách sẽ mang lại niềm vui lớn nhất cho ${displayName}.`
+  );
+};
+
+/**
+ * Kiểm tra xem văn bản có chứa cụm từ tiếng Việt không (chuẩn hóa ranh giới từ Unicode).
+ *
+ * @param text - Chuỗi đầu vào.
+ * @param phrases - Danh sách cụm từ cần kiểm tra.
+ * @returns True nếu văn bản chứa ít nhất một cụm từ.
+ */
 const containsVietnamesePhrase = (text: string, phrases: string[]): boolean => {
   const norm = ` ${text.toLowerCase()} `;
   return phrases.some((phrase) => {
-    const p = phrase.toLowerCase().replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const p = phrase.toLowerCase().replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
     const regex = new RegExp(
       `(?<=^|[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ])${p}(?=[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]|$)`,
-      'i',
+      'iu',
     );
     return regex.test(norm);
   });
 };
 
-/**
- * Smart NLP Entity Parser: Bóc tách đối tượng, dịp, ngân sách và sở thích từ câu gõ tự do
- */
-const parseGiftQuery = (text: string) => {
-  const lower = text.toLowerCase();
-  let relationship: MatchingRelationship | undefined;
-  let recipientName: string | undefined;
-  let occasion: string | undefined;
-  let budgetMin: number | undefined;
-  let budgetMax: number | undefined;
-  const interests: string[] = [];
-  const meanings: string[] = [];
-
-  // 1. Nhận diện mối quan hệ (ưu tiên quan hệ kép trước)
-  if (containsVietnamesePhrase(lower, ['bố mẹ', 'cha mẹ', 'phụ huynh', 'parents'])) {
-    relationship = 'parent';
-    recipientName = 'Bố mẹ';
-  } else if (containsVietnamesePhrase(lower, ['mẹ', 'má', 'mẹ yêu', 'mẹ ruột', 'mom', 'mother'])) {
-    relationship = 'mother';
-    recipientName = 'Mẹ';
-  } else if (
-    containsVietnamesePhrase(lower, ['bố', 'ba', 'cha', 'tía', 'bố yêu', 'dad', 'father'])
-  ) {
-    relationship = 'father';
-    recipientName = 'Bố';
-  } else if (
-    containsVietnamesePhrase(lower, [
+const RELATIONSHIP_RULES: {
+  phrases: string[];
+  relationship: MatchingRelationship;
+  recipientName: string;
+}[] = [
+  {
+    phrases: ['bố mẹ', 'cha mẹ', 'phụ huynh', 'parents'],
+    relationship: 'parent',
+    recipientName: 'Bố mẹ',
+  },
+  {
+    phrases: ['mẹ', 'má', 'mẹ yêu', 'mẹ ruột', 'mom', 'mother'],
+    relationship: 'mother',
+    recipientName: 'Mẹ',
+  },
+  {
+    phrases: ['bố', 'ba', 'cha', 'tía', 'bố yêu', 'dad', 'father'],
+    relationship: 'father',
+    recipientName: 'Bố',
+  },
+  {
+    phrases: [
       'người yêu',
       'bạn gái',
       'bạn trai',
@@ -201,40 +200,62 @@ const parseGiftQuery = (text: string) => {
       'ông xã',
       'ny',
       'lover',
-    ])
-  ) {
-    relationship = 'lover';
-    recipientName = 'Người yêu';
-  } else if (
-    containsVietnamesePhrase(lower, ['sếp', 'boss', 'cấp trên', 'trưởng phòng', 'giám đốc'])
-  ) {
-    relationship = 'boss';
-    recipientName = 'Sếp';
-  } else if (containsVietnamesePhrase(lower, ['đối tác', 'khách hàng', 'partner'])) {
-    relationship = 'partner';
-    recipientName = 'Đối tác';
-  } else if (containsVietnamesePhrase(lower, ['đồng nghiệp', 'colleague'])) {
-    relationship = 'colleague';
-    recipientName = 'Đồng nghiệp';
-  } else if (containsVietnamesePhrase(lower, ['bạn thân', 'bạn bè', 'bạn', 'tri kỷ', 'friend'])) {
-    relationship = 'friend';
-    recipientName = 'Bạn bè';
-  } else if (
-    containsVietnamesePhrase(lower, [
-      'bé',
-      'cháu',
-      'con',
-      'con gái',
-      'con trai',
-      'trẻ em',
-      'em bé',
-      'baby',
-      'kid',
-    ])
-  ) {
-    relationship = 'child';
-    recipientName = 'Bé yêu';
-  } else if (
+    ],
+    relationship: 'lover',
+    recipientName: 'Người yêu',
+  },
+  {
+    phrases: ['sếp', 'boss', 'cấp trên', 'trưởng phòng', 'giám đốc'],
+    relationship: 'boss',
+    recipientName: 'Sếp',
+  },
+  {
+    phrases: ['đối tác', 'khách hàng', 'partner'],
+    relationship: 'partner',
+    recipientName: 'Đối tác',
+  },
+  {
+    phrases: ['đồng nghiệp', 'colleague'],
+    relationship: 'colleague',
+    recipientName: 'Đồng nghiệp',
+  },
+  {
+    phrases: ['bạn thân', 'bạn bè', 'bạn', 'tri kỷ', 'friend'],
+    relationship: 'friend',
+    recipientName: 'Bạn bè',
+  },
+  {
+    phrases: ['bé', 'cháu', 'con', 'con gái', 'con trai', 'trẻ em', 'em bé', 'baby', 'kid'],
+    relationship: 'child',
+    recipientName: 'Bé yêu',
+  },
+];
+
+const detectTeacherName = (lower: string): string => {
+  if (lower.includes('cô chủ nhiệm')) {
+    return lower.includes('cấp 3') ? 'Cô chủ nhiệm cấp 3' : 'Cô chủ nhiệm';
+  }
+  if (lower.includes('thầy chủ nhiệm')) {
+    return 'Thầy chủ nhiệm';
+  }
+  if (lower.includes('cô')) {
+    return 'Cô giáo';
+  }
+  if (lower.includes('thầy')) {
+    return 'Thầy giáo';
+  }
+  return 'Thầy cô';
+};
+
+const detectRelationship = (
+  lower: string,
+): { relationship?: MatchingRelationship; recipientName?: string } => {
+  for (const rule of RELATIONSHIP_RULES) {
+    if (containsVietnamesePhrase(lower, rule.phrases)) {
+      return { relationship: rule.relationship, recipientName: rule.recipientName };
+    }
+  }
+  if (
     containsVietnamesePhrase(lower, [
       'cô chủ nhiệm',
       'thầy chủ nhiệm',
@@ -247,27 +268,16 @@ const parseGiftQuery = (text: string) => {
       'teacher',
     ])
   ) {
-    relationship = 'other';
-    if (lower.includes('cô chủ nhiệm')) {
-      recipientName = lower.includes('cấp 3') ? 'Cô chủ nhiệm cấp 3' : 'Cô chủ nhiệm';
-    } else if (lower.includes('thầy chủ nhiệm')) {
-      recipientName = 'Thầy chủ nhiệm';
-    } else if (lower.includes('cô')) {
-      recipientName = 'Cô giáo';
-    } else if (lower.includes('thầy')) {
-      recipientName = 'Thầy giáo';
-    } else {
-      recipientName = 'Thầy cô';
-    }
+    return { relationship: 'other', recipientName: detectTeacherName(lower) };
   }
+  return {};
+};
 
-  // 2. Nhận diện dịp
-  if (containsVietnamesePhrase(lower, ['20/10', '20-10', 'phụ nữ việt nam', 'phụ nữ vn'])) {
-    occasion = '20/10 (Phụ nữ VN)';
-  } else if (containsVietnamesePhrase(lower, ['8/3', '8-3', 'quốc tế phụ nữ'])) {
-    occasion = '8/3 (Quốc tế Phụ nữ)';
-  } else if (
-    containsVietnamesePhrase(lower, [
+const OCCASION_RULES: { phrases: string[]; occasion: string }[] = [
+  { phrases: ['20/10', '20-10', 'phụ nữ việt nam', 'phụ nữ vn'], occasion: '20/10 (Phụ nữ VN)' },
+  { phrases: ['8/3', '8-3', 'quốc tế phụ nữ'], occasion: '8/3 (Quốc tế Phụ nữ)' },
+  {
+    phrases: [
       '20/11',
       '20-11',
       '20 / 11',
@@ -276,18 +286,23 @@ const parseGiftQuery = (text: string) => {
       'nhà giáo vn',
       'thầy cô',
       'ngày nhà giáo',
-    ])
-  ) {
-    occasion = '20/11 (Nhà giáo VN)';
-  } else if (containsVietnamesePhrase(lower, ['sinh nhật', 'sn', 'birthday'])) {
-    occasion = 'Sinh nhật';
-  } else if (containsVietnamesePhrase(lower, ['tết', 'năm mới', 'tet'])) {
-    occasion = 'Tết Nguyên Đán';
-  } else if (containsVietnamesePhrase(lower, ['giáng sinh', 'noel', 'xmas'])) {
-    occasion = 'Giáng sinh';
-  } else if (containsVietnamesePhrase(lower, ['tân gia', 'nhà mới'])) {
-    occasion = 'Tân gia';
-  } else if (
+    ],
+    occasion: '20/11 (Nhà giáo VN)',
+  },
+  { phrases: ['sinh nhật', 'sn', 'birthday'], occasion: 'Sinh nhật' },
+  { phrases: ['tết', 'năm mới', 'tet'], occasion: 'Tết Nguyên Đán' },
+  { phrases: ['giáng sinh', 'noel', 'xmas'], occasion: 'Giáng sinh' },
+  { phrases: ['tân gia', 'nhà mới'], occasion: 'Tân gia' },
+  { phrases: ['ký hợp đồng', 'hợp đồng', 'chốt deal'], occasion: 'Ký hợp đồng' },
+];
+
+const detectOccasion = (lower: string): string | undefined => {
+  for (const rule of OCCASION_RULES) {
+    if (containsVietnamesePhrase(lower, rule.phrases)) {
+      return rule.occasion;
+    }
+  }
+  if (
     containsVietnamesePhrase(lower, [
       'nghỉ hưu',
       'về hưu',
@@ -298,85 +313,89 @@ const parseGiftQuery = (text: string) => {
       'anniversary',
     ])
   ) {
-    if (lower.includes('nghỉ hưu') || lower.includes('về hưu') || lower.includes('hết công tác')) {
-      occasion = 'Nghỉ hưu & Kỷ niệm chia tay';
-    } else {
-      occasion = 'Kỷ niệm';
-    }
-  } else if (containsVietnamesePhrase(lower, ['ký hợp đồng', 'hợp đồng', 'chốt deal'])) {
-    occasion = 'Ký hợp đồng';
+    return lower.includes('nghỉ hưu') || lower.includes('về hưu') || lower.includes('hết công tác')
+      ? 'Nghỉ hưu & Kỷ niệm chia tay'
+      : 'Kỷ niệm';
   }
+  return undefined;
+};
 
-  // 3. Nhận diện ngân sách (hỗ trợ cả dải rộng: vd 50 nghìn - 1 triệu, 100k - 500k, 1 - 2 triệu)
-  const rangeMatch = lower.match(
-    /(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|ngàn|đồng|đ|vnd)?\s*(?:-|đến|tới)\s*(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|ngàn|đồng|đ|vnd)?/i,
-  );
-  const underMatch = lower.match(
-    /(?:dưới|tầm|khoảng|<=|<)\s*(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|ngàn|đ|vnd)?/i,
-  );
+const scaleAmount = (raw: number, unit: string | undefined): number => {
+  if (unit === 'tr' || unit === 'triệu') {
+    return raw * 1_000_000;
+  }
+  if (unit === 'k' || unit === 'nghìn' || unit === 'ngàn') {
+    return raw * 1000;
+  }
+  if (raw <= 10) {
+    return raw * 1_000_000;
+  }
+  if (raw <= 1000) {
+    return raw * 1000;
+  }
+  return raw;
+};
+
+const ignorePromise = (_promise: Promise<unknown>): void => {
+  // Fire-and-forget wrapper for already try/catch-guarded async thunks
+};
+
+const resolveUnittedMinAmount = (rawMin: number, max: number, unitMax?: string): number => {
+  if (unitMax === 'tr' || unitMax === 'triệu' || max >= 1_000_000) {
+    return rawMin <= 10 ? rawMin * 1_000_000 : rawMin * 1000;
+  }
+  return rawMin * 1000;
+};
+
+const parseRangeMatch = (rangeMatch: RegExpExecArray): { min: number; max: number } => {
+  const rawMin = Number((rangeMatch[1] ?? '').replace(',', '.'));
+  const unitMin = rangeMatch[2]?.toLowerCase();
+  const rawMax = Number((rangeMatch[3] ?? '').replace(',', '.'));
+  const unitMax = rangeMatch[4]?.toLowerCase();
+  let max = scaleAmount(rawMax, unitMax);
+  let min = unitMin ? scaleAmount(rawMin, unitMin) : resolveUnittedMinAmount(rawMin, max, unitMax);
+  if (min > max) {
+    [min, max] = [max, min];
+  }
+  return { min, max };
+};
+
+const parseUnderMatch = (underMatch: RegExpExecArray): { min: number; max: number } => {
+  let val = Number((underMatch[1] ?? '').replace(',', '.'));
+  const unit = underMatch[2]?.toLowerCase();
+  if (unit === 'tr' || unit === 'triệu') {
+    val *= 1_000_000;
+  } else if (unit === 'k' || unit === 'nghìn') {
+    val *= 1000;
+  } else if (val < 100) {
+    val *= 1_000_000;
+  } else if (val <= 1000) {
+    val *= 1000;
+  }
+  return { min: Math.max(50_000, Math.round(val * 0.3)), max: val };
+};
+
+const detectBudget = (lower: string): { budgetMin?: number; budgetMax?: number } => {
+  const rangeMatch =
+    /(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|ngàn|đồng|đ|vnd)?\s*(?:-|đến|tới)\s*(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|ngàn|đồng|đ|vnd)?/iu.exec(
+      lower,
+    );
+  const underMatch =
+    /(?:dưới|tầm|khoảng|<=|<)\s*(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|ngàn|đ|vnd)?/iu.exec(lower);
+
+  let budgetMin: number | undefined;
+  let budgetMax: number | undefined;
 
   if (rangeMatch) {
-    const rawMin = Number((rangeMatch[1] ?? '').replace(',', '.'));
-    const unitMin = rangeMatch[2]?.toLowerCase();
-    const rawMax = Number((rangeMatch[3] ?? '').replace(',', '.'));
-    const unitMax = rangeMatch[4]?.toLowerCase();
-
-    let max = rawMax;
-    if (unitMax === 'tr' || unitMax === 'triệu') {
-      max *= 1_000_000;
-    } else if (unitMax === 'k' || unitMax === 'nghìn' || unitMax === 'ngàn') {
-      max *= 1000;
-    } else if (max <= 10) {
-      max *= 1_000_000;
-    } else if (max <= 1000) {
-      max *= 1000;
-    }
-
-    let min = rawMin;
-    if (unitMin === 'tr' || unitMin === 'triệu') {
-      min *= 1_000_000;
-    } else if (unitMin === 'k' || unitMin === 'nghìn' || unitMin === 'ngàn') {
-      min *= 1000;
-    } else if (!unitMin) {
-      if (unitMax === 'tr' || unitMax === 'triệu' || max >= 1_000_000) {
-        if (rawMin <= 10) {
-          min *= 1_000_000;
-        } else {
-          min *= 1000;
-        }
-      } else if (unitMax === 'k' || unitMax === 'nghìn' || unitMax === 'ngàn' || max <= 1_000_000) {
-        min *= 1000;
-      }
-    }
-
-    if (min > max) {
-      const temp = min;
-      min = max;
-      max = temp;
-    }
-
-    budgetMin = min;
-    budgetMax = max;
+    const parsed = parseRangeMatch(rangeMatch);
+    budgetMin = parsed.min;
+    budgetMax = parsed.max;
   } else if (underMatch) {
-    let val = Number((underMatch[1] ?? '').replace(',', '.'));
-    const unit = underMatch[2]?.toLowerCase();
-    if (unit === 'tr' || unit === 'triệu') {
-      val *= 1_000_000;
-    } else if (unit === 'k' || unit === 'nghìn') {
-      val *= 1000;
-    } else if (val < 100) {
-      val *= 1_000_000;
-    } else if (val <= 1000) {
-      val *= 1000;
-    }
-    budgetMin = Math.max(50_000, Math.round(val * 0.3));
-    budgetMax = val;
+    const parsed = parseUnderMatch(underMatch);
+    budgetMin = parsed.min;
+    budgetMax = parsed.max;
   }
 
-  // Chuẩn hóa khoảng ngân sách:
-  // 1. Luôn áp sàn tối thiểu 50.000đ cho quà tặng chất lượng (chặn đồ 1k-2k vụn vặt)
-  // 2. Nếu người dùng nhập min === max (VD: "từ 1 - 1 triệu", "1 triệu", "tầm 1tr"):
-  //    Tự động mở rộng khoảng giá dung sai thông minh: 70% đến 115% (khoảng 700k - 1.15tr)
   if (budgetMin !== undefined && budgetMax !== undefined) {
     budgetMin = Math.max(50_000, budgetMin);
     if (budgetMin === budgetMax) {
@@ -384,70 +403,258 @@ const parseGiftQuery = (text: string) => {
       budgetMax = Math.round(budgetMax * 1.15);
     }
   }
+  return { budgetMin, budgetMax };
+};
 
-  // 4. Nhận diện sở thích
-  if (/sức khỏe|dầu gió|bổ|đau lưng|mất ngủ|khỏe/i.test(lower)) {
-    interests.push('Chăm sóc sức khỏe');
-    meanings.push('Sức khỏe & Dồi dào');
+const resolveGenderFromText = (
+  text: string,
+  extractedGender: MatchingCriteria['gender'],
+  fallbackGender: MatchingCriteria['gender'],
+): MatchingCriteria['gender'] => {
+  if (extractedGender) {
+    return extractedGender;
   }
-  if (/trà|uống trà|thảo mộc/i.test(lower)) {
-    interests.push('Trà thảo mộc');
+  if (/\b(nữ|bạn gái|cô|chị|mẹ|vợ|bà xã)\b/iu.test(text)) {
+    return 'female';
   }
-  if (/nến|thơm|tinh dầu|thư giãn/i.test(lower)) {
-    interests.push('Nến thơm thư giãn');
+  if (/\b(nam|bạn trai|anh|bố|ba|chồng|ông xã)\b/iu.test(text)) {
+    return 'male';
   }
-  if (/khăn|lụa|choàng/i.test(lower)) {
-    interests.push('Khăn lụa & Phụ kiện');
-  }
-  if (/mỹ phẩm|son|dưỡng da|skincare|trang điểm/i.test(lower)) {
-    interests.push('Mỹ phẩm & Làm đẹp');
-  }
-  if (/trang sức|dây chuyền|nhẫn|vòng|bông tai/i.test(lower)) {
-    interests.push('Trang sức tinh tế');
-  }
-  if (/bút|công sở|sổ tay|văn phòng/i.test(lower)) {
-    interests.push('Đồ công sở & Bút ký');
-  }
-  if (/đồ da|ví|bóp|thắt lưng/i.test(lower)) {
-    interests.push('Đồ da cao cấp');
-  }
-  if (/gia dụng|ly|cốc|bình giữ nhiệt/i.test(lower)) {
-    interests.push('Đồ gia dụng');
-  }
-  if (/ăn vặt|bánh|kẹo|đặc sản/i.test(lower)) {
-    interests.push('Đồ ăn vặt & Đặc sản');
-  }
-  if (/độc lạ|độc đáo|mới lạ|ấn tượng|thủ công|handmade/i.test(lower)) {
-    interests.push('Thủ công mỹ nghệ');
-    meanings.push('Yêu thương & Gắn kết');
-  }
+  return fallbackGender;
+};
 
-  // Tự động bổ sung sở thích và ý nghĩa chuẩn khi nhận diện người nhận là giáo viên / nghỉ hưu
-  if (recipientName && /cô|thầy|giáo viên/i.test(recipientName)) {
-    if (!interests.includes('Trà thảo mộc')) {interests.push('Trà thảo mộc');}
-    if (!interests.includes('Chăm sóc sức khỏe')) {interests.push('Chăm sóc sức khỏe');}
-    if (!interests.includes('Đồ công sở & Bút ký')) {interests.push('Đồ công sở & Bút ký');}
-    if (!meanings.includes('Biết ơn & Trân quý')) {meanings.push('Biết ơn & Trân quý');}
-    if (!meanings.includes('Sức khỏe & Dồi dào')) {meanings.push('Sức khỏe & Dồi dào');}
+const resolveFreeTextBudget = (text: string): { min: number; max: number } | null => {
+  const budgetMatch = /(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|đ|vnd)?/iu.exec(text);
+  if (!budgetMatch) {
+    return null;
   }
+  let val = Number((budgetMatch[1] ?? '').replace(',', '.'));
+  const unit = budgetMatch[2]?.toLowerCase();
+  if (unit === 'tr' || unit === 'triệu') {
+    val *= 1_000_000;
+  } else if (unit === 'k' || unit === 'nghìn') {
+    val *= 1000;
+  } else if (val < 100) {
+    val *= 1_000_000;
+  } else if (val <= 1000) {
+    val *= 1000;
+  }
+  return { min: Math.max(50_000, Math.round(val * 0.3)), max: val };
+};
 
-  // 5. Nhận diện tone từ keywords
-  let tone: string | undefined;
+const DEFAULT_INTERESTS_BY_REL: Record<string, string[]> = {
+  lover: ['Mỹ phẩm & Làm đẹp', 'Nến thơm thư giãn', 'Trang sức tinh tế'],
+  mother: ['Chăm sóc sức khỏe', 'Trà thảo mộc', 'Khăn lụa & Phụ kiện'],
+  father: ['Chăm sóc sức khỏe', 'Trà thảo mộc', 'Đồ da cao cấp'],
+  parent: ['Chăm sóc sức khỏe', 'Trà thảo mộc'],
+  friend: ['Đồ ăn vặt & Đặc sản', 'Đồ gia dụng'],
+  colleague: ['Đồ công sở & Bút ký', 'Trà thảo mộc'],
+  boss: ['Đồ công sở & Bút ký', 'Đồ da cao cấp'],
+  partner: ['Đồ công sở & Bút ký', 'Thủ công mỹ nghệ'],
+  child: ['Mẹ và bé', 'Đồ ăn vặt & Đặc sản'],
+  other: [],
+};
+
+const resolveMergedInterests = (
+  relChanged: boolean,
+  finalRel: MatchingRelationship,
+  baseInterests: string[],
+  combinedInterests: string[],
+): string[] => {
+  if (combinedInterests.length > 0) {
+    return [...new Set([...baseInterests, ...combinedInterests])];
+  }
+  return relChanged ? (DEFAULT_INTERESTS_BY_REL[finalRel] ?? []) : baseInterests;
+};
+
+const resolveMergedRecipientName = (
+  targetRecipientName: string | undefined,
+  relChanged: boolean,
+  currentName: string,
+): string => {
+  if (targetRecipientName) {
+    return targetRecipientName;
+  }
+  return relChanged ? 'Người nhận' : currentName || 'Người nhận';
+};
+
+const checkWantsInstantResults = (text: string, targetBudgetMax?: number): boolean => {
+  const hasExplicitBudget =
+    Boolean(targetBudgetMax) ||
+    /\b(\d+\s*(?:k|tr|triệu|nghìn|đ|vnd|lít|củ)|dưới\s*\d+|khoảng\s*\d+|tầm\s*\d+|ngân sách|giá tầm)\b/iu.test(
+      text,
+    );
+  return (
+    hasExplicitBudget ||
+    /\b(gợi ý luôn|chọn luôn|xem luôn|xem ngay|kết quả|tìm luôn|gợi ý ngay)\b/iu.test(text)
+  );
+};
+
+const resolveMergedMeanings = (
+  baseMeanings: string[],
+  extractedMeanings: string[] | undefined,
+  localMeanings: string[],
+): string[] => {
+  const combined = [...new Set([...(extractedMeanings ?? []), ...localMeanings])];
+  return combined.length > 0 ? [...new Set([...baseMeanings, ...combined])] : baseMeanings;
+};
+
+const resolveTargetStage = (
+  text: string,
+  extractedStage: MatchingCriteria['relationshipStage'],
+  fallbackStage: MatchingCriteria['relationshipStage'],
+): MatchingCriteria['relationshipStage'] => {
+  if (extractedStage) {
+    return extractedStage;
+  }
+  return /mới quen|mới yêu|mới hẹn hò|mới tìm hiểu|vừa quen/iu.test(text)
+    ? 'new_dating'
+    : fallbackStage;
+};
+
+const buildMergedCriteriaFromIntent = (
+  text: string,
+  criteria: MatchingCriteria,
+  extracted: GigiAiIntentResult['extractedCriteria'],
+  localParsed: ReturnType<typeof parseGiftQuery>,
+): {
+  mergedCriteria: MatchingCriteria;
+  hasTarget: boolean;
+  wantsInstantResults: boolean;
+  targetRecipientName?: string;
+  targetOccasion?: string;
+} => {
+  const targetRel = extracted.relationship ?? localParsed.relationship;
+  const targetRecipientName = extracted.recipientName ?? localParsed.recipientName;
+  const targetOccasion = extracted.occasion ?? localParsed.occasion;
+  const targetBudgetMin = extracted.budgetMin ?? localParsed.budgetMin;
+  const targetBudgetMax = extracted.budgetMax ?? localParsed.budgetMax;
+  const targetGender = resolveGenderFromText(text, extracted.gender, criteria.gender);
+  const targetStage = resolveTargetStage(
+    text,
+    extracted.relationshipStage,
+    criteria.relationshipStage,
+  );
+  const combinedInterests = [
+    ...new Set([...(extracted.interests ?? []), ...localParsed.interests]),
+  ];
+
+  const relChanged = Boolean(targetRel && targetRel !== criteria.relationship);
+  const baseInterests = relChanged ? [] : criteria.interests;
+  const baseMeanings = relChanged ? [] : criteria.meanings;
+  const finalRel = targetRel ?? criteria.relationship;
+
+  const mergedCriteria: MatchingCriteria = {
+    ...criteria,
+    recipientId: undefined,
+    relationship: finalRel,
+    recipientName: resolveMergedRecipientName(
+      targetRecipientName,
+      relChanged,
+      criteria.recipientName,
+    ),
+    occasion: targetOccasion ?? criteria.occasion,
+    budgetMin: targetBudgetMin ?? criteria.budgetMin,
+    budgetMax: targetBudgetMax ?? criteria.budgetMax,
+    interests: resolveMergedInterests(relChanged, finalRel, baseInterests, combinedInterests),
+    meanings: resolveMergedMeanings(baseMeanings, extracted.meanings, localParsed.meanings),
+    gender: targetGender,
+    relationshipStage: targetStage,
+    understandingLevel: targetStage === 'new_dating' ? 'new' : criteria.understandingLevel,
+    ...(localParsed.tone ? { tone: localParsed.tone } : {}),
+  };
+
+  return {
+    mergedCriteria,
+    hasTarget: Boolean(targetRel ?? targetOccasion ?? targetBudgetMax),
+    wantsInstantResults: checkWantsInstantResults(text, targetBudgetMax),
+    targetRecipientName,
+    targetOccasion,
+  };
+};
+
+const INTEREST_REGEX_RULES: { regex: RegExp; interest: string; meaning?: string }[] = [
+  {
+    regex: /sức khỏe|dầu gió|bổ|đau lưng|mất ngủ|khỏe/iu,
+    interest: 'Chăm sóc sức khỏe',
+    meaning: 'Sức khỏe & Dồi dào',
+  },
+  { regex: /trà|uống trà|thảo mộc/iu, interest: 'Trà thảo mộc' },
+  { regex: /nến|thơm|tinh dầu|thư giãn/iu, interest: 'Nến thơm thư giãn' },
+  { regex: /khăn|lụa|choàng/iu, interest: 'Khăn lụa & Phụ kiện' },
+  { regex: /mỹ phẩm|son|dưỡng da|skincare|trang điểm/iu, interest: 'Mỹ phẩm & Làm đẹp' },
+  { regex: /trang sức|dây chuyền|nhẫn|vòng|bông tai/iu, interest: 'Trang sức tinh tế' },
+  { regex: /bút|công sở|sổ tay|văn phòng/iu, interest: 'Đồ công sở & Bút ký' },
+  { regex: /đồ da|ví|bóp|thắt lưng/iu, interest: 'Đồ da cao cấp' },
+  { regex: /gia dụng|ly|cốc|bình giữ nhiệt/iu, interest: 'Đồ gia dụng' },
+  { regex: /ăn vặt|bánh|kẹo|đặc sản/iu, interest: 'Đồ ăn vặt & Đặc sản' },
+  {
+    regex: /độc lạ|độc đáo|mới lạ|ấn tượng|thủ công|handmade/iu,
+    interest: 'Thủ công mỹ nghệ',
+    meaning: 'Yêu thương & Gắn kết',
+  },
+];
+
+const detectInterestsAndMeanings = (
+  lower: string,
+  recipientName?: string,
+): { interests: string[]; meanings: string[] } => {
+  const interests: string[] = [];
+  const meanings: string[] = [];
+  for (const rule of INTEREST_REGEX_RULES) {
+    if (rule.regex.test(lower)) {
+      interests.push(rule.interest);
+      if (rule.meaning) {
+        meanings.push(rule.meaning);
+      }
+    }
+  }
+  if (recipientName && /cô|thầy|giáo viên/iu.test(recipientName)) {
+    for (const item of ['Trà thảo mộc', 'Chăm sóc sức khỏe', 'Đồ công sở & Bút ký']) {
+      if (!interests.includes(item)) {
+        interests.push(item);
+      }
+    }
+    for (const m of ['Biết ơn & Trân quý', 'Sức khỏe & Dồi dào']) {
+      if (!meanings.includes(m)) {
+        meanings.push(m);
+      }
+    }
+  }
+  return { interests, meanings };
+};
+
+const detectTone = (lower: string): string | undefined => {
   if (containsVietnamesePhrase(lower, ['nghỉ hưu', 'về hưu', 'kỷ niệm', 'tri ân', 'trang trọng'])) {
-    tone = 'formal';
-  } else if (
+    return 'formal';
+  }
+  if (
     containsVietnamesePhrase(lower, ['người yêu', 'bạn gái', 'bạn trai', 'vợ', 'chồng', 'lãng mạn'])
   ) {
-    tone = 'romantic';
-  } else if (
-    containsVietnamesePhrase(lower, ['buồn', 'stress', 'mệt', 'thăm ốm', 'chữa lành', 'an ủi'])
-  ) {
-    tone = 'healing';
-  } else if (
-    containsVietnamesePhrase(lower, ['tân gia', 'thăng chức', 'khai trương', 'chúc mừng'])
-  ) {
-    tone = 'celebratory';
+    return 'romantic';
   }
+  if (containsVietnamesePhrase(lower, ['buồn', 'stress', 'mệt', 'thăm ốm', 'chữa lành', 'an ủi'])) {
+    return 'healing';
+  }
+  if (containsVietnamesePhrase(lower, ['tân gia', 'thăng chức', 'khai trương', 'chúc mừng'])) {
+    return 'celebratory';
+  }
+  return undefined;
+};
+
+/**
+ * Smart NLP Entity Parser: Bóc tách đối tượng, dịp, ngân sách và sở thích từ câu gõ tự do.
+ *
+ * @param text - Câu nhập tự nhiên của người dùng.
+ * @returns Tập tiêu chí bóc tách được.
+ */
+const parseGiftQuery = (text: string) => {
+  const lower = text.toLowerCase();
+  const { relationship, recipientName } = detectRelationship(lower);
+  const occasion = detectOccasion(lower);
+  const { budgetMin, budgetMax } = detectBudget(lower);
+  const { interests, meanings } = detectInterestsAndMeanings(lower, recipientName);
+  const tone = detectTone(lower);
 
   return {
     relationship,
@@ -470,6 +677,34 @@ type ChatMessage = {
   advice?: string;
 };
 
+const CriteriaStatusItem = ({
+  active,
+  label,
+  value,
+}: {
+  active: boolean;
+  label: string;
+  value: string | null;
+}) => (
+  <div className="flex items-start gap-2.5">
+    {active ? (
+      <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#E2F1EE] text-[#0A5F52]">
+        <CheckIcon size={12} strokeWidth={2.4} />
+      </span>
+    ) : (
+      <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[10px] font-bold text-[#7C8293]">
+        ·
+      </span>
+    )}
+    <div>
+      <div className="font-bold text-[#5B6170]">{label}</div>
+      <div className="text-sm font-semibold text-[#1C1F26]">
+        {value ?? <span className="font-normal text-[#7C8293] italic">Chưa chọn</span>}
+      </div>
+    </div>
+  </div>
+);
+
 export const MatchingWizard = () => {
   const dispatch = useAppDispatch();
   const criteria = useAppSelector((state) => state.matching.criteria);
@@ -491,13 +726,6 @@ export const MatchingWizard = () => {
   const initialQuery = searchParams.get('q');
   const hasTriggeredQueryRef = useRef(false);
 
-  // Task 1: Reset state khi mount mới nếu không có initialQuery
-  useEffect(() => {
-    if (!initialQuery) {
-      dispatch(resetCriteria());
-    }
-  }, []); // dependency array rỗng = chỉ chạy 1 lần khi mount
-
   // Khởi tạo tin nhắn chào đầu tiên của GiGi
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -509,18 +737,11 @@ export const MatchingWizard = () => {
   ]);
 
   useEffect(() => {
-    void dispatch(fetchRecipients());
-  }, [dispatch]);
-
-  // Lắng nghe câu hỏi từ trang chủ truyền sang (?q=...) để GiGi tự động xử lý ngay
-  useEffect(() => {
-    if (initialQuery && !hasTriggeredQueryRef.current) {
-      hasTriggeredQueryRef.current = true;
-      void handleSendMessage(undefined, initialQuery);
-    } else if (!initialQuery && !sessionId && criteria.relationship) {
+    if (!initialQuery) {
       dispatch(resetCriteria());
     }
-  }, [initialQuery]);
+    ignorePromise(dispatch(fetchRecipients()));
+  }, [dispatch, initialQuery]);
 
   // Tự động cuộn nội bộ khung chat xuống dưới cùng mà KHÔNG làm giật trang web (không cuộn window)
   useEffect(() => {
@@ -532,7 +753,12 @@ export const MatchingWizard = () => {
     }
   }, [messages]);
 
-  /** Thực hiện gọi API gợi ý quà và chuyển mượt sang màn hình kết quả chuyên dụng (Phương án A) */
+  /**
+   * Thực hiện gọi API gợi ý quà và chuyển mượt sang màn hình kết quả chuyên dụng (Phương án A).
+   *
+   * @param criteriaToUse - Tiêu chí lọc quà để gửi lên server.
+   * @param customAdvice - Lời khuyên tuỳ chỉnh từ GiGi (nếu có).
+   */
   const triggerMatchingRecommendations = async (
     criteriaToUse: MatchingCriteria,
     customAdvice?: string,
@@ -542,15 +768,16 @@ export const MatchingWizard = () => {
       const resultAction = await dispatch(fetchRecommendations(criteriaToUse));
       setIsTyping(false);
 
-      if (fetchRecommendations.fulfilled.match(resultAction)) {
+      if (resultAction.type === fetchRecommendations.fulfilled.type) {
         const advice =
-          customAdvice ||
+          customAdvice ??
           getAdviceForRelationship(criteriaToUse.relationship, criteriaToUse.recipientName);
+        const recipientLabel = criteriaToUse.recipientName || 'người nhận';
 
         const botMsg: ChatMessage = {
-          id: `msg-${Date.now()}`,
+          id: nextMessageId('msg'),
           sender: 'gigi',
-          text: `Tuyệt vời! Dựa trên tiêu chí cho ${criteriaToUse.recipientName || 'người nhận'} vào dịp ${criteriaToUse.occasion} (ngân sách ${criteriaToUse.budgetMin.toLocaleString('vi-VN')}đ – ${criteriaToUse.budgetMax.toLocaleString('vi-VN')}đ), GiGi đã chọn lọc được 3 phương án quà tặng tối ưu theo tâm lý học. Đang mở bảng kết quả chi tiết cho bạn... 🎁✨`,
+          text: `Tuyệt vời! Dựa trên tiêu chí cho ${recipientLabel} vào dịp ${criteriaToUse.occasion} (ngân sách ${criteriaToUse.budgetMin.toLocaleString('vi-VN')}đ – ${criteriaToUse.budgetMax.toLocaleString('vi-VN')}đ), GiGi đã chọn lọc được 3 phương án quà tặng tối ưu theo tâm lý học. Đang mở bảng kết quả chi tiết cho bạn... 🎁✨`,
           step: 'results',
           advice,
         };
@@ -566,7 +793,7 @@ export const MatchingWizard = () => {
         setMessages((prev) => [
           ...prev,
           {
-            id: `msg-${Date.now()}`,
+            id: nextMessageId('msg'),
             sender: 'gigi',
             text: 'Rất tiếc, đã có lỗi khi tìm quà. Bạn vui lòng thử lại nhé!',
             step: 'results',
@@ -578,7 +805,11 @@ export const MatchingWizard = () => {
     }
   };
 
-  /** Xử lý khi chọn người nhận từ nút bấm */
+  /**
+   * Xử lý khi chọn người nhận từ nút bấm.
+   *
+   * @param opt - Tùy chọn mối quan hệ được chọn.
+   */
   const handleSelectRecipient = (opt: (typeof relationshipOptions)[number]) => {
     const defaultInterestsForRel: Record<string, string[]> = {
       lover: ['Mỹ phẩm & Làm đẹp', 'Nến thơm thư giãn', 'Trang sức tinh tế'],
@@ -617,7 +848,7 @@ export const MatchingWizard = () => {
 
     // Thêm tin nhắn của User
     const userMsg: ChatMessage = {
-      id: `usr-${Date.now()}`,
+      id: nextMessageId('usr'),
       sender: 'user',
       text: `Tôi muốn tìm quà cho ${opt.label}`,
     };
@@ -628,7 +859,7 @@ export const MatchingWizard = () => {
     setTimeout(() => {
       setIsTyping(false);
       const botMsg: ChatMessage = {
-        id: `bot-${Date.now()}`,
+        id: nextMessageId('bot'),
         sender: 'gigi',
         text: `Tuyệt vời! Bạn muốn tặng ${opt.label} vào dịp đặc biệt nào?`,
         step: 'occasion',
@@ -638,7 +869,11 @@ export const MatchingWizard = () => {
     }, 350);
   };
 
-  /** Xử lý khi chọn dịp tặng từ nút bấm */
+  /**
+   * Xử lý khi chọn dịp tặng từ nút bấm.
+   *
+   * @param occ - Dịp tặng quà được chọn.
+   */
   const handleSelectOccasion = (occ: (typeof occasionOptions)[number]) => {
     const newCriteria: MatchingCriteria = {
       ...criteria,
@@ -647,7 +882,7 @@ export const MatchingWizard = () => {
     dispatch(setCriteria(newCriteria));
 
     const userMsg: ChatMessage = {
-      id: `usr-${Date.now()}`,
+      id: nextMessageId('usr'),
       sender: 'user',
       text: `Dịp ${occ.label}`,
     };
@@ -658,7 +893,7 @@ export const MatchingWizard = () => {
     setTimeout(() => {
       setIsTyping(false);
       const botMsg: ChatMessage = {
-        id: `bot-${Date.now()}`,
+        id: nextMessageId('bot'),
         sender: 'gigi',
         text: 'Khoảng ngân sách dự kiến của bạn là bao nhiêu cho món quà này?',
         step: 'budget',
@@ -668,7 +903,11 @@ export const MatchingWizard = () => {
     }, 350);
   };
 
-  /** Xử lý khi chọn khoảng ngân sách */
+  /**
+   * Xử lý khi chọn khoảng ngân sách.
+   *
+   * @param preset - Mức ngân sách được chọn.
+   */
   const handleSelectBudget = (preset: (typeof budgetPresets)[number]) => {
     const newCriteria: MatchingCriteria = {
       ...criteria,
@@ -679,7 +918,7 @@ export const MatchingWizard = () => {
     dispatch(setBudgetRange({ min: preset.min, max: preset.max }));
 
     const userMsg: ChatMessage = {
-      id: `usr-${Date.now()}`,
+      id: nextMessageId('usr'),
       sender: 'user',
       text: `Tầm giá: ${preset.label}`,
     };
@@ -688,7 +927,7 @@ export const MatchingWizard = () => {
 
     // Nếu đã có sở thích hoặc đã đủ thông tin cốt lõi -> Gợi ý quà ngay
     if (newCriteria.interests && newCriteria.interests.length > 0) {
-      void triggerMatchingRecommendations(newCriteria);
+      ignorePromise(triggerMatchingRecommendations(newCriteria));
       return;
     }
 
@@ -697,7 +936,7 @@ export const MatchingWizard = () => {
     setTimeout(() => {
       setIsTyping(false);
       const botMsg: ChatMessage = {
-        id: `bot-${Date.now()}`,
+        id: nextMessageId('bot'),
         sender: 'gigi',
         text: `${newCriteria.recipientName || 'Người nhận'} có sở thích gì đặc biệt hoặc bạn muốn gửi gắm thông điệp nào không? (Chọn bên dưới hoặc bấm Xem gợi ý ngay)`,
         step: 'interests',
@@ -707,28 +946,28 @@ export const MatchingWizard = () => {
     }, 350);
   };
 
-  /** Xử lý khi người dùng gõ tin nhắn tự do vào ô input (hoặc truyền từ trang chủ) */
+  /**
+   * Xử lý khi người dùng gõ tin nhắn tự do vào ô input (hoặc truyền từ trang chủ).
+   *
+   * @param e - Sự kiện form (nếu có).
+   * @param manualText - Chuỗi truyền trực tiếp (ví dụ từ quick prompt hoặc URL).
+   */
   const handleSendMessage = async (e?: React.SyntheticEvent, manualText?: string) => {
     if (e) {
       e.preventDefault();
     }
     const text = (manualText ?? inputAnswer).trim();
-    if (!text) {return;}
+    if (!text) {
+      return;
+    }
 
     if (!manualText) {
       setInputAnswer('');
     }
 
-    // 1. Thêm tin nhắn của User
-    const userMsg: ChatMessage = {
-      id: `usr-${Date.now()}`,
-      sender: 'user',
-      text,
-    };
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [...prev, { id: nextMessageId('usr'), sender: 'user', text }]);
     setIsTyping(true);
 
-    // 2. Gọi GiGi AI Semantic Parser & Guardrails qua API Gateway (SVC-3 /api/v1/matching/ai/parse-intent)
     let aiResult: GigiAiIntentResult;
     try {
       aiResult = await matchingApi.parseAiIntent(text);
@@ -741,160 +980,69 @@ export const MatchingWizard = () => {
     }
     setIsTyping(false);
 
-    // 3. Nếu người dùng hỏi chủ đề ngoài luồng (viết code, giải toán, kiến thức chung...) -> Guardrail từ chối thân thiện
     if (!aiResult.isGiftRelated) {
-      const refusalMsg: ChatMessage = {
-        id: `bot-refusal-${Date.now()}`,
-        sender: 'gigi',
-        text:
-          aiResult.refusalMessage ??
-          'Dạ em là GiGi - chuyên gia tư vấn quà tặng của GiftMatch thôi nè! 🌸 Em chỉ có thể hỗ trợ các thông tin tìm và chọn quà tặng thôi ạ. Bạn đang cần tìm quà cho ai hay dịp nào thế ạ? 🎁',
-      };
-      setMessages((prev) => [...prev, refusalMsg]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextMessageId('bot-refusal'),
+          sender: 'gigi',
+          text:
+            aiResult.refusalMessage ??
+            'Dạ em là GiGi - chuyên gia tư vấn quà tặng của GiftMatch thôi nè! 🌸 Em chỉ có thể hỗ trợ các thông tin tìm và chọn quà tặng thôi ạ. Bạn đang cần tìm quà cho ai hay dịp nào thế ạ? 🎁',
+        },
+      ]);
       return;
     }
 
-    // 4. Kết hợp dữ liệu bóc tách từ AI và quy tắc cục bộ
     const localParsed = parseGiftQuery(text);
     const extracted = aiResult.extractedCriteria;
+    const { mergedCriteria, hasTarget, wantsInstantResults, targetRecipientName, targetOccasion } =
+      buildMergedCriteriaFromIntent(text, criteria, extracted, localParsed);
 
-    const targetRel =
-      (extracted.relationship) ?? localParsed.relationship;
-    const targetRecipientName = extracted.recipientName ?? localParsed.recipientName;
-    const targetOccasion = extracted.occasion ?? localParsed.occasion;
-    const targetBudgetMin = extracted.budgetMin ?? localParsed.budgetMin;
-    const targetBudgetMax = extracted.budgetMax ?? localParsed.budgetMax;
-    const targetGender =
-      extracted.gender ??
-      (/\b(nữ|bạn gái|cô|chị|mẹ|vợ|bà xã)\b/i.test(text)
-        ? 'female'
-        : (/\b(nam|bạn trai|anh|bố|ba|chồng|ông xã)\b/i.test(text)
-          ? 'male'
-          : criteria.gender));
-    const targetStage =
-      extracted.relationshipStage ??
-      (/mới quen|mới yêu|mới hẹn hò|mới tìm hiểu|vừa quen/i.test(text)
-        ? 'new_dating'
-        : criteria.relationshipStage);
-    const combinedInterests = [...new Set([...extracted.interests ?? [], ...localParsed.interests])];
-    const combinedMeanings = [...new Set([...extracted.meanings ?? [], ...localParsed.meanings])];
-
-    const hasExplicitBudget =
-      Boolean(targetBudgetMax) ||
-      /\b(\d+\s*(?:k|tr|triệu|nghìn|đ|vnd|lít|củ)|dưới\s*\d+|khoảng\s*\d+|tầm\s*\d+|ngân sách|giá tầm)\b/i.test(
-        text,
-      );
-
-    const wantsInstantResults =
-      hasExplicitBudget ||
-      /\b(gợi ý luôn|chọn luôn|xem luôn|xem ngay|kết quả|tìm luôn|gợi ý ngay)\b/i.test(text);
-
-    // 5. Nếu phát hiện đối tượng, dịp hoặc ngân sách
-    if (targetRel || targetOccasion || targetBudgetMax) {
-      const relChanged = Boolean(targetRel && targetRel !== criteria.relationship);
-      const baseInterests = relChanged ? [] : criteria.interests;
-      const baseMeanings = relChanged ? [] : criteria.meanings;
-
-      const finalRel = targetRel ?? criteria.relationship;
-      const defaultInterestsForRel: Record<string, string[]> = {
-        lover: ['Mỹ phẩm & Làm đẹp', 'Nến thơm thư giãn', 'Trang sức tinh tế'],
-        mother: ['Chăm sóc sức khỏe', 'Trà thảo mộc', 'Khăn lụa & Phụ kiện'],
-        father: ['Chăm sóc sức khỏe', 'Trà thảo mộc', 'Đồ da cao cấp'],
-        parent: ['Chăm sóc sức khỏe', 'Trà thảo mộc'],
-        friend: ['Đồ ăn vặt & Đặc sản', 'Đồ gia dụng'],
-        colleague: ['Đồ công sở & Bút ký', 'Trà thảo mộc'],
-        boss: ['Đồ công sở & Bút ký', 'Đồ da cao cấp'],
-        partner: ['Đồ công sở & Bút ký', 'Thủ công mỹ nghệ'],
-        child: ['Mẹ và bé', 'Đồ ăn vặt & Đặc sản'],
-        other: [],
-      };
-
-      const resolvedInterests =
-        combinedInterests.length > 0
-          ? [...new Set([...baseInterests, ...combinedInterests])]
-          : (relChanged
-            ? (defaultInterestsForRel[finalRel] ?? [])
-            : baseInterests);
-
-      const mergedCriteria: MatchingCriteria = {
-        ...criteria,
-        recipientId: undefined,
-        relationship: finalRel,
-        recipientName:
-          targetRecipientName ?? (relChanged ? undefined : criteria.recipientName) ?? 'Người nhận',
-        occasion: targetOccasion ?? criteria.occasion,
-        budgetMin: targetBudgetMin ?? criteria.budgetMin,
-        budgetMax: targetBudgetMax ?? criteria.budgetMax,
-        interests: resolvedInterests,
-        meanings:
-          combinedMeanings.length > 0
-            ? [...new Set([...baseMeanings, ...combinedMeanings])]
-            : baseMeanings,
-        gender: targetGender,
-        relationshipStage: targetStage,
-        understandingLevel: targetStage === 'new_dating' ? 'new' : criteria.understandingLevel,
-        ...(localParsed.tone ? { tone: localParsed.tone } : {}),
-      };
-
+    if (hasTarget) {
       dispatch(setCriteria(mergedCriteria));
-
-      // NẾU đã có ngân sách cụ thể HOẶC người dùng bảo xem luôn -> Gợi ý quà ngay
       if (wantsInstantResults) {
-        void triggerMatchingRecommendations(mergedCriteria, extracted.greetingAdvice);
+        ignorePromise(triggerMatchingRecommendations(mergedCriteria, extracted.greetingAdvice));
         return;
       }
 
-      // NẾU chưa có ngân sách -> GiGi đưa lời khuyên tư vấn và khai thác tiếp ngân sách
       setIsTyping(true);
       setTimeout(() => {
         setIsTyping(false);
-        let ackMessage = extracted.greetingAdvice
+        const targetLabel = targetRecipientName ?? 'người nhận';
+        const occasionSuffix = targetOccasion ? ` vào dịp ${targetOccasion}` : '';
+        const intro = extracted.greetingAdvice
           ? `${extracted.greetingAdvice}\n\n`
-          : `GiGi đã hiểu bạn muốn tìm một món quà đặc biệt dành tặng ${targetRecipientName || 'người nhận'}${targetOccasion ? ` vào dịp ${targetOccasion}` : ''} rồi nè! 🥰\n\n`;
-        ackMessage +=
-          'Để GiGi chọn lọc những món quà vừa độc đáo vừa hợp túi tiền nhất, khoảng ngân sách dự kiến của bạn là bao nhiêu thế ạ? (Bạn có thể bấm chọn nhanh các mức bên dưới hoặc bấm "Xem gợi ý ngay" nhé!)';
+          : `GiGi đã hiểu bạn muốn tìm một món quà đặc biệt dành tặng ${targetLabel}${occasionSuffix} rồi nè! 🥰\n\n`;
+        const ackMessage = `${intro}Để GiGi chọn lọc những món quà vừa độc đáo vừa hợp túi tiền nhất, khoảng ngân sách dự kiến của bạn là bao nhiêu thế ạ? (Bạn có thể bấm chọn nhanh các mức bên dưới hoặc bấm "Xem gợi ý ngay" nhé!)`;
 
         setMessages((prev) => [
           ...prev,
-          {
-            id: `bot-ask-budget-${Date.now()}`,
-            sender: 'gigi',
-            text: ackMessage,
-            step: 'budget',
-          },
+          { id: nextMessageId('bot-ask-budget'), sender: 'gigi', text: ackMessage, step: 'budget' },
         ]);
         setCurrentStep('budget');
       }, 350);
       return;
     }
 
-    // 6. Nếu đang ở bước Budget mà người dùng gõ số tiền tự do
     if (currentStep === 'budget') {
-      const budgetMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|đ|vnd)?/i);
-      if (budgetMatch) {
-        let val = Number((budgetMatch[1] ?? '').replace(',', '.'));
-        const unit = budgetMatch[2]?.toLowerCase();
-        if (unit === 'tr' || unit === 'triệu') {val *= 1_000_000;}
-        else if (unit === 'k' || unit === 'nghìn') {val *= 1_000;}
-        else if (val < 100) {val *= 1_000_000;}
-        else if (val <= 1000) {val *= 1_000;}
-
+      const parsedBudget = resolveFreeTextBudget(text);
+      if (parsedBudget) {
         const updatedCriteria: MatchingCriteria = {
           ...criteria,
-          budgetMin: Math.max(50_000, Math.round(val * 0.3)),
-          budgetMax: val,
+          budgetMin: parsedBudget.min,
+          budgetMax: parsedBudget.max,
         };
         dispatch(setCriteria(updatedCriteria));
-        void triggerMatchingRecommendations(updatedCriteria);
+        ignorePromise(triggerMatchingRecommendations(updatedCriteria));
         return;
       }
     }
 
-    // 6. Nếu ở bước nhập tên người nhận
     if (currentStep === 'recipient') {
       const isSentence =
-        text.trim().split(/\s+/).length > 2 ||
-        /\b(tôi|mình|muốn|tìm|quà|cho|tặng|đang|nhờ|cần)\b/i.test(text);
+        text.trim().split(/\s+/u).length > 2 ||
+        /\b(tôi|mình|muốn|tìm|quà|cho|tặng|đang|nhờ|cần)\b/iu.test(text);
 
       if (isSentence) {
         setIsTyping(true);
@@ -903,7 +1051,7 @@ export const MatchingWizard = () => {
           setMessages((prev) => [
             ...prev,
             {
-              id: `bot-${Date.now()}`,
+              id: nextMessageId('bot'),
               sender: 'gigi',
               text: 'Dạ GiGi đã lắng nghe! Để GiGi có thể gợi ý món quà phù hợp nhất, bạn có thể chọn người nhận bên dưới hoặc cho GiGi biết rõ hơn nhé! 🎁',
               step: 'recipient',
@@ -913,18 +1061,14 @@ export const MatchingWizard = () => {
         return;
       }
 
-      const updated: MatchingCriteria = {
-        ...criteria,
-        recipientName: text,
-      };
-      dispatch(setCriteria(updated));
+      dispatch(setCriteria({ ...criteria, recipientName: text }));
       setIsTyping(true);
       setTimeout(() => {
         setIsTyping(false);
         setMessages((prev) => [
           ...prev,
           {
-            id: `bot-${Date.now()}`,
+            id: nextMessageId('bot'),
             sender: 'gigi',
             text: `Bạn muốn tặng ${text} vào dịp đặc biệt nào?`,
             step: 'occasion',
@@ -935,7 +1079,6 @@ export const MatchingWizard = () => {
       return;
     }
 
-    // 7. Nếu người dùng nhập thêm sở thích ở bước interests
     dispatch(toggleInterest(text));
     setIsTyping(true);
     setTimeout(() => {
@@ -943,7 +1086,7 @@ export const MatchingWizard = () => {
       setMessages((prev) => [
         ...prev,
         {
-          id: `bot-${Date.now()}`,
+          id: nextMessageId('bot'),
           sender: 'gigi',
           text: `GiGi đã ghi nhận thêm sở thích "${text}". Bạn có thể bấm "Xem gợi ý quà ngay" bất kỳ lúc nào nhé!`,
           step: 'interests',
@@ -952,17 +1095,32 @@ export const MatchingWizard = () => {
     }, 300);
   };
 
-  /** Xử lý wishlist */
+  // Lắng nghe câu hỏi từ trang chủ truyền sang (?q=...) để GiGi tự động xử lý ngay
+  useEffect(() => {
+    if (initialQuery && !hasTriggeredQueryRef.current) {
+      hasTriggeredQueryRef.current = true;
+      ignorePromise(handleSendMessage(undefined, initialQuery));
+    }
+  });
+
+  /**
+   * Xử lý wishlist.
+   *
+   * @param productId - Mã sản phẩm.
+   * @param currentWishlisted - Trạng thái đã lưu trước đó.
+   */
   const handleToggleWishlist = (productId: string, currentWishlisted?: boolean) => {
     dispatch(toggleWishlistProduct(productId));
     const target = products.find((p) => p.id === productId);
-    void matchingApi.toggleWishlist(productId, !currentWishlisted, {
-      productName: target?.title,
-      price: target?.price,
-      sessionId: sessionId ?? undefined,
-      recipientId: criteria.recipientId ?? 1,
-      matchScore: target?.matchScore,
-    });
+    ignorePromise(
+      matchingApi.toggleWishlist(productId, !currentWishlisted, {
+        productName: target?.title,
+        price: target?.price,
+        sessionId: sessionId ?? undefined,
+        recipientId: criteria.recipientId ?? 1,
+        matchScore: target?.matchScore,
+      }),
+    );
   };
 
   /** Reset cuộc trò chuyện để tìm người khác */
@@ -1126,9 +1284,9 @@ export const MatchingWizard = () => {
                               imageUrl={prod.imageUrl}
                               isWishlisted={prod.isWishlisted}
                               onSelect={() => dispatch(setSelectedProduct(prod))}
-                              onToggleWishlist={() =>{ 
-                                handleToggleWishlist(prod.id, prod.isWishlisted); }
-                              }
+                              onToggleWishlist={() => {
+                                handleToggleWishlist(prod.id, prod.isWishlisted);
+                              }}
                             />
                           ))}
                         </div>
@@ -1162,7 +1320,9 @@ export const MatchingWizard = () => {
                           <button
                             key={opt.value}
                             type="button"
-                            onClick={() =>{  handleSelectRecipient(opt); }}
+                            onClick={() => {
+                              handleSelectRecipient(opt);
+                            }}
                             className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0A5F52]"
                           >
                             <span>
@@ -1180,7 +1340,9 @@ export const MatchingWizard = () => {
                           <button
                             key={occ.slug}
                             type="button"
-                            onClick={() =>{  handleSelectOccasion(occ); }}
+                            onClick={() => {
+                              handleSelectOccasion(occ);
+                            }}
                             className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0A5F52]"
                           >
                             <span>
@@ -1198,7 +1360,9 @@ export const MatchingWizard = () => {
                           <button
                             key={preset.label}
                             type="button"
-                            onClick={() =>{  handleSelectBudget(preset); }}
+                            onClick={() => {
+                              handleSelectBudget(preset);
+                            }}
                             className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-bold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#0E7C6B] hover:text-white"
                           >
                             {preset.label}
@@ -1206,7 +1370,9 @@ export const MatchingWizard = () => {
                         ))}
                         <button
                           type="button"
-                          onClick={() => void triggerMatchingRecommendations(criteria)}
+                          onClick={async () => {
+                            await triggerMatchingRecommendations(criteria);
+                          }}
                           className="cursor-pointer rounded-full border border-[#0E7C6B] bg-[#E2F1EE] px-3.5 py-1.5 text-sm font-bold text-[#0E7C6B] transition-all hover:bg-[#0E7C6B] hover:text-white"
                         >
                           ✨ Xem gợi ý ngay
@@ -1273,7 +1439,9 @@ export const MatchingWizard = () => {
                         <div className="pt-2">
                           <button
                             type="button"
-                            onClick={() => void triggerMatchingRecommendations(criteria)}
+                            onClick={async () => {
+                              await triggerMatchingRecommendations(criteria);
+                            }}
                             className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0E7C6B] px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-[#0A5F52]"
                           >
                             <SparkleIcon size={16} />
@@ -1320,7 +1488,9 @@ export const MatchingWizard = () => {
                 <button
                   key={prompt}
                   type="button"
-                  onClick={() => void handleSendMessage(undefined, prompt)}
+                  onClick={async () => {
+                    await handleSendMessage(undefined, prompt);
+                  }}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E7E3DA] bg-[#F7F5F0] px-3 py-1 text-[11px] font-bold text-[#1C1F26] shadow-2xs transition-all hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0E7C6B] active:scale-95"
                 >
                   <SparkleIcon size={11} className="text-[#0E7C6B]" />
@@ -1333,7 +1503,9 @@ export const MatchingWizard = () => {
               <input
                 type="text"
                 value={inputAnswer}
-                onChange={(e) =>{  setInputAnswer(e.target.value); }}
+                onChange={(e) => {
+                  setInputAnswer(e.target.value);
+                }}
                 placeholder="Nhập tự nhiên, vd: 'Tìm quà sinh nhật cho mẹ tầm 500k'..."
                 className="flex-1 rounded-full border border-[#DAD6CE] bg-[#FDFCFB] px-5 py-3 text-sm font-medium text-[#1C1F26] placeholder-[#8C92A0] shadow-inner transition-all focus:border-[#0E7C6B] focus:bg-white focus:ring-2 focus:ring-[#0E7C6B]/20 focus:outline-hidden"
               />
@@ -1404,11 +1576,11 @@ export const MatchingWizard = () => {
                     : `Chờ thông tin · ${understandingPercent}%`}
                 </div>
                 <div className="text-xs text-[#94A3B8]">
-                  {understandingPercent >= 50
-                    ? 'Đủ tiêu chí để gợi ý chuẩn xác'
-                    : (understandingPercent > 0
-                      ? 'Đang tiếp tục lắng nghe...'
-                      : 'Hãy chọn đối tượng nhận quà để bắt đầu')}
+                  {understandingPercent >= 50 && 'Đủ tiêu chí để gợi ý chuẩn xác'}
+                  {understandingPercent < 50 &&
+                    understandingPercent > 0 &&
+                    'Đang tiếp tục lắng nghe...'}
+                  {understandingPercent <= 0 && 'Hãy chọn đối tượng nhận quà để bắt đầu'}
                 </div>
               </div>
             </div>
@@ -1424,96 +1596,38 @@ export const MatchingWizard = () => {
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-start gap-2.5">
-                {criteria.relationship ? (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#E2F1EE] text-[#0A5F52]">
-                    <CheckIcon size={12} strokeWidth={2.4} />
-                  </span>
-                ) : (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[10px] font-bold text-[#7C8293]">
-                    ·
-                  </span>
-                )}
-                <div>
-                  <div className="font-bold text-[#5B6170]">Người nhận & Quan hệ</div>
-                  <div className="text-sm font-semibold text-[#1C1F26]">
-                    {criteria.relationship ? (
-                      `${criteria.recipientName || relationshipLabel} (${relationshipLabel})`
-                    ) : (
-                      <span className="font-normal text-[#7C8293] italic">Chưa chọn</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                {criteria.occasion ? (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#E2F1EE] text-[#0A5F52]">
-                    <CheckIcon size={12} strokeWidth={2.4} />
-                  </span>
-                ) : (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[10px] font-bold text-[#7C8293]">
-                    ·
-                  </span>
-                )}
-                <div>
-                  <div className="font-bold text-[#5B6170]">Dịp tặng</div>
-                  <div className="text-sm font-semibold text-[#1C1F26]">
-                    {criteria.occasion || (
-                      <span className="font-normal text-[#7C8293] italic">Chưa chọn</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                {criteria.budgetMax > 0 ? (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#E2F1EE] text-[#0A5F52]">
-                    <CheckIcon size={12} strokeWidth={2.4} />
-                  </span>
-                ) : (
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[10px] font-bold text-[#7C8293]">
-                    ·
-                  </span>
-                )}
-                <div>
-                  <div className="font-bold text-[#5B6170]">Khoảng ngân sách</div>
-                  <div className="text-sm font-semibold text-[#1C1F26]">
-                    {criteria.budgetMax > 0 ? (
-                      `${criteria.budgetMin.toLocaleString('vi-VN')}đ – ${criteria.budgetMax.toLocaleString('vi-VN')}đ`
-                    ) : (
-                      <span className="font-normal text-[#7C8293] italic">Chưa chọn</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
+              <CriteriaStatusItem
+                active={Boolean(criteria.relationship)}
+                label="Người nhận & Quan hệ"
+                value={
+                  criteria.relationship
+                    ? `${criteria.recipientName || relationshipLabel} (${relationshipLabel})`
+                    : null
+                }
+              />
+              <CriteriaStatusItem
+                active={Boolean(criteria.occasion)}
+                label="Dịp tặng"
+                value={criteria.occasion || null}
+              />
+              <CriteriaStatusItem
+                active={criteria.budgetMax > 0}
+                label="Khoảng ngân sách"
+                value={
+                  criteria.budgetMax > 0
+                    ? `${criteria.budgetMin.toLocaleString('vi-VN')}đ – ${criteria.budgetMax.toLocaleString('vi-VN')}đ`
+                    : null
+                }
+              />
               {criteria.interests.length > 0 && (
-                <div className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#E2F1EE] text-[#0A5F52]">
-                    <CheckIcon size={12} strokeWidth={2.4} />
-                  </span>
-                  <div>
-                    <div className="font-bold text-[#5B6170]">Sở thích</div>
-                    <div className="text-sm font-semibold text-[#1C1F26]">
-                      {criteria.interests.join(', ')}
-                    </div>
-                  </div>
-                </div>
+                <CriteriaStatusItem active label="Sở thích" value={criteria.interests.join(', ')} />
               )}
-
               {criteria.meanings.length > 0 && (
-                <div className="flex items-start gap-2.5">
-                  <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#E2F1EE] text-[#0A5F52]">
-                    <CheckIcon size={12} strokeWidth={2.4} />
-                  </span>
-                  <div>
-                    <div className="font-bold text-[#5B6170]">Ý nghĩa thông điệp</div>
-                    <div className="text-sm font-semibold text-[#1C1F26]">
-                      {criteria.meanings.join(', ')}
-                    </div>
-                  </div>
-                </div>
+                <CriteriaStatusItem
+                  active
+                  label="Ý nghĩa thông điệp"
+                  value={criteria.meanings.join(', ')}
+                />
               )}
             </div>
           </div>
@@ -1522,7 +1636,9 @@ export const MatchingWizard = () => {
           <button
             type="button"
             disabled={!canShowResults}
-            onClick={() => void triggerMatchingRecommendations(criteria)}
+            onClick={async () => {
+              await triggerMatchingRecommendations(criteria);
+            }}
             className={`flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-base font-extrabold shadow-md transition-all duration-300 ${
               canShowResults
                 ? 'cursor-pointer bg-gradient-to-r from-[#0E7C6B] to-[#129A85] text-white shadow-[#0E7C6B]/25 hover:from-[#0A5F52] hover:to-[#0E7C6B] hover:shadow-xl active:scale-98'

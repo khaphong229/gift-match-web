@@ -72,7 +72,9 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
     setSavingId(null);
     if (ok) {
       setSuccessId(rule.id);
-      setTimeout(() =>{  setSuccessId(null); }, 2500);
+      setTimeout(() => {
+        setSuccessId(null);
+      }, 2500);
     }
   };
 
@@ -159,7 +161,9 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                       max={bounds.max}
                       step={bounds.step}
                       value={rule.scoreDelta}
-                      onChange={(e) =>{  handleScoreChange(rule.id, Number.parseFloat(e.target.value)); }}
+                      onChange={(e) => {
+                        handleScoreChange(rule.id, Number(e.target.value));
+                      }}
                       disabled={!rule.isActive}
                       className="h-2 w-28 cursor-pointer appearance-none rounded-lg bg-[#EFECE6] accent-[#0E7C6B] disabled:opacity-50 sm:w-36"
                     />
@@ -170,9 +174,9 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                         type="number"
                         step={bounds.step}
                         value={rule.scoreDelta}
-                        onChange={(e) =>{ 
-                          handleScoreChange(rule.id, Number.parseFloat(e.target.value) || 0); }
-                        }
+                        onChange={(e) => {
+                          handleScoreChange(rule.id, Number(e.target.value) || 0);
+                        }}
                         disabled={!rule.isActive}
                         className="w-14 text-center font-mono text-xs font-extrabold text-[#1C1F26] focus:outline-hidden disabled:bg-transparent"
                       />
@@ -187,8 +191,11 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                     <button
                       type="button"
                       role="switch"
+                      aria-label={`Bật hoặc tắt quy tắc #${rule.id}`}
                       aria-checked={rule.isActive}
-                      onClick={() =>{  handleToggleActive(rule.id, !rule.isActive); }}
+                      onClick={() => {
+                        handleToggleActive(rule.id, !rule.isActive);
+                      }}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
                         rule.isActive ? 'bg-[#0E7C6B]' : 'bg-gray-300'
                       }`}
@@ -207,7 +214,9 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                   {/* Save Button */}
                   <button
                     type="button"
-                    onClick={ async () => handleSave(rule)}
+                    onClick={async () => {
+                      await handleSave(rule);
+                    }}
                     disabled={isSaving}
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold shadow-xs transition-all duration-200 hover:-translate-y-0.5 ${
                       isSuccess
@@ -215,19 +224,19 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                         : 'bg-[#1C1F26] text-white hover:bg-black active:translate-y-0'
                     }`}
                   >
-                    {isSaving ? (
+                    {isSaving && (
                       <span className="flex items-center gap-1.5">
                         <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
                         Lưu...
                       </span>
-                    ) : (isSuccess ? (
+                    )}
+                    {!isSaving && isSuccess && (
                       <>
                         <CheckIcon size={14} strokeWidth={2.6} />
                         Đã lưu!
                       </>
-                    ) : (
-                      'Cập nhật'
-                    ))}
+                    )}
+                    {!isSaving && !isSuccess && 'Cập nhật'}
                   </button>
                 </div>
               </div>

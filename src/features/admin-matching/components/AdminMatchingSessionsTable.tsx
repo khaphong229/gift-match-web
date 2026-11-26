@@ -47,6 +47,7 @@ export const AdminMatchingSessionsTable = ({
 }: AdminMatchingSessionsTableProps) => {
   const [selectedSession, setSelectedSession] = useState<AdminMatchingSession | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
 
@@ -62,9 +63,7 @@ export const AdminMatchingSessionsTable = ({
   });
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa phiên gợi ý này khỏi database?')) {
-      return;
-    }
+    setConfirmDeleteId(null);
     setDeletingId(id);
     await onDeleteSession(id);
     setDeletingId(null);
@@ -99,7 +98,9 @@ export const AdminMatchingSessionsTable = ({
               type="text"
               placeholder="Tìm theo mã ID, đối tượng, dịp..."
               value={searchTerm}
-              onChange={(e) =>{  setSearchTerm(e.target.value); }}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+              }}
               className="h-9 w-64 rounded-full border border-[#DAD6CE] bg-white pr-3 pl-9 text-xs font-medium text-[#1C1F26] placeholder-[#8C92A0] transition-colors focus:border-[#0E7C6B] focus:ring-1 focus:ring-[#0E7C6B] focus:outline-hidden"
             />
             <span className="pointer-events-none absolute top-2.5 left-3 text-[#8C92A0]">
@@ -109,20 +110,29 @@ export const AdminMatchingSessionsTable = ({
 
           {/* Status filter tabs */}
           <div className="flex items-center gap-1 rounded-full border border-[#DAD6CE] bg-[#F4F2EB] p-1 text-xs font-bold">
-            {(['ALL', 'COMPLETED', 'FAILED_COMPENSATED'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() =>{  setStatusFilter(st); }}
-                className={`cursor-pointer rounded-full px-3 py-1 transition-all ${
-                  statusFilter === st
-                    ? 'bg-white text-[#1C1F26] shadow-xs'
-                    : 'text-[#6F7582] hover:text-[#1C1F26]'
-                }`}
-              >
-                {st === 'ALL' ? 'Tất cả' : (st === 'COMPLETED' ? 'Hoàn tất' : 'Bồi hoàn')}
-              </button>
-            ))}
+            {(['ALL', 'COMPLETED', 'FAILED_COMPENSATED'] as const).map((st) => {
+              const statusLabels: Record<'ALL' | 'COMPLETED' | 'FAILED_COMPENSATED', string> = {
+                ALL: 'Tất cả',
+                COMPLETED: 'Hoàn tất',
+                FAILED_COMPENSATED: 'Bồi hoàn',
+              };
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(st);
+                  }}
+                  className={`cursor-pointer rounded-full px-3 py-1 transition-all ${
+                    statusFilter === st
+                      ? 'bg-white text-[#1C1F26] shadow-xs'
+                      : 'text-[#6F7582] hover:text-[#1C1F26]'
+                  }`}
+                >
+                  {statusLabels[st]}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -142,22 +152,8 @@ export const AdminMatchingSessionsTable = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F0ECE1]">
-            {isLoading ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-[#6F7582]">
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#0E7C6B] border-t-transparent" />
-                    <span>Đang nạp dữ liệu từ matching_db...</span>
-                  </div>
-                </td>
-              </tr>
-            ) : (filteredSessions.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-[#6F7582]">
-                  Không tìm thấy phiên matching nào phù hợp.
-                </td>
-              </tr>
-            ) : (
+            {!isLoading &&
+              filteredSessions.length > 0 &&
               filteredSessions.map((session) => {
                 const topGift = session.recommendations?.[0];
                 const occasion =
@@ -240,26 +236,43 @@ export const AdminMatchingSessionsTable = ({
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() =>{  setSelectedSession(session); }}
+                          onClick={() => {
+                            setSelectedSession(session);
+                          }}
                           className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3 py-1 text-[11px] font-bold text-[#1C1F26] shadow-2xs transition-all hover:border-[#0E7C6B] hover:bg-[#F4F2EB]"
                         >
                           Chi tiết
                         </button>
-                        <button
-                          type="button"
-                          onClick={ async () => handleDelete(session.id)}
-                          disabled={deletingId === session.id}
-                          className="cursor-pointer rounded-full p-1.5 text-[#8C92A0] transition-colors hover:bg-rose-50 hover:text-rose-600"
-                          title="Xóa phiên này"
-                        >
-                          <TrashIcon size={14} />
-                        </button>
+                        {confirmDeleteId === session.id ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await handleDelete(session.id);
+                            }}
+                            disabled={deletingId === session.id}
+                            className="cursor-pointer rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-rose-700"
+                          >
+                            Xác nhận xóa
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteId(session.id);
+                            }}
+                            disabled={deletingId === session.id}
+                            aria-label={`Xóa phiên ${session.id}`}
+                            className="cursor-pointer rounded-full p-1.5 text-[#8C92A0] transition-colors hover:bg-rose-50 hover:text-rose-600"
+                            title="Xóa phiên này"
+                          >
+                            <TrashIcon size={14} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
                 );
-              })
-            ))}
+              })}
           </tbody>
         </table>
       </div>
@@ -271,7 +284,9 @@ export const AdminMatchingSessionsTable = ({
           <button
             type="button"
             disabled={currentPage <= 1}
-            onClick={() =>{  onPageChange(currentPage - 1); }}
+            onClick={() => {
+              onPageChange(currentPage - 1);
+            }}
             className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1F26] shadow-2xs transition-colors hover:bg-[#F4F2EB] disabled:opacity-40"
           >
             Trang trước
@@ -279,7 +294,9 @@ export const AdminMatchingSessionsTable = ({
           <button
             type="button"
             disabled={filteredSessions.length < 15}
-            onClick={() =>{  onPageChange(currentPage + 1); }}
+            onClick={() => {
+              onPageChange(currentPage + 1);
+            }}
             className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1F26] shadow-2xs transition-colors hover:bg-[#F4F2EB] disabled:opacity-40"
           >
             Trang sau
@@ -313,7 +330,9 @@ export const AdminMatchingSessionsTable = ({
               </div>
               <button
                 type="button"
-                onClick={() =>{  setSelectedSession(null); }}
+                onClick={() => {
+                  setSelectedSession(null);
+                }}
                 className="cursor-pointer rounded-full p-2 text-[#8C92A0] transition-colors hover:bg-[#F4F2EB] hover:text-[#1C1F26]"
               >
                 <CloseIcon size={18} />
@@ -378,7 +397,9 @@ export const AdminMatchingSessionsTable = ({
             <div className="mt-6 flex justify-end border-t border-[#F0ECE1] pt-4">
               <button
                 type="button"
-                onClick={() =>{  setSelectedSession(null); }}
+                onClick={() => {
+                  setSelectedSession(null);
+                }}
                 className="cursor-pointer rounded-full bg-[#1C1F26] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs transition-all hover:bg-black"
               >
                 Đóng

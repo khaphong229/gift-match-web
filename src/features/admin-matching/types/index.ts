@@ -18,7 +18,7 @@ export type AdminMatchingStats = {
   };
 };
 
-export type AdminRecommendationItem = {
+type AdminRecommendationItem = {
   id: number;
   sessionId?: string;
   productId: number;

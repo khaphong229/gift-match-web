@@ -19,13 +19,27 @@ import type {
 
 const computeUnderstandingScore = (criteria: MatchingCriteria): number => {
   let score = 0;
-  if (criteria.relationship) {score += 2.0;}
-  if (criteria.occasion) {score += 1.5;}
-  if (criteria.budgetMax > 0) {score += 2.0;}
-  if (criteria.interests && criteria.interests.length > 0) {score += 1.5;}
-  if (criteria.meanings && criteria.meanings.length > 0) {score += 1.0;}
-  if (criteria.recipientName) {score += 1.0;}
-  if (criteria.avoidNotes) {score += 1.0;}
+  if (criteria.relationship) {
+    score += 2;
+  }
+  if (criteria.occasion) {
+    score += 1.5;
+  }
+  if (criteria.budgetMax > 0) {
+    score += 2;
+  }
+  if (criteria.interests && criteria.interests.length > 0) {
+    score += 1.5;
+  }
+  if (criteria.meanings && criteria.meanings.length > 0) {
+    score += 1;
+  }
+  if (criteria.recipientName) {
+    score += 1;
+  }
+  if (criteria.avoidNotes) {
+    score += 1;
+  }
   return Number(Math.min(10, score).toFixed(1));
 };
 
@@ -59,17 +73,6 @@ export type BackendMatchingSession = {
   recommendations: BackendMatchingRecommendation[];
   telemetry?: Record<string, unknown>;
   createdAt: string;
-};
-
-export type SaveRecommendationPayload = {
-  userId?: number;
-  recipientId?: number;
-  productId: number;
-  sessionId?: string;
-  recommendationId?: number;
-  productName: string;
-  price: number;
-  matchScore?: number;
 };
 
 /** Danh sách sản phẩm mẫu theo đúng đặc tả V1-Match-Results.html */
@@ -345,7 +348,7 @@ const mapMerchantFromUrl = (url?: string | null): MerchantPlatform => {
   return 'Shopee';
 };
 
-export const mapBackendRecommendationToGiftProduct = (
+const mapBackendRecommendationToGiftProduct = (
   rec: BackendMatchingRecommendation,
   index: number,
 ): GiftProduct => {
@@ -418,7 +421,7 @@ export const matchingApi = {
    */
   async getRecommendations(criteria: MatchingCriteria): Promise<MatchingApiResponse> {
     const userId = getStoredUserId();
-    const {recipientId} = criteria;
+    const { recipientId } = criteria;
     const relationship = RELATIONSHIP_MAP[criteria.relationship] ?? 'PARTNER';
     const occasionSlug =
       OCCASION_SLUG_MAP[criteria.occasion] ?? (slugify(criteria.occasion) || 'sinh-nhat');
@@ -434,7 +437,9 @@ export const matchingApi = {
     const budgetMax = Math.max(50_000, criteria.budgetMax);
 
     try {
-      const response = await axiosClient.post<BackendMatchingSession>('/matching/sessions', {
+      const response = await axiosClient.post<
+        { data?: BackendMatchingSession } | BackendMatchingSession
+      >('/matching/sessions', {
         userId,
         ...(recipientId ? { recipientId } : {}),
         recipientName: criteria.recipientName,
@@ -452,14 +457,15 @@ export const matchingApi = {
         useCoinBoost: false,
       });
 
-      const raw = response.data as unknown;
-      const session: BackendMatchingSession | undefined =
-        raw &&
-        typeof raw === 'object' &&
-        'data' in raw &&
-        (raw as { data: BackendMatchingSession }).data?.recommendations
-          ? (raw as { data: BackendMatchingSession }).data
-          : (raw as BackendMatchingSession);
+      const raw = response.data;
+      let session: BackendMatchingSession | undefined;
+      if (raw && typeof raw === 'object') {
+        if ('data' in raw && raw.data?.recommendations) {
+          session = raw.data;
+        } else if ('recommendations' in raw) {
+          session = raw;
+        }
+      }
 
       if (session?.recommendations && session.recommendations.length > 0) {
         const products = session.recommendations.map((rec, idx) =>
@@ -618,16 +624,20 @@ export const matchingApi = {
         { success?: boolean; data?: GigiAiIntentResult } | GigiAiIntentResult
       >('/matching/ai/parse-intent', { message });
 
-      const raw = response.data as unknown;
-      if (
-        raw &&
-        typeof raw === 'object' &&
-        'data' in raw &&
-        (raw as { data: GigiAiIntentResult }).data
-      ) {
-        return (raw as { data: GigiAiIntentResult }).data;
+      const raw = response.data;
+      if (raw && typeof raw === 'object') {
+        if ('data' in raw && raw.data) {
+          return raw.data;
+        }
+        if ('isGiftRelated' in raw) {
+          return raw;
+        }
       }
-      return raw as GigiAiIntentResult;
+      return {
+        isGiftRelated: true,
+        extractedCriteria: {},
+        source: 'rule_based_fallback',
+      };
     } catch {
       return {
         isGiftRelated: true,

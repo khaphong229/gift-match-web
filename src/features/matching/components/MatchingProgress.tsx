@@ -31,26 +31,29 @@ export const MatchingProgress = (props: MatchingProgressProps) => {
       {steps.map((step, index) => {
         const isCompleted = props.currentStep > step.number;
         const isCurrent = props.currentStep === step.number;
+        let circleClass = 'border border-[#E7E3DA] bg-white text-[#8C92A0]';
+        if (isCompleted) {
+          circleClass = 'bg-[#E2F1EE] text-[#0E7C6B] ring-2 ring-[#0E7C6B]/30';
+        } else if (isCurrent) {
+          circleClass =
+            'bg-gradient-to-br from-[#0E7C6B] to-[#129A85] text-white shadow-md ring-4 ring-[#E2F1EE]';
+        }
+        let textClass = 'text-[#8C92A0]';
+        if (isCurrent) {
+          textClass = 'text-[#0E7C6B]';
+        } else if (isCompleted) {
+          textClass = 'text-[#1C1F26]';
+        }
 
         return (
           <div key={step.number} className="flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2">
               <span
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition-all duration-300 ${
-                  isCompleted
-                    ? 'bg-[#E2F1EE] text-[#0E7C6B] ring-2 ring-[#0E7C6B]/30'
-                    : (isCurrent
-                      ? 'bg-gradient-to-br from-[#0E7C6B] to-[#129A85] text-white shadow-md ring-4 ring-[#E2F1EE]'
-                      : 'border border-[#E7E3DA] bg-white text-[#8C92A0]')
-                }`}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition-all duration-300 ${circleClass}`}
               >
                 {isCompleted ? <CheckIcon size={14} strokeWidth={2.8} /> : step.number}
               </span>
-              <span
-                className={`text-xs font-extrabold transition-colors sm:text-sm ${
-                  isCurrent ? 'text-[#0E7C6B]' : (isCompleted ? 'text-[#1C1F26]' : 'text-[#8C92A0]')
-                }`}
-              >
+              <span className={`text-xs font-extrabold transition-colors sm:text-sm ${textClass}`}>
                 {step.label}
               </span>
             </div>

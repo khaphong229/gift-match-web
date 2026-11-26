@@ -105,6 +105,8 @@ const fallbackRules: MatchingRuleConfig[] = [
 export const adminMatchingApi = {
   /**
    * Lấy thống kê tổng quan phiên matching (ADM05).
+   *
+   * @returns Thống kê tổng quan các phiên matching.
    */
   async getStats(): Promise<AdminMatchingStats> {
     try {
@@ -120,6 +122,9 @@ export const adminMatchingApi = {
 
   /**
    * Lấy danh sách các phiên matching kèm phân trang và lọc (ADM05).
+   *
+   * @param filter - Bộ lọc phân trang, trạng thái và dịp tặng quà.
+   * @returns Danh sách phiên matching kèm thông tin phân trang.
    */
   async getSessions(filter: AdminSessionsFilter = {}): Promise<{
     items: AdminMatchingSession[];
@@ -140,8 +145,8 @@ export const adminMatchingApi = {
         params: {
           page: filter.page ?? 1,
           limit: filter.limit ?? 15,
-          status: filter.status || undefined,
-          occasionSlug: filter.occasionSlug || undefined,
+          status: filter.status ?? undefined,
+          occasionSlug: filter.occasionSlug ?? undefined,
         },
       });
 
@@ -165,6 +170,9 @@ export const adminMatchingApi = {
 
   /**
    * Xóa một phiên matching theo ID (ADM05).
+   *
+   * @param sessionId - Mã phiên matching cần xóa.
+   * @returns True nếu xóa thành công.
    */
   async deleteSession(sessionId: string): Promise<boolean> {
     try {
@@ -177,6 +185,8 @@ export const adminMatchingApi = {
 
   /**
    * Lấy danh sách cấu hình trọng số thuật toán (ADM05).
+   *
+   * @returns Danh sách cấu hình trọng số thuật toán.
    */
   async getRules(): Promise<MatchingRuleConfig[]> {
     try {
@@ -192,6 +202,10 @@ export const adminMatchingApi = {
 
   /**
    * Cập nhật trọng số hoặc bật/tắt một luật matching (ADM05).
+   *
+   * @param id - ID của quy tắc matching.
+   * @param data - Dữ liệu cập nhật trọng số hoặc trạng thái bật/tắt.
+   * @returns True nếu cập nhật thành công.
    */
   async updateRule(
     id: number,
