@@ -106,7 +106,9 @@ describe('AxiosClient', () => {
 
     it('preserves existing /api/v1 suffix without duplicating it', () => {
       expect(normalizeBaseUrl('http://localhost:8080/api/v1')).toBe('http://localhost:8080/api/v1');
-      expect(normalizeBaseUrl('http://localhost:8080/api/v1/')).toBe('http://localhost:8080/api/v1');
+      expect(normalizeBaseUrl('http://localhost:8080/api/v1/')).toBe(
+        'http://localhost:8080/api/v1',
+      );
       expect(normalizeBaseUrl('/api/v1')).toBe('/api/v1');
     });
   });

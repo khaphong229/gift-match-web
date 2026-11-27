@@ -485,263 +485,263 @@ export const UserHeader = (props: UserHeaderProps) => {
             </span>
           </Link>
 
-        {/* 2. Desktop Navigation Links */}
-        <nav aria-label="Main Navigation" className="hidden items-center gap-1 xl:flex">
-          {navItems.map((item) => {
-            const active = isCurrentActive(item);
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                className={`rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors ${
-                  active
-                    ? 'bg-[#E2F1EE] text-[#0E7C6B]'
-                    : 'text-[#5B6170] hover:bg-[#F7F5F0] hover:text-[#1C1F26]'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* 3. Center Search Input */}
-      <div className="hidden max-w-xs flex-1 lg:block">
-        <div className="relative">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7C8293]">
-            <SearchIcon size={16} />
-          </div>
-          <input
-            type="text"
-            readOnly
-            onClick={props.onSearchClick}
-            placeholder="Tìm kiếm gợi ý quà, người nhận..."
-            className="h-10 w-full cursor-pointer rounded-full border border-[#DAD6CE] bg-[#F7F5F0] pr-4 pl-9 text-xs font-medium text-[#1C1F26] placeholder-[#7C8293] transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#EFECE6] focus:outline-hidden"
-          />
-        </div>
-      </div>
-
-      {/* 4. Right Controls */}
-      <div className="flex items-center gap-2.5 sm:gap-3.5">
-        {isAuthenticated && user ? (
-          <>
-            <CoinBadge amount={coinBalance} href="/vi-xu" />
-
-            <UserNotificationsDropdown
-              items={notifications}
-              unreadCount={unreadCount}
-              isOpen={notificationsOpen}
-              onToggle={() => {
-                setNotificationsOpen(!notificationsOpen);
-                setProfileDropdownOpen(false);
-              }}
-              onItemClick={handleNotificationItemClick}
-              onReadAll={handleReadAllNotifications}
-            />
-
-            <UserProfileDropdown
-              user={user}
-              isAdmin={isAdmin}
-              isOpen={profileDropdownOpen}
-              onToggle={() => {
-                setProfileDropdownOpen(!profileDropdownOpen);
-                setNotificationsOpen(false);
-              }}
-              onClose={() => {
-                setProfileDropdownOpen(false);
-              }}
-              onOpenBankAccounts={handleOpenBankAccountsModal}
-              onLogout={handleLogout}
-            />
-
-            {/* Nút Đăng xuất nhanh trên Header Desktop */}
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Đăng xuất tài khoản"
-              className="hidden items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-xs font-bold text-[#E5484D] shadow-2xs transition-colors hover:border-[#E5484D]/40 hover:bg-[#FEECEC] md:inline-flex"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-              <span>Đăng xuất</span>
-            </button>
-          </>
-        ) : (
-          <div className="flex items-center gap-2">
-            <Link
-              href="/dang-nhap"
-              className="rounded-full px-3 py-1.5 text-sm font-bold text-[#1C1F26] hover:bg-[#F7F5F0]"
-            >
-              Đăng nhập
-            </Link>
-            <Link
-              href="/dang-ky"
-              className="rounded-full bg-[#0E7C6B] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#0A5F52]"
-            >
-              Đăng ký
-            </Link>
-          </div>
-        )}
-
-        {/* Mobile Menu Hamburger */}
-        <button
-          type="button"
-          onClick={() => {
-            setMobileMenuOpen(!mobileMenuOpen);
-          }}
-          aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
-          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] xl:hidden"
-        >
-          {mobileMenuOpen ? (
-            <CloseIcon size={18} />
-          ) : (
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            >
-              <line x1="4" y1="6" x2="20" y2="6" />
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <line x1="4" y1="18" x2="20" y2="18" />
-            </svg>
-          )}
-        </button>
-      </div>
-
-      {/* Mobile Drawer Dropdown */}
-      {mobileMenuOpen && (
-        <div className="absolute top-[76px] right-0 left-0 z-50 flex flex-col gap-2 border-b border-[#E2DED6] bg-white p-5 shadow-2xl xl:hidden">
-          {isAuthenticated && user && (
-            <div className="flex items-center justify-between rounded-2xl bg-[#F7F5F0] p-3">
-              <div className="flex items-center gap-3">
-                <InitialsAvatar
-                  initials={user.initials}
-                  size="sm"
-                  bgColor="#0E7C6B"
-                  textColor="#FFFFFF"
-                />
-                <div>
-                  <p className="text-sm font-bold text-[#1C1F26]">{user.name}</p>
-                  <p className="text-xs text-[#7C8293]">{user.tier}</p>
-                </div>
-              </div>
-              <CoinBadge amount={user.coinBalance} href="/vi-xu" />
-            </div>
-          )}
-
-          <div className="mt-2 flex flex-col gap-1">
+          {/* 2. Desktop Navigation Links */}
+          <nav aria-label="Main Navigation" className="hidden items-center gap-1 xl:flex">
             {navItems.map((item) => {
               const active = isCurrentActive(item);
               return (
                 <Link
                   key={item.id}
                   href={item.href}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
-                    active ? 'bg-[#E2F1EE] text-[#0E7C6B]' : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                  className={`rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors ${
+                    active
+                      ? 'bg-[#E2F1EE] text-[#0E7C6B]'
+                      : 'text-[#5B6170] hover:bg-[#F7F5F0] hover:text-[#1C1F26]'
                   }`}
                 >
                   {item.label}
                 </Link>
               );
             })}
-            {isAuthenticated && (
-              <>
-                <Link
-                  href="/goi-cao-cap"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
-                    pathname.startsWith('/goi-cao-cap')
-                      ? 'bg-[#E2F1EE] text-[#0E7C6B]'
-                      : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <SparkleIcon size={18} className="text-[#E0A334]" />
-                    <span>Gói cao cấp</span>
-                  </span>
-                  {user?.tier === 'FREE' && (
-                    <span className="rounded-full bg-[#FBF0D9] px-2.5 py-0.5 text-xs font-extrabold text-[#7A5300]">
-                      PRO
-                    </span>
-                  )}
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleOpenBankAccountsModal}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-3 text-left text-base font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
-                >
-                  <AppIcon name="wallet" size={18} className="text-[#0E7C6B]" />
-                  <span>Tài khoản ngân hàng</span>
-                </button>
-              </>
-            )}
-          </div>
+          </nav>
+        </div>
 
-          <div className="mt-2 border-t border-[#E2DED6] pt-3">
-            {isAuthenticated ? (
+        {/* 3. Center Search Input */}
+        <div className="hidden max-w-xs flex-1 lg:block">
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7C8293]">
+              <SearchIcon size={16} />
+            </div>
+            <input
+              type="text"
+              readOnly
+              onClick={props.onSearchClick}
+              placeholder="Tìm kiếm gợi ý quà, người nhận..."
+              className="h-10 w-full cursor-pointer rounded-full border border-[#DAD6CE] bg-[#F7F5F0] pr-4 pl-9 text-xs font-medium text-[#1C1F26] placeholder-[#7C8293] transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#EFECE6] focus:outline-hidden"
+            />
+          </div>
+        </div>
+
+        {/* 4. Right Controls */}
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
+          {isAuthenticated && user ? (
+            <>
+              <CoinBadge amount={coinBalance} href="/vi-xu" />
+
+              <UserNotificationsDropdown
+                items={notifications}
+                unreadCount={unreadCount}
+                isOpen={notificationsOpen}
+                onToggle={() => {
+                  setNotificationsOpen(!notificationsOpen);
+                  setProfileDropdownOpen(false);
+                }}
+                onItemClick={handleNotificationItemClick}
+                onReadAll={handleReadAllNotifications}
+              />
+
+              <UserProfileDropdown
+                user={user}
+                isAdmin={isAdmin}
+                isOpen={profileDropdownOpen}
+                onToggle={() => {
+                  setProfileDropdownOpen(!profileDropdownOpen);
+                  setNotificationsOpen(false);
+                }}
+                onClose={() => {
+                  setProfileDropdownOpen(false);
+                }}
+                onOpenBankAccounts={handleOpenBankAccountsModal}
+                onLogout={handleLogout}
+              />
+
+              {/* Nút Đăng xuất nhanh trên Header Desktop */}
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full rounded-xl bg-[#FEECEC] py-2.5 text-center text-sm font-bold text-[#E5484D]"
+                title="Đăng xuất tài khoản"
+                className="hidden items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-xs font-bold text-[#E5484D] shadow-2xs transition-colors hover:border-[#E5484D]/40 hover:bg-[#FEECEC] md:inline-flex"
               >
-                Đăng xuất tài khoản
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span>Đăng xuất</span>
               </button>
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                href="/dang-nhap"
+                className="rounded-full px-3 py-1.5 text-sm font-bold text-[#1C1F26] hover:bg-[#F7F5F0]"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                href="/dang-ky"
+                className="rounded-full bg-[#0E7C6B] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#0A5F52]"
+              >
+                Đăng ký
+              </Link>
+            </div>
+          )}
+
+          {/* Mobile Menu Hamburger */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(!mobileMenuOpen);
+            }}
+            aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] xl:hidden"
+          >
+            {mobileMenuOpen ? (
+              <CloseIcon size={18} />
             ) : (
-              <div className="flex flex-col gap-2">
-                <Link
-                  href="/dang-nhap"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                  }}
-                  className="rounded-xl bg-[#0E7C6B] py-2.5 text-center text-sm font-bold text-white shadow-sm"
-                >
-                  Đăng nhập
-                </Link>
-                <Link
-                  href="/dang-ky"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                  }}
-                  className="rounded-xl border border-[#DAD6CE] py-2 text-center text-sm font-bold text-[#1C1F26]"
-                >
-                  Đăng ký
-                </Link>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              >
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            )}
+          </button>
+        </div>
+
+        {/* Mobile Drawer Dropdown */}
+        {mobileMenuOpen && (
+          <div className="absolute top-[76px] right-0 left-0 z-50 flex flex-col gap-2 border-b border-[#E2DED6] bg-white p-5 shadow-2xl xl:hidden">
+            {isAuthenticated && user && (
+              <div className="flex items-center justify-between rounded-2xl bg-[#F7F5F0] p-3">
+                <div className="flex items-center gap-3">
+                  <InitialsAvatar
+                    initials={user.initials}
+                    size="sm"
+                    bgColor="#0E7C6B"
+                    textColor="#FFFFFF"
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-[#1C1F26]">{user.name}</p>
+                    <p className="text-xs text-[#7C8293]">{user.tier}</p>
+                  </div>
+                </div>
+                <CoinBadge amount={user.coinBalance} href="/vi-xu" />
               </div>
             )}
-          </div>
-        </div>
-      )}
-    </header>
 
-    <BankAccountsManagerModal
-      isOpen={bankAccountsModalOpen}
-      onClose={() => {
-        setBankAccountsModalOpen(false);
-      }}
-    />
-  </>
+            <div className="mt-2 flex flex-col gap-1">
+              {navItems.map((item) => {
+                const active = isCurrentActive(item);
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
+                      active ? 'bg-[#E2F1EE] text-[#0E7C6B]' : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+              {isAuthenticated && (
+                <>
+                  <Link
+                    href="/goi-cao-cap"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
+                      pathname.startsWith('/goi-cao-cap')
+                        ? 'bg-[#E2F1EE] text-[#0E7C6B]'
+                        : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <SparkleIcon size={18} className="text-[#E0A334]" />
+                      <span>Gói cao cấp</span>
+                    </span>
+                    {user?.tier === 'FREE' && (
+                      <span className="rounded-full bg-[#FBF0D9] px-2.5 py-0.5 text-xs font-extrabold text-[#7A5300]">
+                        PRO
+                      </span>
+                    )}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleOpenBankAccountsModal}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-3 text-left text-base font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+                  >
+                    <AppIcon name="wallet" size={18} className="text-[#0E7C6B]" />
+                    <span>Tài khoản ngân hàng</span>
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="mt-2 border-t border-[#E2DED6] pt-3">
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full rounded-xl bg-[#FEECEC] py-2.5 text-center text-sm font-bold text-[#E5484D]"
+                >
+                  Đăng xuất tài khoản
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <Link
+                    href="/dang-nhap"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                    }}
+                    className="rounded-xl bg-[#0E7C6B] py-2.5 text-center text-sm font-bold text-white shadow-sm"
+                  >
+                    Đăng nhập
+                  </Link>
+                  <Link
+                    href="/dang-ky"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                    }}
+                    className="rounded-xl border border-[#DAD6CE] py-2 text-center text-sm font-bold text-[#1C1F26]"
+                  >
+                    Đăng ký
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <BankAccountsManagerModal
+        isOpen={bankAccountsModalOpen}
+        onClose={() => {
+          setBankAccountsModalOpen(false);
+        }}
+      />
+    </>
   );
 };

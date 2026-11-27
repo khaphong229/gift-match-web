@@ -2,9 +2,11 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, type FC } from 'react';
+import { useCallback, useEffect } from 'react';
+import type { FC } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { subscribeToPushNotifications } from '../services/pushNotification';
 import {
   closeSettingsModal,
   deleteNotificationThunk,
@@ -16,12 +18,11 @@ import {
   setCategoryFilter,
   updateNotificationSettingsThunk,
 } from '../slices/notificationSlice';
-import { subscribeToPushNotifications } from '../services/pushNotification';
 import type { NotificationCategory, NotificationSettings } from '../types';
 import { NotificationCard } from './NotificationCard';
 import { NotificationSettingsModal } from './NotificationSettingsModal';
 
-const CATEGORY_TABS: Array<{ id: NotificationCategory; label: string }> = [
+const CATEGORY_TABS: { id: NotificationCategory; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'REMINDER', label: 'Nhắc quà' },
   { id: 'COIN', label: 'Coin' },
@@ -129,7 +130,7 @@ export const NotificationCenterClient: FC = () => {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => handleTabChange(tab.id)}
+                onClick={() =>{  handleTabChange(tab.id); }}
                 className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-all ${
                   isActive
                     ? 'border border-[#DAD6CE] bg-[#1C1F26] text-[#F7F5F0] shadow-[0_0_0_3px_#8FD3C7]'
@@ -139,9 +140,7 @@ export const NotificationCenterClient: FC = () => {
                 <span>{tab.label}</span>
                 <span
                   className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-black ${
-                    isActive
-                      ? 'bg-[#8FD3C7] text-[#0B6B5D]'
-                      : 'bg-[#EAE6DD] text-[#5B6170]'
+                    isActive ? 'bg-[#8FD3C7] text-[#0B6B5D]' : 'bg-[#EAE6DD] text-[#5B6170]'
                   }`}
                 >
                   {count}
@@ -258,7 +257,7 @@ export const NotificationCenterClient: FC = () => {
             <h2 className="font-sans text-xl font-bold tracking-tight text-[#1C1F26]">
               {unreadCount === 0 ? 'Hết thông báo mới rồi!' : 'GiGi luôn đồng hành'}
             </h2>
-            <p className="mt-2 text-sm font-semibold leading-relaxed text-[#5B6170]">
+            <p className="mt-2 text-sm leading-relaxed font-semibold text-[#5B6170]">
               {unreadCount === 0
                 ? 'Bạn đã đọc hết mọi thông báo! GiGi báo bạn hoàn toàn yên tâm, không bỏ lỡ ngày quan trọng nào.'
                 : 'GiGi tự động phân tích người nhận và gửi nhắc nhở kèm 3–5 món quà hợp gu trước 7, 3, 1 ngày.'}

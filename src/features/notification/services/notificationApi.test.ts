@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axiosClient } from '@/libs/AxiosClient';
 import { notificationApi } from './notificationApi';
 
-vi.mock('@/libs/AxiosClient', () => ({
+vi.mock(import('@/libs/AxiosClient'), () => ({
   axiosClient: {
     get: vi.fn(),
     post: vi.fn(),
@@ -12,7 +12,7 @@ vi.mock('@/libs/AxiosClient', () => ({
   },
 }));
 
-describe('notificationApi', () => {
+describe(notificationApi, () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

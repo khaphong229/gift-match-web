@@ -13,7 +13,7 @@ const baseConfig: NextConfig = {
     position: 'bottom-right',
   },
   poweredByHeader: false,
-  rewrites() {
+   async rewrites() {
     const configuredApiGatewayUrl =
       process.env.API_GATEWAY_URL ??
       process.env.NEXT_PUBLIC_API_GATEWAY_URL ??

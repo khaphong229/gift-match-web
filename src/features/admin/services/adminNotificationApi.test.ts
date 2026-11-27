@@ -35,7 +35,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
 
     const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve(mockResponse),
+      json:  async () => Promise.resolve(mockResponse),
     } as Response);
     vi.stubGlobal('fetch', fetchSpy);
 
@@ -64,7 +64,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
 
     const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve(mockRes),
+      json:  async () => Promise.resolve(mockRes),
     } as Response);
     vi.stubGlobal('fetch', fetchSpy);
 
@@ -89,7 +89,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
 
     const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve(mockRes),
+      json:  async () => Promise.resolve(mockRes),
     } as Response);
     vi.stubGlobal('fetch', fetchSpy);
 
@@ -117,7 +117,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
 
     const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve(mockRes),
+      json:  async () => Promise.resolve(mockRes),
     } as Response);
     vi.stubGlobal('fetch', fetchSpy);
 

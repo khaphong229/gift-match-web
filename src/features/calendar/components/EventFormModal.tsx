@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarIcon, CheckIcon, ChevronDownIcon, CloseIcon, PlusIcon } from '@/components/icons';
+import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import { createRecipient } from '@/features/recipient/slices/recipientSlice';
 import type { RecipientRelationship } from '@/features/recipient/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
@@ -91,7 +92,7 @@ const EventTypeSearch = memo(
         }
       };
       document.addEventListener('pointerdown', handlePointerDown);
-      return () => document.removeEventListener('pointerdown', handlePointerDown);
+      return () =>{  document.removeEventListener('pointerdown', handlePointerDown); };
     }, [isOpen]);
 
     const handleSelect = (type: string) => {
@@ -110,7 +111,7 @@ const EventTypeSearch = memo(
             placeholder="Tìm hoặc chọn loại sự kiện..."
             value={query}
             maxLength={maxCustomEventTypeLength}
-            onFocus={() => setIsOpen(true)}
+            onFocus={() =>{  setIsOpen(true); }}
             onChange={(e) => {
               setQuery(e.target.value);
               setIsOpen(true);
@@ -132,7 +133,7 @@ const EventTypeSearch = memo(
               <button
                 key={type.id}
                 type="button"
-                onClick={() => handleSelect(type.id)}
+                onClick={() =>{  handleSelect(type.id); }}
                 className="border-b border-[#EFECE6] px-4 py-2.5 text-left text-[14px] font-medium text-[#1C1F26] last:border-0 hover:bg-[#E2F1EE]"
               >
                 {type.label}
@@ -300,9 +301,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     }
     return [...optionsByNormalizedName.values()];
   }, [recipients]);
-  const eventTypeOptions = useMemo(() => {
-    return getEventTypeOptions(events.map((event) => event.eventType));
-  }, [events]);
+  const eventTypeOptions = useMemo(() => 
+    getEventTypeOptions(events.map((event) => event.eventType))
+  , [events]);
 
   // Recipient search & selection state
   const [recipientSearchText, setRecipientSearchText] = useState('');
@@ -335,7 +336,13 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   const [repeatYearly, setRepeatYearly] = useState(true);
   const [remindOffset, setRemindOffset] = useState<number>(3);
   const [remindTime, setRemindTime] = useState<string>('08:00');
-  const [channels, setChannels] = useState<string[]>(['WEB_PUSH', 'EMAIL']);
+  const [channels, setChannels] = useState<string[]>(() =>
+    typeof window !== 'undefined' &&
+    'Notification' in window &&
+    Notification.permission === 'granted'
+      ? ['WEB_PUSH', 'EMAIL']
+      : ['EMAIL'],
+  );
   const [notesValue, setNotesValue] = useState('');
 
   // UI status helpers
@@ -356,20 +363,27 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   const getValidationTarget = (field: ValidationField) => {
     switch (field) {
       case 'recipient':
-      case 'relationship':
+      case 'relationship': {
         return recipientRef.current;
-      case 'eventTitle':
+      }
+      case 'eventTitle': {
         return titleRef.current;
-      case 'eventType':
+      }
+      case 'eventType': {
         return eventTypeRef.current;
-      case 'customEventType':
+      }
+      case 'customEventType': {
         return eventTypeRef.current;
-      case 'date':
+      }
+      case 'date': {
         return dateRef.current;
-      case 'year':
+      }
+      case 'year': {
         return yearRef.current;
-      case 'channels':
+      }
+      case 'channels': {
         return channelsRef.current;
+      }
     }
   };
 
@@ -388,7 +402,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     validationTargetRef.current = target;
     setValidationField(field);
     setFormError(message);
-    requestAnimationFrame(() => focusValidationTarget(target));
+    requestAnimationFrame(() =>{  focusValidationTarget(target); });
   };
 
   const clearValidationError = () => {
@@ -417,7 +431,13 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setRepeatYearly(true);
     setRemindOffset(3);
     setRemindTime('08:00');
-    setChannels(['WEB_PUSH', 'EMAIL']);
+    setChannels(
+      typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+        ? ['WEB_PUSH', 'EMAIL']
+        : ['EMAIL'],
+    );
     setNotesValue('');
     setFormError(null);
     setValidationField(null);
@@ -448,7 +468,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
-    return () => document.removeEventListener('pointerdown', handlePointerDown);
+    return () =>{  document.removeEventListener('pointerdown', handlePointerDown); };
   }, [isSearchOpen]);
 
   useEffect(() => {
@@ -466,7 +486,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
-    return () => document.removeEventListener('pointerdown', handlePointerDown);
+    return () =>{  document.removeEventListener('pointerdown', handlePointerDown); };
   }, [isDeleteConfirmOpen]);
 
   // Sync form when modal opens or editingEvent changes
@@ -594,9 +614,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     const customRelationship =
       newRecipientRelation === 'Khác'
         ? customRecipientRelation.trim()
-        : relationshipCategories[newRecipientRelation]
+        : (relationshipCategories[newRecipientRelation]
           ? undefined
-          : newRecipientRelation;
+          : newRecipientRelation);
     if (!customRelationship && newRecipientRelation === 'Khác') {
       reportValidationError('relationship', 'Vui lòng nhập mối quan hệ');
       return;
@@ -697,15 +717,56 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     [eventTypeOptions],
   );
 
-  const toggleChannel = (channel: string) => {
+  const toggleChannel = async (channel: string) => {
     if (isPastNonRecurringDate) {
       return;
     }
 
     clearValidationError();
+
+    if (channel === 'WEB_PUSH' && !channels.includes('WEB_PUSH')) {
+      if (typeof window !== 'undefined' && 'Notification' in window) {
+        if (Notification.permission === 'denied') {
+          reportValidationError(
+            'channels',
+            'Trình duyệt đang chặn thông báo. Vui lòng bấm vào biểu tượng ổ khóa 🔒 trên thanh địa chỉ để Cho phép thông báo.',
+          );
+          return;
+        }
+
+        const currentUserId = user?.id ? Number(user.id) : 5;
+        const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
+
+        try {
+          const res = await subscribeToPushNotifications(currentUserId, currentUserEmail);
+          if (!res.success) {
+            if (res.permission === 'denied') {
+              reportValidationError(
+                'channels',
+                'Bạn đã từ chối nhận thông báo trình duyệt. Hệ thống sẽ ưu tiên gửi nhắc qua Email.',
+              );
+            } else if (res.error) {
+              reportValidationError('channels', res.error);
+            }
+            return;
+          }
+        } catch {
+          return;
+        }
+      }
+      setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
+      return;
+    }
+
     const updated = channels.includes(channel)
       ? channels.filter((c) => c !== channel)
       : [...channels, channel];
+
+    if (updated.length === 0) {
+      reportValidationError('channels', 'Vui lòng chọn ít nhất 1 kênh nhận nhắc nhở');
+      return;
+    }
+
     setChannels(updated);
   };
 
@@ -766,6 +827,30 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       return;
     }
 
+    let finalChannels = [...channels];
+    if (finalChannels.includes('WEB_PUSH') && !isPastNonRecurringDate) {
+      if (typeof window !== 'undefined' && 'Notification' in window) {
+        if (Notification.permission !== 'granted') {
+          const currentUserId = user?.id ? Number(user.id) : 5;
+          const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
+          try {
+            const subRes = await subscribeToPushNotifications(currentUserId, currentUserEmail);
+            if (!subRes.success) {
+              finalChannels = finalChannels.filter((c) => c !== 'WEB_PUSH');
+              if (finalChannels.length === 0) {
+                finalChannels = ['EMAIL'];
+              }
+            }
+          } catch {
+            finalChannels = finalChannels.filter((c) => c !== 'WEB_PUSH');
+            if (finalChannels.length === 0) {
+              finalChannels = ['EMAIL'];
+            }
+          }
+        }
+      }
+    }
+
     const payload = {
       userId: user?.id ? Number(user.id) : 5,
       userEmail: user?.email || 'tranghz2003@gmail.com',
@@ -782,7 +867,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       repeatYearly,
       remindDaysBefore: isPastNonRecurringDate ? [] : remindDaysBefore,
       remindTime,
-      notifyChannels: isPastNonRecurringDate ? [] : channels,
+      notifyChannels: isPastNonRecurringDate ? [] : finalChannels,
       notes: notesValue.trim() || undefined,
     };
 
@@ -859,7 +944,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       <div
         role="dialog"
         aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) =>{  e.stopPropagation(); }}
         className="relative flex max-h-[92vh] min-h-0 w-full max-w-[620px] flex-col gap-4 overflow-hidden rounded-[24px] bg-white p-6 shadow-[0_30px_80px_rgba(0,0,0,0.3)] sm:p-7"
       >
         {/* Header */}
@@ -895,7 +980,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
             {validationTargetRef.current && (
               <button
                 type="button"
-                onClick={() => focusValidationTarget(validationTargetRef.current)}
+                onClick={() =>{  focusValidationTarget(validationTargetRef.current); }}
                 className="shrink-0 underline underline-offset-2"
               >
                 Đi tới mục cần sửa
@@ -955,7 +1040,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   </span>
                   <button
                     type="button"
-                    onClick={() => setIsAddingNew(false)}
+                    onClick={() =>{  setIsAddingNew(false); }}
                     className="text-[12px] font-semibold text-[#5B6170] hover:text-[#1C1F26]"
                   >
                     Huỷ
@@ -1049,7 +1134,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                     type="text"
                     placeholder="Tìm hoặc gõ tên người nhận..."
                     value={recipientSearchText}
-                    onFocus={() => setIsSearchOpen(true)}
+                    onFocus={() =>{  setIsSearchOpen(true); }}
                     onChange={(e) => {
                       setRecipientSearchText(e.target.value);
                       setIsSearchOpen(true);
@@ -1066,7 +1151,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                       <button
                         key={r.id}
                         type="button"
-                        onClick={() => handleSelectRecipient(r)}
+                        onClick={() =>{  handleSelectRecipient(r); }}
                         className="flex items-center justify-between px-4 py-2.5 text-left text-[14px] transition-colors hover:bg-[#E2F1EE]"
                       >
                         <span className="font-bold text-[#1C1F26]">{r.name}</span>
@@ -1081,7 +1166,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                         </p>
                         <button
                           type="button"
-                          onClick={() => handleStartAddNew(recipientSearchText.trim())}
+                          onClick={() =>{  handleStartAddNew(recipientSearchText.trim()); }}
                           className="flex items-center gap-2 text-left text-[13px] font-bold text-[#0E7C6B] hover:text-[#0A5F52]"
                         >
                           <PlusIcon size={14} strokeWidth={2.4} />

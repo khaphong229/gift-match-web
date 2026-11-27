@@ -85,18 +85,18 @@ export const markAsReadThunk = createAsyncThunk<
   }
 });
 
-export const markAllAsReadThunk = createAsyncThunk<
-  { success: boolean },
-  number | undefined
->('notification/markAllAsRead', async (userId, { rejectWithValue }) => {
-  try {
-    const res = await notificationApi.markAllAsRead(userId);
-    return res;
-  } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể đánh dấu đã đọc tất cả.');
-  }
-});
+export const markAllAsReadThunk = createAsyncThunk<{ success: boolean }, number | undefined>(
+  'notification/markAllAsRead',
+  async (userId, { rejectWithValue }) => {
+    try {
+      const res = await notificationApi.markAllAsRead(userId);
+      return res;
+    } catch (error) {
+      const err = error as { message?: string };
+      return rejectWithValue(err.message || 'Không thể đánh dấu đã đọc tất cả.');
+    }
+  },
+);
 
 export const deleteNotificationThunk = createAsyncThunk<
   number,
@@ -113,18 +113,18 @@ export const deleteNotificationThunk = createAsyncThunk<
   }
 });
 
-export const fetchNotificationSettings = createAsyncThunk<
-  NotificationSettings,
-  void
->('notification/fetchSettings', async (_, { rejectWithValue }) => {
-  try {
-    const res = await notificationApi.getSettings();
-    return res;
-  } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể tải cài đặt thông báo.');
-  }
-});
+export const fetchNotificationSettings = createAsyncThunk<NotificationSettings>(
+  'notification/fetchSettings',
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await notificationApi.getSettings();
+      return res;
+    } catch (error) {
+      const err = error as { message?: string };
+      return rejectWithValue(err.message || 'Không thể tải cài đặt thông báo.');
+    }
+  },
+);
 
 export const updateNotificationSettingsThunk = createAsyncThunk<
   NotificationSettings,
@@ -243,11 +243,7 @@ export const notificationSlice = createSlice({
   },
 });
 
-export const {
-  setCategoryFilter,
-  openSettingsModal,
-  closeSettingsModal,
-  clearNotificationError,
-} = notificationSlice.actions;
+export const { setCategoryFilter, openSettingsModal, closeSettingsModal, clearNotificationError } =
+  notificationSlice.actions;
 
 export const notificationReducer = notificationSlice.reducer;

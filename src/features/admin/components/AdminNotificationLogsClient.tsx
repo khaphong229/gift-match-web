@@ -168,7 +168,7 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
             <th className="px-5 py-3.5">GỢI Ý</th>
             <th className="px-5 py-3.5">TRẠNG THÁI</th>
             <th className="px-5 py-3.5">THỜI GIAN</th>
-            <th className="px-5 py-3.5 text-right"></th>
+            <th className="px-5 py-3.5 text-right" />
           </tr>
         </thead>
         <tbody className="divide-y divide-[#F3EFE6] bg-white">
@@ -234,7 +234,7 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => props.onSelectLog(item)}
+                    onClick={() =>{  props.onSelectLog(item); }}
                     className="text-xs font-semibold text-[#0D7A5F] transition-colors hover:underline"
                   >
                     Chi tiết
@@ -474,7 +474,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
               type="email"
               required
               value={props.email}
-              onChange={(e) => props.setEmail(e.target.value)}
+              onChange={(e) =>{  props.setEmail(e.target.value); }}
               placeholder="Ví dụ: tranghz2003@gmail.com"
               className="mt-1.5 w-full rounded-xl border border-[#DCD7CD] bg-[#F8F6F0] px-3.5 py-2 text-xs text-[#1C1F26] focus:border-[#0D7A5F] focus:bg-white focus:outline-hidden"
             />
@@ -492,7 +492,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
                 <button
                   key={k}
                   type="button"
-                  onClick={() => props.setChannel(k)}
+                  onClick={() =>{  props.setChannel(k); }}
                   className={`flex-1 rounded-xl py-2 text-xs font-bold transition-colors ${
                     props.channel === k
                       ? 'bg-[#0D7A5F] text-white shadow-xs'
@@ -521,7 +521,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
               type="text"
               required
               value={props.title}
-              onChange={(e) => props.setTitle(e.target.value)}
+              onChange={(e) =>{  props.setTitle(e.target.value); }}
               className="mt-1.5 w-full rounded-xl border border-[#DCD7CD] bg-[#F8F6F0] px-3.5 py-2 text-xs text-[#1C1F26] focus:border-[#0D7A5F] focus:bg-white focus:outline-hidden"
             />
           </div>
@@ -535,7 +535,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
               required
               rows={3}
               value={props.body}
-              onChange={(e) => props.setBody(e.target.value)}
+              onChange={(e) =>{  props.setBody(e.target.value); }}
               className="mt-1.5 w-full rounded-xl border border-[#DCD7CD] bg-[#F8F6F0] px-3.5 py-2 text-xs text-[#1C1F26] focus:border-[#0D7A5F] focus:bg-white focus:outline-hidden"
             />
           </div>
@@ -705,7 +705,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
     setIsResendingAll(true);
     const results = await Promise.allSettled(
-      failedLogs.map((item) =>
+      failedLogs.map( async (item) =>
         resendNotification(item.id, item.targetEmail ?? 'tranghz2003@gmail.com'),
       ),
     );
@@ -847,7 +847,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setRefreshTrigger((prev) => prev + 1)}
+            onClick={() =>{  setRefreshTrigger((prev) => prev + 1); }}
             title="Làm mới danh sách"
             className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#D5D0C5] bg-white text-[#71717A] shadow-xs transition-colors hover:bg-[#F9F8F5] hover:text-[#1C1F26]"
           >
@@ -868,7 +868,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
           <span>{feedback.message}</span>
           <button
             type="button"
-            onClick={() => setFeedback(null)}
+            onClick={() =>{  setFeedback(null); }}
             className="ml-3 font-bold opacity-70 hover:opacity-100"
           >
             ✕
@@ -903,7 +903,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
           <input
             type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) =>{  setSearchTerm(e.target.value); }}
             placeholder="Tìm email, sự kiện"
             className="h-9 w-full rounded-full border border-[#DCD7CD] bg-white pr-4 pl-9 text-xs text-[#1C1F26] placeholder-[#9CA3AF] shadow-xs transition-colors hover:border-[#0D7A5F]/40 focus:border-[#0D7A5F] focus:outline-hidden"
           />
@@ -925,7 +925,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setSendStatus(s.id)}
+                onClick={() =>{  setSendStatus(s.id); }}
                 className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
                   sendStatus === s.id
                     ? 'border border-[#A2D8C9] bg-[#D5EDE6] font-bold text-[#0D7A5F] shadow-xs'
@@ -943,7 +943,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
               <button
                 key={ch}
                 type="button"
-                onClick={() => setChannel(ch)}
+                onClick={() =>{  setChannel(ch); }}
                 className={`rounded-full px-2.5 py-1 text-[11px] transition-colors ${
                   channel === ch
                     ? 'bg-[#1C1F26] font-bold text-white'
@@ -980,7 +980,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
           onResend={(item) => {
             void handleResend(item);
           }}
-          onSelectLog={(item) => setSelectedLog(item)}
+          onSelectLog={(item) =>{  setSelectedLog(item); }}
         />
       </div>
 
@@ -988,7 +988,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
       {selectedLog && (
         <DetailModal
           item={selectedLog}
-          onClose={() => setSelectedLog(null)}
+          onClose={() =>{  setSelectedLog(null); }}
           onResend={(item) => {
             void handleResend(item);
           }}

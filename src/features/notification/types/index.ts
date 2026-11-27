@@ -22,7 +22,7 @@ export type NotificationItem = {
   actionUrl?: string | null;
   actionLabel?: string | null;
   isMandatory: boolean;
-  suggestedProducts?: Array<{ id: number; name: string; price: number }>;
+  suggestedProducts?: { id: number; name: string; price: number }[];
   sendStatus?: 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED';
   channel?: string;
   isRead: boolean;

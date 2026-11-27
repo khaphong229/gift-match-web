@@ -26,19 +26,16 @@ describe('notificationSlice', () => {
   };
 
   it('updates selected category filter', () => {
-    const state = notificationReducer(
-      undefined,
-      setCategoryFilter('REMINDER'),
-    );
+    const state = notificationReducer(undefined, setCategoryFilter('REMINDER'));
     expect(state.selectedCategory).toBe('REMINDER');
   });
 
   it('toggles settings modal open and close', () => {
     let state = notificationReducer(undefined, openSettingsModal());
-    expect(state.isSettingsModalOpen).toBe(true);
+    expect(state.isSettingsModalOpen).toBeTruthy();
 
     state = notificationReducer(state, closeSettingsModal());
-    expect(state.isSettingsModalOpen).toBe(false);
+    expect(state.isSettingsModalOpen).toBeFalsy();
   });
 
   it('marks a notification as read and decrements unreadCount', () => {
@@ -64,16 +61,13 @@ describe('notificationSlice', () => {
       ),
     );
 
-    expect(nextState.items[0]?.isRead).toBe(true);
+    expect(nextState.items[0]?.isRead).toBeTruthy();
     expect(nextState.unreadCount).toBe(0);
   });
 
   it('marks all notifications as read and resets unreadCount to 0', () => {
     const initialState = {
-      items: [
-        sampleNotification,
-        { ...sampleNotification, id: 2, title: 'Thông báo 2' },
-      ],
+      items: [sampleNotification, { ...sampleNotification, id: 2, title: 'Thông báo 2' }],
       total: 2,
       unreadCount: 2,
       categoryCounts: { ALL: 2, REMINDER: 2, COIN: 0, SYSTEM: 0 },
@@ -87,10 +81,10 @@ describe('notificationSlice', () => {
 
     const nextState = notificationReducer(
       initialState,
-      markAllAsReadThunk.fulfilled({ success: true }, 'requestId', undefined),
+      markAllAsReadThunk.fulfilled({ success: true }, 'requestId'),
     );
 
-    expect(nextState.items.every((n) => n.isRead)).toBe(true);
+    expect(nextState.items.every((n) => n.isRead)).toBeTruthy();
     expect(nextState.unreadCount).toBe(0);
   });
 });

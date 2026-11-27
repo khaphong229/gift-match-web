@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Recipient } from '@/features/recipient/types';
 import type { ReminderEvent } from '../types';
-import {
-  getRecipientBirthdayEvents,
-  parseBirthdayString,
-} from './recipientBirthdayEvents';
+import { getRecipientBirthdayEvents, parseBirthdayString } from './recipientBirthdayEvents';
 
 describe('recipient birthday events synchronization', () => {
   it('parses valid ISO birthday strings', () => {
@@ -61,7 +58,7 @@ describe('recipient birthday events synchronization', () => {
     expect(virtualEvents[0]?.eventDay).toBe(3);
     expect(virtualEvents[0]?.eventMonth).toBe(10);
     expect(virtualEvents[0]?.nextOccurrenceSolar).toBe('2026-10-03');
-    expect(virtualEvents[0]?.isFromProfile).toBe(true);
+    expect(virtualEvents[0]?.isFromProfile).toBeTruthy();
   });
 
   it('deduplicates when user already has manual birthday event for recipient', () => {

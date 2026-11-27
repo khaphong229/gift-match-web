@@ -58,8 +58,8 @@ self.addEventListener('notificationclick', (event) => {
       includeUncontrolled: true,
     });
 
-    const targetClient = windowClients.find(
-      (client) => Boolean(client.url && client.url.includes(targetUrl) && 'focus' in client),
+    const targetClient = windowClients.find((client) =>
+      Boolean(client.url && client.url.includes(targetUrl) && 'focus' in client),
     );
 
     if (targetClient) {

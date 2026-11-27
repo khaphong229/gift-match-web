@@ -9,7 +9,7 @@ export type LunarDateResult = {
   lunarYear: number;
   isLeap: boolean;
   displayText: string;
-}
+};
 
 const TIMEZONE = 7;
 
@@ -49,15 +49,13 @@ function getNewMoonDay(k: number, timeZone: number): number {
   C1 -= 0.0004 * Math.sin((2 * F - M) * dr) - 0.0006 * Math.sin((2 * F + Mpr) * dr);
   C1 += 0.001 * Math.sin((2 * F - Mpr) * dr) + 0.0005 * Math.sin((2 * Mpr + M) * dr);
   const deltat =
-    T < -4
-      ? 102 + 102 * T + 25.3 * T2
-      : -0.000075 + 0.0000297 * T + 0.000024 * T2 - 0.0000002 * T3;
+    T < -4 ? 102 + 102 * T + 25.3 * T2 : -0.000075 + 0.0000297 * T + 0.000024 * T2 - 0.0000002 * T3;
   const Jd = Jd1 + C1 - deltat;
   return Math.floor(Jd + 0.5 + timeZone / 24);
 }
 
 function getSunLongitude(jdnDay: number, timeZone: number): number {
-  const T = (jdnDay - 0.5 - timeZone / 24 - 2451545) / 36_525;
+  const T = (jdnDay - 0.5 - timeZone / 24 - 2_451_545) / 36_525;
   const T2 = T * T;
   const dr = Math.PI / 180;
   const L0 = 280.46645 + 36_000.76983 * T + 0.0003032 * T2;

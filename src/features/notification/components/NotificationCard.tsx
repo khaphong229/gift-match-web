@@ -12,9 +12,9 @@ export type NotificationCardProps = {
 };
 
 const formatRelativeTime = (isoString?: string): string => {
-  if (!isoString) return '';
+  if (!isoString) {return '';}
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return isoString;
+  if (Number.isNaN(date.getTime())) {return isoString;}
 
   const diffMs = Date.now() - date.getTime();
   const diffSec = Math.floor(diffMs / 1000);
@@ -22,11 +22,11 @@ const formatRelativeTime = (isoString?: string): string => {
   const diffHour = Math.floor(diffMin / 60);
   const diffDay = Math.floor(diffHour / 24);
 
-  if (diffSec < 60) return 'Vừa xong';
-  if (diffMin < 60) return `${diffMin} phút trước`;
-  if (diffHour < 24) return `${diffHour} giờ trước`;
-  if (diffDay === 1) return 'Hôm qua';
-  if (diffDay < 7) return `${diffDay} ngày trước`;
+  if (diffSec < 60) {return 'Vừa xong';}
+  if (diffMin < 60) {return `${diffMin} phút trước`;}
+  if (diffHour < 24) {return `${diffHour} giờ trước`;}
+  if (diffDay === 1) {return 'Hôm qua';}
+  if (diffDay < 7) {return `${diffDay} ngày trước`;}
 
   return date.toLocaleDateString('vi-VN', {
     day: '2-digit',
@@ -38,23 +38,29 @@ const formatRelativeTime = (isoString?: string): string => {
 const resolveMascotSrc = (iconType?: NotificationIconType, category?: string): string => {
   if (iconType) {
     switch (iconType) {
-      case 'GIGI_REMINDER':
+      case 'GIGI_REMINDER': {
         return '/assets/gigi-reminder.svg';
-      case 'GIGI_COIN':
+      }
+      case 'GIGI_COIN': {
         return '/assets/gigi-coin.svg';
-      case 'GIGI_HAPPY':
+      }
+      case 'GIGI_HAPPY': {
         return '/assets/gigi-happy.svg';
-      case 'GIGI_THINKING':
+      }
+      case 'GIGI_THINKING': {
         return '/assets/gigi-thinking.svg';
-      case 'GIGI_EMPTY':
+      }
+      case 'GIGI_EMPTY': {
         return '/assets/gigi-empty.svg';
-      default:
+      }
+      default: {
         break;
+      }
     }
   }
 
-  if (category === 'COIN') return '/assets/gigi-coin.svg';
-  if (category === 'REMINDER') return '/assets/gigi-reminder.svg';
+  if (category === 'COIN') {return '/assets/gigi-coin.svg';}
+  if (category === 'REMINDER') {return '/assets/gigi-reminder.svg';}
   return '/assets/gigi-happy.svg';
 };
 
@@ -76,7 +82,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
   return (
     <article
       onClick={handleCardClick}
-      className={`group relative flex cursor-pointer items-center gap-4 rounded-[20px] p-4 sm:p-5 transition-all ${
+      className={`group relative flex cursor-pointer items-center gap-4 rounded-[20px] p-4 transition-all sm:p-5 ${
         isUnread
           ? 'border border-[#DAD6CE] bg-[#E2F1EE] shadow-xs'
           : 'border-2 border-[#E2DED6] bg-white hover:border-[#DAD6CE]'
@@ -96,7 +102,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
       {/* Content */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <h3 className="truncate font-sans text-[15px] font-bold leading-snug text-[#1C1F26]">
+          <h3 className="truncate font-sans text-[15px] leading-snug font-bold text-[#1C1F26]">
             {notification.title}
           </h3>
           {notification.isMandatory && (
@@ -108,12 +114,10 @@ export const NotificationCard: FC<NotificationCardProps> = ({
             </span>
           )}
         </div>
-        <p className="mt-0.5 line-clamp-2 text-sm font-semibold leading-relaxed text-[#5B6170]">
+        <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed font-semibold text-[#5B6170]">
           {notification.body}
         </p>
-        <span className="mt-1 block text-xs font-bold text-[#5B6170]">
-          {timeText}
-        </span>
+        <span className="mt-1 block text-xs font-bold text-[#5B6170]">{timeText}</span>
       </div>
 
       {/* Right Actions */}
@@ -127,7 +131,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
                 onMarkAsRead(notification.id);
               }
             }}
-            className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#DAD6CE] bg-white px-4 text-sm font-bold text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#F7F5F0] hover:text-[#0E7C6B] active:scale-98"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-4 text-sm font-bold whitespace-nowrap text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#F7F5F0] hover:text-[#0E7C6B] active:scale-98"
           >
             {notification.actionLabel || 'Xem ngay'}
           </Link>
@@ -152,7 +156,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
             }}
             aria-label="Xóa thông báo"
             title="Xóa thông báo"
-            className="hidden h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-opacity hover:bg-white hover:text-[#E5484D] group-hover:opacity-100 sm:inline-flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-white hover:text-[#E5484D] sm:inline-flex"
           >
             <svg
               width="15"

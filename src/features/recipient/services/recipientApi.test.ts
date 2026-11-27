@@ -31,7 +31,7 @@ describe('recipient API service', () => {
           createdAt: '2026-01-02T03:04:05.000Z',
         },
       ],
-    } as never);
+    });
 
     await expect(recipientApi.getAll()).resolves.toStrictEqual([
       {
@@ -59,7 +59,7 @@ describe('recipient API service', () => {
         notes: 'Thích đồ công nghệ',
         createdAt: '2026-01-02T03:04:05.000Z',
       },
-    } as never);
+    });
 
     await recipientApi.create({
       name: 'Anh Trung',
@@ -86,8 +86,8 @@ describe('recipient API service', () => {
       relationship: 'Hàng xóm',
       createdAt: '2026-01-02T03:04:05.000Z',
     };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: recipient } as never);
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: [recipient] } as never);
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: recipient });
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: [recipient] });
 
     await expect(
       recipientApi.create({

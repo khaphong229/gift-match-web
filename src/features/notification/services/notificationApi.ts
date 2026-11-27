@@ -59,12 +59,14 @@ export const notificationApi = {
   /**
    * Đánh dấu tất cả thông báo là đã đọc
    */
-  async markAllAsRead(userId?: number): Promise<{ success: boolean; updatedCount: number; unreadCount: number }> {
-    const res = await axiosClient.patch<{ success: boolean; updatedCount: number; unreadCount: number }>(
-      '/v1/notifications/read-all',
-      null,
-      { params: { userId: userId ?? 5 } },
-    );
+  async markAllAsRead(
+    userId?: number,
+  ): Promise<{ success: boolean; updatedCount: number; unreadCount: number }> {
+    const res = await axiosClient.patch<{
+      success: boolean;
+      updatedCount: number;
+      unreadCount: number;
+    }>('/v1/notifications/read-all', null, { params: { userId: userId ?? 5 } });
     return res.data;
   },
 
@@ -96,11 +98,9 @@ export const notificationApi = {
     payload: Partial<NotificationSettings>,
     userId?: number,
   ): Promise<NotificationSettings> {
-    const res = await axiosClient.put<NotificationSettings>(
-      '/v1/notifications/settings',
-      payload,
-      { params: { userId: userId ?? 5 } },
-    );
+    const res = await axiosClient.put<NotificationSettings>('/v1/notifications/settings', payload, {
+      params: { userId: userId ?? 5 },
+    });
     return res.data;
   },
 };
