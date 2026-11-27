@@ -2,11 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useSyncExternalStore } from 'react';
-import { ArrowLeftIcon, SettingsIcon, SparkleIcon, UsersIcon } from '@/components/icons';
+import { useState, useSyncExternalStore } from 'react';
+import { AppIcon, ArrowLeftIcon, SettingsIcon, SparkleIcon, UsersIcon } from '@/components/icons';
 import { CoinBadge } from '@/components/ui/CoinBadge';
 import { InitialsAvatar } from '@/components/ui/InitialsAvatar';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { BankAccountsManagerModal } from '@/features/wallet/components/withdrawal/BankAccountsManagerModal';
 
 /* oxlint-disable eslint/no-empty-function */
 const emptySubscribe = () => () => {};
@@ -19,6 +20,7 @@ const emptySubscribe = () => () => {};
 export const AccountProfileView = () => {
   const t = useTranslations('AccountProfile');
   const auth = useAuth();
+  const [bankAccountsModalOpen, setBankAccountsModalOpen] = useState(false);
   const isMounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -70,7 +72,7 @@ export const AccountProfileView = () => {
         <CoinBadge amount={coinBalance} href="/vi-xu" size="md" />
       </section>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Link
           href="/goi-cao-cap"
           className="flex flex-col gap-2 rounded-2xl border border-[#DAD6CE] bg-white p-5 transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#F7F5F0]"
@@ -79,6 +81,18 @@ export const AccountProfileView = () => {
           <h3 className="text-base font-bold text-[#1C1F26]">{t('action_premium_title')}</h3>
           <p className="text-xs leading-relaxed text-[#5B6170]">{t('action_premium_desc')}</p>
         </Link>
+
+        <button
+          type="button"
+          onClick={() => {
+            setBankAccountsModalOpen(true);
+          }}
+          className="flex cursor-pointer flex-col gap-2 rounded-2xl border border-[#DAD6CE] bg-white p-5 text-left transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#F7F5F0]"
+        >
+          <AppIcon name="wallet" size={20} className="text-[#0E7C6B]" />
+          <h3 className="text-base font-bold text-[#1C1F26]">{t('action_bank_accounts_title')}</h3>
+          <p className="text-xs leading-relaxed text-[#5B6170]">{t('action_bank_accounts_desc')}</p>
+        </button>
 
         <Link
           href="/quan-ly-goi"
@@ -98,6 +112,13 @@ export const AccountProfileView = () => {
           <p className="text-xs leading-relaxed text-[#5B6170]">{t('action_recipients_desc')}</p>
         </Link>
       </section>
+
+      <BankAccountsManagerModal
+        isOpen={bankAccountsModalOpen}
+        onClose={() => {
+          setBankAccountsModalOpen(false);
+        }}
+      />
     </div>
   );
 };

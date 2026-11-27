@@ -134,11 +134,12 @@ const recipientSlice = createSlice({
       })
       .addCase(fetchRecipients.fulfilled, (state, action) => {
         state.status = 'idle';
-        state.items = action.payload;
+        state.items = action.payload ?? [];
       })
       .addCase(fetchRecipients.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? action.error.message ?? 'Lỗi không xác định';
+        state.items = state.items ?? [];
       });
 
     // ── createRecipient ────────────────────
@@ -150,7 +151,7 @@ const recipientSlice = createSlice({
       .addCase(createRecipient.fulfilled, (state, action) => {
         state.status = 'idle';
         // Thêm người nhận mới vào đầu danh sách
-        state.items.unshift(action.payload);
+        state.items = [action.payload, ...(state.items ?? [])];
       })
       .addCase(createRecipient.rejected, (state, action) => {
         state.status = 'failed';
@@ -166,9 +167,11 @@ const recipientSlice = createSlice({
       .addCase(deleteRecipient.fulfilled, (state, action) => {
         state.status = 'idle';
         // Lọc bỏ item có id vừa xóa
-        state.items = state.items.filter((item) => item.id !== action.payload);
+        state.items = (state.items ?? []).filter(
+          (item) => String(item.id) !== String(action.payload),
+        );
         // Bỏ chọn nếu item bị xóa đang được chọn
-        if (state.selectedId === action.payload) {
+        if (String(state.selectedId) === String(action.payload)) {
           state.selectedId = null;
         }
       })

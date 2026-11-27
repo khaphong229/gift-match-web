@@ -47,6 +47,16 @@ const baseConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/': ['./migrations/**/*'],
   },
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'cf.shopee.vn' },
+      { protocol: 'https', hostname: '*.shopee.vn' },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: '*.tiktokcdn.com' },
+      { protocol: 'https', hostname: '*.byteoversea.com' },
+      { protocol: 'https', hostname: '*.lazada.vn' },
+    ],
+  },
 };
 
 // Initialize the Next-Intl plugin

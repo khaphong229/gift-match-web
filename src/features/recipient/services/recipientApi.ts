@@ -15,6 +15,30 @@ import type {
   RecipientRelationship,
 } from '../types';
 
+/**
+ * Lấy User ID đã lưu trong localStorage hoặc mặc định là 1.
+ */
+export const getStoredUserId = (): number => {
+  if (typeof window === 'undefined') {
+    return 1;
+  }
+  try {
+    const raw = localStorage.getItem('auth_user') ?? localStorage.getItem('user');
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === 'object' && parsed !== null && 'id' in parsed) {
+        const idVal = parsed.id;
+        if (typeof idVal === 'number' || typeof idVal === 'string') {
+          return Number(idVal) || 1;
+        }
+      }
+    }
+  } catch {
+    // Ignore JSON error
+  }
+  return 1;
+};
+
 type BackendRecipient = {
   id: number;
   name: string;
@@ -77,7 +101,7 @@ const toBackendPayload = (payload: CreateRecipientPayload) => {
       ? customRelationship
       : payload.relationship.toUpperCase();
   return {
-    userId: 1,
+    userId: getStoredUserId(),
     name: payload.name,
     relationship,
     ...(payload.gender ? { gender: payload.gender.toUpperCase() } : {}),
@@ -94,7 +118,8 @@ export const recipientApi = {
    * @returns Danh sách người nhận kèm thông tin phân trang.
    */
   async getAll(): Promise<Recipient[]> {
-    const response = await axiosClient.get<BackendRecipient[]>('/v1/recipients?userId=1');
+    const userId = getStoredUserId();
+    const response = await axiosClient.get<BackendRecipient[]>(`/v1/recipients?userId=${userId}`);
     return response.data.map(toRecipient);
   },
 

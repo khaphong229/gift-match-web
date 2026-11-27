@@ -49,7 +49,7 @@ export const UserBottomNav = (props: UserBottomNavProps) => {
 
       {/* 3. Center CTA: Gift Matching */}
       <Link
-        href="/trang-chu"
+        href="/goi-y-qua"
         className="-mt-5 flex flex-col items-center"
         aria-label="Gợi ý quà tặng"
       >

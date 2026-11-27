@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
+  AppIcon,
   BellIcon,
   CalendarIcon,
   CloseIcon,
@@ -26,6 +27,8 @@ import {
   markAsReadThunk,
 } from '@/features/notification/slices/notificationSlice';
 import type { NotificationItem } from '@/features/notification/types';
+import { BankAccountsManagerModal } from '@/features/wallet/components/withdrawal/BankAccountsManagerModal';
+import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 
 export type UserNavSection = 'gift' | 'recipients' | 'calendar' | 'wishlist' | 'coin';
@@ -37,7 +40,7 @@ type NavItemConfig = {
 };
 
 const navItems: NavItemConfig[] = [
-  { id: 'gift', label: 'Gợi ý quà', href: '/trang-chu' },
+  { id: 'gift', label: 'Gợi ý quà', href: '/goi-y-qua' },
   { id: 'recipients', label: 'Người nhận quà', href: '/nguoi-nhan' },
   { id: 'calendar', label: 'Lịch sự kiện', href: '/lich' },
   { id: 'wishlist', label: 'Danh sách ước', href: '/danh-sach-uoc' },
@@ -224,6 +227,7 @@ const UserProfileDropdown = (props: {
   isOpen: boolean;
   onToggle: () => void;
   onClose: () => void;
+  onOpenBankAccounts: () => void;
   onLogout: () => void;
 }) => (
   <div className="relative">
@@ -295,6 +299,14 @@ const UserProfileDropdown = (props: {
               </span>
             )}
           </Link>
+          <button
+            type="button"
+            onClick={props.onOpenBankAccounts}
+            className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-[#F7F5F0]"
+          >
+            <AppIcon name="wallet" size={16} className="text-[#0E7C6B]" />
+            <span>Tài khoản ngân hàng</span>
+          </button>
           <Link
             href="/nguoi-nhan"
             onClick={props.onClose}
@@ -387,21 +399,31 @@ type UserHeaderProps = {
 export const UserHeader = (props: UserHeaderProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const dispatch = useAppDispatch();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { items: notifications, unreadCount } = useAppSelector((state) => state.notification);
+  const walletAvailableCoin = useAppSelector((state) => state.wallet.wallet?.availableCoin);
+  const walletOverviewStatus = useAppSelector((state) => state.wallet.overviewStatus);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [bankAccountsModalOpen, setBankAccountsModalOpen] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
       void dispatch(fetchNotifications());
+      if (
+        props.coinBalance === undefined &&
+        walletAvailableCoin === undefined &&
+        walletOverviewStatus === 'idle'
+      ) {
+        void dispatch(fetchWalletOverview());
+      }
     }
-  }, [dispatch, isAuthenticated]);
+  }, [dispatch, isAuthenticated, props.coinBalance, walletAvailableCoin, walletOverviewStatus]);
 
-  const coinBalance = props.coinBalance ?? user?.coinBalance ?? 1250;
+  const coinBalance = props.coinBalance ?? walletAvailableCoin ?? user?.coinBalance ?? 0;
 
   const isCurrentActive = (item: NavItemConfig) => {
     if (props.activeNav) {
@@ -437,23 +459,31 @@ export const UserHeader = (props: UserHeaderProps) => {
     router.push('/dang-nhap');
   };
 
+  const handleOpenBankAccountsModal = () => {
+    setProfileDropdownOpen(false);
+    setNotificationsOpen(false);
+    setMobileMenuOpen(false);
+    setBankAccountsModalOpen(true);
+  };
+
   return (
-    <header
-      className={`sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between gap-4 border-b border-[#E2DED6] bg-white/95 px-4 backdrop-blur-md sm:px-8 lg:px-12 ${
-        props.className ?? ''
-      }`}
-    >
-      {/* 1. Brand Logo */}
-      <div className="flex items-center gap-6">
-        <Link
-          href={isAuthenticated ? '/trang-chu' : '/'}
-          className="flex shrink-0 items-center gap-2.5 text-[22px] font-black tracking-tight text-[#1C1F26] no-underline select-none"
-        >
-          <GigiMark size={36} className="shrink-0" />
-          <span>
-            Gift<span className="text-[#0E7C6B]">Match</span>
-          </span>
-        </Link>
+    <>
+      <header
+        className={`sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between gap-4 border-b border-[#E2DED6] bg-white/95 px-4 backdrop-blur-md sm:px-8 lg:px-12 ${
+          props.className ?? ''
+        }`}
+      >
+        {/* 1. Brand Logo */}
+        <div className="flex items-center gap-6">
+          <Link
+            href={isAuthenticated ? '/trang-chu' : '/'}
+            className="flex shrink-0 items-center gap-2.5 text-[22px] font-black tracking-tight text-[#1C1F26] no-underline select-none"
+          >
+            <GigiMark size={36} className="shrink-0" />
+            <span>
+              Gift<span className="text-[#0E7C6B]">Match</span>
+            </span>
+          </Link>
 
         {/* 2. Desktop Navigation Links */}
         <nav aria-label="Main Navigation" className="hidden items-center gap-1 xl:flex">
@@ -521,6 +551,7 @@ export const UserHeader = (props: UserHeaderProps) => {
               onClose={() => {
                 setProfileDropdownOpen(false);
               }}
+              onOpenBankAccounts={handleOpenBankAccountsModal}
               onLogout={handleLogout}
             />
 
@@ -635,27 +666,37 @@ export const UserHeader = (props: UserHeaderProps) => {
               );
             })}
             {isAuthenticated && (
-              <Link
-                href="/goi-cao-cap"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                }}
-                className={`flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
-                  pathname.startsWith('/goi-cao-cap')
-                    ? 'bg-[#E2F1EE] text-[#0E7C6B]'
-                    : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <SparkleIcon size={18} className="text-[#E0A334]" />
-                  <span>Gói cao cấp</span>
-                </span>
-                {user?.tier === 'FREE' && (
-                  <span className="rounded-full bg-[#FBF0D9] px-2.5 py-0.5 text-xs font-extrabold text-[#7A5300]">
-                    PRO
+              <>
+                <Link
+                  href="/goi-cao-cap"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
+                    pathname.startsWith('/goi-cao-cap')
+                      ? 'bg-[#E2F1EE] text-[#0E7C6B]'
+                      : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <SparkleIcon size={18} className="text-[#E0A334]" />
+                    <span>Gói cao cấp</span>
                   </span>
-                )}
-              </Link>
+                  {user?.tier === 'FREE' && (
+                    <span className="rounded-full bg-[#FBF0D9] px-2.5 py-0.5 text-xs font-extrabold text-[#7A5300]">
+                      PRO
+                    </span>
+                  )}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleOpenBankAccountsModal}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-3 text-left text-base font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+                >
+                  <AppIcon name="wallet" size={18} className="text-[#0E7C6B]" />
+                  <span>Tài khoản ngân hàng</span>
+                </button>
+              </>
             )}
           </div>
 
@@ -694,5 +735,13 @@ export const UserHeader = (props: UserHeaderProps) => {
         </div>
       )}
     </header>
+
+    <BankAccountsManagerModal
+      isOpen={bankAccountsModalOpen}
+      onClose={() => {
+        setBankAccountsModalOpen(false);
+      }}
+    />
+  </>
   );
 };

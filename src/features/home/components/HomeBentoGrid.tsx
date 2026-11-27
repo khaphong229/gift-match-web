@@ -18,7 +18,7 @@ export const HomeBentoGrid = (props: { className?: string }) => (
   >
     {/* Khối 1: Tặng quà thông minh (Khối lớn nổi bật màu vàng) */}
     <Link
-      href="/nguoi-nhan"
+      href="/goi-y-qua"
       className="group relative flex flex-col justify-between overflow-hidden rounded-[30px] border border-[#DAD6CE] bg-[#F2B544] p-6 text-[#1C1F26] shadow-sm transition-all hover:-translate-y-1 hover:shadow-md md:col-span-2"
     >
       <div className="flex items-start justify-between">

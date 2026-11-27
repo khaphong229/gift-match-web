@@ -1,0 +1,194 @@
+/**
+ * Bộ kiểm thử đơn vị cho matchingApi (kết nối SVC-3 Matching Service qua API Gateway).
+ */
+
+import { describe, expect, it, vi } from 'vitest';
+import { axiosClient } from '@/libs/AxiosClient';
+import type { MatchingCriteria } from '../types';
+import { matchingApi } from './matchingApi';
+
+describe('matchingApi service', () => {
+  const sampleCriteria: MatchingCriteria = {
+    recipientName: 'Mẹ',
+    relationship: 'parent',
+    occasion: 'Sinh nhật',
+    understandingLevel: 'moderate',
+    interests: ['Uống trà', 'Chăm sóc sức khỏe'],
+    meanings: ['Biết ơn', 'Sức khỏe'],
+    budgetMin: 200_000,
+    budgetMax: 800_000,
+    recipientId: 1,
+  };
+
+  it('should call POST /matching/sessions with mapped payload and return recommendations', async () => {
+    const mockBackendSession = {
+      id: 'session-uuid-123',
+      userId: 1,
+      recipientId: 1,
+      relationship: 'PARENT',
+      occasionSlug: 'sinh-nhat',
+      budgetMin: 200_000,
+      budgetMax: 800_000,
+      status: 'COMPLETED',
+      recommendations: [
+        {
+          id: 10,
+          sessionId: 'session-uuid-123',
+          productId: 201,
+          productName: 'Combo sản phẩm bầu và quần lót',
+          price: 200_000,
+          thumbnailUrl: 'https://cf.shopee.vn/file/img1',
+          affiliateUrl:
+            'https://go.isclix.com/deep_link/7109316026742958272?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1',
+          matchScore: 9.4,
+          tierMatched: 1,
+          scoreBreakdown: { interestScore: 3, budgetFitScore: 2.5 },
+          matchReasons: ['Khớp với ngân sách 200.000đ - 800.000đ'],
+          meaningStatement: '“Biết ơn người đã dẫn đường”',
+          rankOrder: 1,
+        },
+      ],
+      createdAt: '2026-11-16T12:00:00Z',
+    };
+
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
+      data: mockBackendSession,
+    });
+
+    const result = await matchingApi.getRecommendations(sampleCriteria);
+
+    expect(postSpy).toHaveBeenCalledWith('/matching/sessions', {
+      userId: 1,
+      recipientId: 1,
+      recipientName: 'Mẹ',
+      relationship: 'PARENT',
+      occasionSlug: 'sinh-nhat',
+      interestSlugs: ['tra-thao-moc', 'cham-soc-suc-khoe'],
+      meaningSlugs: ['biet-on', 'suc-khoe'],
+      budgetMin: 200_000,
+      budgetMax: 800_000,
+      useCoinBoost: false,
+    });
+
+    expect(result.success).toBeTruthy();
+    expect(result.data.sessionId).toBe('session-uuid-123');
+    expect(result.data.totalMatched).toBe(1);
+    expect(result.data.products[0]).toMatchObject({
+      id: '201',
+      merchantName: 'Shopee',
+      matchScore: 9.4,
+      tier: 1,
+    });
+  });
+
+  it('should fallback gracefully to mock products when POST /matching/sessions fails', async () => {
+    vi.spyOn(axiosClient, 'post').mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await matchingApi.getRecommendations(sampleCriteria);
+
+    expect(result.success).toBeTruthy();
+    expect(result.data.products.length).toBeGreaterThan(0);
+    expect(result.data.criteria.recipientName).toBe('Mẹ');
+  });
+
+  it('should call wishlist and saved-product APIs when toggleWishlist is true', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValue({ data: null });
+
+    await matchingApi.toggleWishlist('201', true, {
+      productName: 'Hộp trà Shan Tuyết',
+      price: 289_000,
+      recipientId: 1,
+      sessionId: 'session-uuid-123',
+      matchScore: 9.4,
+    });
+
+    expect(postSpy).toHaveBeenCalledWith('/wishlists/items', { productId: '201' });
+    expect(postSpy).toHaveBeenCalledWith('/matching/saved-products', {
+      userId: 1,
+      recipientId: 1,
+      productId: 201,
+      sessionId: 'session-uuid-123',
+      productName: 'Hộp trà Shan Tuyết',
+      price: 289_000,
+      matchScore: 9.4,
+    });
+  });
+
+  it('should call DELETE /wishlists/items/:id when toggleWishlist is false', async () => {
+    const deleteSpy = vi.spyOn(axiosClient, 'delete').mockResolvedValueOnce({ data: null });
+
+    await matchingApi.toggleWishlist('201', false);
+
+    expect(deleteSpy).toHaveBeenCalledWith('/wishlists/items/201');
+  });
+
+  it('should query /matching/sessions/:id/recommendations with proper filter params', async () => {
+    const mockRecommendations = [
+      {
+        productId: 205,
+        productName: 'Túi Treo Khung Xe Đạp',
+        price: 230_600,
+        matchScore: 8.5,
+        tierMatched: 1,
+        matchReasons: ['Hợp ngân sách'],
+      },
+    ];
+
+    const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+      data: {
+        sessionId: 'session-123',
+        totalRecommendations: 1,
+        recommendations: mockRecommendations,
+      },
+    });
+
+    const products = await matchingApi.filterRecommendations('session-123', {
+      budgetMin: 200_000,
+      budgetMax: 500_000,
+      sortBy: 'price_asc',
+    });
+
+    expect(getSpy).toHaveBeenCalledWith('/matching/sessions/session-123/recommendations', {
+      params: {
+        minPrice: 200_000,
+        maxPrice: 500_000,
+        sortBy: 'PRICE_ASC',
+      },
+    });
+    expect(products[0]?.id).toBe('205');
+  });
+
+  it('should call POST /matching/ai/parse-intent and return parsed result', async () => {
+    const mockAiResponse = {
+      isGiftRelated: true,
+      extractedCriteria: {
+        relationship: 'mother',
+        recipientName: 'Mẹ',
+        occasionSlug: '20-10',
+        budgetMax: 500_000,
+      },
+      source: 'gemini',
+    };
+
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
+      data: mockAiResponse,
+    });
+
+    const result = await matchingApi.parseAiIntent('Tìm quà 20/10 cho mẹ 500k');
+
+    expect(postSpy).toHaveBeenCalledWith('/matching/ai/parse-intent', {
+      message: 'Tìm quà 20/10 cho mẹ 500k',
+    });
+    expect(result.isGiftRelated).toBeTruthy();
+    expect(result.extractedCriteria.relationship).toBe('mother');
+  });
+
+  it('should fallback gracefully when parseAiIntent network call fails', async () => {
+    vi.spyOn(axiosClient, 'post').mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await matchingApi.parseAiIntent('hãy gợi ý quà');
+
+    expect(result.isGiftRelated).toBeTruthy();
+    expect(result.source).toBe('rule_based_fallback');
+  });
+});
