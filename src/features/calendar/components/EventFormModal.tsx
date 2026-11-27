@@ -17,7 +17,7 @@ import type { CalendarType } from '../types';
 import { isEventDateInPast } from '../utils/eventDates';
 import { builtInEventTypes, findMatchingEventType, getEventTypeOptions } from '../utils/eventTypes';
 import type { EventTypeOption } from '../utils/eventTypes';
-import { getLunarDate } from '../utils/lunarCalendar';
+import { convertLunarToSolar, getLunarDate } from '../utils/lunarCalendar';
 
 const relationshipLabels: Record<RecipientRelationship, string> = {
   friend: 'Bạn bè',
@@ -336,13 +336,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   const [repeatYearly, setRepeatYearly] = useState(true);
   const [remindOffset, setRemindOffset] = useState<number>(3);
   const [remindTime, setRemindTime] = useState<string>('08:00');
-  const [channels, setChannels] = useState<string[]>(() =>
-    typeof window !== 'undefined' &&
-    'Notification' in window &&
-    Notification.permission === 'granted'
-      ? ['WEB_PUSH', 'EMAIL']
-      : ['EMAIL'],
-  );
+  const [channels, setChannels] = useState<string[]>(['EMAIL']);
   const [notesValue, setNotesValue] = useState('');
 
   // UI status helpers
@@ -431,13 +425,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setRepeatYearly(true);
     setRemindOffset(3);
     setRemindTime('08:00');
-    setChannels(
-      typeof window !== 'undefined' &&
-        'Notification' in window &&
-        Notification.permission === 'granted'
-        ? ['WEB_PUSH', 'EMAIL']
-        : ['EMAIL'],
-    );
+    setChannels(['EMAIL']);
     setNotesValue('');
     setFormError(null);
     setValidationField(null);
@@ -566,17 +554,24 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       ? validateDateParts(dateStr, yearStr)
       : null;
 
-  // Live lunar conversion calculation for preview
+  // Live lunar/solar conversion calculation for preview
   const lunarPreview = useMemo(() => {
     const date = parseEventDate(dateStr, yearStr, selectedEventType);
     if ('error' in date) {
       return null;
     }
+    const currentYear = new Date().getFullYear();
+    const targetYear = date.year ?? currentYear;
     if (calendarType === 'SOLAR') {
-      const res = getLunarDate(date.day, date.month, date.year ?? 2026);
+      const res = getLunarDate(date.day, date.month, targetYear);
       return `🌙 Âm lịch tương ứng: Ngày ${res.lunarDay} tháng ${res.lunarMonth} (năm ${res.lunarYear})`;
     }
-    return '☀️ Sự kiện tính theo Âm lịch (tự động quy đổi sang Dương lịch mỗi năm)';
+    try {
+      const solar = convertLunarToSolar(date.day, date.month, targetYear);
+      return `☀️ Dương lịch tương ứng: Ngày ${solar.day} tháng ${solar.month} (năm ${solar.year})`;
+    } catch {
+      return '☀️ Sự kiện tính theo Âm lịch (tự động quy đổi sang Dương lịch mỗi năm)';
+    }
   }, [dateStr, yearStr, calendarType, selectedEventType]);
 
   const isPastNonRecurringDate = useMemo(() => {
@@ -726,6 +721,16 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
     if (channel === 'WEB_PUSH' && !channels.includes('WEB_PUSH')) {
       if (typeof window !== 'undefined' && 'Notification' in window) {
+        const currentUserId = user?.id ? Number(user.id) : 5;
+        const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
+
+        if (Notification.permission === 'granted') {
+          // Quyền đã được cấp -> Bật bình thường và đồng bộ đăng ký thiết bị ngầm
+          setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
+          void subscribeToPushNotifications(currentUserId, currentUserEmail);
+          return;
+        }
+
         if (Notification.permission === 'denied') {
           reportValidationError(
             'channels',
@@ -734,12 +739,12 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
           return;
         }
 
-        const currentUserId = user?.id ? Number(user.id) : 5;
-        const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
-
+        // Quyền đang tắt (chưa cấp) -> Popup xin quyền người dùng
         try {
           const res = await subscribeToPushNotifications(currentUserId, currentUserEmail);
-          if (!res.success) {
+          if (res.success && res.permission === 'granted') {
+            setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
+          } else {
             if (res.permission === 'denied') {
               reportValidationError(
                 'channels',
@@ -748,11 +753,11 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
             } else if (res.error) {
               reportValidationError('channels', res.error);
             }
-            return;
           }
         } catch {
-          return;
+          // ignore
         }
+        return;
       }
       setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
       return;
@@ -1429,12 +1434,12 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   }}
                   className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B] disabled:cursor-not-allowed disabled:bg-[#F7F5F0] disabled:text-[#8C919C]"
                 >
-                  <option value="08:00">08:00 (Buổi sáng)</option>
-                  <option value="09:00">09:00 (Đầu giờ làm việc)</option>
-                  <option value="12:00">12:00 (Buổi trưa)</option>
-                  <option value="18:00">18:00 (Tan ca chiều)</option>
-                  <option value="20:00">20:00 (Buổi tối)</option>
-                  <option value="21:00">21:00 (Tối muộn)</option>
+                  <option value="08:00">08:00</option>
+                  <option value="09:00">09:00</option>
+                  <option value="12:00">12:00</option>
+                  <option value="18:00">18:00</option>
+                  <option value="20:00">20:00</option>
+                  <option value="21:00">21:00</option>
                 </select>
                 <ChevronDownIcon
                   size={16}

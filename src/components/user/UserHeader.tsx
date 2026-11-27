@@ -412,7 +412,7 @@ export const UserHeader = (props: UserHeaderProps) => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      void dispatch(fetchNotifications());
+      void dispatch(fetchNotifications({ userId: user?.id ? Number(user.id) : 5 }));
       if (
         props.coinBalance === undefined &&
         walletAvailableCoin === undefined &&
@@ -421,7 +421,7 @@ export const UserHeader = (props: UserHeaderProps) => {
         void dispatch(fetchWalletOverview());
       }
     }
-  }, [dispatch, isAuthenticated, props.coinBalance, walletAvailableCoin, walletOverviewStatus]);
+  }, [dispatch, isAuthenticated, props.coinBalance, user?.id, walletAvailableCoin, walletOverviewStatus]);
 
   const coinBalance = props.coinBalance ?? walletAvailableCoin ?? user?.coinBalance ?? 0;
 
@@ -440,7 +440,7 @@ export const UserHeader = (props: UserHeaderProps) => {
 
   const handleNotificationItemClick = (item: NotificationItem) => {
     if (!item.isRead) {
-      void dispatch(markAsReadThunk(item.id));
+      void dispatch(markAsReadThunk({ id: item.id, userId: user?.id ? Number(user.id) : 5 }));
     }
     setNotificationsOpen(false);
     if (item.actionUrl) {
@@ -449,7 +449,7 @@ export const UserHeader = (props: UserHeaderProps) => {
   };
 
   const handleReadAllNotifications = () => {
-    void dispatch(markAllAsReadThunk());
+    void dispatch(markAllAsReadThunk(user?.id ? Number(user.id) : 5));
   };
 
   const handleLogout = () => {

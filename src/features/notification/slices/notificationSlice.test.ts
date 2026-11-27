@@ -81,7 +81,7 @@ describe('notificationSlice', () => {
 
     const nextState = notificationReducer(
       initialState,
-      markAllAsReadThunk.fulfilled({ success: true }, 'requestId'),
+      markAllAsReadThunk.fulfilled({ success: true }, 'requestId', 5),
     );
 
     expect(nextState.items.every((n) => n.isRead)).toBeTruthy();

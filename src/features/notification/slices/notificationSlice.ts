@@ -196,12 +196,15 @@ export const notificationSlice = createSlice({
     });
 
     // markAllAsReadThunk
-    builder.addCase(markAllAsReadThunk.fulfilled, (state) => {
-      for (const item of state.items) {
-        item.isRead = true;
-      }
-      state.unreadCount = 0;
-    });
+    builder
+      .addCase(markAllAsReadThunk.pending, (state) => {
+        state.items = state.items.map((item) => ({ ...item, isRead: true }));
+        state.unreadCount = 0;
+      })
+      .addCase(markAllAsReadThunk.fulfilled, (state) => {
+        state.items = state.items.map((item) => ({ ...item, isRead: true }));
+        state.unreadCount = 0;
+      });
 
     // deleteNotificationThunk
     builder.addCase(deleteNotificationThunk.fulfilled, (state, action) => {

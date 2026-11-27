@@ -50,7 +50,7 @@ export const notificationApi = {
    * Đánh dấu 1 thông báo là đã đọc
    */
   async markAsRead(id: number, userId?: number): Promise<NotificationItem> {
-    const res = await axiosClient.patch<NotificationItem>(`/v1/notifications/${id}/read`, null, {
+    const res = await axiosClient.patch<NotificationItem>(`/v1/notifications/${id}/read`, {}, {
       params: { userId: userId ?? 5 },
     });
     return res.data;
@@ -66,7 +66,7 @@ export const notificationApi = {
       success: boolean;
       updatedCount: number;
       unreadCount: number;
-    }>('/v1/notifications/read-all', null, { params: { userId: userId ?? 5 } });
+    }>('/v1/notifications/read-all', {}, { params: { userId: userId ?? 5 } });
     return res.data;
   },
 
