@@ -21,7 +21,7 @@ describe('EventValidation Schema (M06)', () => {
     };
 
     const result = EventValidation.safeParse(validData);
-    expect(result.success).toBe(true);
+    expect(result.success).toBeTruthy();
   });
 
   it('should reject when title is empty', () => {
@@ -39,7 +39,7 @@ describe('EventValidation Schema (M06)', () => {
     };
 
     const result = EventValidation.safeParse(invalidData);
-    expect(result.success).toBe(false);
+    expect(result.success).toBeFalsy();
   });
 
   it('should reject invalid time format', () => {
@@ -57,6 +57,6 @@ describe('EventValidation Schema (M06)', () => {
     };
 
     const result = EventValidation.safeParse(invalidData);
-    expect(result.success).toBe(false);
+    expect(result.success).toBeFalsy();
   });
 });

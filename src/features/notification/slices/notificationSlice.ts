@@ -41,81 +41,92 @@ const initialState: NotificationState = {
   isSettingsModalOpen: false,
 };
 
+const extractNotificationError = (error: unknown, fallback: string): string => {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    error.message.length > 0
+  ) {
+    return error.message;
+  }
+  return fallback;
+};
+
 export const fetchNotifications = createAsyncThunk<
   { items: NotificationItem[]; total: number; unreadCount: number },
-  { userId?: number; category?: NotificationCategory } | undefined
+  { userId?: number; category?: NotificationCategory } | undefined,
+  { rejectValue: string }
 >('notification/fetchNotifications', async (params, { rejectWithValue }) => {
   try {
     const res = await notificationApi.getNotifications(params);
     return res;
   } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể tải danh sách thông báo.');
+    return rejectWithValue(extractNotificationError(error, 'Không thể tải danh sách thông báo.'));
   }
 });
 
-export const markAsReadThunk = createAsyncThunk<
-  NotificationItem,
-  number
->('notification/markAsRead', async (id, { rejectWithValue }) => {
-  try {
-    const res = await notificationApi.markAsRead(id);
-    return res;
-  } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể đánh dấu đã đọc.');
-  }
-});
+export const markAsReadThunk = createAsyncThunk<NotificationItem, number, { rejectValue: string }>(
+  'notification/markAsRead',
+  async (id, { rejectWithValue }) => {
+    try {
+      const res = await notificationApi.markAsRead(id);
+      return res;
+    } catch (error) {
+      return rejectWithValue(extractNotificationError(error, 'Không thể đánh dấu đã đọc.'));
+    }
+  },
+);
 
 export const markAllAsReadThunk = createAsyncThunk<
   { success: boolean },
-  void
+  undefined,
+  { rejectValue: string }
 >('notification/markAllAsRead', async (_, { rejectWithValue }) => {
   try {
     const res = await notificationApi.markAllAsRead();
     return res;
   } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể đánh dấu đã đọc tất cả.');
+    return rejectWithValue(extractNotificationError(error, 'Không thể đánh dấu đã đọc tất cả.'));
   }
 });
 
-export const deleteNotificationThunk = createAsyncThunk<
-  number,
-  number
->('notification/deleteNotification', async (id, { rejectWithValue }) => {
-  try {
-    await notificationApi.deleteNotification(id);
-    return id;
-  } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể xóa thông báo.');
-  }
-});
+export const deleteNotificationThunk = createAsyncThunk<number, number, { rejectValue: string }>(
+  'notification/deleteNotification',
+  async (id, { rejectWithValue }) => {
+    try {
+      await notificationApi.deleteNotification(id);
+      return id;
+    } catch (error) {
+      return rejectWithValue(extractNotificationError(error, 'Không thể xóa thông báo.'));
+    }
+  },
+);
 
 export const fetchNotificationSettings = createAsyncThunk<
   NotificationSettings,
-  void
+  undefined,
+  { rejectValue: string }
 >('notification/fetchSettings', async (_, { rejectWithValue }) => {
   try {
     const res = await notificationApi.getSettings();
     return res;
   } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể tải cài đặt thông báo.');
+    return rejectWithValue(extractNotificationError(error, 'Không thể tải cài đặt thông báo.'));
   }
 });
 
 export const updateNotificationSettingsThunk = createAsyncThunk<
   NotificationSettings,
-  Partial<NotificationSettings>
+  Partial<NotificationSettings>,
+  { rejectValue: string }
 >('notification/updateSettings', async (payload, { rejectWithValue }) => {
   try {
     const res = await notificationApi.updateSettings(payload);
     return res;
   } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể lưu cài đặt thông báo.');
+    return rejectWithValue(extractNotificationError(error, 'Không thể lưu cài đặt thông báo.'));
   }
 });
 
@@ -151,7 +162,7 @@ export const notificationSlice = createSlice({
       })
       .addCase(fetchNotifications.rejected, (state, action) => {
         state.status = 'failed';
-        state.errorMessage = action.payload as string;
+        state.errorMessage = action.payload ?? action.error.message ?? null;
       });
 
     // markAsReadThunk
@@ -202,11 +213,7 @@ export const notificationSlice = createSlice({
   },
 });
 
-export const {
-  setCategoryFilter,
-  openSettingsModal,
-  closeSettingsModal,
-  clearNotificationError,
-} = notificationSlice.actions;
+export const { setCategoryFilter, openSettingsModal, closeSettingsModal, clearNotificationError } =
+  notificationSlice.actions;
 
 export const notificationReducer = notificationSlice.reducer;

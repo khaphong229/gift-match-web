@@ -316,6 +316,7 @@ export type SwipeEarnState = {
   productsError: string | null;
 
   selectedProductId: number | null;
+  activeModalSessionId: number | null;
   session: StartProductViewResponseDto | null;
   startStatus: EarnMediaAsyncStatus;
   startError: string | null;

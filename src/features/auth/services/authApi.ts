@@ -26,10 +26,19 @@ export const authApi = {
   /**
    * Đăng ký tài khoản mới bằng Email (trả về 204 No Content).
    *
-   * @param payload - Thông tin đăng ký gồm email, password, fullName.
+   * @param payload - Thông tin đăng ký gồm email, password, fullName và referralCode (tùy chọn).
    */
   async register(payload: RegisterPayload): Promise<void> {
-    await axiosClient.post('/auth/email/register', payload);
+    const cleanReferralCode = payload.referralCode?.trim().toUpperCase();
+    const requestBody: RegisterPayload = {
+      email: payload.email,
+      password: payload.password,
+      fullName: payload.fullName,
+      ...(payload.firstName ? { firstName: payload.firstName } : {}),
+      ...(payload.lastName ? { lastName: payload.lastName } : {}),
+      ...(cleanReferralCode ? { referralCode: cleanReferralCode } : {}),
+    };
+    await axiosClient.post('/auth/email/register', requestBody);
   },
 
   /**

@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, type FC } from 'react';
+import { useCallback, useEffect } from 'react';
+import type { FC } from 'react';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
   closeSettingsModal,
@@ -19,7 +20,7 @@ import type { NotificationCategory, NotificationSettings } from '../types';
 import { NotificationCard } from './NotificationCard';
 import { NotificationSettingsModal } from './NotificationSettingsModal';
 
-const CATEGORY_TABS: Array<{ id: NotificationCategory; label: string }> = [
+const CATEGORY_TABS: { id: NotificationCategory; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'REMINDER', label: 'Nhắc quà' },
   { id: 'COIN', label: 'Coin' },
@@ -28,14 +29,8 @@ const CATEGORY_TABS: Array<{ id: NotificationCategory; label: string }> = [
 
 export const NotificationCenterClient: FC = () => {
   const dispatch = useAppDispatch();
-  const {
-    items,
-    unreadCount,
-    selectedCategory,
-    status,
-    settings,
-    isSettingsModalOpen,
-  } = useAppSelector((state) => state.notification);
+  const { items, unreadCount, selectedCategory, status, settings, isSettingsModalOpen } =
+    useAppSelector((state) => state.notification);
 
   const isLoading = status === 'loading';
 
@@ -109,7 +104,9 @@ export const NotificationCenterClient: FC = () => {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => handleTabChange(tab.id)}
+                onClick={() => {
+                  handleTabChange(tab.id);
+                }}
                 className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-all ${
                   isActive
                     ? 'border border-[#DAD6CE] bg-[#1C1F26] text-[#F7F5F0] shadow-[0_0_0_3px_#8FD3C7]'
@@ -118,7 +115,7 @@ export const NotificationCenterClient: FC = () => {
               >
                 <span>{tab.label}</span>
                 {tab.id === 'ALL' && unreadCount > 0 && (
-                  <span className="ml-1 rounded-full bg-[#8FD3C7] px-1.5 py-0.2 text-[11px] font-black text-[#0B6B5D]">
+                  <span className="py-0.2 ml-1 rounded-full bg-[#8FD3C7] px-1.5 text-[11px] font-black text-[#0B6B5D]">
                     {unreadCount}
                   </span>
                 )}
@@ -234,7 +231,7 @@ export const NotificationCenterClient: FC = () => {
             <h2 className="font-sans text-xl font-bold tracking-tight text-[#1C1F26]">
               {unreadCount === 0 ? 'Hết thông báo mới rồi!' : 'GiGi luôn đồng hành'}
             </h2>
-            <p className="mt-2 text-sm font-semibold leading-relaxed text-[#5B6170]">
+            <p className="mt-2 text-sm leading-relaxed font-semibold text-[#5B6170]">
               {unreadCount === 0
                 ? 'Bạn đã đọc hết mọi thông báo! GiGi báo bạn hoàn toàn yên tâm, không bỏ lỡ ngày quan trọng nào.'
                 : 'GiGi tự động phân tích người nhận và gửi nhắc nhở kèm 3–5 món quà hợp gu trước 7, 3, 1 ngày.'}

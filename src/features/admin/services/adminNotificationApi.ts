@@ -6,9 +6,23 @@ import type {
 } from '../types/notificationLog';
 
 const REMINDER_API_URL =
-  process.env.NEXT_PUBLIC_REMINDER_API_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_REMINDER_API_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:3004';
+
+const readErrorMessage = async (res: Response, fallback: string): Promise<string> => {
+  const errorData: unknown = await res.json().catch(() => null);
+  if (
+    typeof errorData === 'object' &&
+    errorData !== null &&
+    'message' in errorData &&
+    typeof errorData.message === 'string' &&
+    errorData.message.length > 0
+  ) {
+    return errorData.message;
+  }
+  return fallback;
+};
 
 export async function fetchAdminNotificationLogs(
   params?: QueryAdminNotificationLogParams,
@@ -34,7 +48,8 @@ export async function fetchAdminNotificationLogs(
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}: Không thể tải nhật ký thông báo`);
   }
-  return res.json();
+  const data: AdminNotificationLogsResponse = await res.json();
+  return data;
 }
 
 export async function resendNotification(
@@ -47,10 +62,11 @@ export async function resendNotification(
     body: JSON.stringify({ customTargetEmail }),
   });
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message ?? `Lỗi gửi lại thông báo (#${res.status})`);
+    throw new Error(await readErrorMessage(res, `Lỗi gửi lại thông báo (#${res.status})`));
   }
-  return res.json();
+  const data: { success: boolean; message: string; log: AdminNotificationLogItem } =
+    await res.json();
+  return data;
 }
 
 export async function testDispatchNotification(
@@ -62,10 +78,11 @@ export async function testDispatchNotification(
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message ?? `Lỗi gửi thử nghiệm (#${res.status})`);
+    throw new Error(await readErrorMessage(res, `Lỗi gửi thử nghiệm (#${res.status})`));
   }
-  return res.json();
+  const data: { success: boolean; message: string; log: AdminNotificationLogItem } =
+    await res.json();
+  return data;
 }
 
 export async function triggerCronScan(forceAll = false): Promise<{
@@ -81,8 +98,14 @@ export async function triggerCronScan(forceAll = false): Promise<{
     body: JSON.stringify({ forceAll }),
   });
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message ?? `Lỗi quét lịch (#${res.status})`);
+    throw new Error(await readErrorMessage(res, `Lỗi quét lịch (#${res.status})`));
   }
-  return res.json();
+  const data: {
+    success: boolean;
+    message: string;
+    scannedEventsCount: number;
+    triggeredCount: number;
+    logsCreated: number;
+  } = await res.json();
+  return data;
 }

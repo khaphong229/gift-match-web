@@ -1,16 +1,16 @@
 // Dịch vụ Quản lý Web Push Notification Client-side (M06)
 
 const REMINDER_API_URL =
-  process.env.NEXT_PUBLIC_REMINDER_API_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_REMINDER_API_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
   'http://localhost:3004';
 
 // Chuyển đổi VAPID public key base64 URL-safe sang Uint8Array theo chuẩn Web Push spec
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replaceAll('-', '+').replaceAll('_', '/');
   const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
+  const outputArray = new Uint8Array(new ArrayBuffer(rawData.length));
   for (let i = 0; i < rawData.length; i += 1) {
     outputArray[i] = rawData.codePointAt(i) ?? 0;
   }
@@ -47,8 +47,16 @@ async function fetchVapidPublicKey(): Promise<string | null> {
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
-    const data = await res.json();
-    return data.publicKey ?? null;
+    const data: unknown = await res.json();
+    if (
+      typeof data === 'object' &&
+      data !== null &&
+      'publicKey' in data &&
+      typeof data.publicKey === 'string'
+    ) {
+      return data.publicKey;
+    }
+    return null;
   } catch {
     return 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZElOOrCs4WUxBIQ9b6kV8ps0v-gE52Umsn5_kw';
   }
@@ -103,7 +111,7 @@ export async function subscribeToPushNotifications(userId = 1): Promise<{
     const convertedKey = urlBase64ToUint8Array(vapidKey);
     const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: convertedKey as unknown as BufferSource,
+      applicationServerKey: convertedKey,
     });
 
     const subJson = subscription.toJSON();
@@ -140,7 +148,7 @@ export async function subscribeToPushNotifications(userId = 1): Promise<{
       message: 'Bật thông báo Web Push thành công!',
     };
   } catch (error: unknown) {
-    const errMsg = (error as Error)?.message ?? 'Lỗi khi kích hoạt Push Manager';
+    const errMsg = error instanceof Error ? error.message : 'Lỗi khi kích hoạt Push Manager';
     return {
       success: false,
       permission: 'granted',

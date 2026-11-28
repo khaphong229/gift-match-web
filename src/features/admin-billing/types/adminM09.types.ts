@@ -1,31 +1,11 @@
 /**
  * Kiểu dữ liệu cho cụm `M09` (Admin Billing & Subscription):
- * - Mục 1: Quản lý Ngân hàng hỗ trợ Rút tiền + Tự động gia hạn (`/admin/banks`)
+ * - Mục 1: Quản lý Ngân hàng hỗ trợ Rút tiền (`/admin/banks`)
  * - Mục 2: Quản lý Gói đăng ký Pro (`/admin/subscription-plans`)
  * - Mục 3: Quản lý Thanh toán gói của User — Read-Only (`/admin/payments`)
  */
 
 import type { AdminDeletionMode, AdminPaginationMetaDto } from './adminCommon.types';
-
-/**
- * Policy governing existing active Direct Debit mandates when disabling auto-renew on a bank.
- *
- * @public
- */
-export type AdminBankExistingMandatePolicy =
-  | 'PAUSE_RENEWAL_NOTIFY_USER'
-  | 'ALLOW_EXISTING_ACTIVE_MANDATES';
-
-/**
- * Certified verification source values accepted when `enabled && supportsAutoRenew` is active.
- *
- * @public
- */
-export type AdminBankCertificationSource =
-  | 'TINGEE_DIRECT_DEBIT_CERTIFIED'
-  | 'MERCHANT_WHITELIST_CERTIFIED'
-  | 'MANUAL_ADMIN_ENTRY'
-  | 'NAPAS_DIRECTORY';
 
 /**
  * Query parameters for `GET /admin/banks`.
@@ -36,7 +16,6 @@ export type AdminBankListQueryParams = {
   search?: string;
   enabled?: boolean;
   supportsWithdrawal?: boolean;
-  supportsAutoRenew?: boolean;
 };
 
 /**
@@ -55,12 +34,7 @@ export type AdminBankItemDto = {
   provider: string;
   enabled: boolean;
   supportsWithdrawal: boolean;
-  supportsAutoRenew: boolean;
-  providerSupported: boolean;
-  verifiedAt: string | null;
   source: string;
-  existingMandatePolicy: AdminBankExistingMandatePolicy;
-  activeMandateCount: number;
   displayOrder: number;
   note: string | null;
   version: number;
@@ -81,11 +55,7 @@ export type AdminCreateBankInput = {
   logoUrl?: string | null;
   enabled: boolean;
   supportsWithdrawal: boolean;
-  supportsAutoRenew: boolean;
-  providerSupported: boolean;
-  verifiedAt?: string | null;
-  source: string;
-  existingMandatePolicy: AdminBankExistingMandatePolicy;
+  source?: string;
   displayOrder: number;
   note?: string | null;
   reason?: string;
@@ -105,11 +75,7 @@ export type AdminUpdateBankInput = {
   logoUrl?: string | null;
   enabled?: boolean;
   supportsWithdrawal?: boolean;
-  supportsAutoRenew?: boolean;
-  providerSupported?: boolean;
-  verifiedAt?: string | null;
   source?: string;
-  existingMandatePolicy?: AdminBankExistingMandatePolicy;
   displayOrder?: number;
   note?: string | null;
   reason?: string;
@@ -127,9 +93,6 @@ export type AdminBulkBankRowInput = {
   shortName?: string | null;
   enabled: boolean;
   supportsWithdrawal: boolean;
-  supportsAutoRenew: boolean;
-  providerSupported?: boolean;
-  verifiedAt?: string | null;
   source?: string;
   displayOrder?: number;
   note?: string | null;

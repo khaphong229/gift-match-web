@@ -11,6 +11,7 @@ import {
   LoginValidation,
   RegisterValidation,
 } from '@/validations/AuthValidation';
+import { isValidReferralCode } from '@/validations/ReferralValidation';
 import { AuthEmailInput } from './AuthEmailInput';
 import { AuthPasswordField } from './AuthPasswordField';
 import { AuthRememberForgotRow } from './AuthRememberForgotRow';
@@ -22,6 +23,7 @@ export type AuthEmailFormData = {
   fullName?: string;
   firstName?: string;
   lastName?: string;
+  referralCode?: string;
 };
 
 const resolveConfirmBorderClass = (isEntered: boolean, isMatch: boolean) => {
@@ -49,6 +51,7 @@ export const AuthEmailForm = (props: {
   isLoading: boolean;
   activeError: string | null;
   successMessage: string | null;
+  initialReferralCode?: string;
   onSubmit: (data: AuthEmailFormData) => Promise<void>;
   onClearError: () => void;
 }) => {
@@ -60,6 +63,7 @@ export const AuthEmailForm = (props: {
   const [emailTouched, setEmailTouched] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [referralCode, setReferralCode] = useState(props.initialReferralCode ?? '');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -122,6 +126,12 @@ export const AuthEmailForm = (props: {
   const submitSignUp = async (cleanEmail: string, cleanPass: string) => {
     const cleanFullName = fullName.trim();
     const cleanConfirm = confirmPassword.trim();
+    const cleanReferralCode = referralCode.trim().toUpperCase();
+
+    if (cleanReferralCode.length > 0 && !isValidReferralCode(cleanReferralCode)) {
+      setValidationError('Mã giới thiệu gồm 4–32 ký tự chữ, số, dấu gạch ngang hoặc gạch dưới');
+      return;
+    }
 
     const result = RegisterValidation.safeParse({
       fullName: cleanFullName,
@@ -135,6 +145,7 @@ export const AuthEmailForm = (props: {
         email: cleanEmail,
         password: cleanPass,
         fullName: cleanFullName,
+        ...(cleanReferralCode.length > 0 ? { referralCode: cleanReferralCode } : {}),
       });
     } else {
       const firstIssue = result.error.issues[0]?.message;
@@ -286,6 +297,56 @@ export const AuthEmailForm = (props: {
 
           {/* Trạng thái xác nhận mật khẩu thời gian thực */}
           <ConfirmPasswordIndicator isEntered={isConfirmEntered} isMatch={isConfirmMatch} />
+        </div>
+      )}
+
+      {/* Mã giới thiệu tùy chọn (tự động điền khi mở link /dang-ky?ref=...) */}
+      {props.isSignUp && (
+        <div className="flex flex-col gap-1">
+          <div className="relative flex items-center">
+            <svg
+              className="pointer-events-none absolute left-3.5 text-[#6b7280] sm:left-4"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 12v10H4V12" />
+              <path d="M2 7h20v5H2z" />
+              <path d="M12 22V7" />
+              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+            </svg>
+            <input
+              id="auth-referral-code"
+              name="referralCode"
+              autoComplete="off"
+              suppressHydrationWarning
+              type="text"
+              maxLength={32}
+              value={referralCode}
+              onChange={(e) => {
+                setReferralCode(e.target.value.toUpperCase());
+                if (validationError) {
+                  setValidationError(null);
+                }
+                props.onClearError();
+              }}
+              placeholder="Mã giới thiệu (không bắt buộc)"
+              className="h-10 w-full rounded-full border border-[#dad6ce] bg-white pr-4 pl-10 font-mono text-xs font-semibold text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none placeholder:font-sans placeholder:font-normal focus:border-[#0b6b5d] focus:ring-3 focus:ring-[#0b6b5d]/15 sm:h-11 sm:pl-11 sm:text-sm"
+            />
+          </div>
+          {props.initialReferralCode &&
+            referralCode.trim().toUpperCase() === props.initialReferralCode && (
+              <p className="px-3 text-[11px] font-semibold text-[#0b6b5d]">
+                Đã tự động nhận mã giới thiệu từ liên kết mời
+              </p>
+            )}
         </div>
       )}
 

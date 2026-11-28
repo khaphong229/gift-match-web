@@ -51,31 +51,17 @@ export const GlobalToastListener = () => {
     };
   }, []);
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    if (toastData) {
-      timer = setTimeout(() => {
-        setToastData(null);
-      }, 4000);
-    }
-
-    return () => {
-      if (timer) {
-        clearTimeout(timer);
-      }
-    };
-  }, [toastData]);
-
   if (!toastData) {
     return null;
   }
 
   return (
     <Toast
-      isOpen={Boolean(toastData)}
+      isOpen
       variant={toastData.variant ?? 'success'}
       title={toastData.title}
       message={toastData.message}
+      autoHideMs={4000}
       onClose={() => {
         setToastData(null);
       }}

@@ -11,11 +11,13 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { CloseIcon, GigiMascot } from '@/components/icons';
 import { Button } from '@/components/ui';
 import {
+  applyShuffledSwipeProducts,
   clearSwipeFeedback,
+  clearSwipeModalSession,
   completeSwipeProductView,
   fetchSwipeProducts,
   resetSwipeSession,
@@ -35,9 +37,25 @@ import {
   resolveEarnMediaErrorCode,
   resolveTikTokSwipeIndex,
 } from '@/features/wallet/types/earnMedia.types';
+import {
+  dedupeSwipeProducts,
+  fisherYatesShuffle,
+} from '@/features/wallet/utils/fisherYatesShuffle';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { GiftMatchMascotReward } from './GiftMatchMascotReward';
 import { GiftSwipeCard } from './GiftSwipeCard';
+
+let swipeModalSessionSeq = 0;
+
+/**
+ * Generates a unique monotonic identifier for each Gift Swipe modal open session.
+ *
+ * @returns Monotonic session number.
+ */
+const createSwipeModalSessionId = (): number => {
+  swipeModalSessionSeq += 1;
+  return swipeModalSessionSeq;
+};
 
 const SWIPE_TICK_MS = 1000;
 const GIFT_IDLE_THRESHOLD_MS = 6000;
@@ -415,10 +433,18 @@ const resolveGiftSwipeHudText = (
  * @param props - Swipe sub-state and reload handler.
  * @returns Centered loading or empty state view.
  */
-const GiftSwipeEmptyOrLoadingState = (props: { swipe: SwipeEarnState; onReload: () => void }) => {
+const GiftSwipeEmptyOrLoadingState = (props: {
+  swipe: SwipeEarnState;
+  isPreparingOrder?: boolean;
+  onReload: () => void;
+}) => {
   const t = useTranslations('Wallet');
 
-  if (props.swipe.productsStatus === 'loading' || props.swipe.productsStatus === 'idle') {
+  if (
+    props.isPreparingOrder ||
+    props.swipe.productsStatus === 'loading' ||
+    props.swipe.productsStatus === 'idle'
+  ) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="h-12 w-12 animate-spin rounded-full border-3 border-white/20 border-t-[#F2B544]" />
@@ -666,15 +692,29 @@ const resolveSwipeProgressStatus = (options: {
 /**
  * Renders the open 9:16 TikTok/Reels-style Gift Swipe overlay with mascot progress and claim flow.
  *
- * @param props - Close callback and successful claim notifier.
+ * @param props - Optional deep-link product ID, close callback, and successful claim notifier.
  * @returns Full-bleed 9:16 vertical gift feed modal.
  */
-const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () => void }) => {
+const OpenGiftSwipeModal = (props: {
+  deepLinkProductId: number | null;
+  onClose: () => void;
+  onClaimSucceeded: () => void;
+}) => {
   const t = useTranslations('Wallet');
   const tCommon = useTranslations('CommonUI');
   const dispatch = useAppDispatch();
 
+  const [modalSessionId] = useReducer(
+    (value: number) => value,
+    undefined,
+    createSwipeModalSessionId,
+  );
+  const initializedSessionRef = useRef<number | null>(null);
+  const requestedFetchSessionRef = useRef<number | null>(null);
+  const appliedDeepLinkSessionRef = useRef<number | null>(null);
+
   const swipe = useAppSelector((state) => state.earnMedia.swipe);
+  const isOrderReady = swipe.activeModalSessionId === modalSessionId;
   const flags = resolveSwipeEarnFlags(swipe);
   const { activeIndex, activeProduct, sessionId, isActiveRewarded, isCapReached } = flags;
 
@@ -686,8 +726,8 @@ const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () =
   const celebrationTimerRef = useRef<number | null>(null);
 
   const progress = useGiftSwipeProgress({
-    sessionId,
-    isTimerEnabled: flags.isTimerEnabled,
+    sessionId: isOrderReady ? sessionId : null,
+    isTimerEnabled: isOrderReady && flags.isTimerEnabled,
     minDurationSeconds: swipe.minDurationSeconds,
   });
 
@@ -704,28 +744,78 @@ const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () =
   );
 
   useEffect(() => {
-    if (!activeProduct || !flags.canEarn || sessionId !== null || swipe.startStatus !== 'idle') {
+    if (isOrderReady || initializedSessionRef.current === modalSessionId) {
+      return;
+    }
+
+    if (swipe.products.length > 0) {
+      initializedSessionRef.current = modalSessionId;
+      dispatch(clearSwipeFeedback());
+      dispatch(
+        applyShuffledSwipeProducts({
+          products: fisherYatesShuffle(dedupeSwipeProducts(swipe.products)),
+          modalSessionId,
+        }),
+      );
+      return;
+    }
+
+    if (swipe.productsStatus !== 'loading' && requestedFetchSessionRef.current !== modalSessionId) {
+      requestedFetchSessionRef.current = modalSessionId;
+      dispatch(clearSwipeFeedback());
+      void dispatch(fetchSwipeProducts({ page: 1, shuffle: true, modalSessionId }));
+    }
+  }, [isOrderReady, modalSessionId, swipe.products, swipe.productsStatus, dispatch]);
+
+  useEffect(() => {
+    if (
+      !isOrderReady ||
+      props.deepLinkProductId === null ||
+      appliedDeepLinkSessionRef.current === modalSessionId
+    ) {
+      return;
+    }
+
+    appliedDeepLinkSessionRef.current = modalSessionId;
+    if (swipe.products.some((item) => item.productId === props.deepLinkProductId)) {
+      dispatch(selectSwipeProduct(props.deepLinkProductId));
+    }
+  }, [isOrderReady, modalSessionId, props.deepLinkProductId, swipe.products, dispatch]);
+
+  useEffect(() => {
+    if (
+      !isOrderReady ||
+      !activeProduct ||
+      !flags.canEarn ||
+      sessionId !== null ||
+      swipe.startStatus !== 'idle'
+    ) {
       return;
     }
 
     void dispatch(startSwipeProductView({ productId: activeProduct.productId }));
-  }, [activeProduct, flags.canEarn, sessionId, swipe.startStatus, dispatch]);
+  }, [isOrderReady, activeProduct, flags.canEarn, sessionId, swipe.startStatus, dispatch]);
 
   useEffect(() => {
     if (
+      isOrderReady &&
       swipe.products.length > 0 &&
       activeIndex >= swipe.products.length - 2 &&
       swipe.productsHasMore &&
       swipe.productsStatus !== 'loading'
     ) {
-      void dispatch(fetchSwipeProducts({ page: swipe.productsPage + 1 }));
+      void dispatch(
+        fetchSwipeProducts({ page: swipe.productsPage + 1, shuffle: true, modalSessionId }),
+      );
     }
   }, [
+    isOrderReady,
     activeIndex,
     swipe.products.length,
     swipe.productsHasMore,
     swipe.productsPage,
     swipe.productsStatus,
+    modalSessionId,
     dispatch,
   ]);
 
@@ -741,6 +831,9 @@ const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () =
   };
 
   const goToGiftIndex = (nextIndex: number) => {
+    if (!isOrderReady) {
+      return;
+    }
     const clamped = Math.min(swipe.products.length - 1, Math.max(0, nextIndex));
     const target = swipe.products[clamped];
     if (!target || target.productId === activeProduct?.productId) {
@@ -762,7 +855,7 @@ const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () =
   });
 
   const status = resolveSwipeProgressStatus({
-    sessionId,
+    sessionId: isOrderReady ? sessionId : null,
     canEarn: flags.canEarn,
     isActiveRewarded,
     minDurationSeconds: swipe.minDurationSeconds,
@@ -773,7 +866,7 @@ const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () =
   const { isEligibleNow, isCountingNow, isPausedNow, remainingSeconds, ringProgress } = status;
 
   const handlePressMascot = async () => {
-    if (!activeProduct) {
+    if (!isOrderReady || !activeProduct) {
       return;
     }
 
@@ -877,7 +970,7 @@ const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () =
           <CloseIcon size={18} />
         </button>
 
-        {activeProduct && (
+        {isOrderReady && activeProduct && (
           <GiftMatchMascotReward
             ringProgress={ringProgress}
             isAnimatingProgress={isCountingNow}
@@ -897,11 +990,12 @@ const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () =
           />
         )}
 
-        {swipe.products.length === 0 ? (
+        {!isOrderReady || swipe.products.length === 0 ? (
           <GiftSwipeEmptyOrLoadingState
             swipe={swipe}
+            isPreparingOrder={!isOrderReady && swipe.products.length > 0}
             onReload={() => {
-              void dispatch(fetchSwipeProducts({ page: 1 }));
+              void dispatch(fetchSwipeProducts({ page: 1, shuffle: true, modalSessionId }));
             }}
           />
         ) : (
@@ -934,29 +1028,10 @@ const OpenGiftSwipeModal = (props: { onClose: () => void; onClaimSucceeded: () =
  */
 export const GiftSwipeModal = (props: { isOpen: boolean; onClose: () => void }) => {
   const dispatch = useAppDispatch();
-  const searchParams = useSearchParams();
+  const searchParams: { get: (name: string) => string | null } | null = useSearchParams();
   const hasClaimedInSessionRef = useRef(false);
 
-  const productsCount = useAppSelector((state) => state.earnMedia.swipe.products.length);
-  const productsStatus = useAppSelector((state) => state.earnMedia.swipe.productsStatus);
-  const deepLinkProductId = parseProductIdParam(searchParams.get('productId'));
-
-  useEffect(() => {
-    if (!props.isOpen) {
-      return;
-    }
-
-    dispatch(clearSwipeFeedback());
-    if (productsCount === 0 && productsStatus !== 'loading') {
-      void dispatch(fetchSwipeProducts({ page: 1 }));
-    }
-  }, [props.isOpen, productsCount, productsStatus, dispatch]);
-
-  useEffect(() => {
-    if (props.isOpen && deepLinkProductId !== null) {
-      dispatch(selectSwipeProduct(deepLinkProductId));
-    }
-  }, [props.isOpen, deepLinkProductId, dispatch]);
+  const deepLinkProductId = parseProductIdParam(searchParams?.get('productId') ?? null);
 
   useEffect(() => {
     if (props.isOpen) {
@@ -964,6 +1039,7 @@ export const GiftSwipeModal = (props: { isOpen: boolean; onClose: () => void }) 
     }
 
     dispatch(resetSwipeSession());
+    dispatch(clearSwipeModalSession());
     dispatch(clearSwipeFeedback());
     if (hasClaimedInSessionRef.current) {
       hasClaimedInSessionRef.current = false;
@@ -977,6 +1053,7 @@ export const GiftSwipeModal = (props: { isOpen: boolean; onClose: () => void }) 
 
   const handleClose = () => {
     dispatch(resetSwipeSession());
+    dispatch(clearSwipeModalSession());
     dispatch(clearSwipeFeedback());
     if (hasClaimedInSessionRef.current) {
       hasClaimedInSessionRef.current = false;
@@ -987,6 +1064,7 @@ export const GiftSwipeModal = (props: { isOpen: boolean; onClose: () => void }) 
 
   return (
     <OpenGiftSwipeModal
+      deepLinkProductId={deepLinkProductId}
       onClose={handleClose}
       onClaimSucceeded={() => {
         hasClaimedInSessionRef.current = true;

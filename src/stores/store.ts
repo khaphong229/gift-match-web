@@ -1,8 +1,8 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { adminBillingReducer } from '@/features/admin-billing/slices/adminBillingSlice';
 import { authReducer } from '@/features/auth/slices/authSlice';
-import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
+import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
 import { matchingReducer } from '@/features/matching/slices/matchingSlice';
 import { notificationReducer } from '@/features/notification/slices/notificationSlice';

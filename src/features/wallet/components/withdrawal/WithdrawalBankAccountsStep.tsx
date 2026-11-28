@@ -14,12 +14,14 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, InlineAlert } from '@/components/ui';
+import { Badge, Button, EmptyState, Toast } from '@/components/ui';
 import type {
   BankAccountItemDto,
   BankVerificationStatus,
   CreateBankAccountInput,
   DeleteBankAccountInput,
+  LookupBankAccountInput,
+  LookupBankAccountResponseDto,
   VerifyBankAccountResponseDto,
   WithdrawalErrorCode,
 } from '@/features/wallet/types/withdrawal.types';
@@ -161,7 +163,7 @@ const BankAccountListCard = (props: {
           </div>
         </div>
 
-        {!isDisabled && !props.isConfirmingDelete && (
+        {!props.isConfirmingDelete && (
           <div className="flex flex-wrap items-center gap-1.5">
             {canVerify && (
               <Button
@@ -180,7 +182,7 @@ const BankAccountListCard = (props: {
             )}
 
             <Button
-              variant="ghost"
+              variant={isDisabled ? 'danger' : 'ghost'}
               size="sm"
               disabled={props.isVerifying}
               leftIcon={<AppIcon name="trash" size={15} />}
@@ -188,7 +190,7 @@ const BankAccountListCard = (props: {
                 props.onRequestDelete(props.item.id);
               }}
             >
-              {t('wd_bank_remove_btn')}
+              {isDisabled ? t('wd_bank_permanent_delete_btn') : t('wd_bank_remove_btn')}
             </Button>
           </div>
         )}
@@ -197,9 +199,11 @@ const BankAccountListCard = (props: {
       {props.isConfirmingDelete && (
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/65 px-3.5 py-2.5">
           <span className="text-xs font-semibold text-[#C2321F]">
-            {t('wd_bank_confirm_remove_prompt')}
+            {isDisabled
+              ? t('wd_bank_confirm_permanent_delete_prompt')
+              : t('wd_bank_confirm_remove_prompt')}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               size="sm"
@@ -208,16 +212,29 @@ const BankAccountListCard = (props: {
             >
               {t('wd_bank_cancel_remove_btn')}
             </Button>
+            {!isDisabled && (
+              <Button
+                variant="secondary"
+                size="sm"
+                isLoading={props.isDeleting}
+                loadingText={t('wd_bank_removing_loading')}
+                onClick={() => {
+                  props.onConfirmDelete({ id: props.item.id });
+                }}
+              >
+                {t('wd_bank_confirm_remove_btn')}
+              </Button>
+            )}
             <Button
-              variant="primary"
+              variant="danger"
               size="sm"
               isLoading={props.isDeleting}
               loadingText={t('wd_bank_removing_loading')}
               onClick={() => {
-                props.onConfirmDelete({ id: props.item.id });
+                props.onConfirmDelete({ id: props.item.id, permanent: true });
               }}
             >
-              {t('wd_bank_confirm_remove_btn')}
+              {t('wd_bank_confirm_permanent_delete_btn')}
             </Button>
           </div>
         </div>
@@ -225,6 +242,168 @@ const BankAccountListCard = (props: {
     </div>
   );
 };
+
+/**
+ * Maps bank account creation error codes to localized feedback copy.
+ *
+ * @param options - Translation function, raw error message, and structured error code.
+ * @returns Localized error string, or `null` when no error is active.
+ */
+const resolveBankMutationErrorText = (options: {
+  t: ReturnType<typeof useTranslations<'Wallet'>>;
+  mutationError: string | null;
+  mutationErrorCode: WithdrawalErrorCode | null;
+}): string | null => {
+  if (!options.mutationError && !options.mutationErrorCode) {
+    return null;
+  }
+  if (
+    options.mutationErrorCode === 'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED' ||
+    options.mutationErrorCode === 'BANK_ACCOUNT_LIMIT_EXCEEDED'
+  ) {
+    return options.t('wd_err_bank_max_exceeded');
+  }
+  if (options.mutationErrorCode === 'DUPLICATE_BANK_ACCOUNT') {
+    return options.t('wd_err_bank_duplicate');
+  }
+  if (options.mutationErrorCode === 'UNSUPPORTED_USER_BANK_BIN') {
+    return options.t('wd_err_bank_unsupported_bin');
+  }
+  if (options.mutationErrorCode === 'INVALID_BANK_BIN') {
+    return options.t('wd_err_bank_invalid_bin');
+  }
+  return options.mutationError ?? options.t('wd_err_bank_generic');
+};
+
+/**
+ * Renders the searchable Vietnam bank preset picker inside `BankAccountCreateForm`.
+ *
+ * @param props - Bank options, search query, active selection flags, and callbacks.
+ * @returns Preset bank selection panel.
+ */
+const BankPresetPickerSection = (props: {
+  bankOptions: readonly PopularVietnamBankOption[];
+  bankSearch: string;
+  customBankMode: boolean;
+  watchedBankBin: string;
+  isMutating: boolean;
+  onChangeSearch: (value: string) => void;
+  onPickPresetBank: (bank: PopularVietnamBankOption) => void;
+  onEnableCustomBank: () => void;
+}) => {
+  const t = useTranslations('Wallet');
+  const trimmedSearch = props.bankSearch.trim().toLowerCase();
+  const filteredBankOptions =
+    trimmedSearch.length === 0
+      ? props.bankOptions
+      : props.bankOptions.filter(
+          (bank) =>
+            bank.shortName.toLowerCase().includes(trimmedSearch) ||
+            bank.bankName.toLowerCase().includes(trimmedSearch) ||
+            bank.bankBin.includes(trimmedSearch),
+        );
+
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-bold text-[#1C1F26]">{t('wd_bank_preset_label')}</p>
+        {props.bankOptions.length > 10 && (
+          <input
+            type="text"
+            value={props.bankSearch}
+            onChange={(event) => {
+              props.onChangeSearch(event.target.value);
+            }}
+            placeholder={t('wd_bank_search_placeholder')}
+            aria-label={t('wd_bank_search_placeholder')}
+            className="h-8 w-48 rounded-full border border-[#DAD6CE] bg-white px-3 text-xs font-medium text-[#1C1F26] placeholder-[#9A9FA8] outline-none focus:border-[#0E7C6B]"
+          />
+        )}
+      </div>
+      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-2.5">
+        {filteredBankOptions.map((bank) => {
+          const isSelected = !props.customBankMode && props.watchedBankBin === bank.bankBin;
+          return (
+            <button
+              key={bank.bankBin}
+              type="button"
+              disabled={props.isMutating}
+              onClick={() => {
+                props.onPickPresetBank(bank);
+              }}
+              className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                isSelected
+                  ? 'bg-[#0E7C6B] text-white'
+                  : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#EFECE6]'
+              }`}
+            >
+              {bank.shortName}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          disabled={props.isMutating}
+          onClick={props.onEnableCustomBank}
+          className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+            props.customBankMode
+              ? 'bg-[#1C1F26] text-white'
+              : 'border border-dashed border-[#9A958C] bg-white text-[#5B6170] hover:bg-[#EFECE6]'
+          }`}
+        >
+          {t('wd_bank_other_option')}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Renders VietQR account lookup status feedback beneath the account number field.
+ *
+ * @param props - Lookup result DTO and error string.
+ * @returns Lookup status message or `null`.
+ */
+const BankLookupFeedback = (props: {
+  bankLookupResult?: LookupBankAccountResponseDto | null;
+  bankLookupError?: string | null;
+}) => {
+  const t = useTranslations('Wallet');
+
+  return (
+    <>
+      {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
+        <p className="mt-1.5 text-xs font-semibold text-[#0E7C6B]">
+          {t('wd_bank_lookup_found', { name: props.bankLookupResult.accountName })}
+        </p>
+      )}
+      {props.bankLookupResult && !props.bankLookupResult.found && (
+        <output className="mt-1.5 block text-xs font-semibold text-[#7A5300]">
+          {props.bankLookupResult.message ?? t('wd_bank_lookup_not_found')}
+        </output>
+      )}
+      {props.bankLookupError && (
+        <p className="mt-1.5 text-xs font-semibold text-[#C2321F]" role="alert">
+          {props.bankLookupError}
+        </p>
+      )}
+    </>
+  );
+};
+
+const canLookupBankAccount = (options: {
+  hasLookupHandler: boolean;
+  bankBin: string | undefined;
+  accountNumber: string | undefined;
+  isMutating: boolean;
+  isLookingUpBank: boolean | undefined;
+}): boolean =>
+  options.hasLookupHandler &&
+  /^\d{6,12}$/u.test((options.bankBin ?? '').trim()) &&
+  (options.accountNumber ?? '').trim().length >= 4 &&
+  !options.isMutating &&
+  !options.isLookingUpBank;
 
 /**
  * Renders the Add Beneficiary Bank Account form (`POST /wallet/bank-accounts`) with supported or popular Vietnam bank presets.
@@ -237,11 +416,19 @@ const BankAccountCreateForm = (props: {
   isMutating: boolean;
   mutationError: string | null;
   mutationErrorCode: WithdrawalErrorCode | null;
+  isLookingUpBank?: boolean;
+  bankLookupResult?: LookupBankAccountResponseDto | null;
+  bankLookupError?: string | null;
+  onLookupBankAccount?: (
+    input: LookupBankAccountInput,
+  ) => Promise<LookupBankAccountResponseDto | null>;
+  onClearBankLookup?: () => void;
   onDismissError: () => void;
   onSubmitAddBank: (input: CreateBankAccountInput) => void;
 }) => {
   const t = useTranslations('Wallet');
   const [customBankMode, setCustomBankMode] = useState(false);
+  const [bankSearch, setBankSearch] = useState('');
 
   const form = useForm<AddBankAccountFormValues>({
     resolver: zodResolver(AddBankAccountValidation),
@@ -254,43 +441,54 @@ const BankAccountCreateForm = (props: {
   });
 
   const watchedBankBin = form.watch('bankBin');
+  const watchedAccountNumber = form.watch('accountNumber');
   const accountNameField = form.register('accountName');
+  const bankBinField = form.register('bankBin');
+  const accountNumberField = form.register('accountNumber');
+
+  const canLookup = canLookupBankAccount({
+    hasLookupHandler: props.onLookupBankAccount !== undefined,
+    bankBin: watchedBankBin,
+    accountNumber: watchedAccountNumber,
+    isMutating: props.isMutating,
+    isLookingUpBank: props.isLookingUpBank,
+  });
 
   const handlePickPresetBank = (bank: PopularVietnamBankOption) => {
     setCustomBankMode(false);
     form.setValue('bankBin', bank.bankBin, { shouldValidate: true });
     form.setValue('bankName', bank.bankName, { shouldValidate: true });
+    props.onClearBankLookup?.();
   };
 
   const handleEnableCustomBank = () => {
     setCustomBankMode(true);
     form.setValue('bankBin', '', { shouldValidate: false });
     form.setValue('bankName', '', { shouldValidate: false });
+    props.onClearBankLookup?.();
   };
 
-  const resolveMutationErrorText = (): string | null => {
-    if (!props.mutationError && !props.mutationErrorCode) {
-      return null;
+  const handleLookupAccountHolder = async () => {
+    if (!props.onLookupBankAccount || !canLookup) {
+      return;
     }
-    if (
-      props.mutationErrorCode === 'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED' ||
-      props.mutationErrorCode === 'BANK_ACCOUNT_LIMIT_EXCEEDED'
-    ) {
-      return t('wd_err_bank_max_exceeded');
+    const result = await props.onLookupBankAccount({
+      bankBin: watchedBankBin.trim(),
+      accountNumber: watchedAccountNumber.trim(),
+    });
+    if (result?.found && result.accountName) {
+      const normalized = normalizeBankAccountHolderName(result.accountName);
+      if (normalized.length > 0) {
+        form.setValue('accountName', normalized, { shouldValidate: true });
+      }
     }
-    if (props.mutationErrorCode === 'DUPLICATE_BANK_ACCOUNT') {
-      return t('wd_err_bank_duplicate');
-    }
-    if (props.mutationErrorCode === 'UNSUPPORTED_USER_BANK_BIN') {
-      return t('wd_err_bank_unsupported_bin');
-    }
-    if (props.mutationErrorCode === 'INVALID_BANK_BIN') {
-      return t('wd_err_bank_invalid_bin');
-    }
-    return props.mutationError ?? t('wd_err_bank_generic');
   };
 
-  const errorText = resolveMutationErrorText();
+  const errorText = resolveBankMutationErrorText({
+    t,
+    mutationError: props.mutationError,
+    mutationErrorCode: props.mutationErrorCode,
+  });
 
   const handleValidSubmit = (values: AddBankAccountFormValues) => {
     props.onSubmitAddBank({
@@ -307,53 +505,24 @@ const BankAccountCreateForm = (props: {
       noValidate
       className="flex flex-col gap-4"
     >
-      {errorText && (
-        <InlineAlert
-          variant="error"
-          title={t('wd_bank_err_title')}
-          message={errorText}
-          onClose={props.onDismissError}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(errorText)}
+        variant="error"
+        title={t('wd_bank_err_title')}
+        message={errorText ?? ''}
+        onClose={props.onDismissError}
+      />
 
-      <div>
-        <p className="mb-2 text-xs font-bold text-[#1C1F26]">{t('wd_bank_preset_label')}</p>
-        <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-2.5">
-          {props.bankOptions.map((bank) => {
-            const isSelected = !customBankMode && watchedBankBin === bank.bankBin;
-            return (
-              <button
-                key={bank.bankBin}
-                type="button"
-                disabled={props.isMutating}
-                onClick={() => {
-                  handlePickPresetBank(bank);
-                }}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-                  isSelected
-                    ? 'bg-[#0E7C6B] text-white'
-                    : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#EFECE6]'
-                }`}
-              >
-                {bank.shortName}
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            disabled={props.isMutating}
-            onClick={handleEnableCustomBank}
-            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-              customBankMode
-                ? 'bg-[#1C1F26] text-white'
-                : 'border border-dashed border-[#9A958C] bg-white text-[#5B6170] hover:bg-[#EFECE6]'
-            }`}
-          >
-            {t('wd_bank_other_option')}
-          </button>
-        </div>
-      </div>
+      <BankPresetPickerSection
+        bankOptions={props.bankOptions}
+        bankSearch={bankSearch}
+        customBankMode={customBankMode}
+        watchedBankBin={watchedBankBin}
+        isMutating={props.isMutating}
+        onChangeSearch={setBankSearch}
+        onPickPresetBank={handlePickPresetBank}
+        onEnableCustomBank={handleEnableCustomBank}
+      />
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <div>
@@ -366,7 +535,11 @@ const BankAccountCreateForm = (props: {
             inputMode="numeric"
             placeholder="970436"
             disabled={props.isMutating}
-            {...form.register('bankBin')}
+            {...bankBinField}
+            onChange={(event) => {
+              void bankBinField.onChange(event);
+              props.onClearBankLookup?.();
+            }}
             className="h-11 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 font-mono text-sm font-semibold text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
           />
           {form.formState.errors.bankBin?.message && (
@@ -403,21 +576,46 @@ const BankAccountCreateForm = (props: {
         >
           {t('wd_bank_account_number_label')} <span className="text-[#C2321F]">*</span>
         </label>
-        <input
-          id="wd-account-number"
-          type="text"
-          inputMode="text"
-          autoComplete="off"
-          placeholder={t('wd_bank_account_number_placeholder')}
-          disabled={props.isMutating}
-          {...form.register('accountNumber')}
-          className="h-11 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 font-mono text-sm font-semibold tracking-wider text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
-        />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="wd-account-number"
+            type="text"
+            inputMode="text"
+            autoComplete="off"
+            placeholder={t('wd_bank_account_number_placeholder')}
+            disabled={props.isMutating}
+            {...accountNumberField}
+            onChange={(event) => {
+              void accountNumberField.onChange(event);
+              props.onClearBankLookup?.();
+            }}
+            className="h-11 min-w-0 flex-1 rounded-xl border border-[#C9C5BD] bg-white px-3.5 font-mono text-sm font-semibold tracking-wider text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+          />
+          {props.onLookupBankAccount && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              disabled={!canLookup}
+              isLoading={Boolean(props.isLookingUpBank)}
+              loadingText={t('wd_bank_lookup_loading')}
+              onClick={() => {
+                void handleLookupAccountHolder();
+              }}
+            >
+              {t('wd_bank_lookup_btn')}
+            </Button>
+          )}
+        </div>
         {form.formState.errors.accountNumber?.message && (
           <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
             {form.formState.errors.accountNumber.message}
           </p>
         )}
+        <BankLookupFeedback
+          bankLookupResult={props.bankLookupResult}
+          bankLookupError={props.bankLookupError}
+        />
       </div>
 
       <div>
@@ -482,7 +680,8 @@ const BankVerificationFeedbackAlert = (props: {
 
   if (props.result.verified) {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="success"
         title={t('wd_bank_verify_success_title')}
         message={t('wd_bank_verify_success_desc', {
@@ -501,7 +700,8 @@ const BankVerificationFeedbackAlert = (props: {
   }
 
   return (
-    <InlineAlert
+    <Toast
+      isOpen
       variant="error"
       title={t('wd_bank_verify_failed_title')}
       message={failedMessage}
@@ -595,6 +795,9 @@ export const WithdrawalBankAccountsStep = (props: {
   includeDisabled: boolean;
   isLoading: boolean;
   isMutating: boolean;
+  isLookingUpBank?: boolean;
+  bankLookupResult?: LookupBankAccountResponseDto | null;
+  bankLookupError?: string | null;
   deletingBankAccountId: string | null;
   verifyingBankAccountId?: string | null;
   verifyResult?: VerifyBankAccountResponseDto | null;
@@ -604,6 +807,10 @@ export const WithdrawalBankAccountsStep = (props: {
   onToggleIncludeDisabled: (next: boolean) => void;
   onOpenAddForm: () => void;
   onSubmitAddBank: (input: CreateBankAccountInput) => void;
+  onLookupBankAccount?: (
+    input: LookupBankAccountInput,
+  ) => Promise<LookupBankAccountResponseDto | null>;
+  onClearBankLookup?: () => void;
   onVerifyBank?: (id: string) => void;
   onDeleteBank: (input: DeleteBankAccountInput) => void;
   onRetryList: () => void;
@@ -623,6 +830,11 @@ export const WithdrawalBankAccountsStep = (props: {
         isMutating={props.isMutating}
         mutationError={props.mutationError}
         mutationErrorCode={props.mutationErrorCode}
+        isLookingUpBank={props.isLookingUpBank}
+        bankLookupResult={props.bankLookupResult}
+        bankLookupError={props.bankLookupError}
+        onLookupBankAccount={props.onLookupBankAccount}
+        onClearBankLookup={props.onClearBankLookup}
         onDismissError={props.onDismissError}
         onSubmitAddBank={props.onSubmitAddBank}
       />
@@ -643,6 +855,9 @@ export const WithdrawalBankAccountsStep = (props: {
     }
     if (props.mutationErrorCode === 'BANK_ACCOUNT_DISABLED') {
       return t('wd_err_bank_disabled');
+    }
+    if (props.mutationErrorCode === 'BANK_ACCOUNT_HAS_ACTIVE_WITHDRAWAL') {
+      return t('wd_err_bank_has_active_withdrawal');
     }
     return props.mutationError ?? t('wd_err_bank_generic');
   };
@@ -692,15 +907,15 @@ export const WithdrawalBankAccountsStep = (props: {
         </p>
       )}
 
-      {props.listError && (
-        <InlineAlert
-          variant="error"
-          title={t('wd_bank_list_err_title')}
-          message={props.listError}
-          actionLabel={t('ref_retry_action')}
-          onActionClick={props.onRetryList}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.listError)}
+        variant="error"
+        title={t('wd_bank_list_err_title')}
+        message={props.listError ?? ''}
+        actionLabel={t('ref_retry_action')}
+        onActionClick={props.onRetryList}
+        onClose={props.onDismissError}
+      />
 
       {props.verifyResult && (
         <BankVerificationFeedbackAlert
@@ -709,14 +924,13 @@ export const WithdrawalBankAccountsStep = (props: {
         />
       )}
 
-      {listMutationErrorText && (
-        <InlineAlert
-          variant="error"
-          title={t('wd_bank_err_title')}
-          message={listMutationErrorText}
-          onClose={props.onDismissError}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(listMutationErrorText)}
+        variant="error"
+        title={t('wd_bank_err_title')}
+        message={listMutationErrorText ?? ''}
+        onClose={props.onDismissError}
+      />
 
       <BankAccountsListContent
         isLoading={props.isLoading}

@@ -48,6 +48,20 @@ describe('earnMedia HTTP service', () => {
       expect(result.items[0]?.discountPercent).toBe(20);
       expect(result.hasMore).toBeTruthy();
     });
+
+    it('reads pagination metadata from axios response meta when data is an unwrapped array', async () => {
+      vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: [{ id: 9, name: 'Hộp quà trung thu', price: 320_000 }],
+        meta: { page: 1, totalPages: 2 },
+      });
+
+      const result = await earnMediaService.getSwipeProducts({ page: 1, limit: 12 });
+
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]?.productId).toBe(9);
+      expect(result.page).toBe(1);
+      expect(result.hasMore).toBeTruthy();
+    });
   });
 
   describe('product views', () => {

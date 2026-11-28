@@ -6,9 +6,16 @@ import { ApiError } from '@/libs/AxiosClient';
 import { makeStore } from '@/stores/store';
 import {
   approveAdminWithdrawal,
+  bulkUpsertAdminBanks,
   cancelAdminDeleteConfirm,
+  clearAdminBanksBulkFeedback,
+  clearAdminDeleteError,
   clearAdminDeletionFeedback,
+  clearAdminForbiddenAccess,
+  clearAdminLastReviewedWithdrawal,
+  clearAdminListErrors,
   clearAdminVersionConflictNotice,
+  clearAdminVoucherImportFeedback,
   confirmAdminDelete,
   createAdminLuckySpinWheel,
   createInitialAdminBillingState,
@@ -17,6 +24,7 @@ import {
   fetchAdminCoinSettings,
   fetchAdminLuckySpinAll,
   fetchAdminWithdrawals,
+  importAdminVoucherCodes,
   isAdminVersionConflictError,
   requestAdminDeleteConfirm,
   updateAdminBank,
@@ -29,15 +37,10 @@ const sampleBank: AdminBankItemDto = {
   bankName: 'Ngân hàng UAT',
   shortName: 'SBV',
   logoUrl: null,
-  provider: 'TINGEE',
+  provider: 'VIETQR',
   enabled: true,
   supportsWithdrawal: true,
-  supportsAutoRenew: false,
-  providerSupported: true,
-  verifiedAt: null,
-  source: 'ADMIN_MANUAL',
-  existingMandatePolicy: 'PAUSE_RENEWAL_NOTIFY_USER',
-  activeMandateCount: 2,
+  source: 'VIETQR_DIRECTORY',
   displayOrder: 1,
   note: null,
   version: 3,
@@ -131,7 +134,6 @@ describe('adminBilling Redux slice', () => {
           bankCode: 'SBV',
           bankName: 'Ngân hàng UAT',
           bankBin: '01201001',
-          activeMandateCount: 2,
         }),
       );
       expect({
@@ -152,7 +154,6 @@ describe('adminBilling Redux slice', () => {
           bankCode: 'SBV',
           bankName: 'Ngân hàng UAT',
           bankBin: '01201001',
-          activeMandateCount: 2,
         }),
       );
       await store.dispatch(confirmAdminDelete({ reason: 'Ngừng đối soát' }));
@@ -165,19 +166,19 @@ describe('adminBilling Redux slice', () => {
     });
   });
 
-  describe('tingee payout 503 safety and 409 optimistic-locking reload', () => {
-    it('keeps withdrawal order PENDING and records TINGEE_PAYOUT_NOT_CONFIGURED on 503 failure', async () => {
+  describe('payOS payout 503 safety and 409 optimistic-locking reload', () => {
+    it('keeps withdrawal order PENDING and records PAYOS_PAYOUT_NOT_CONFIGURED on 503 failure', async () => {
       vi.spyOn(adminBillingService, 'getWithdrawals').mockResolvedValueOnce({
         items: [samplePendingWithdrawal],
         meta: { page: 1, limit: 20, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
       });
       vi.spyOn(adminBillingService, 'approveWithdrawal').mockRejectedValueOnce(
-        new ApiError('Tingee payout gateway missing credentials', {
+        new ApiError('payOS payout gateway missing credentials', {
           status: 503,
-          code: 'TINGEE_PAYOUT_NOT_CONFIGURED',
+          code: 'PAYOS_PAYOUT_NOT_CONFIGURED',
           details: {
-            errorCode: 'TINGEE_PAYOUT_NOT_CONFIGURED',
-            message: 'Tingee payout gateway missing credentials',
+            errorCode: 'PAYOS_PAYOUT_NOT_CONFIGURED',
+            message: 'payOS payout gateway missing credentials',
           },
         }),
       );
@@ -194,7 +195,7 @@ describe('adminBilling Redux slice', () => {
 
       const wdState = store.getState().adminBilling.withdrawals;
       expect(wdState.items[0]?.status).toBe('PENDING');
-      expect(wdState.reviewErrorCode).toBe('TINGEE_PAYOUT_NOT_CONFIGURED');
+      expect(wdState.reviewErrorCode).toBe('PAYOS_PAYOUT_NOT_CONFIGURED');
     });
 
     it('records versionConflictNotice and reloads fresh bank data when PATCH returns 409', async () => {
@@ -227,10 +228,7 @@ describe('adminBilling Redux slice', () => {
           bankName: 'Ngân hàng UAT',
           enabled: true,
           supportsWithdrawal: true,
-          supportsAutoRenew: false,
-          providerSupported: true,
-          source: 'ADMIN_MANUAL',
-          existingMandatePolicy: 'PAUSE_RENEWAL_NOTIFY_USER',
+          source: 'MANUAL_ADMIN_ENTRY',
           displayOrder: 1,
         }),
       );
@@ -482,6 +480,102 @@ describe('adminBilling Redux slice', () => {
       expect(store.getState().adminBilling.luckySpin.wheels?.publishedWheel).toBeNull();
       await vi.waitFor(() => {
         expect(overviewSpy).toHaveBeenCalledTimes(2);
+      });
+    });
+  });
+
+  describe('toast feedback and list error dismiss reducers', () => {
+    it('clears forbidden access, list errors, and delete error', async () => {
+      vi.spyOn(adminBillingService, 'getBanks').mockRejectedValueOnce(
+        new ApiError('Forbidden', { status: 403, code: 'FORBIDDEN' }),
+      );
+      vi.spyOn(adminBillingService, 'deleteBank').mockRejectedValueOnce(
+        new ApiError('Delete failed', { status: 500, code: 'INTERNAL_ERROR' }),
+      );
+
+      const store = makeStore();
+      await store.dispatch(fetchAdminBanks());
+      store.dispatch(
+        requestAdminDeleteConfirm({
+          kind: 'BANK',
+          id: 11,
+          bankCode: 'SBV',
+          bankName: 'Ngân hàng UAT',
+          bankBin: '01201001',
+        }),
+      );
+      await store.dispatch(confirmAdminDelete({}));
+
+      expect(store.getState().adminBilling.forbiddenAccess).toBeTruthy();
+      expect(store.getState().adminBilling.banks.error).toBe('Forbidden');
+      expect(store.getState().adminBilling.deleteConfirmModal.error).toBe('Delete failed');
+
+      store.dispatch(clearAdminForbiddenAccess());
+      store.dispatch(clearAdminListErrors());
+      store.dispatch(clearAdminDeleteError());
+
+      expect({
+        forbiddenAccess: store.getState().adminBilling.forbiddenAccess,
+        banksError: store.getState().adminBilling.banks.error,
+        deleteError: store.getState().adminBilling.deleteConfirmModal.error,
+      }).toStrictEqual({
+        forbiddenAccess: false,
+        banksError: null,
+        deleteError: null,
+      });
+    });
+
+    it('clears bulk banks, voucher import, and withdrawal review feedback', async () => {
+      vi.spyOn(adminBillingService, 'bulkUpsertBanks').mockResolvedValueOnce({
+        upsertedCount: 3,
+        items: [sampleBank],
+      });
+      vi.spyOn(adminBillingService, 'getBanks').mockResolvedValueOnce([sampleBank]);
+      vi.spyOn(adminBillingService, 'importVoucherCodes').mockResolvedValueOnce({
+        voucherId: 'v-1',
+        importedCount: 5,
+        duplicateSkippedCount: 0,
+        availablePoolCodes: 5,
+        totalPoolCodes: 5,
+      });
+      vi.spyOn(adminBillingService, 'getVouchers').mockResolvedValueOnce({
+        items: [],
+        meta: { page: 1, limit: 20, total: 0, totalPages: 1, hasNext: false, hasPrev: false },
+      });
+      vi.spyOn(adminBillingService, 'approveWithdrawal').mockResolvedValueOnce({
+        ...samplePendingWithdrawal,
+        status: 'PAID',
+      });
+
+      const store = makeStore();
+      await store.dispatch(bulkUpsertAdminBanks({ banks: [] }));
+      await store.dispatch(importAdminVoucherCodes({ voucherId: 'v-1', codes: ['A1'] }));
+      await store.dispatch(
+        approveAdminWithdrawal({ id: 'wd-701', expectedStatus: 'PENDING', expectedVersion: 1 }),
+      );
+
+      expect({
+        bulkCount: store.getState().adminBilling.banks.lastBulkUpsertedCount,
+        importCount: store.getState().adminBilling.vouchers.lastImportedCount,
+        reviewedId: store.getState().adminBilling.withdrawals.lastReviewedOrder?.withdrawalId,
+      }).toStrictEqual({
+        bulkCount: 3,
+        importCount: 5,
+        reviewedId: 'wd-701',
+      });
+
+      store.dispatch(clearAdminBanksBulkFeedback());
+      store.dispatch(clearAdminVoucherImportFeedback());
+      store.dispatch(clearAdminLastReviewedWithdrawal());
+
+      expect({
+        bulkCount: store.getState().adminBilling.banks.lastBulkUpsertedCount,
+        importCount: store.getState().adminBilling.vouchers.lastImportedCount,
+        reviewed: store.getState().adminBilling.withdrawals.lastReviewedOrder,
+      }).toStrictEqual({
+        bulkCount: null,
+        importCount: null,
+        reviewed: null,
       });
     });
   });

@@ -12,7 +12,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert } from '@/components/ui';
+import { Badge, Button, CoinBadge, InlineAlert, Toast } from '@/components/ui';
 import {
   calculateRemainingSeconds,
   formatCoinAmount,
@@ -288,7 +288,8 @@ const WithdrawalSubmitErrorBanner = (props: {
   };
 
   return (
-    <InlineAlert
+    <Toast
+      isOpen
       variant="error"
       title={t('wd_submit_err_title')}
       message={resolveMessage()}
@@ -346,14 +347,13 @@ export const WithdrawalQuoteConfirmStep = (props: {
 
   return (
     <div className="flex flex-col gap-4">
-      {props.quoteAutoRefreshedCode !== null && (
-        <InlineAlert
-          variant="info"
-          title={t('wd_quote_refreshed_title')}
-          message={autoRefreshMessage}
-          onClose={props.onDismissFeedback}
-        />
-      )}
+      <Toast
+        isOpen={props.quoteAutoRefreshedCode !== null}
+        variant="info"
+        title={t('wd_quote_refreshed_title')}
+        message={autoRefreshMessage}
+        onClose={props.onDismissFeedback}
+      />
 
       <QuoteBreakdownSummaryCard
         quote={props.quote}

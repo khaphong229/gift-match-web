@@ -35,11 +35,6 @@ export const ALLOWED_REWARD_THUMBNAIL_MIME_TYPES: readonly string[] = [
   'image/webp',
 ];
 
-const CERTIFIED_DIRECT_DEBIT_SOURCES = new Set([
-  'TINGEE_DIRECT_DEBIT_CERTIFIED',
-  'MERCHANT_WHITELIST_CERTIFIED',
-]);
-
 /**
  * Validates a browser `File`-like descriptor before uploading to Cloudinary (`POST /admin/reward-videos/upload`).
  *
@@ -88,61 +83,6 @@ export const validateAdminRewardThumbnailFile = (file: {
   return { valid: true };
 };
 
-/**
- * Checks whether an optional ISO date/datetime string parses into a valid `Date`.
- *
- * @param candidate - Optional string date candidate.
- * @returns `true` when non-empty and parseable by `Date`.
- */
-const isValidDateString = (candidate: string | null | undefined): boolean => {
-  if (!candidate || candidate.trim().length === 0) {
-    return false;
-  }
-  return !Number.isNaN(new Date(candidate.trim()).getTime());
-};
-
-/**
- * Enforces Direct Debit certification constraints whenever `enabled && supportsAutoRenew` are both active.
- *
- * @param values - Bank flags and certification metadata.
- * @param ctx - Zod refinement context.
- */
-const refineDirectDebitCertification = (
-  values: {
-    enabled?: boolean;
-    supportsAutoRenew?: boolean;
-    providerSupported?: boolean;
-    verifiedAt?: string | null;
-    source?: string;
-  },
-  ctx: z.RefinementCtx,
-) => {
-  if (values.enabled === true && values.supportsAutoRenew === true) {
-    if (values.providerSupported !== true) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['providerSupported'],
-        message: 'Phải xác nhận đối tác hỗ trợ Direct Debit trước khi bật gia hạn tự động',
-      });
-    }
-    if (!isValidDateString(values.verifiedAt)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['verifiedAt'],
-        message: 'Bắt buộc nhập thời điểm kiểm chứng Direct Debit hợp lệ',
-      });
-    }
-    if (!values.source || !CERTIFIED_DIRECT_DEBIT_SOURCES.has(values.source.trim())) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['source'],
-        message:
-          'Nguồn kiểm chứng phải thuộc TINGEE_DIRECT_DEBIT_CERTIFIED hoặc MERCHANT_WHITELIST_CERTIFIED',
-      });
-    }
-  }
-};
-
 const bankCodeSchema = z
   .string()
   .trim()
@@ -151,76 +91,54 @@ const bankCodeSchema = z
     message: 'Mã ngân hàng gồm 2–20 ký tự chữ in hoa hoặc số',
   });
 
-const existingMandatePolicySchema = z.enum({
-  PAUSE_RENEWAL_NOTIFY_USER: 'PAUSE_RENEWAL_NOTIFY_USER',
-  ALLOW_EXISTING_ACTIVE_MANDATES: 'ALLOW_EXISTING_ACTIVE_MANDATES',
-});
-
 /**
  * Validates `POST /admin/banks` (`bankBin` preserved as 6–12 digit string including leading `'0'`).
  */
-export const AdminCreateBankValidation = z
-  .object({
-    bankBin: BankBinSchema,
-    bankCode: bankCodeSchema,
-    bankName: z.string().trim().min(2).max(150),
-    shortName: z.string().trim().max(60).optional().nullable(),
-    logoUrl: z.string().trim().max(500).optional().nullable(),
-    enabled: z.boolean(),
-    supportsWithdrawal: z.boolean(),
-    supportsAutoRenew: z.boolean(),
-    providerSupported: z.boolean(),
-    verifiedAt: z.string().trim().optional().nullable(),
-    source: z.string().trim().min(2).max(80),
-    existingMandatePolicy: existingMandatePolicySchema,
-    displayOrder: z.number().int().min(0).max(10_000),
-    note: z.string().trim().max(500).optional().nullable(),
-    reason: z.string().trim().max(300).optional(),
-  })
-  .superRefine(refineDirectDebitCertification);
+export const AdminCreateBankValidation = z.object({
+  bankBin: BankBinSchema,
+  bankCode: bankCodeSchema,
+  bankName: z.string().trim().min(2).max(150),
+  shortName: z.string().trim().max(60).optional().nullable(),
+  logoUrl: z.string().trim().max(500).optional().nullable(),
+  enabled: z.boolean(),
+  supportsWithdrawal: z.boolean(),
+  source: z.string().trim().min(2).max(80).optional(),
+  displayOrder: z.number().int().min(0).max(10_000),
+  note: z.string().trim().max(500).optional().nullable(),
+  reason: z.string().trim().max(300).optional(),
+});
 
 /**
  * Validates `PATCH /admin/banks/:id` (`expectedVersion >= 1`, `bankBin` immutable).
  */
-export const AdminUpdateBankValidation = z
-  .object({
-    expectedVersion: z.number().int().min(1),
-    bankCode: bankCodeSchema,
-    bankName: z.string().trim().min(2).max(150),
-    shortName: z.string().trim().max(60).optional().nullable(),
-    logoUrl: z.string().trim().max(500).optional().nullable(),
-    enabled: z.boolean(),
-    supportsWithdrawal: z.boolean(),
-    supportsAutoRenew: z.boolean(),
-    providerSupported: z.boolean(),
-    verifiedAt: z.string().trim().optional().nullable(),
-    source: z.string().trim().min(2).max(80),
-    existingMandatePolicy: existingMandatePolicySchema,
-    displayOrder: z.number().int().min(0).max(10_000),
-    note: z.string().trim().max(500).optional().nullable(),
-    reason: z.string().trim().max(300).optional(),
-  })
-  .superRefine(refineDirectDebitCertification);
+export const AdminUpdateBankValidation = z.object({
+  expectedVersion: z.number().int().min(1),
+  bankCode: bankCodeSchema,
+  bankName: z.string().trim().min(2).max(150),
+  shortName: z.string().trim().max(60).optional().nullable(),
+  logoUrl: z.string().trim().max(500).optional().nullable(),
+  enabled: z.boolean(),
+  supportsWithdrawal: z.boolean(),
+  source: z.string().trim().min(2).max(80).optional(),
+  displayOrder: z.number().int().min(0).max(10_000),
+  note: z.string().trim().max(500).optional().nullable(),
+  reason: z.string().trim().max(300).optional(),
+});
 
 /**
  * Validates a single row in `POST /admin/banks/bulk`.
  */
-export const AdminBulkBankRowValidation = z
-  .object({
-    bankBin: BankBinSchema,
-    bankCode: bankCodeSchema,
-    bankName: z.string().trim().min(2).max(150),
-    shortName: z.string().trim().max(60).optional().nullable(),
-    enabled: z.boolean(),
-    supportsWithdrawal: z.boolean(),
-    supportsAutoRenew: z.boolean(),
-    providerSupported: z.boolean().optional(),
-    verifiedAt: z.string().trim().optional().nullable(),
-    source: z.string().trim().max(80).optional(),
-    displayOrder: z.number().int().min(0).max(10_000).optional(),
-    note: z.string().trim().max(500).optional().nullable(),
-  })
-  .superRefine(refineDirectDebitCertification);
+export const AdminBulkBankRowValidation = z.object({
+  bankBin: BankBinSchema,
+  bankCode: bankCodeSchema,
+  bankName: z.string().trim().min(2).max(150),
+  shortName: z.string().trim().max(60).optional().nullable(),
+  enabled: z.boolean(),
+  supportsWithdrawal: z.boolean(),
+  source: z.string().trim().max(80).optional(),
+  displayOrder: z.number().int().min(0).max(10_000).optional(),
+  note: z.string().trim().max(500).optional().nullable(),
+});
 
 /**
  * Validates the bulk bank upsert payload (`POST /admin/banks/bulk`).
@@ -720,6 +638,7 @@ export const AdminCoinConversionRuleValidation = z
     minNetVnd: z.number().int().min(0).max(100_000_000),
     quoteTtlSeconds: z.number().int().min(30).max(1800),
     withdrawablePolicyEnabled: z.boolean().optional(),
+    allowPromoCashout: z.boolean().optional(),
     allowedWithdrawableSources: z.array(z.string().trim().min(1)).optional(),
     effectiveAt: z.string().trim().optional().nullable(),
     expiresAt: z.string().trim().optional().nullable(),
@@ -751,6 +670,7 @@ export const AdminWithdrawalSettingsValidation = z
     autoRejectEnabled: z.boolean(),
     pendingAutoRejectAfterHours: z.number().int().min(1).max(720).optional().nullable(),
     withdrawablePolicyEnabled: z.boolean().optional(),
+    allowPromoCashout: z.boolean().optional(),
     allowedWithdrawableSources: z.array(z.string().trim().min(1)).optional(),
     changeReason: z.string().trim().max(300).optional(),
   })

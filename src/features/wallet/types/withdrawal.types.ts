@@ -65,6 +65,7 @@ export type ConversionRateResponseDto = {
   minNetVnd: number;
   quoteTtlSeconds: number;
   withdrawablePolicyEnabled: boolean;
+  allowPromoCashout?: boolean;
   allowedWithdrawableSources: string[];
   nonCashoutPromoSources: string[];
   availableCoin: number;
@@ -201,14 +202,17 @@ export type CreateBankAccountInput = {
   idempotencyKey?: string;
 };
 
+type BankAccountDeletionMode = 'SOFT_DISABLED' | 'HARD_DELETED';
+
 /**
- * Request input for disabling/deleting a beneficiary bank account (`DELETE /wallet/bank-accounts/:id`).
+ * Request input for disabling or permanently deleting a beneficiary bank account (`DELETE /wallet/bank-accounts/:id`).
  *
  * @public
  */
 export type DeleteBankAccountInput = {
   id: string;
   reason?: string;
+  permanent?: boolean;
 };
 
 /**
@@ -220,6 +224,7 @@ export type DeleteBankAccountResponseDto = {
   id: string;
   status?: BankAccountStatus;
   disabledAt?: string | null;
+  deletionMode?: BankAccountDeletionMode;
   deleted?: boolean;
   message?: string;
 };
@@ -235,6 +240,31 @@ export type BankAccountVerificationReasonCode =
   | 'ACCOUNT_NAME_MISMATCH'
   | 'BANK_ACCOUNT_NOT_FOUND'
   | 'PROVIDER_ACCOUNT_INVALID';
+
+/**
+ * Request input for looking up a beneficiary bank account holder name via VietQR
+ * (`POST /wallet/bank-accounts/lookup`).
+ *
+ * @public
+ */
+export type LookupBankAccountInput = {
+  bankBin: string;
+  accountNumber: string;
+};
+
+/**
+ * Response returned by `POST /wallet/bank-accounts/lookup` via VietQR.
+ *
+ * @public
+ */
+export type LookupBankAccountResponseDto = {
+  found: boolean;
+  bankBin: string;
+  accountNumber: string;
+  accountName: string | null;
+  provider: string;
+  message?: string | null;
+};
 
 /**
  * Request input for verifying a beneficiary bank account via provider inquiry (`POST /wallet/bank-accounts/:id/verify`).
@@ -430,6 +460,7 @@ export type WithdrawalErrorCode =
   | 'INVALID_BANK_BIN'
   | 'UNSUPPORTED_USER_BANK_BIN'
   | 'BANK_ACCOUNT_DISABLED'
+  | 'BANK_ACCOUNT_HAS_ACTIVE_WITHDRAWAL'
   | 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED'
   | 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE'
   | 'UNKNOWN';
@@ -513,6 +544,10 @@ export type WithdrawalState = {
   verifyingBankAccountId: string | null;
   bankVerifyResult: VerifyBankAccountResponseDto | null;
 
+  bankLookupStatus: WithdrawalAsyncStatus;
+  bankLookupResult: LookupBankAccountResponseDto | null;
+  bankLookupError: string | null;
+
   submitStatus: WithdrawalAsyncStatus;
   submitError: string | null;
   submitErrorCode: WithdrawalErrorCode | null;
@@ -542,6 +577,7 @@ const KNOWN_WITHDRAWAL_ERROR_CODES: readonly Exclude<WithdrawalErrorCode, 'UNKNO
   'INVALID_BANK_BIN',
   'UNSUPPORTED_USER_BANK_BIN',
   'BANK_ACCOUNT_DISABLED',
+  'BANK_ACCOUNT_HAS_ACTIVE_WITHDRAWAL',
   'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED',
   'BANK_VERIFICATION_PROVIDER_UNAVAILABLE',
 ];

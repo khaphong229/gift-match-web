@@ -1,39 +1,35 @@
 /**
- * Redux Slice quản lý trạng thái phân hệ Billing & Subscription (SVC-5 qua cổng Tingee).
+ * Redux Slice quản lý trạng thái phân hệ Billing & Subscription (SVC-5 qua cổng payOS).
  *
  * Bao gồm:
  * - Tải danh sách gói thành viên FREE / PLUS / PRO (`fetchSubscriptionPlans`)
  * - Tải trạng thái gói, quyền lợi entitlement và đơn chờ thanh toán (`fetchMySubscription`)
  * - Kích hoạt gói dùng thử miễn phí kèm mã lỗi nghiệp vụ (`startSubscriptionTrial`)
- * - Ngân hàng & Ủy quyền Direct Debit Tingee (`fetchDirectDebitBanks`, `authorizeDirectDebitMandate`, `fetchDirectDebitMandateStatus`, `unlinkDirectDebitMandate`)
- * - Tạo đơn Checkout VietQR / Direct Debit Tingee & Đối soát trạng thái (`createSubscriptionCheckout`, `reconcileCheckoutOrder`, `reconcilePaymentStatus`)
+ * - Tạo đơn Checkout QR payOS (nâng cấp hoặc gia hạn chủ động) & Đối soát trạng thái
+ *   (`createSubscriptionCheckout`, `reconcileCheckoutOrder`, `reconcilePaymentStatus`)
+ * - Hủy gói thành viên hiện tại (`cancelUserSubscription`)
  */
 
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { billingApi } from '@/features/billing/services/billingApi';
 import type {
-  AuthorizeDirectDebitMandateRequestDto,
-  AuthorizeDirectDebitMandateResponseDto,
   BillingState,
   BillingTransaction,
+  CancelSubscriptionResponseDto,
   CheckoutOrderDetailResponseDto,
   CheckoutOrderStatus,
-  CheckoutPaymentMethod,
   CheckoutSubscriptionRequestDto,
   CheckoutSubscriptionResponseDto,
-  DirectDebitMandateStatusQueryDto,
-  DirectDebitMandateStatusResponseDto,
-  DirectDebitSupportedBanksResponseDto,
   PaidBillingPlanId,
   PaymentStatus,
   PaymentStatusResponseDto,
+  PreviewCheckoutVoucherRequestDto,
+  PreviewCheckoutVoucherResponseDto,
   StartSubscriptionTrialRequestDto,
   SubscriptionMeResponseDto,
   SubscriptionPlanDto,
   SubscriptionTrialResponseDto,
-  UnlinkDirectDebitMandateRequestDto,
-  UnlinkDirectDebitMandateResponseDto,
   UserSubscription,
 } from '@/features/billing/types';
 import type { BillingApiErrorInfo } from '@/features/billing/utils/billingHttp';
@@ -55,12 +51,10 @@ const initialState: BillingState = {
   checkoutOrderDetail: null,
   paymentStatusDetail: null,
   reconcileStatus: 'idle',
-  directDebitBanks: null,
-  directDebitMandate: null,
-  directDebitAuthResult: null,
-  directDebitStatus: 'idle',
-  directDebitErrorMessage: null,
-  directDebitErrorCode: null,
+  voucherPreview: null,
+  voucherPreviewStatus: 'idle',
+  voucherPreviewErrorMessage: null,
+  voucherPreviewErrorCode: null,
   transactions: [],
   selectedPlanId: 'monthly',
 };
@@ -98,10 +92,11 @@ const mapMeToLegacySubscription = (me: SubscriptionMeResponseDto): UserSubscript
 
   return {
     planId,
+    planCode: me.planCode,
+    planName: me.planName,
     status,
     expiresAt: me.expiresAt,
-    autoRenew: me.autoRenew,
-    paymentMethod: me.paymentMethod?.type === 'DIRECT_DEBIT' ? 'ewallet' : 'vietqr',
+    paymentMethod: 'vietqr',
   };
 };
 
@@ -135,25 +130,18 @@ const mapTrialResponseToMe = (
   expiresAt: trial.expiresAt,
   nextBillingAt: trial.nextBillingAt,
   cancelledAt: null,
-  autoRenew: trial.autoRenew,
-  preferredProvider: trial.mandate?.provider ?? previousMe?.preferredProvider ?? null,
-  paymentMethod:
-    trial.paymentMethod === 'DIRECT_DEBIT'
-      ? {
-          provider: trial.mandate?.provider ?? 'TINGEE',
-          type: 'DIRECT_DEBIT',
-          bankCode: null,
-          maskedAccount: trial.mandate?.mandateIdMasked ?? null,
-          accountHolder: null,
-        }
-      : {
-          provider: 'NONE',
-          type: 'NONE',
-          bankCode: null,
-          maskedAccount: null,
-          accountHolder: null,
-        },
-  mandate: trial.mandate,
+  preferredProvider: previousMe?.preferredProvider ?? 'PAYOS',
+  renewalMode: 'MANUAL_QR_EMAIL_REMINDER',
+  renewalReminderDaysBefore: 3,
+  renewalReminderSentAt: null,
+  daysUntilExpiry: trial.trialDays,
+  paymentMethod: {
+    provider: 'NONE',
+    type: 'NONE',
+    bankCode: null,
+    maskedAccount: null,
+    accountHolder: null,
+  },
   entitlement: trial.entitlement,
   pendingPayment: previousMe?.pendingPayment ?? null,
 });
@@ -191,7 +179,6 @@ const buildHistoryTransaction = (options: {
   orderId: string;
   orderCode: string;
   billingCycleDays: number;
-  paymentMethod: CheckoutPaymentMethod;
   amount: number;
   status: CheckoutOrderStatus;
   isVerifiedPaid: boolean;
@@ -200,7 +187,7 @@ const buildHistoryTransaction = (options: {
   id: options.orderId,
   transactionCode: options.orderCode,
   planId: options.billingCycleDays >= 365 ? 'yearly' : 'monthly',
-  method: options.paymentMethod === 'DIRECT_DEBIT' ? 'ewallet' : 'vietqr',
+  method: 'vietqr',
   amountVnd: options.amount,
   transferContent: options.orderCode,
   status: mapCheckoutStatusToHistoryStatus(options.status, options.isVerifiedPaid),
@@ -270,67 +257,22 @@ export const startSubscriptionTrial = createAsyncThunk<
   }
 });
 
-/** Thunk tải danh sách ngân hàng hỗ trợ Direct Debit Tingee (`GET /subscriptions/direct-debit/banks`) */
-export const fetchDirectDebitBanks = createAsyncThunk<
-  DirectDebitSupportedBanksResponseDto,
-  undefined,
+/** Thunk kiểm tra và tính trước mức giảm giá mã voucher (`POST /subscriptions/checkout/voucher-preview`) */
+export const previewCheckoutVoucher = createAsyncThunk<
+  PreviewCheckoutVoucherResponseDto,
+  PreviewCheckoutVoucherRequestDto,
   { rejectValue: BillingApiErrorInfo }
->('billing/fetchDirectDebitBanks', async (_arg, { rejectWithValue }) => {
+>('billing/previewCheckoutVoucher', async (payload, { rejectWithValue }) => {
   try {
-    return await billingApi.getDirectDebitBanks();
+    return await billingApi.previewCheckoutVoucher(payload);
   } catch (error) {
     return rejectWithValue(
-      extractBillingError(error, 'Không thể tải danh sách ngân hàng hỗ trợ Direct Debit'),
+      extractBillingError(error, 'Mã giảm giá không hợp lệ hoặc không thể áp dụng'),
     );
   }
 });
 
-/** Thunk truy vấn trạng thái ủy quyền Direct Debit Mandate (`GET /subscriptions/direct-debit/status`) */
-export const fetchDirectDebitMandateStatus = createAsyncThunk<
-  DirectDebitMandateStatusResponseDto,
-  DirectDebitMandateStatusQueryDto | undefined,
-  { rejectValue: BillingApiErrorInfo }
->('billing/fetchDirectDebitMandateStatus', async (query, { rejectWithValue }) => {
-  try {
-    return await billingApi.getDirectDebitMandateStatus(query);
-  } catch (error) {
-    return rejectWithValue(
-      extractBillingError(error, 'Không thể kiểm tra trạng thái liên kết ngân hàng'),
-    );
-  }
-});
-
-/** Thunk khởi tạo ủy quyền trích nợ tự động Direct Debit Tingee (`POST /subscriptions/direct-debit/authorize`) */
-export const authorizeDirectDebitMandate = createAsyncThunk<
-  AuthorizeDirectDebitMandateResponseDto,
-  AuthorizeDirectDebitMandateRequestDto,
-  { rejectValue: BillingApiErrorInfo }
->('billing/authorizeDirectDebitMandate', async (payload, { rejectWithValue }) => {
-  try {
-    return await billingApi.authorizeDirectDebitMandate(payload);
-  } catch (error) {
-    return rejectWithValue(
-      extractBillingError(error, 'Không thể khởi tạo ủy quyền trích nợ tự động'),
-    );
-  }
-});
-
-/** Thunk hủy liên kết ủy quyền Direct Debit hiện tại (`POST /subscriptions/direct-debit/unlink`) */
-export const unlinkDirectDebitMandate = createAsyncThunk<
-  UnlinkDirectDebitMandateResponseDto,
-  UnlinkDirectDebitMandateRequestDto | undefined,
-  { rejectValue: BillingApiErrorInfo }
->('billing/unlinkDirectDebitMandate', async (payload, { rejectWithValue }) => {
-  try {
-    return await billingApi.unlinkDirectDebitMandate(payload ?? {});
-  } catch (error) {
-    return rejectWithValue(
-      extractBillingError(error, 'Không thể hủy liên kết ngân hàng Direct Debit'),
-    );
-  }
-});
-
-/** Thunk khởi tạo đơn thanh toán gói cao cấp qua Tingee (`POST /subscriptions/checkout`) */
+/** Thunk khởi tạo đơn thanh toán gói cao cấp qua mã QR payOS (`POST /subscriptions/checkout`) */
 export const createSubscriptionCheckout = createAsyncThunk<
   CheckoutSubscriptionResponseDto,
   CheckoutSubscriptionRequestDto,
@@ -377,29 +319,14 @@ export const reconcilePaymentStatus = createAsyncThunk<
   }
 });
 
-/** Thunk bật/tắt chế độ tự động gia hạn gói hiện tại */
-export const toggleSubscriptionAutoRenew = createAsyncThunk<
-  UserSubscription,
-  boolean,
-  { rejectValue: string }
->('billing/toggleSubscriptionAutoRenew', async (autoRenew, { rejectWithValue }) => {
-  try {
-    const response = await billingApi.updateAutoRenew(autoRenew);
-    return response.data;
-  } catch (error) {
-    return rejectWithValue(extractErrorMessage(error, 'Không thể cập nhật tự động gia hạn'));
-  }
-});
-
-/** Thunk hủy gia hạn gói trả phí hiện tại */
+/** Thunk hủy gói trả phí hiện tại (`POST /subscriptions/cancel`) */
 export const cancelUserSubscription = createAsyncThunk<
-  UserSubscription,
-  undefined,
+  CancelSubscriptionResponseDto,
+  string | undefined,
   { rejectValue: string }
->('billing/cancelUserSubscription', async (_arg, { rejectWithValue }) => {
+>('billing/cancelUserSubscription', async (reason, { rejectWithValue }) => {
   try {
-    const response = await billingApi.cancelSubscription();
-    return response.data;
+    return await billingApi.cancelSubscription(reason);
   } catch (error) {
     return rejectWithValue(extractErrorMessage(error, 'Không thể hủy gói thành viên'));
   }
@@ -410,7 +337,7 @@ const billingSlice = createSlice({
   initialState,
   reducers: {
     /**
-     * Lưu mã gói `planCode` (ví dụ `PLUS_MONTHLY`, `PRO_MONTHLY`) người dùng chọn nâng cấp.
+     * Lưu mã gói `planCode` (ví dụ `PRO_MONTHLY`, `PRO_YEARLY`) người dùng chọn nâng cấp hoặc gia hạn.
      *
      * @param state - Trạng thái billing hiện tại.
      * @param action - Payload chứa mã `planCode`.
@@ -446,31 +373,6 @@ const billingSlice = createSlice({
     },
 
     /**
-     * Xóa thông báo lỗi của luồng ủy quyền Direct Debit.
-     *
-     * @param state - Trạng thái billing hiện tại.
-     */
-    clearDirectDebitError: (state) => {
-      state.directDebitErrorMessage = null;
-      state.directDebitErrorCode = null;
-      if (state.directDebitStatus === 'failed') {
-        state.directDebitStatus = 'idle';
-      }
-    },
-
-    /**
-     * Đặt lại kết quả phiên khởi tạo ủy quyền Direct Debit khi mở mới hộp thoại.
-     *
-     * @param state - Trạng thái billing hiện tại.
-     */
-    resetDirectDebitAuthResult: (state) => {
-      state.directDebitAuthResult = null;
-      state.directDebitStatus = 'idle';
-      state.directDebitErrorMessage = null;
-      state.directDebitErrorCode = null;
-    },
-
-    /**
      * Đặt lại trạng thái kích hoạt dùng thử khi đóng hoặc mở lại Modal dùng thử.
      *
      * @param state - Trạng thái billing hiện tại.
@@ -483,7 +385,20 @@ const billingSlice = createSlice({
     },
 
     /**
-     * Đặt lại phiên thanh toán và đối soát đang mở để người dùng đổi phương thức hoặc chọn lại gói.
+     * Xóa thông báo lỗi kích hoạt dùng thử mà không xóa kết quả thành công hiện có.
+     *
+     * @param state - Trạng thái billing hiện tại.
+     */
+    clearTrialError: (state) => {
+      state.trialErrorMessage = null;
+      state.trialErrorCode = null;
+      if (state.trialStatus === 'failed') {
+        state.trialStatus = 'idle';
+      }
+    },
+
+    /**
+     * Đặt lại phiên thanh toán và đối soát đang mở để người dùng chọn lại gói hoặc tạo đơn mới.
      *
      * @param state - Trạng thái billing hiện tại.
      */
@@ -492,6 +407,18 @@ const billingSlice = createSlice({
       state.checkoutOrderDetail = null;
       state.paymentStatusDetail = null;
       state.reconcileStatus = 'idle';
+    },
+
+    /**
+     * Xóa mã giảm giá đang áp dụng và trạng thái lỗi xem trước voucher trên màn Thanh toán.
+     *
+     * @param state - Trạng thái billing hiện tại.
+     */
+    clearCheckoutVoucher: (state) => {
+      state.voucherPreview = null;
+      state.voucherPreviewStatus = 'idle';
+      state.voucherPreviewErrorMessage = null;
+      state.voucherPreviewErrorCode = null;
     },
   },
   extraReducers: (builder) => {
@@ -552,93 +479,24 @@ const billingSlice = createSlice({
         state.trialErrorCode = resolvedCode;
         state.errorCode = resolvedCode;
       })
-      // ── fetchDirectDebitBanks ──
-      .addCase(fetchDirectDebitBanks.fulfilled, (state, action) => {
-        state.directDebitBanks = action.payload;
+      // ── previewCheckoutVoucher ──
+      .addCase(previewCheckoutVoucher.pending, (state) => {
+        state.voucherPreviewStatus = 'loading';
+        state.voucherPreviewErrorMessage = null;
+        state.voucherPreviewErrorCode = null;
       })
-      .addCase(fetchDirectDebitBanks.rejected, (state, action) => {
-        state.directDebitErrorMessage =
-          action.payload?.message ?? 'Không thể tải danh sách ngân hàng hỗ trợ Direct Debit';
-        state.directDebitErrorCode = action.payload?.errorCode ?? 'UNKNOWN_ERROR';
+      .addCase(previewCheckoutVoucher.fulfilled, (state, action) => {
+        state.voucherPreviewStatus = 'succeeded';
+        state.voucherPreview = action.payload;
+        state.voucherPreviewErrorMessage = null;
+        state.voucherPreviewErrorCode = null;
       })
-      // ── fetchDirectDebitMandateStatus ──
-      .addCase(fetchDirectDebitMandateStatus.fulfilled, (state, action) => {
-        state.directDebitMandate = action.payload;
-        if (action.payload.status === 'ACTIVE' && state.directDebitStatus === 'loading') {
-          state.directDebitStatus = 'succeeded';
-        }
-      })
-      .addCase(fetchDirectDebitMandateStatus.rejected, (state, action) => {
-        state.directDebitErrorMessage =
-          action.payload?.message ?? 'Không thể kiểm tra trạng thái liên kết ngân hàng';
-        state.directDebitErrorCode = action.payload?.errorCode ?? 'UNKNOWN_ERROR';
-      })
-      // ── authorizeDirectDebitMandate ──
-      .addCase(authorizeDirectDebitMandate.pending, (state) => {
-        state.directDebitStatus = 'loading';
-        state.directDebitErrorMessage = null;
-        state.directDebitErrorCode = null;
-      })
-      .addCase(authorizeDirectDebitMandate.fulfilled, (state, action) => {
-        state.directDebitStatus = 'succeeded';
-        state.directDebitAuthResult = action.payload;
-        state.directDebitMandate = {
-          hasMandate: true,
-          mandateId: action.payload.mandateId,
-          provider: action.payload.provider,
-          providerRequestId: action.payload.providerRequestId,
-          status: action.payload.status,
-          activationSource: null,
-          bankBin: action.payload.bankBin,
-          bankCode: action.payload.bankCode,
-          bankName: action.payload.bankName,
-          maskedPhone: action.payload.maskedPhone,
-          maskedAccount: action.payload.maskedAccount,
-          authorizationUrl: action.payload.authorizationUrl,
-          requiresAccountConfirmationPerCharge: action.payload.requiresAccountConfirmationPerCharge,
-          chargeConfirmationState: action.payload.chargeConfirmationState,
-          requiresReconciliation: action.payload.requiresReconciliation,
-          lastReconciliationError: null,
-          activatedAt: action.payload.status === 'ACTIVE' ? action.payload.createdAt : null,
-          revokedAt: null,
-          expiresAt: action.payload.expiresAt,
-          updatedAt: action.payload.createdAt,
-        };
-      })
-      .addCase(authorizeDirectDebitMandate.rejected, (state, action) => {
-        const resolvedCode = action.payload?.errorCode ?? 'UNKNOWN_ERROR';
-        state.directDebitStatus = 'failed';
-        state.directDebitErrorMessage =
-          action.payload?.message ?? 'Không thể khởi tạo ủy quyền trích nợ tự động';
-        state.directDebitErrorCode = resolvedCode;
-      })
-      // ── unlinkDirectDebitMandate ──
-      .addCase(unlinkDirectDebitMandate.pending, (state) => {
-        state.directDebitStatus = 'loading';
-        state.directDebitErrorMessage = null;
-        state.directDebitErrorCode = null;
-      })
-      .addCase(unlinkDirectDebitMandate.fulfilled, (state, action) => {
-        state.directDebitStatus = 'idle';
-        state.directDebitAuthResult = null;
-        if (state.directDebitMandate) {
-          state.directDebitMandate = {
-            ...state.directDebitMandate,
-            hasMandate: false,
-            status: action.payload.status,
-            requiresReconciliation: action.payload.requiresReconciliation,
-            revokedAt: action.payload.revokedAt,
-          };
-        }
-        if (state.mySubscription && action.payload.autoRenewDisabled) {
-          state.mySubscription.autoRenew = false;
-        }
-      })
-      .addCase(unlinkDirectDebitMandate.rejected, (state, action) => {
-        state.directDebitStatus = 'failed';
-        state.directDebitErrorMessage =
-          action.payload?.message ?? 'Không thể hủy liên kết ngân hàng Direct Debit';
-        state.directDebitErrorCode = action.payload?.errorCode ?? 'UNKNOWN_ERROR';
+      .addCase(previewCheckoutVoucher.rejected, (state, action) => {
+        state.voucherPreviewStatus = 'failed';
+        state.voucherPreview = null;
+        state.voucherPreviewErrorMessage =
+          action.payload?.message ?? 'Mã giảm giá không hợp lệ hoặc không thể áp dụng';
+        state.voucherPreviewErrorCode = action.payload?.errorCode ?? 'VOUCHER_INVALID';
       })
       // ── createSubscriptionCheckout ──
       .addCase(createSubscriptionCheckout.pending, (state) => {
@@ -651,14 +509,21 @@ const billingSlice = createSlice({
         state.activeCheckout = action.payload;
         state.checkoutOrderDetail = null;
         state.paymentStatusDetail = null;
+        const isPaidImmediately =
+          action.payload.status === 'PAID' || action.payload.status === 'PAID_PENDING_SYNC';
+        if (isPaidImmediately) {
+          state.voucherPreview = null;
+          state.voucherPreviewStatus = 'idle';
+          state.voucherPreviewErrorMessage = null;
+          state.voucherPreviewErrorCode = null;
+        }
         const nextTx = buildHistoryTransaction({
           orderId: action.payload.orderId,
           orderCode: action.payload.orderCode,
           billingCycleDays: action.payload.planSnapshot.billingCycleDays,
-          paymentMethod: action.payload.paymentMethod,
           amount: action.payload.amount,
           status: action.payload.status,
-          isVerifiedPaid: false,
+          isVerifiedPaid: isPaidImmediately,
           createdAt: action.payload.createdAt,
         });
         state.transactions = upsertTransaction(state.transactions, nextTx);
@@ -679,7 +544,6 @@ const billingSlice = createSlice({
           orderId: action.payload.orderId,
           orderCode: action.payload.orderCode,
           billingCycleDays: action.payload.planSnapshot.billingCycleDays,
-          paymentMethod: action.payload.paymentMethod,
           amount: action.payload.amount,
           status: action.payload.status,
           isVerifiedPaid: action.payload.isVerifiedPaid,
@@ -707,21 +571,6 @@ const billingSlice = createSlice({
           action.payload?.message ?? 'Không thể kiểm tra trạng thái giao dịch thanh toán';
         state.errorCode = action.payload?.errorCode ?? 'PAYMENT_STATUS_ERROR';
       })
-      // ── toggleSubscriptionAutoRenew ──
-      .addCase(toggleSubscriptionAutoRenew.pending, (state) => {
-        state.status = 'loading';
-        state.errorMessage = null;
-        state.errorCode = null;
-      })
-      .addCase(toggleSubscriptionAutoRenew.fulfilled, (state, action) => {
-        state.status = 'idle';
-        state.subscription = action.payload;
-      })
-      .addCase(toggleSubscriptionAutoRenew.rejected, (state, action) => {
-        state.status = 'failed';
-        state.errorMessage = action.payload ?? 'Không thể cập nhật tự động gia hạn';
-        state.errorCode = 'AUTO_RENEW_ERROR';
-      })
       // ── cancelUserSubscription ──
       .addCase(cancelUserSubscription.pending, (state) => {
         state.status = 'loading';
@@ -730,7 +579,21 @@ const billingSlice = createSlice({
       })
       .addCase(cancelUserSubscription.fulfilled, (state, action) => {
         state.status = 'idle';
-        state.subscription = action.payload;
+        if (state.mySubscription) {
+          state.mySubscription = {
+            ...state.mySubscription,
+            status: 'CANCELLED',
+            cancelledAt: action.payload.cancelledAt ?? new Date().toISOString(),
+            expiresAt: action.payload.expiresAt ?? state.mySubscription.expiresAt,
+          };
+        }
+        if (state.subscription) {
+          state.subscription = {
+            ...state.subscription,
+            status: 'canceled',
+            expiresAt: action.payload.expiresAt ?? state.subscription.expiresAt,
+          };
+        }
       })
       .addCase(cancelUserSubscription.rejected, (state, action) => {
         state.status = 'failed';
@@ -744,9 +607,9 @@ export const {
   selectSubscriptionPlanCode,
   selectBillingPlan,
   clearBillingError,
-  clearDirectDebitError,
-  resetDirectDebitAuthResult,
   resetTrialState,
+  clearTrialError,
   resetActiveCheckout,
+  clearCheckoutVoucher,
 } = billingSlice.actions;
 export const billingReducer = billingSlice.reducer;

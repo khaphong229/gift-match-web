@@ -6,6 +6,7 @@
 
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
 import { removeAuthCookie, setAuthCookie } from '@/libs/AuthCookie';
 import { ApiError } from '@/libs/AxiosClient';
 import { authApi } from '../services/authApi';
@@ -322,6 +323,17 @@ const authSlice = createSlice({
       .addCase(resendRegisterOtp.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? 'Không thể gửi lại mã OTP';
+      })
+      // Đồng bộ hạng gói thành viên mới nhất từ SVC-5 (sau thanh toán QR, dùng thử hoặc hạ cấp hết hạn)
+      .addCase(fetchMySubscription.fulfilled, (state, action) => {
+        const nextTier = action.payload.entitlement?.tier ?? action.payload.tier;
+        if (state.user && nextTier) {
+          state.user.tier = nextTier;
+          state.user.subscriptionTier = nextTier;
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('auth_user', JSON.stringify(state.user));
+          }
+        }
       });
   },
 });

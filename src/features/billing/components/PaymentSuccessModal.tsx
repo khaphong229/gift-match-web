@@ -83,6 +83,7 @@ export const PaymentSuccessModal = (props: {
   isOpen: boolean;
   summary: VerifiedPaymentSummary | null;
   onClose: () => void;
+  onManageSubscription?: () => void;
 }) => {
   const t = useTranslations('Billing');
 
@@ -96,9 +97,7 @@ export const PaymentSuccessModal = (props: {
     customDays: t('compare_cycle_days', { days: props.summary.billingCycleDays }),
   });
 
-  const autoRenewText = props.summary.autoRenew
-    ? t('success_autorenew_on')
-    : t('success_autorenew_off');
+  const renewalPolicyNote = t('success_manual_renew_note');
 
   const perkItems = buildSuccessPerkList({
     summary: props.summary,
@@ -140,11 +139,11 @@ export const PaymentSuccessModal = (props: {
               ? t('success_meta_with_expiry', {
                   cycle: cycleLabel,
                   expiresAt: formatDateTimeVi(props.summary.expiresAt),
-                  autoRenew: autoRenewText,
+                  autoRenew: renewalPolicyNote,
                 })
               : t('success_meta_without_expiry', {
                   cycle: cycleLabel,
-                  autoRenew: autoRenewText,
+                  autoRenew: renewalPolicyNote,
                 })}
           </p>
         </div>
@@ -180,13 +179,23 @@ export const PaymentSuccessModal = (props: {
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <Link
-            href="/quan-ly-goi"
-            onClick={props.onClose}
-            className="inline-flex h-11.5 items-center justify-center rounded-full border border-[#C9C5BD] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
-          >
-            {t('success_cta_manage')}
-          </Link>
+          {props.onManageSubscription ? (
+            <button
+              type="button"
+              onClick={props.onManageSubscription}
+              className="inline-flex h-11.5 cursor-pointer items-center justify-center rounded-full border border-[#C9C5BD] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+            >
+              {t('success_cta_manage')}
+            </button>
+          ) : (
+            <Link
+              href="/quan-ly-goi"
+              onClick={props.onClose}
+              className="inline-flex h-11.5 items-center justify-center rounded-full border border-[#C9C5BD] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+            >
+              {t('success_cta_manage')}
+            </Link>
+          )}
 
           <Link
             href="/trang-chu"

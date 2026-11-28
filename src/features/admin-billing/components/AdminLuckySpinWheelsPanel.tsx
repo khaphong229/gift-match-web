@@ -160,13 +160,8 @@ export const AdminLuckySpinWheelsPanel = (props: {
 
   return (
     <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-      <div className="mb-3.5 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-base font-extrabold text-[#1C1F26]">{t('spin_wheels_list_title')}</h2>
-          <p className="text-xs font-medium text-[#5B6170]">
-            {t('spin_wheels_list_subtitle', { max: props.maxDraftWheels })}
-          </p>
-        </div>
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-extrabold text-[#1C1F26]">{t('spin_wheels_list_title')}</h2>
         <Badge variant={isLimitReached ? 'error' : 'primary'}>
           {t('spin_wheels_draft_counter', {
             count: props.draftWheels.length,

@@ -25,6 +25,7 @@ import type { AdminPaginationMetaDto } from './adminCommon.types';
 export type AdminCoinConversionRuleItemDto = ConversionRuleDto & {
   enabled: boolean;
   withdrawablePolicyEnabled: boolean;
+  allowPromoCashout: boolean;
   allowedWithdrawableSources: string[];
   changeReason: string | null;
   createdAt: string | null;
@@ -60,6 +61,7 @@ export type AdminCreateCoinConversionRuleInput = {
   minNetVnd: number;
   quoteTtlSeconds: number;
   withdrawablePolicyEnabled?: boolean;
+  allowPromoCashout?: boolean;
   allowedWithdrawableSources?: string[];
   effectiveAt?: string | null;
   expiresAt?: string | null;
@@ -83,6 +85,7 @@ export type AdminWithdrawalSettingsDto = {
   autoRejectEnabled: boolean;
   pendingAutoRejectAfterHours: number | null;
   withdrawablePolicyEnabled: boolean;
+  allowPromoCashout: boolean;
   allowedWithdrawableSources: string[];
   changeReason: string | null;
   updatedAt: string | null;
@@ -115,12 +118,13 @@ export type AdminUpdateWithdrawalSettingsInput = {
   autoRejectEnabled: boolean;
   pendingAutoRejectAfterHours?: number | null;
   withdrawablePolicyEnabled?: boolean;
+  allowPromoCashout?: boolean;
   allowedWithdrawableSources?: string[];
   changeReason?: string;
 };
 
 /**
- * Tingee Direct Link payout transaction metadata attached to an Admin withdrawal order.
+ * payOS automated payout transaction metadata attached to an Admin withdrawal order.
  *
  * @public
  */
@@ -199,7 +203,7 @@ export type AdminWithdrawalsResponseDto = {
 
 /**
  * Request payload for `POST /admin/withdrawals/:id/approve`.
- * Note: Never defaults `skipAutoPayout: true` so Tingee Direct Link automated payout runs immediately.
+ * Note: Never defaults `skipAutoPayout: true` so payOS automated payout runs immediately.
  *
  * @public
  */

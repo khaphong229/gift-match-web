@@ -13,7 +13,10 @@ import type {
 
 export const notificationApi = {
   /**
-   * Lấy danh sách thông báo theo bộ lọc
+   * Fetches notifications matching optional filter parameters.
+   *
+   * @param params - Optional user, category, read state, and pagination filters.
+   * @returns Normalized notification list with totals and unread count.
    */
   async getNotifications(params?: {
     userId?: number;
@@ -47,7 +50,11 @@ export const notificationApi = {
   },
 
   /**
-   * Đánh dấu 1 thông báo là đã đọc
+   * Marks a single notification as read.
+   *
+   * @param id - Notification identifier.
+   * @param userId - Optional user identifier override.
+   * @returns Updated notification item.
    */
   async markAsRead(id: number, userId?: number): Promise<NotificationItem> {
     const res = await axiosClient.patch<NotificationItem>(`/v1/notifications/${id}/read`, null, {
@@ -57,19 +64,28 @@ export const notificationApi = {
   },
 
   /**
-   * Đánh dấu tất cả thông báo là đã đọc
+   * Marks all notifications for the user as read.
+   *
+   * @param userId - Optional user identifier override.
+   * @returns Operation status with updated and remaining unread counts.
    */
-  async markAllAsRead(userId?: number): Promise<{ success: boolean; updatedCount: number; unreadCount: number }> {
-    const res = await axiosClient.patch<{ success: boolean; updatedCount: number; unreadCount: number }>(
-      '/v1/notifications/read-all',
-      null,
-      { params: { userId: userId ?? 1 } },
-    );
+  async markAllAsRead(
+    userId?: number,
+  ): Promise<{ success: boolean; updatedCount: number; unreadCount: number }> {
+    const res = await axiosClient.patch<{
+      success: boolean;
+      updatedCount: number;
+      unreadCount: number;
+    }>('/v1/notifications/read-all', null, { params: { userId: userId ?? 1 } });
     return res.data;
   },
 
   /**
-   * Xóa 1 thông báo (chỉ thông báo không bắt buộc)
+   * Deletes a non-mandatory notification by identifier.
+   *
+   * @param id - Notification identifier.
+   * @param userId - Optional user identifier override.
+   * @returns Deletion confirmation containing the removed ID.
    */
   async deleteNotification(id: number, userId?: number): Promise<{ deleted: boolean; id: number }> {
     const res = await axiosClient.delete<{ deleted: boolean; id: number }>(
@@ -80,7 +96,10 @@ export const notificationApi = {
   },
 
   /**
-   * Lấy cấu hình bật/tắt nhận thông báo của người dùng
+   * Fetches the user's notification preferences.
+   *
+   * @param userId - Optional user identifier override.
+   * @returns Active notification settings.
    */
   async getSettings(userId?: number): Promise<NotificationSettings> {
     const res = await axiosClient.get<NotificationSettings>('/v1/notifications/settings', {
@@ -90,17 +109,19 @@ export const notificationApi = {
   },
 
   /**
-   * Cập nhật cấu hình thông báo tùy chọn
+   * Updates optional notification preferences for the user.
+   *
+   * @param payload - Partial notification settings to persist.
+   * @param userId - Optional user identifier override.
+   * @returns Saved notification settings.
    */
   async updateSettings(
     payload: Partial<NotificationSettings>,
     userId?: number,
   ): Promise<NotificationSettings> {
-    const res = await axiosClient.put<NotificationSettings>(
-      '/v1/notifications/settings',
-      payload,
-      { params: { userId: userId ?? 1 } },
-    );
+    const res = await axiosClient.put<NotificationSettings>('/v1/notifications/settings', payload, {
+      params: { userId: userId ?? 1 },
+    });
     return res.data;
   },
 };

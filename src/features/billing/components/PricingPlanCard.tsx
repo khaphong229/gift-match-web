@@ -13,7 +13,10 @@ import { useTranslations } from 'next-intl';
 import { AppIcon, CheckIcon } from '@/components/icons';
 import { Badge, CoinBadge } from '@/components/ui';
 import type { SubscriptionPlanDto, SubscriptionTier } from '@/features/billing/types';
-import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
+import {
+  DEFAULT_SUBSCRIPTION_VAT_RATE,
+  formatCoinAmount,
+} from '@/features/billing/utils/billingHttp';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 
 /**
@@ -236,7 +239,7 @@ export const PricingPlanCard = (props: {
 
   return (
     <div
-      className={`relative flex flex-col gap-3.5 rounded-[32px] border border-[#DAD6CE] p-7 transition-transform ${cardSurfaceClass}`}
+      className={`relative flex min-w-0 flex-col gap-4 rounded-[32px] border border-[#DAD6CE] p-7 transition-transform sm:p-8 lg:p-9 ${cardSurfaceClass}`}
     >
       <PlanRibbonBadge
         isCurrentPlan={props.isCurrentPlan}
@@ -250,46 +253,63 @@ export const PricingPlanCard = (props: {
       <div className="flex items-center justify-between gap-2">
         <Badge variant={resolveTierBadgeVariant(props.plan.tier)}>{props.plan.tier}</Badge>
         {props.plan.features.bonusCoins > 0 && (
-          <CoinBadge amount={props.plan.features.bonusCoins} size="sm" showPlus />
+          <CoinBadge amount={props.plan.features.bonusCoins} size="md" showPlus />
         )}
       </div>
 
-      <div className="flex flex-col gap-1">
-        <h2 className={`text-[28px] leading-[32px] font-bold tracking-tight ${primaryTextClass}`}>
+      <div className="flex flex-col gap-1.5">
+        <h2
+          className={`text-[28px] leading-[34px] font-bold tracking-tight sm:text-[32px] sm:leading-[38px] ${primaryTextClass}`}
+        >
           {props.plan.name}
         </h2>
         {props.plan.description && (
-          <p className={`text-xs leading-relaxed font-medium ${mutedTextClass}`}>
+          <p className={`text-sm leading-relaxed font-medium ${mutedTextClass}`}>
             {props.plan.description}
           </p>
         )}
       </div>
 
-      <div className="flex items-baseline gap-1.5">
-        <span className={`text-[40px] leading-[52px] font-bold ${primaryTextClass}`}>
-          {formatCurrencyVnd(props.plan.price)}
-        </span>
-        {periodLabel && (
-          <span className={`text-[15px] font-bold ${mutedTextClass}`}>{periodLabel}</span>
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span
+            className={`text-[42px] leading-[50px] font-extrabold sm:text-[48px] sm:leading-[56px] ${primaryTextClass}`}
+          >
+            {formatCurrencyVnd(props.plan.price)}
+          </span>
+          {periodLabel && (
+            <span className={`text-base font-bold sm:text-lg ${mutedTextClass}`}>
+              {periodLabel}
+            </span>
+          )}
+        </div>
+        {!isFreePlan && (
+          <span className={`text-xs font-medium sm:text-[13px] ${mutedTextClass}`}>
+            {t('plan_price_excl_vat', {
+              percent: Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100),
+            })}
+          </span>
         )}
       </div>
 
-      <ul className="flex flex-col gap-2.5 py-1">
+      <ul className="flex flex-col gap-3 py-2">
         {featureItems.map((featureText) => (
-          <li key={featureText} className="flex items-start gap-2">
+          <li key={featureText} className="flex items-start gap-2.5">
             <CheckIcon
-              size={16}
-              strokeWidth={2.4}
+              size={18}
+              strokeWidth={2.5}
               className={`mt-0.5 shrink-0 ${checkIconClass}`}
             />
-            <span className={`text-sm leading-5 font-semibold ${primaryTextClass}`}>
+            <span
+              className={`text-[15px] leading-6 font-semibold sm:text-base ${primaryTextClass}`}
+            >
               {featureText}
             </span>
           </li>
         ))}
       </ul>
 
-      <div className="mt-auto flex flex-col gap-2.5 pt-3">
+      <div className="mt-auto flex flex-col gap-3 pt-4">
         <button
           type="button"
           disabled={isUpgradeDisabled}
@@ -298,7 +318,7 @@ export const PricingPlanCard = (props: {
               props.onUpgradePlan(props.plan);
             }
           }}
-          className={`flex h-[46px] w-full items-center justify-center rounded-full px-6 text-[15px] font-bold transition-all ${resolvePrimaryButtonClass(
+          className={`flex h-13 w-full items-center justify-center rounded-full px-6 text-base font-bold transition-all ${resolvePrimaryButtonClass(
             {
               isDisabled: isUpgradeDisabled,
               isHighlighted: props.isHighlighted,
@@ -314,9 +334,9 @@ export const PricingPlanCard = (props: {
             onClick={() => {
               props.onOpenTrial(props.plan);
             }}
-            className={`inline-flex h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 text-xs font-bold transition-colors ${trialButtonClass}`}
+            className={`inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 text-sm font-bold transition-colors ${trialButtonClass}`}
           >
-            <AppIcon name="sparkle" size={14} />
+            <AppIcon name="sparkle" size={16} />
             <span>{t('cta_start_trial')}</span>
           </button>
         )}

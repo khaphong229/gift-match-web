@@ -7,9 +7,9 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { AppIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, InlineAlert, Modal, SearchInput } from '@/components/ui';
+import { Badge, Button, EmptyState, IconButton, Modal, SearchInput, Toast } from '@/components/ui';
 import {
+  clearAdminListErrors,
   clearSelectedAdminPayment,
   fetchAdminPaymentDetail,
   fetchAdminPayments,
@@ -26,6 +26,21 @@ import { parseOptionalFormInt, trimToUndefined } from '../utils/adminFormParsers
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
+import {
+  ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_DATE_CLASS,
+  ADMIN_FILTER_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_WRAP_CLASS,
+  ADMIN_FILTER_SELECT_CLASS,
+  ADMIN_TABLE_CLASS,
+  ADMIN_TABLE_HEAD_ROW_CLASS,
+  ADMIN_TABLE_TD_CLASS,
+  ADMIN_TABLE_TH_CLASS,
+  AdminDataCard,
+  AdminTableScroll,
+  AdminTableStateBox,
+} from './shared/AdminTableLayout';
 
 /**
  * Maps payment status string to a UI `Badge` variant.
@@ -102,156 +117,161 @@ export const AdminPaymentsReadOnlyView = () => {
   const detail = paymentsState.selectedDetail;
 
   return (
-    <AdminBillingShell title={t('payments_page_title')} subtitle={t('payments_page_subtitle')}>
-      {paymentsState.error && (
-        <InlineAlert
-          variant="error"
-          title={t('common_error_title')}
-          message={paymentsState.error}
-          actionLabel={t('common_retry')}
-          onActionClick={() => {
-            void dispatch(fetchAdminPayments(buildQuery()));
-          }}
-        />
-      )}
+    <AdminBillingShell title={t('payments_page_title')}>
+      <Toast
+        isOpen={Boolean(paymentsState.error)}
+        variant="error"
+        title={t('common_error_title')}
+        message={paymentsState.error ?? ''}
+        actionLabel={t('common_retry')}
+        onActionClick={() => {
+          void dispatch(fetchAdminPayments(buildQuery()));
+        }}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
-      <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <SearchInput
-            value={search}
-            placeholder={t('payments_search_placeholder')}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-            onSubmit={() => {
-              setPage(1);
-              void dispatch(fetchAdminPayments(buildQuery(1)));
-            }}
-          />
+      <AdminDataCard
+        toolbar={
+          <div className={ADMIN_FILTER_BAR_CLASS}>
+            <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
+              <SearchInput
+                value={search}
+                placeholder={t('payments_search_placeholder')}
+                className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                }}
+                onSubmit={() => {
+                  setPage(1);
+                  void dispatch(fetchAdminPayments(buildQuery(1)));
+                }}
+              />
+            </div>
 
-          <input
-            type="number"
-            min={1}
-            value={userIdInput}
-            onChange={(e) => {
-              setUserIdInput(e.target.value);
-            }}
-            placeholder={t('common_filter_user_id')}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#1C1F26]"
-          />
+            <input
+              type="number"
+              min={1}
+              value={userIdInput}
+              onChange={(e) => {
+                setUserIdInput(e.target.value);
+              }}
+              placeholder={t('common_filter_user_id')}
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
 
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              setPage(1);
-              if (
-                v === 'PENDING' ||
-                v === 'PAID' ||
-                v === 'FAILED' ||
-                v === 'EXPIRED' ||
-                v === 'CANCELLED'
-              ) {
-                setStatusFilter(v);
-              } else {
-                setStatusFilter('ALL');
-              }
-            }}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="ALL">{t('payments_filter_status_all')}</option>
-            <option value="PAID">{t('status_paid')}</option>
-            <option value="PENDING">{t('status_pending')}</option>
-            <option value="FAILED">{t('status_failed')}</option>
-            <option value="EXPIRED">{t('status_expired')}</option>
-            <option value="CANCELLED">{t('status_cancelled')}</option>
-          </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPage(1);
+                if (
+                  v === 'PENDING' ||
+                  v === 'PAID' ||
+                  v === 'FAILED' ||
+                  v === 'EXPIRED' ||
+                  v === 'CANCELLED'
+                ) {
+                  setStatusFilter(v);
+                } else {
+                  setStatusFilter('ALL');
+                }
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">{t('payments_filter_status_all')}</option>
+              <option value="PAID">{t('status_paid')}</option>
+              <option value="PENDING">{t('status_pending')}</option>
+              <option value="FAILED">{t('status_failed')}</option>
+              <option value="EXPIRED">{t('status_expired')}</option>
+              <option value="CANCELLED">{t('status_cancelled')}</option>
+            </select>
 
-          <select
-            value={sort}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (
-                v === 'createdAt:desc' ||
-                v === 'createdAt:asc' ||
-                v === 'paidAt:desc' ||
-                v === 'paidAt:asc' ||
-                v === 'amount:desc' ||
-                v === 'amount:asc'
-              ) {
-                setSort(v);
-              }
-            }}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="createdAt:desc">{t('payments_sort_created_desc')}</option>
-            <option value="createdAt:asc">{t('payments_sort_created_asc')}</option>
-            <option value="paidAt:desc">{t('payments_sort_paid_desc')}</option>
-            <option value="amount:desc">{t('payments_sort_amount_desc')}</option>
-            <option value="amount:asc">{t('payments_sort_amount_asc')}</option>
-          </select>
-        </div>
+            <select
+              value={txTypeFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPage(1);
+                setTxTypeFilter(v === 'INITIAL' || v === 'RENEWAL' ? v : 'ALL');
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">{t('payments_filter_tx_all')}</option>
+              <option value="INITIAL">{t('payments_tx_initial')}</option>
+              <option value="RENEWAL">{t('payments_tx_renewal')}</option>
+            </select>
 
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <select
-            value={txTypeFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              setPage(1);
-              setTxTypeFilter(v === 'INITIAL' || v === 'RENEWAL' ? v : 'ALL');
-            }}
-            className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="ALL">{t('payments_filter_tx_all')}</option>
-            <option value="INITIAL">{t('payments_tx_initial')}</option>
-            <option value="RENEWAL">{t('payments_tx_renewal')}</option>
-          </select>
+            <select
+              value={methodFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPage(1);
+                setMethodFilter(v === 'BANK_TRANSFER' || v === 'DIRECT_DEBIT' ? v : 'ALL');
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">{t('payments_filter_method_all')}</option>
+              <option value="BANK_TRANSFER">{t('payments_method_bank_transfer')}</option>
+              <option value="DIRECT_DEBIT">{t('payments_method_direct_debit')}</option>
+            </select>
 
-          <select
-            value={methodFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              setPage(1);
-              setMethodFilter(v === 'BANK_TRANSFER' || v === 'DIRECT_DEBIT' ? v : 'ALL');
-            }}
-            className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="ALL">{t('payments_filter_method_all')}</option>
-            <option value="BANK_TRANSFER">{t('payments_method_bank_transfer')}</option>
-            <option value="DIRECT_DEBIT">{t('payments_method_direct_debit')}</option>
-          </select>
+            <input
+              type="text"
+              value={planCode}
+              onChange={(e) => {
+                setPlanCode(e.target.value);
+              }}
+              placeholder={t('payments_filter_plan_code')}
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
 
-          <input
-            type="text"
-            value={planCode}
-            onChange={(e) => {
-              setPlanCode(e.target.value);
-            }}
-            placeholder={t('payments_filter_plan_code')}
-            className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-semibold text-[#1C1F26]"
-          />
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+              }}
+              className={ADMIN_FILTER_DATE_CLASS}
+            />
 
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => {
-              setFromDate(e.target.value);
-            }}
-            className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-semibold text-[#1C1F26]"
-          />
-
-          <div className="flex items-center gap-2">
             <input
               type="date"
               value={toDate}
               onChange={(e) => {
                 setToDate(e.target.value);
               }}
-              className="h-10 min-w-0 flex-1 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-semibold text-[#1C1F26]"
+              className={ADMIN_FILTER_DATE_CLASS}
             />
+
+            <select
+              value={sort}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (
+                  v === 'createdAt:desc' ||
+                  v === 'createdAt:asc' ||
+                  v === 'paidAt:desc' ||
+                  v === 'paidAt:asc' ||
+                  v === 'amount:desc' ||
+                  v === 'amount:asc'
+                ) {
+                  setSort(v);
+                }
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="createdAt:desc">{t('payments_sort_created_desc')}</option>
+              <option value="createdAt:asc">{t('payments_sort_created_asc')}</option>
+              <option value="paidAt:desc">{t('payments_sort_paid_desc')}</option>
+              <option value="amount:desc">{t('payments_sort_amount_desc')}</option>
+              <option value="amount:asc">{t('payments_sort_amount_asc')}</option>
+            </select>
+
             <Button
               variant="primary"
               size="sm"
+              className="h-10 w-full shrink-0 sm:w-auto"
               onClick={() => {
                 setPage(1);
                 void dispatch(fetchAdminPayments(buildQuery(1)));
@@ -260,35 +280,48 @@ export const AdminPaymentsReadOnlyView = () => {
               {t('common_apply_filter')}
             </Button>
           </div>
-        </div>
-
-        {paymentsState.status !== 'loading' && paymentsState.items.length === 0 && (
-          <EmptyState
-            mascotVariant="empty"
-            mascotSize={90}
-            title={t('payments_empty_title')}
-            description={t('payments_empty_desc')}
+        }
+        footer={
+          <AdminPaginationBar
+            meta={paymentsState.meta}
+            isLoading={paymentsState.status === 'loading'}
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
+            }}
           />
+        }
+      >
+        {paymentsState.status !== 'loading' && paymentsState.items.length === 0 && (
+          <AdminTableStateBox>
+            <EmptyState
+              mascotVariant="empty"
+              mascotSize={90}
+              title={t('payments_empty_title')}
+              description={t('payments_empty_desc')}
+            />
+          </AdminTableStateBox>
         )}
 
         {paymentsState.items.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <AdminTableScroll>
+            <table className={ADMIN_TABLE_CLASS}>
               <thead>
-                <tr className="border-b border-[#E2DED6] text-xs font-bold text-[#5B6170] uppercase">
-                  <th className="px-2.5 py-3">{t('payments_col_order')}</th>
-                  <th className="px-2.5 py-3">{t('common_user')}</th>
-                  <th className="px-2.5 py-3">{t('payments_col_plan')}</th>
-                  <th className="px-2.5 py-3">{t('payments_col_method')}</th>
-                  <th className="px-2.5 py-3 text-right">{t('payments_col_amount')}</th>
-                  <th className="px-2.5 py-3">{t('common_status')}</th>
-                  <th className="px-2.5 py-3 text-right">{t('common_actions')}</th>
+                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('payments_col_order')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_user')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('payments_col_plan')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('payments_col_method')}</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>
+                    {t('payments_col_amount')}
+                  </th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2DED6]">
                 {paymentsState.items.map((item) => (
                   <tr key={item.paymentId} className="hover:bg-[#F7F5F0]/60">
-                    <td className="px-2.5 py-3.5">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                       <div className="font-mono text-xs font-extrabold text-[#1C1F26]">
                         {item.orderCode}
                       </div>
@@ -296,23 +329,29 @@ export const AdminPaymentsReadOnlyView = () => {
                         {formatDateTimeVi(item.createdAt)}
                       </div>
                     </td>
-                    <td className="px-2.5 py-3.5 font-mono text-xs font-bold text-[#1C1F26]">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                    >
                       #{item.userId}
                     </td>
-                    <td className="px-2.5 py-3.5">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                       <div className="text-xs font-extrabold text-[#1C1F26]">{item.planCode}</div>
                       <div className="text-[11px] text-[#5B6170]">
                         {labels.formatPaymentTxType(item.transactionType)}
                       </div>
                     </td>
-                    <td className="px-2.5 py-3.5 text-xs font-semibold text-[#5B6170]">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#5B6170]`}
+                    >
                       <div>{labels.formatPaymentMethod(item.paymentMethod)}</div>
                       <div className="text-[11px]">{item.provider}</div>
                     </td>
-                    <td className="px-2.5 py-3.5 text-right font-extrabold text-[#0E7C6B]">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#0E7C6B]`}
+                    >
                       {formatCurrencyVnd(item.amountPaid > 0 ? item.amountPaid : item.amount)}
                     </td>
-                    <td className="px-2.5 py-3.5">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                       <div className="flex flex-wrap items-center gap-1">
                         <Badge variant={resolvePaymentBadgeVariant(item.status)}>
                           {labels.formatPaymentStatus(item.status)}
@@ -322,33 +361,28 @@ export const AdminPaymentsReadOnlyView = () => {
                         )}
                       </div>
                     </td>
-                    <td className="px-2.5 py-3.5 text-right">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        leftIcon={<AppIcon name="eye" size={14} />}
-                        onClick={() => {
-                          void dispatch(fetchAdminPaymentDetail(item.paymentId));
-                        }}
-                      >
-                        {t('common_view_detail')}
-                      </Button>
+                    <td
+                      aria-label={t('common_actions')}
+                      className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
+                    >
+                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
+                        <IconButton
+                          icon="eye"
+                          variant="neutral"
+                          label={t('common_view_detail')}
+                          onClick={() => {
+                            void dispatch(fetchAdminPaymentDetail(item.paymentId));
+                          }}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
-
-        <AdminPaginationBar
-          meta={paymentsState.meta}
-          isLoading={paymentsState.status === 'loading'}
-          onPageChange={(nextPage) => {
-            setPage(nextPage);
-          }}
-        />
-      </div>
+      </AdminDataCard>
 
       <Modal
         isOpen={Boolean(detail)}

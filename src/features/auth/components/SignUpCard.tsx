@@ -7,13 +7,33 @@
 import { googleLogo } from '@assets';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
 import { Link, useRouter } from '@/libs/I18nNavigation';
+import { useAppDispatch } from '@/stores/hooks';
+import { isValidReferralCode } from '@/validations/ReferralValidation';
 import type { AuthEmailFormData } from './AuthEmailForm';
 import { AuthEmailForm } from './AuthEmailForm';
 import { AuthLayoutWrapper } from './AuthLayoutWrapper';
 import { AuthOtpForm } from './AuthOtpForm';
+
+const PENDING_REFERRAL_STORAGE_KEY = 'giftmatch_pending_referral_code';
+
+const resolveInitialReferralCode = (rawQueryRef: string | null): string => {
+  const cleanQueryRef = rawQueryRef?.trim().toUpperCase() ?? '';
+  if (isValidReferralCode(cleanQueryRef)) {
+    return cleanQueryRef;
+  }
+  if (typeof window !== 'undefined') {
+    const stored = sessionStorage.getItem(PENDING_REFERRAL_STORAGE_KEY)?.trim().toUpperCase() ?? '';
+    if (isValidReferralCode(stored)) {
+      return stored;
+    }
+  }
+  return '';
+};
 
 /**
  * Thẻ xác thực đăng ký người dùng mới.
@@ -23,6 +43,11 @@ import { AuthOtpForm } from './AuthOtpForm';
 export const SignUpCard = () => {
   const t = useTranslations('AuthPage');
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  const searchParams: { get: (name: string) => string | null } | null = useSearchParams();
+  const queryRefCode = searchParams?.get('ref') ?? null;
+  const initialReferralCode = resolveInitialReferralCode(queryRefCode);
+
   const {
     registerWithEmail,
     verifyRegisterOtp,
@@ -41,15 +66,24 @@ export const SignUpCard = () => {
 
   const isLoading = status === 'loading';
 
+  useEffect(() => {
+    const cleanQueryRef = queryRefCode?.trim().toUpperCase() ?? '';
+    if (typeof window !== 'undefined' && isValidReferralCode(cleanQueryRef)) {
+      sessionStorage.setItem(PENDING_REFERRAL_STORAGE_KEY, cleanQueryRef);
+    }
+  }, [queryRefCode]);
+
   const handleEmailFormSubmit = async (data: AuthEmailFormData) => {
     setUserEmail(data.email);
     setUserPassword(data.password);
     setSuccessMessage(null);
 
+    const cleanReferralCode = data.referralCode?.trim().toUpperCase();
     const ok = await registerWithEmail({
       email: data.email,
       password: data.password,
       fullName: data.fullName ?? '',
+      ...(cleanReferralCode ? { referralCode: cleanReferralCode } : {}),
     });
 
     if (ok) {
@@ -66,12 +100,17 @@ export const SignUpCard = () => {
     });
 
     if (ok) {
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
+      }
+
       const loginRes = await loginWithEmail({
         email: targetEmail,
         password: userPassword,
       });
 
       if (loginRes.success) {
+        void dispatch(fetchWalletOverview());
         router.push('/trang-chu');
       } else {
         router.push('/dang-nhap');
@@ -133,6 +172,7 @@ export const SignUpCard = () => {
             isLoading={isLoading}
             activeError={authErrorMessage}
             successMessage={successMessage}
+            initialReferralCode={initialReferralCode}
             onSubmit={handleEmailFormSubmit}
             onClearError={clearError}
           />

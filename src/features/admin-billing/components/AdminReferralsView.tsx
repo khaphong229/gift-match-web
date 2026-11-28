@@ -7,8 +7,11 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { Badge, EmptyState, InlineAlert, SearchInput } from '@/components/ui';
-import { fetchAdminReferrals } from '@/features/admin-billing/slices/adminBillingSlice';
+import { Badge, EmptyState, SearchInput, Toast } from '@/components/ui';
+import {
+  clearAdminListErrors,
+  fetchAdminReferrals,
+} from '@/features/admin-billing/slices/adminBillingSlice';
 import type {
   AdminReferralEnrichedUserDto,
   AdminReferralsQueryParams,
@@ -23,6 +26,20 @@ import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
+import {
+  ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_WRAP_CLASS,
+  ADMIN_FILTER_SELECT_CLASS,
+  ADMIN_TABLE_CLASS,
+  ADMIN_TABLE_HEAD_ROW_CLASS,
+  ADMIN_TABLE_TD_CLASS,
+  ADMIN_TABLE_TH_CLASS,
+  AdminDataCard,
+  AdminTableScroll,
+  AdminTableStateBox,
+} from './shared/AdminTableLayout';
 
 type ReferralStatusFilter = 'ALL' | NonNullable<AdminReferralsQueryParams['status']>;
 
@@ -90,129 +107,147 @@ export const AdminReferralsView = () => {
   }, [dispatch, page, referredIdInput, referrerIdInput, statusFilter]);
 
   return (
-    <AdminBillingShell title={t('referrals_page_title')} subtitle={t('referrals_page_subtitle')}>
-      {refState.error && (
-        <InlineAlert
-          variant="error"
-          title={t('common_error_title')}
-          message={refState.error}
-          actionLabel={t('common_retry')}
-          onActionClick={() => {
-            void dispatch(fetchAdminReferrals(buildQuery()));
-          }}
-        />
-      )}
+    <AdminBillingShell title={t('referrals_page_title')}>
+      <Toast
+        isOpen={Boolean(refState.error)}
+        variant="error"
+        title={t('common_error_title')}
+        message={refState.error ?? ''}
+        actionLabel={t('common_retry')}
+        onActionClick={() => {
+          void dispatch(fetchAdminReferrals(buildQuery()));
+        }}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
-      <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <SearchInput
-            value={search}
-            placeholder={t('referrals_search_placeholder')}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-            onSubmit={() => {
-              setPage(1);
-              void dispatch(fetchAdminReferrals(buildQuery(1)));
+      <AdminDataCard
+        toolbar={
+          <div className={ADMIN_FILTER_BAR_CLASS}>
+            <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
+              <SearchInput
+                value={search}
+                placeholder={t('referrals_search_placeholder')}
+                className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                }}
+                onSubmit={() => {
+                  setPage(1);
+                  void dispatch(fetchAdminReferrals(buildQuery(1)));
+                }}
+              />
+            </div>
+
+            <input
+              type="text"
+              aria-label={t('referrals_filter_code')}
+              value={referralCode}
+              onChange={(e) => {
+                setReferralCode(e.target.value);
+              }}
+              placeholder={t('referrals_filter_code')}
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
+
+            <input
+              type="number"
+              min={1}
+              aria-label={t('referrals_filter_referrer_id')}
+              value={referrerIdInput}
+              onChange={(e) => {
+                setPage(1);
+                setReferrerIdInput(e.target.value);
+              }}
+              placeholder={t('referrals_filter_referrer_id')}
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
+
+            <input
+              type="number"
+              min={1}
+              aria-label={t('referrals_filter_referred_id')}
+              value={referredIdInput}
+              onChange={(e) => {
+                setPage(1);
+                setReferredIdInput(e.target.value);
+              }}
+              placeholder={t('referrals_filter_referred_id')}
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
+
+            <select
+              aria-label={t('vouchers_filter_status_all')}
+              value={statusFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPage(1);
+                if (
+                  v === 'PENDING_ELIGIBILITY' ||
+                  v === 'REWARDED' ||
+                  v === 'POLICY_BLOCKED' ||
+                  v === 'EXPIRED'
+                ) {
+                  setStatusFilter(v);
+                } else {
+                  setStatusFilter('ALL');
+                }
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">{t('vouchers_filter_status_all')}</option>
+              <option value="REWARDED">{t('referrals_status_rewarded')}</option>
+              <option value="PENDING_ELIGIBILITY">{t('referrals_status_pending')}</option>
+              <option value="POLICY_BLOCKED">{t('referrals_status_blocked')}</option>
+              <option value="EXPIRED">{t('status_expired')}</option>
+            </select>
+          </div>
+        }
+        footer={
+          <AdminPaginationBar
+            meta={refState.meta}
+            isLoading={refState.status === 'loading'}
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
             }}
           />
-
-          <input
-            type="text"
-            aria-label={t('referrals_filter_code')}
-            value={referralCode}
-            onChange={(e) => {
-              setReferralCode(e.target.value);
-            }}
-            placeholder={t('referrals_filter_code')}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#1C1F26]"
-          />
-
-          <input
-            type="number"
-            min={1}
-            aria-label={t('referrals_filter_referrer_id')}
-            value={referrerIdInput}
-            onChange={(e) => {
-              setPage(1);
-              setReferrerIdInput(e.target.value);
-            }}
-            placeholder={t('referrals_filter_referrer_id')}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#1C1F26]"
-          />
-
-          <input
-            type="number"
-            min={1}
-            aria-label={t('referrals_filter_referred_id')}
-            value={referredIdInput}
-            onChange={(e) => {
-              setPage(1);
-              setReferredIdInput(e.target.value);
-            }}
-            placeholder={t('referrals_filter_referred_id')}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#1C1F26]"
-          />
-
-          <select
-            aria-label={t('vouchers_filter_status_all')}
-            value={statusFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              setPage(1);
-              if (
-                v === 'PENDING_ELIGIBILITY' ||
-                v === 'REWARDED' ||
-                v === 'POLICY_BLOCKED' ||
-                v === 'EXPIRED'
-              ) {
-                setStatusFilter(v);
-              } else {
-                setStatusFilter('ALL');
-              }
-            }}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="ALL">{t('vouchers_filter_status_all')}</option>
-            <option value="REWARDED">{t('referrals_status_rewarded')}</option>
-            <option value="PENDING_ELIGIBILITY">{t('referrals_status_pending')}</option>
-            <option value="POLICY_BLOCKED">{t('referrals_status_blocked')}</option>
-            <option value="EXPIRED">{t('status_expired')}</option>
-          </select>
-        </div>
-
+        }
+      >
         {refState.status !== 'loading' && refState.items.length === 0 && (
-          <EmptyState
-            mascotVariant="empty"
-            mascotSize={90}
-            title={t('referrals_empty_title')}
-            description={t('referrals_empty_desc')}
-          />
+          <AdminTableStateBox>
+            <EmptyState
+              mascotVariant="empty"
+              mascotSize={90}
+              title={t('referrals_empty_title')}
+              description={t('referrals_empty_desc')}
+            />
+          </AdminTableStateBox>
         )}
 
         {refState.items.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <AdminTableScroll>
+            <table className={ADMIN_TABLE_CLASS}>
               <thead>
-                <tr className="border-b border-[#E2DED6] text-xs font-bold text-[#5B6170] uppercase">
-                  <th className="px-2.5 py-3">{t('referrals_col_referrer')}</th>
-                  <th className="px-2.5 py-3">{t('referrals_col_referred')}</th>
-                  <th className="px-2.5 py-3">{t('referrals_filter_code')}</th>
-                  <th className="px-2.5 py-3">{t('referrals_col_rewards')}</th>
-                  <th className="px-2.5 py-3">{t('common_status')}</th>
-                  <th className="px-2.5 py-3">{t('common_updated_at')}</th>
+                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_col_referrer')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_col_referred')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_filter_code')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_col_rewards')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_updated_at')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2DED6]">
                 {refState.items.map((item) => (
                   <tr key={item.id} className="hover:bg-[#F7F5F0]/60">
-                    <td className="px-2.5 py-3.5 text-xs">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
                       <EnrichedUserCell userId={item.referrerUserId} user={item.referrerUser} />
                     </td>
-                    <td className="px-2.5 py-3.5 text-xs">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
                       <EnrichedUserCell userId={item.referredUserId} user={item.referredUser} />
                     </td>
-                    <td className="px-2.5 py-3.5">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                       <div className="font-mono text-xs font-extrabold text-[#0E7C6B]">
                         {item.referralCode}
                       </div>
@@ -220,32 +255,28 @@ export const AdminReferralsView = () => {
                         {labels.formatReferralStage(item.rewardStage)}
                       </div>
                     </td>
-                    <td className="px-2.5 py-3.5 text-xs font-bold text-[#1C1F26]">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                    >
                       +{item.referrerCoinsRewarded} / +{item.refereeCoinsRewarded}
                     </td>
-                    <td className="px-2.5 py-3.5">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                       <Badge variant={item.status === 'REWARDED' ? 'success' : 'neutral'}>
                         {labels.formatReferralStatus(item.status)}
                       </Badge>
                     </td>
-                    <td className="px-2.5 py-3.5 text-xs text-[#5B6170]">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs whitespace-nowrap text-[#5B6170]`}
+                    >
                       {formatDateTimeVi(item.rewardedAt ?? item.createdAt)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
-
-        <AdminPaginationBar
-          meta={refState.meta}
-          isLoading={refState.status === 'loading'}
-          onPageChange={(nextPage) => {
-            setPage(nextPage);
-          }}
-        />
-      </div>
+      </AdminDataCard>
     </AdminBillingShell>
   );
 };

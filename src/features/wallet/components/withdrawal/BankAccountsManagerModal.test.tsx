@@ -104,8 +104,23 @@ describe(BankAccountsManagerModal, () => {
     await page.getByRole('button', { name: 'Thêm ngân hàng' }).first().click();
     await expect.element(page.getByText('Thêm tài khoản ngân hàng nhận tiền')).toBeInTheDocument();
 
+    const lookupSpy = vi.spyOn(withdrawalService, 'lookupBankAccount').mockResolvedValue({
+      found: true,
+      bankBin: '970436',
+      accountNumber: '001234568899',
+      accountName: 'NGUYEN VAN A',
+      provider: 'VIETQR',
+      message: 'Đã tra cứu tên chủ tài khoản qua VietQR.',
+    });
+
     await page.getByLabelText(/Số tài khoản nhận tiền/u).fill('001234568899');
-    await page.getByLabelText(/Tên chủ tài khoản/u).fill('NGUYEN VAN A');
+    await page.getByRole('button', { name: /Tra cứu/u }).click();
+    await expect.element(page.getByLabelText(/Tên chủ tài khoản/u)).toHaveValue('NGUYEN VAN A');
+    expect(lookupSpy).toHaveBeenCalledWith({
+      bankBin: '970436',
+      accountNumber: '001234568899',
+    });
+
     await page.getByRole('button', { name: 'Lưu tài khoản ngân hàng' }).click();
 
     await expect.element(page.getByText('Đã thêm tài khoản ngân hàng!')).toBeInTheDocument();
@@ -164,5 +179,54 @@ describe(BankAccountsManagerModal, () => {
     await expect.element(page.getByText('Đã xác minh tài khoản ngân hàng!')).toBeInTheDocument();
     await expect.element(page.getByText('Đã xác minh', { exact: true })).toBeInTheDocument();
     expect(verifySpy).toHaveBeenCalledWith({ id: 'ba-unverified' });
+  });
+
+  it('permanently deletes a disabled bank account from the list and shows a confirmation toast', async () => {
+    const disabledAccount: BankAccountItemDto = {
+      ...sampleBankAccount,
+      id: 'ba-disabled',
+      maskedAccount: '****7777',
+      last4: '7777',
+      accountLast4: '7777',
+      isVerified: false,
+      verificationStatus: 'UNVERIFIED',
+      verifiedAt: null,
+      status: 'DISABLED',
+      disabledAt: '2026-11-20T10:00:00.000Z',
+    };
+
+    vi.spyOn(withdrawalService, 'getSupportedBanks').mockResolvedValue([]);
+    vi.spyOn(withdrawalService, 'getBankAccounts').mockResolvedValue({
+      userId: 7,
+      activeCount: 0,
+      maxAllowedActiveAccounts: 5,
+      items: [disabledAccount],
+    });
+    const deleteSpy = vi.spyOn(withdrawalService, 'deleteBankAccount').mockResolvedValue({
+      id: 'ba-disabled',
+      status: 'DISABLED',
+      disabledAt: '2026-11-20T10:00:00.000Z',
+      deletionMode: 'HARD_DELETED',
+      deleted: true,
+    });
+
+    const store = makeStore();
+    await render(
+      <Provider store={store}>
+        <NextIntlClientProvider locale="vi" messages={messages}>
+          <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
+        </NextIntlClientProvider>
+      </Provider>,
+    );
+
+    await expect.element(page.getByText('****7777')).toBeInTheDocument();
+    await page.getByRole('button', { name: 'Xóa vĩnh viễn' }).click();
+    await page.getByRole('button', { name: 'Xóa vĩnh viễn' }).click();
+
+    expect(deleteSpy).toHaveBeenCalledWith({ id: 'ba-disabled', permanent: true });
+    await expect.element(page.getByText('****7777')).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText('Đã xóa vĩnh viễn tài khoản ngân hàng'))
+      .toBeInTheDocument();
   });
 });

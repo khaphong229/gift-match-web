@@ -11,14 +11,18 @@ import type {
   MyReferralOverviewResponseDto,
   MyVouchersQueryParams,
   MyVouchersResponseDto,
+  PublicVoucherItemDto,
   PublicVouchersQueryParams,
   PublicVouchersResponseDto,
   RedeemVoucherInput,
   RedeemVoucherResponseDto,
+  ReferralHistoryItemDto,
   ReferralHistoryQueryParams,
   ReferralHistoryResponseDto,
+  ReferralVoucherPaginationMetaDto,
   RevealOwnedVoucherParams,
   RevealOwnedVoucherResult,
+  UserOwnedVoucherItemDto,
 } from '@/features/wallet/types/referralVoucher.types';
 import {
   normalizeMyVouchersSummary,
@@ -167,6 +171,167 @@ const sanitizePositiveInt = (candidate: number | undefined, fallback: number): n
   return fallback;
 };
 
+const parseNonNegativeInt = (candidate: unknown): number | undefined => {
+  if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0) {
+    return Math.trunc(candidate);
+  }
+  if (typeof candidate === 'string' && candidate.trim().length > 0) {
+    const parsed = Number(candidate);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      return Math.trunc(parsed);
+    }
+  }
+  return undefined;
+};
+
+/**
+ * Extracts top-level pagination metadata attached to the Axios response by `AxiosClient`.
+ *
+ * @param response - Raw Axios response object.
+ * @returns Plain metadata record or `undefined`.
+ */
+const readResponseMeta = (response: unknown): Record<string, unknown> | undefined => {
+  if (isPlainRecord(response) && isPlainRecord(response.meta)) {
+    return response.meta;
+  }
+  return undefined;
+};
+
+/**
+ * Normalizes pagination metadata across both `{ items, meta }` objects and unwrapped envelope responses.
+ *
+ * @param rawMeta - Optional metadata record from body or Axios response.
+ * @param fallback - Requested page, limit, and extracted item count.
+ * @returns Complete `ReferralVoucherPaginationMetaDto`.
+ */
+const normalizePaginationMeta = (
+  rawMeta: Record<string, unknown> | undefined,
+  fallback: { page: number; limit: number; itemCount: number },
+): ReferralVoucherPaginationMetaDto => {
+  const page = sanitizePositiveInt(parseNonNegativeInt(rawMeta?.page), fallback.page);
+  const limit = sanitizePositiveInt(
+    parseNonNegativeInt(rawMeta?.limit ?? rawMeta?.pageSize),
+    fallback.limit,
+  );
+  const total = parseNonNegativeInt(rawMeta?.total) ?? fallback.itemCount;
+  const computedTotalPages = total === 0 ? 0 : Math.ceil(total / limit);
+  const totalPages = parseNonNegativeInt(rawMeta?.totalPages) ?? computedTotalPages;
+  const explicitHasNext = rawMeta?.hasNext ?? rawMeta?.hasNextPage;
+  const hasNext = typeof explicitHasNext === 'boolean' ? explicitHasNext : page < totalPages;
+  const hasPrev =
+    typeof rawMeta?.hasPrev === 'boolean' ? rawMeta.hasPrev : page > 1 && totalPages > 0;
+
+  return {
+    page,
+    limit,
+    total,
+    totalPages,
+    hasNext,
+    hasPrev,
+  };
+};
+
+type PaginatedEnvelopeInput<T> =
+  | T[]
+  | {
+      items?: T[];
+      data?: T[];
+      meta?: unknown;
+      userId?: number;
+      summary?: unknown;
+    };
+
+/**
+ * Extracts paginated list items and normalized metadata from either a `{ items, meta }` object
+ * or an unwrapped array payload (`response.data: T[]` + `response.meta`).
+ *
+ * @param payload - Unwrapped `response.data` payload.
+ * @param envelopeMeta - Optional top-level `meta` preserved by `AxiosClient`.
+ * @param fallback - Requested page and limit fallbacks.
+ * @returns Raw object payload (when available), extracted items array, and normalized metadata.
+ */
+const extractPaginatedListPayload = <T>(
+  payload: PaginatedEnvelopeInput<T>,
+  envelopeMeta: Record<string, unknown> | undefined,
+  fallback: { page: number; limit: number },
+): {
+  rawObject: Exclude<PaginatedEnvelopeInput<T>, T[]> | null;
+  items: T[];
+  meta: ReferralVoucherPaginationMetaDto;
+} => {
+  let listItems: T[] = [];
+  let rawObject: Exclude<PaginatedEnvelopeInput<T>, T[]> | null = null;
+  let rawMeta: Record<string, unknown> | undefined = envelopeMeta;
+
+  if (Array.isArray(payload)) {
+    listItems = payload;
+  } else if (isPlainRecord(payload)) {
+    rawObject = payload;
+    if (Array.isArray(payload.items)) {
+      listItems = payload.items;
+    } else if (Array.isArray(payload.data)) {
+      listItems = payload.data;
+    }
+
+    if (isPlainRecord(payload.meta)) {
+      rawMeta = payload.meta;
+    }
+  }
+
+  return {
+    rawObject,
+    items: listItems,
+    meta: normalizePaginationMeta(rawMeta, {
+      page: fallback.page,
+      limit: fallback.limit,
+      itemCount: listItems.length,
+    }),
+  };
+};
+
+/**
+ * Builds clean query parameters for `GET /vouchers/me`.
+ *
+ * @param query - Optional owned voucher filter parameters.
+ * @param page - Sanitized page number.
+ * @param limit - Sanitized page size.
+ * @returns Sanitized Axios query params record.
+ */
+const buildMyVouchersParams = (
+  query: MyVouchersQueryParams | undefined,
+  page: number,
+  limit: number,
+): Record<string, string | number | boolean> => {
+  const params: Record<string, string | number | boolean> = {
+    page,
+    limit,
+  };
+
+  if (query?.status) {
+    params.status = query.status;
+  }
+
+  if (query?.channel === 'WALLET_EXCHANGE' || query?.channel === 'LUCKY_SPIN') {
+    params.channel = query.channel;
+  }
+
+  const cleanSearch = query?.search?.trim();
+  if (cleanSearch) {
+    params.search = cleanSearch;
+  }
+
+  const cleanVoucherId = query?.voucherId?.trim();
+  if (cleanVoucherId) {
+    params.voucherId = cleanVoucherId;
+  }
+
+  if (query?.revealCode === true) {
+    params.revealCode = true;
+  }
+
+  return params;
+};
+
 /**
  * Builds clean query parameters for `GET /vouchers`.
  *
@@ -245,19 +410,26 @@ export const referralVoucherService = {
   async getReferralHistory(
     query?: ReferralHistoryQueryParams,
   ): Promise<ReferralHistoryResponseDto> {
+    const page = sanitizePositiveInt(query?.page, 1);
+    const limit = sanitizePositiveInt(query?.limit, 10);
     const params: Record<string, string | number> = {
-      page: sanitizePositiveInt(query?.page, 1),
-      limit: sanitizePositiveInt(query?.limit, 10),
+      page,
+      limit,
     };
 
     if (query?.status) {
       params.status = query.status;
     }
 
-    const response = await axiosClient.get<ReferralHistoryResponseDto>('/referrals/history', {
-      params,
+    const response = await axiosClient.get<PaginatedEnvelopeInput<ReferralHistoryItemDto>>(
+      '/referrals/history',
+      { params },
+    );
+    const { items, meta } = extractPaginatedListPayload(response.data, readResponseMeta(response), {
+      page,
+      limit,
     });
-    return response.data;
+    return { items, meta };
   },
 
   /**
@@ -268,11 +440,19 @@ export const referralVoucherService = {
    */
   async getPublicVouchers(query?: PublicVouchersQueryParams): Promise<PublicVouchersResponseDto> {
     const params = buildPublicVouchersParams(query);
-    const response = await axiosClient.get<PublicVouchersResponseDto>('/vouchers', { params });
-    const rawItems = Array.isArray(response.data.items) ? response.data.items : [];
+    const page = sanitizePositiveInt(query?.page, 1);
+    const limit = sanitizePositiveInt(query?.limit, 8);
+    const response = await axiosClient.get<PaginatedEnvelopeInput<PublicVoucherItemDto>>(
+      '/vouchers',
+      { params },
+    );
+    const { items, meta } = extractPaginatedListPayload(response.data, readResponseMeta(response), {
+      page,
+      limit,
+    });
     return {
-      ...response.data,
-      items: rawItems.map((item) => normalizePublicVoucherItem(item)),
+      items: items.map((item) => normalizePublicVoucherItem(item)),
+      meta,
     };
   },
 
@@ -285,40 +465,26 @@ export const referralVoucherService = {
    * @returns Paginated owned vouchers with `maskedCode` by default and optional vault summary.
    */
   async getMyVouchers(query?: MyVouchersQueryParams): Promise<MyVouchersResponseDto> {
-    const params: Record<string, string | number | boolean> = {
-      page: sanitizePositiveInt(query?.page, 1),
-      limit: sanitizePositiveInt(query?.limit, 8),
-    };
+    const page = sanitizePositiveInt(query?.page, 1);
+    const limit = sanitizePositiveInt(query?.limit, 8);
+    const params = buildMyVouchersParams(query, page, limit);
 
-    if (query?.status) {
-      params.status = query.status;
-    }
-
-    if (query?.channel === 'WALLET_EXCHANGE' || query?.channel === 'LUCKY_SPIN') {
-      params.channel = query.channel;
-    }
-
-    const cleanSearch = query?.search?.trim();
-    if (cleanSearch) {
-      params.search = cleanSearch;
-    }
-
-    const cleanVoucherId = query?.voucherId?.trim();
-    if (cleanVoucherId) {
-      params.voucherId = cleanVoucherId;
-    }
-
-    if (query?.revealCode === true) {
-      params.revealCode = true;
-    }
-
-    const response = await axiosClient.get<MyVouchersResponseDto>('/vouchers/me', { params });
-    const rawItems = Array.isArray(response.data.items) ? response.data.items : [];
-    const summary = normalizeMyVouchersSummary(response.data.summary);
+    const response = await axiosClient.get<PaginatedEnvelopeInput<UserOwnedVoucherItemDto>>(
+      '/vouchers/me',
+      { params },
+    );
+    const { rawObject, items, meta } = extractPaginatedListPayload(
+      response.data,
+      readResponseMeta(response),
+      { page, limit },
+    );
+    const summary = normalizeMyVouchersSummary(rawObject?.summary);
+    const userId = parseNonNegativeInt(rawObject?.userId) ?? 0;
 
     return {
-      ...response.data,
-      items: rawItems.map((item) => normalizeOwnedVoucherItem(item)),
+      userId,
+      items: items.map((item) => normalizeOwnedVoucherItem(item)),
+      meta,
       ...(summary ? { summary } : {}),
     };
   },

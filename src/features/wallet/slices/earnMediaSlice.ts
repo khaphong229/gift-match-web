@@ -18,6 +18,7 @@ import type {
   EarnMediaState,
   StartProductViewResponseDto,
   StartVideoViewSessionResponseDto,
+  SwipeCatalogProduct,
   SwipeEarnState,
   SwipeProductsPageResult,
   VideoEarnState,
@@ -27,6 +28,10 @@ import type {
   VideoRewardStatusResponseDto,
 } from '@/features/wallet/types/earnMedia.types';
 import { resolveEarnMediaErrorCode } from '@/features/wallet/types/earnMedia.types';
+import {
+  dedupeSwipeProducts,
+  fisherYatesShuffle,
+} from '@/features/wallet/utils/fisherYatesShuffle';
 
 const DEFAULT_MIN_VIEW_SECONDS = 30;
 const DEFAULT_SWIPE_SECONDS_STEP = 10;
@@ -62,6 +67,7 @@ const createInitialSwipeState = (): SwipeEarnState => ({
   productsError: null,
 
   selectedProductId: null,
+  activeModalSessionId: null,
   session: null,
   startStatus: 'idle',
   startError: null,
@@ -181,15 +187,21 @@ const resolveVideoMinWatchSeconds = (video: VideoEarnState, snapshotSeconds?: nu
 };
 
 /**
- * Fetches a page of swipeable products (`GET /products`).
+ * Fetches a page of swipeable products (`GET /products`), optionally Fisher-Yates shuffling the
+ * deduplicated page for a modal swipe session.
  */
 export const fetchSwipeProducts = createAsyncThunk<
   SwipeProductsPageResult,
-  { page?: number } | undefined,
+  { page?: number; shuffle?: boolean; modalSessionId?: number } | undefined,
   { rejectValue: BillingApiErrorInfo }
 >('earnMedia/fetchSwipeProducts', async (arg, thunkApi) => {
   try {
-    return await earnMediaService.getSwipeProducts({ page: arg?.page ?? 1 });
+    const result = await earnMediaService.getSwipeProducts({ page: arg?.page ?? 1 });
+    const uniqueItems = dedupeSwipeProducts(result.items);
+    return {
+      ...result,
+      items: arg?.shuffle ? fisherYatesShuffle(uniqueItems) : uniqueItems,
+    };
   } catch (error) {
     return thunkApi.rejectWithValue(
       extractBillingError(error, 'KhÃ´ng thá»ƒ táº£i danh sÃ¡ch quÃ '),
@@ -325,6 +337,23 @@ const earnMediaSlice = createSlice({
   initialState,
   reducers: {
     /**
+     * Replaces the swipe product deck with a freshly Fisher-Yates shuffled, deduplicated list for
+     * the current modal open session and starts from the first shuffled item.
+     *
+     * @param state - Current earn-media state.
+     * @param action - Shuffled products and active modal session identifier.
+     */
+    applyShuffledSwipeProducts: (
+      state,
+      action: PayloadAction<{ products: SwipeCatalogProduct[]; modalSessionId: number }>,
+    ) => {
+      const deduped = dedupeSwipeProducts(action.payload.products);
+      state.swipe.products = deduped;
+      state.swipe.selectedProductId = deduped[0]?.productId ?? null;
+      state.swipe.activeModalSessionId = action.payload.modalSessionId;
+    },
+
+    /**
      * Focuses another gift card while keeping the current swipe session and timer intact
      * (timer only resets on claim completion, modal exit, or page reload).
      *
@@ -350,6 +379,16 @@ const earnMediaSlice = createSlice({
       state.swipe.startErrorCode = null;
       state.swipe.completeError = null;
       state.swipe.completeErrorCode = null;
+    },
+
+    /**
+     * Marks the active swipe modal session closed so the next open triggers a fresh shuffle.
+     *
+     * @param state - Current earn-media state.
+     */
+    clearSwipeModalSession: (state) => {
+      state.swipe.selectedProductId = null;
+      state.swipe.activeModalSessionId = null;
     },
 
     /**
@@ -437,12 +476,22 @@ const earnMediaSlice = createSlice({
         const isFirstPage = (action.meta.arg?.page ?? 1) <= 1;
         const base = isFirstPage ? [] : swipe.products;
         const knownIds = new Set(base.map((product) => product.productId));
-        const fresh = action.payload.items.filter((product) => !knownIds.has(product.productId));
+        const fresh = dedupeSwipeProducts(action.payload.items).filter(
+          (product) => !knownIds.has(product.productId),
+        );
 
         swipe.productsStatus = 'succeeded';
         swipe.products = [...base, ...fresh];
         swipe.productsPage = action.payload.page;
         swipe.productsHasMore = action.payload.hasMore;
+
+        if (isFirstPage && action.meta.arg?.shuffle === true) {
+          swipe.selectedProductId = swipe.products[0]?.productId ?? null;
+          if (action.meta.arg.modalSessionId !== undefined) {
+            swipe.activeModalSessionId = action.meta.arg.modalSessionId;
+          }
+          return;
+        }
 
         if (swipe.selectedProductId === null) {
           const firstOpen =
@@ -722,8 +771,10 @@ const earnMediaSlice = createSlice({
 });
 
 export const {
+  applyShuffledSwipeProducts,
   selectSwipeProduct,
   clearSwipeFeedback,
+  clearSwipeModalSession,
   resetSwipeSession,
   selectActiveVideo,
   stopActiveVideoSession,

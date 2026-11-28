@@ -179,7 +179,7 @@ const mapParsedItems = <T>(rawItems: unknown[], parser: (item: unknown) => T | n
  */
 export const adminBillingService = {
   // ===========================================================================
-  // MỤC 1 — Quản lý Ngân hàng hỗ trợ Rút tiền + Tự động gia hạn (/admin/banks)
+  // MỤC 1 — Quản lý Ngân hàng hỗ trợ Rút tiền (/admin/banks)
   // ===========================================================================
 
   /**
@@ -212,15 +212,10 @@ export const adminBillingService = {
         bankName: input.bankName,
         shortName: input.shortName ?? null,
         logoUrl: input.logoUrl ?? null,
-        provider: 'TINGEE',
+        provider: 'VIETQR',
         enabled: input.enabled,
         supportsWithdrawal: input.supportsWithdrawal,
-        supportsAutoRenew: input.supportsAutoRenew,
-        providerSupported: input.providerSupported,
-        verifiedAt: input.verifiedAt ?? null,
-        source: input.source,
-        existingMandatePolicy: input.existingMandatePolicy,
-        activeMandateCount: 0,
+        source: input.source ?? 'MANUAL_ADMIN_ENTRY',
         displayOrder: input.displayOrder,
         note: input.note ?? null,
         version: 1,
@@ -873,11 +868,21 @@ export const adminBillingService = {
   async deleteVoucher(input: {
     id: string;
     reason?: string;
+    permanent?: boolean;
   }): Promise<AdminDeleteVoucherResponseDto> {
     const cleanId = input.id.trim();
+    const deleteConfig = buildDeleteConfig('admin-voucher-del', input.reason);
+    const permanent = Boolean(input.permanent);
     const response = await axiosClient.delete<unknown>(
       `/admin/vouchers/${encodeURIComponent(cleanId)}`,
-      buildDeleteConfig('admin-voucher-del', input.reason),
+      {
+        ...deleteConfig,
+        ...(permanent ? { params: { permanent: 'true' } } : {}),
+        data: {
+          ...deleteConfig.data,
+          ...(permanent ? { permanent: true } : {}),
+        },
+      },
     );
     const modeInfo = parseDeletionMode(response.data, 'ARCHIVED');
     return {
@@ -1042,11 +1047,14 @@ export const adminBillingService = {
    */
   async getWithdrawals(query?: AdminWithdrawalsQueryParams): Promise<AdminWithdrawalsResponseDto> {
     const params = cleanQueryParams(query);
-    const response = await axiosClient.get<unknown>('/admin/withdrawals', { params });
+    const response = (await axiosClient.get<unknown>('/admin/withdrawals', {
+      params,
+    })) as { data: unknown; meta?: Record<string, unknown> };
     const items = mapParsedItems(extractArrayItems(response.data), parseAdminWithdrawalItem);
+    const metaInput = response.meta ? { meta: response.meta } : response.data;
     return {
       items,
-      meta: extractPaginationMeta(response.data, items.length),
+      meta: extractPaginationMeta(metaInput, items.length),
     };
   },
 
@@ -1067,7 +1075,7 @@ export const adminBillingService = {
   },
 
   /**
-   * Approves a `PENDING` withdrawal and triggers Tingee Direct Link payout (`POST /admin/withdrawals/:id/approve`).
+   * Approves a `PENDING` withdrawal and triggers automatic payOS Payout (`POST /admin/withdrawals/:id/approve`).
    * Never sends `skipAutoPayout: true`.
    *
    * @param input - Withdrawal `id`, `expectedStatus: 'PENDING'`, optional `expectedVersion`, `reason`, `note`.

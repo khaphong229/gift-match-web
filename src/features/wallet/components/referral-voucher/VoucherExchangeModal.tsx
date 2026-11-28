@@ -10,15 +10,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon, FeatureIcon } from '@/components/icons';
-import {
-  Badge,
-  Button,
-  CoinBadge,
-  EmptyState,
-  InlineAlert,
-  Modal,
-  SearchInput,
-} from '@/components/ui';
+import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
   backToVoucherList,
@@ -521,19 +513,21 @@ export const VoucherExchangeModal = (props: {
             </div>
           </div>
 
-          {catalogError && (
-            <InlineAlert
-              variant="error"
-              title={t('vou_catalog_err_title')}
-              message={catalogError}
-              actionLabel={t('ref_retry_action')}
-              onActionClick={() => {
-                void dispatch(
-                  fetchPublicVouchers(buildCatalogQuery(catalogFilters, props.availableCoin)),
-                );
-              }}
-            />
-          )}
+          <Toast
+            isOpen={Boolean(catalogError)}
+            variant="error"
+            title={t('vou_catalog_err_title')}
+            message={catalogError ?? ''}
+            actionLabel={t('ref_retry_action')}
+            onActionClick={() => {
+              void dispatch(
+                fetchPublicVouchers(buildCatalogQuery(catalogFilters, props.availableCoin)),
+              );
+            }}
+            onClose={() => {
+              dispatch(clearVoucherFeedback());
+            }}
+          />
 
           <ExchangeCatalogGridContent
             isLoading={catalogStatus === 'loading'}

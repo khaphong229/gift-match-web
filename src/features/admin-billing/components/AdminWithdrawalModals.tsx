@@ -3,16 +3,16 @@
 /**
  * Các hộp thoại thuộc Mục 8 — Duyệt yêu cầu rút tiền User (`/admin/withdrawals`):
  * - `AdminApproveWithdrawalModal`: Xác nhận duyệt đơn `PENDING` (`POST /admin/withdrawals/:id/approve`),
- *   KHÔNG gửi `skipAutoPayout: true` để Tingee Direct Link chi hộ ngay và xử lý riêng `TINGEE_PAYOUT_NOT_CONFIGURED`.
+ *   KHÔNG gửi `skipAutoPayout: true` để payOS chi hộ tự động ngay và xử lý riêng `PAYOS_PAYOUT_NOT_CONFIGURED`.
  * - `AdminRejectWithdrawalModal`: Xác nhận từ chối đơn `PENDING` (`POST /admin/withdrawals/:id/reject`),
  *   bắt buộc nhập `reason >= 3` ký tự và giải phóng `lockedCoin` về `availableCoin`.
- * - `AdminWithdrawalDetailModal`: Xem chi tiết tài chính, đối soát Tingee và `timeline` bất biến.
+ * - `AdminWithdrawalDetailModal`: Xem chi tiết tài chính, đối soát payOS và `timeline` bất biến.
  */
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, CoinBadge, InlineAlert, Modal, Toast } from '@/components/ui';
 import type {
   AdminApproveWithdrawalInput,
   AdminRejectWithdrawalInput,
@@ -51,6 +51,7 @@ export const AdminApproveWithdrawalModal = (props: {
   reviewError: string | null;
   reviewErrorCode: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onConfirmApprove: (input: AdminApproveWithdrawalInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -62,9 +63,9 @@ export const AdminApproveWithdrawalModal = (props: {
     return null;
   }
 
-  const isTingeeUnconfigured =
-    props.reviewErrorCode?.toUpperCase().includes('TINGEE_PAYOUT_NOT_CONFIGURED') === true;
-  const errorMessage = validationError ?? (isTingeeUnconfigured ? null : props.reviewError);
+  const isPayosUnconfigured =
+    props.reviewErrorCode?.toUpperCase().includes('PAYOS_PAYOUT_NOT_CONFIGURED') === true;
+  const errorMessage = validationError ?? (isPayosUnconfigured ? null : props.reviewError);
 
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -103,17 +104,24 @@ export const AdminApproveWithdrawalModal = (props: {
       subtitle={`${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {isTingeeUnconfigured && (
+        {isPayosUnconfigured && (
           <InlineAlert
             variant="warning"
-            title={t('wd_tingee_not_configured_title')}
-            message={t('wd_tingee_not_configured_desc')}
+            title={t('wd_payos_not_configured_title')}
+            message={t('wd_payos_not_configured_desc')}
           />
         )}
 
-        {errorMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={errorMessage} />
-        )}
+        <Toast
+          isOpen={errorMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={errorMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="space-y-2 rounded-2xl border border-[#0E7C6B]/30 bg-[#E8F6F3]/60 p-4 text-xs">
           <div className="flex items-center justify-between">
@@ -201,6 +209,7 @@ export const AdminRejectWithdrawalModal = (props: {
   isSubmitting: boolean;
   reviewError: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onConfirmReject: (input: AdminRejectWithdrawalInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -251,9 +260,16 @@ export const AdminRejectWithdrawalModal = (props: {
       subtitle={`${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <InlineAlert
           variant="warning"
@@ -398,6 +414,14 @@ export const AdminWithdrawalDetailModal = (props: {
               )}
             </div>
           </div>
+
+          {props.order.status === 'FAILED' && !props.order.coinLocked && (
+            <InlineAlert
+              variant="success"
+              title={t('wd_failed_refunded_title')}
+              message={t('wd_failed_refunded_desc', { coins: props.order.coinAmount })}
+            />
+          )}
 
           {props.order.timeline.length > 0 && (
             <div>

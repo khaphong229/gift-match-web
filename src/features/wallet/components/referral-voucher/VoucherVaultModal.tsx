@@ -10,15 +10,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon, FeatureIcon } from '@/components/icons';
-import {
-  Badge,
-  Button,
-  CoinBadge,
-  EmptyState,
-  InlineAlert,
-  Modal,
-  SearchInput,
-} from '@/components/ui';
+import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
   backToVoucherList,
@@ -633,6 +625,9 @@ export const VoucherVaultModal = (props: {
           onRevealCode={(params) => {
             void dispatch(fetchRevealedVoucherCode(params));
           }}
+          onDismissError={() => {
+            dispatch(clearVoucherFeedback());
+          }}
         />
       ) : (
         <div className="flex flex-col gap-5">
@@ -726,17 +721,19 @@ export const VoucherVaultModal = (props: {
             </div>
           </div>
 
-          {myVouchersError && (
-            <InlineAlert
-              variant="error"
-              title={t('vou_owned_err_title')}
-              message={myVouchersError}
-              actionLabel={t('ref_retry_action')}
-              onActionClick={() => {
-                void dispatch(fetchMyVouchers(buildVaultQuery(myVouchersFilters)));
-              }}
-            />
-          )}
+          <Toast
+            isOpen={Boolean(myVouchersError)}
+            variant="error"
+            title={t('vou_owned_err_title')}
+            message={myVouchersError ?? ''}
+            actionLabel={t('ref_retry_action')}
+            onActionClick={() => {
+              void dispatch(fetchMyVouchers(buildVaultQuery(myVouchersFilters)));
+            }}
+            onClose={() => {
+              dispatch(clearVoucherFeedback());
+            }}
+          />
 
           <VaultModalGridContent
             isLoading={myVouchersStatus === 'loading'}
