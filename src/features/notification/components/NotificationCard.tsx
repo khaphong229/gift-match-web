@@ -12,9 +12,13 @@ export type NotificationCardProps = {
 };
 
 const formatRelativeTime = (isoString?: string): string => {
-  if (!isoString) {return '';}
+  if (!isoString) {
+    return '';
+  }
   const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) {return isoString;}
+  if (Number.isNaN(date.getTime())) {
+    return isoString;
+  }
 
   const diffMs = Date.now() - date.getTime();
   const diffSec = Math.floor(diffMs / 1000);
@@ -22,11 +26,21 @@ const formatRelativeTime = (isoString?: string): string => {
   const diffHour = Math.floor(diffMin / 60);
   const diffDay = Math.floor(diffHour / 24);
 
-  if (diffSec < 60) {return 'Vừa xong';}
-  if (diffMin < 60) {return `${diffMin} phút trước`;}
-  if (diffHour < 24) {return `${diffHour} giờ trước`;}
-  if (diffDay === 1) {return 'Hôm qua';}
-  if (diffDay < 7) {return `${diffDay} ngày trước`;}
+  if (diffSec < 60) {
+    return 'Vừa xong';
+  }
+  if (diffMin < 60) {
+    return `${diffMin} phút trước`;
+  }
+  if (diffHour < 24) {
+    return `${diffHour} giờ trước`;
+  }
+  if (diffDay === 1) {
+    return 'Hôm qua';
+  }
+  if (diffDay < 7) {
+    return `${diffDay} ngày trước`;
+  }
 
   return date.toLocaleDateString('vi-VN', {
     day: '2-digit',
@@ -59,8 +73,12 @@ const resolveMascotSrc = (iconType?: NotificationIconType, category?: string): s
     }
   }
 
-  if (category === 'COIN') {return '/assets/gigi-coin.svg';}
-  if (category === 'REMINDER') {return '/assets/gigi-reminder.svg';}
+  if (category === 'COIN') {
+    return '/assets/gigi-coin.svg';
+  }
+  if (category === 'REMINDER') {
+    return '/assets/gigi-reminder.svg';
+  }
   return '/assets/gigi-happy.svg';
 };
 

@@ -223,4 +223,3 @@ export function convertLunarToSolar(
   const monthStart = getNewMoonDay(k + off, TIMEZONE);
   return jdToDate(monthStart + lunarDay - 1);
 }
-

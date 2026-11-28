@@ -21,12 +21,17 @@ import { CoinBadge } from '@/components/ui/CoinBadge';
 import { InitialsAvatar } from '@/components/ui/InitialsAvatar';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { AuthUser } from '@/features/auth/types';
+import { NotificationSettingsModal } from '@/features/notification/components/NotificationSettingsModal';
 import {
+  closeSettingsModal,
   fetchNotifications,
+  fetchNotificationSettings,
   markAllAsReadThunk,
   markAsReadThunk,
+  openSettingsModal,
+  updateNotificationSettingsThunk,
 } from '@/features/notification/slices/notificationSlice';
-import type { NotificationItem } from '@/features/notification/types';
+import type { NotificationItem, NotificationSettings } from '@/features/notification/types';
 import { BankAccountsManagerModal } from '@/features/wallet/components/withdrawal/BankAccountsManagerModal';
 import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
@@ -81,8 +86,9 @@ const UserNotificationsDropdown = (props: {
   onToggle: () => void;
   onItemClick: (item: NotificationItem) => void;
   onReadAll: () => void;
+  onOpenSettings: () => void;
 }) => {
-  const { isOpen, onToggle, items, unreadCount, onItemClick, onReadAll } = props;
+  const { isOpen, onToggle, items, unreadCount, onItemClick, onReadAll, onOpenSettings } = props;
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -128,15 +134,29 @@ const UserNotificationsDropdown = (props: {
                 </span>
               )}
             </div>
-            {unreadCount > 0 && (
+            <div className="flex items-center gap-2">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onReadAll}
+                  className="text-xs font-semibold text-[#0E7C6B] hover:underline"
+                >
+                  Đã đọc tất cả
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onReadAll}
-                className="text-xs font-semibold text-[#0E7C6B] hover:underline"
+                onClick={() => {
+                  onToggle();
+                  onOpenSettings();
+                }}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#5B6170] transition-colors hover:bg-[#F0EEEA] hover:text-[#0E7C6B]"
+                title="Cài đặt thông báo & nhắc hẹn"
+                aria-label="Cài đặt thông báo & nhắc hẹn"
               >
-                Đã đọc tất cả
+                <SettingsIcon size={15} />
               </button>
-            )}
+            </div>
           </div>
 
           <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
@@ -193,13 +213,24 @@ const UserNotificationsDropdown = (props: {
             )}
           </div>
 
-          <div className="mt-3 border-t border-[#E2DED6] pt-2.5 text-center">
+          <div className="mt-3 flex items-center justify-between border-t border-[#E2DED6] pt-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                onToggle();
+                onOpenSettings();
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B6170] transition-colors hover:text-[#0E7C6B]"
+            >
+              <SettingsIcon size={13} />
+              <span>Cài đặt thông báo</span>
+            </button>
             <Link
               href="/thong-bao"
               onClick={onToggle}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline"
             >
-              <span>Xem tất cả thông báo chi tiết</span>
+              <span>Xem tất cả</span>
               <svg
                 width="12"
                 height="12"
@@ -401,7 +432,13 @@ export const UserHeader = (props: UserHeaderProps) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
-  const { items: notifications, unreadCount } = useAppSelector((state) => state.notification);
+  const {
+    items: notifications,
+    unreadCount,
+    settings: notificationSettings,
+    isSettingsModalOpen,
+    settingsStatus,
+  } = useAppSelector((state) => state.notification);
   const walletAvailableCoin = useAppSelector((state) => state.wallet.wallet?.availableCoin);
   const walletOverviewStatus = useAppSelector((state) => state.wallet.overviewStatus);
 
@@ -409,6 +446,19 @@ export const UserHeader = (props: UserHeaderProps) => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [bankAccountsModalOpen, setBankAccountsModalOpen] = useState(false);
+
+  const handleOpenSettings = () => {
+    void dispatch(fetchNotificationSettings());
+    dispatch(openSettingsModal());
+  };
+
+  const handleCloseSettings = () => {
+    dispatch(closeSettingsModal());
+  };
+
+  const handleSaveSettings = async (draft: Partial<NotificationSettings>) => {
+    await dispatch(updateNotificationSettingsThunk(draft)).unwrap();
+  };
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -421,7 +471,14 @@ export const UserHeader = (props: UserHeaderProps) => {
         void dispatch(fetchWalletOverview());
       }
     }
-  }, [dispatch, isAuthenticated, props.coinBalance, user?.id, walletAvailableCoin, walletOverviewStatus]);
+  }, [
+    dispatch,
+    isAuthenticated,
+    props.coinBalance,
+    user?.id,
+    walletAvailableCoin,
+    walletOverviewStatus,
+  ]);
 
   const coinBalance = props.coinBalance ?? walletAvailableCoin ?? user?.coinBalance ?? 0;
 
@@ -538,6 +595,7 @@ export const UserHeader = (props: UserHeaderProps) => {
                 }}
                 onItemClick={handleNotificationItemClick}
                 onReadAll={handleReadAllNotifications}
+                onOpenSettings={handleOpenSettings}
               />
 
               <UserProfileDropdown
@@ -696,6 +754,17 @@ export const UserHeader = (props: UserHeaderProps) => {
                     <AppIcon name="wallet" size={18} className="text-[#0E7C6B]" />
                     <span>Tài khoản ngân hàng</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleOpenSettings();
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-3 text-left text-base font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+                  >
+                    <SettingsIcon size={18} className="text-[#0E7C6B]" />
+                    <span>Cấu hình thông báo</span>
+                  </button>
                 </>
               )}
             </div>
@@ -741,6 +810,14 @@ export const UserHeader = (props: UserHeaderProps) => {
         onClose={() => {
           setBankAccountsModalOpen(false);
         }}
+      />
+
+      <NotificationSettingsModal
+        isOpen={isSettingsModalOpen}
+        settings={notificationSettings}
+        isLoading={settingsStatus === 'loading'}
+        onClose={handleCloseSettings}
+        onSave={handleSaveSettings}
       />
     </>
   );

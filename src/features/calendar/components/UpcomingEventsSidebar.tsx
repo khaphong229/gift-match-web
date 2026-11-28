@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { SparkleIcon, TrashIcon } from '@/components/icons';
+import { SettingsIcon, SparkleIcon, TrashIcon } from '@/components/icons';
+import {
+  fetchNotificationSettings,
+  openSettingsModal,
+} from '@/features/notification/slices/notificationSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { deleteEventThunk, openEditModal } from '../slices/calendarSlice';
 import type { ReminderEvent } from '../types';
@@ -148,15 +152,43 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
     dispatch(openEditModal(event));
   };
 
+  const handleOpenSettings = () => {
+    void dispatch(fetchNotificationSettings());
+    dispatch(openSettingsModal());
+  };
+
   return (
     <aside className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
-        <h2 className="text-[22px] leading-6 font-bold tracking-[-0.02em] text-[#1C1F26]">
-          Sắp tới
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[22px] leading-6 font-bold tracking-[-0.02em] text-[#1C1F26]">
+            Sắp tới
+          </h2>
+          <button
+            type="button"
+            onClick={handleOpenSettings}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-[#F7F6F2] px-3 py-1.5 text-[12px] font-bold text-[#1C1F26] shadow-xs transition hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0E7C6B]"
+            title="Cài đặt thông báo & kênh nhắc nhở"
+          >
+            <SettingsIcon size={13} />
+            <span>Cài đặt nhắc</span>
+          </button>
+        </div>
 
         {items.length === 0 ? (
-          <p className="text-sm font-medium text-[#5B6170]">Chưa có sự kiện nào trong tháng này.</p>
+          <div className="flex flex-col items-center gap-2 py-4 text-center">
+            <p className="text-sm font-medium text-[#5B6170]">
+              Chưa có sự kiện nào trong tháng này.
+            </p>
+            <button
+              type="button"
+              onClick={handleOpenSettings}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline"
+            >
+              <SettingsIcon size={13} />
+              <span>Cấu hình thông báo nhắc nhở</span>
+            </button>
+          </div>
         ) : (
           <div className="flex max-h-[calc(100vh-250px)] flex-col divide-y divide-[#EFECE6] overflow-y-auto pr-1">
             {items.map((item, index) => {
@@ -279,6 +311,19 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {items.length > 0 && (
+          <div className="border-t border-[#EFECE6] pt-3 text-center">
+            <button
+              type="button"
+              onClick={handleOpenSettings}
+              className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#5B6170] transition-colors hover:text-[#0E7C6B]"
+            >
+              <SettingsIcon size={13} />
+              <span>Tùy chỉnh kênh nhận & mốc ngày nhắc</span>
+            </button>
           </div>
         )}
       </div>

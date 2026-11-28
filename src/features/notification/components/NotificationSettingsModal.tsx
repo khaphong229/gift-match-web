@@ -24,57 +24,55 @@ const SwitchToggle = (props: {
   disabled?: boolean;
   badge?: string;
   onChange: (checked: boolean) => void;
-}) => 
-  (
-    <div className="flex items-center justify-between gap-4 py-3">
-      <div className="flex-1 pr-2">
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor={props.id}
-            className={`text-sm font-bold ${
-              props.disabled ? 'text-[#1C1F26]' : 'cursor-pointer text-[#1C1F26]'
-            }`}
-          >
-            {props.label}
-          </label>
-          {props.badge && (
-            <span className="rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-extrabold text-[#A46700]">
-              {props.badge}
-            </span>
-          )}
-        </div>
-        <p className="mt-0.5 text-xs font-medium text-[#5B6170]">{props.description}</p>
-      </div>
-
-      <button
-        id={props.id}
-        type="button"
-        role="switch"
-        aria-checked={props.checked}
-        disabled={props.disabled}
-        onClick={() => {
-          if (!props.disabled) {
-            props.onChange(!props.checked);
-          }
-        }}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-          props.disabled
-            ? 'cursor-not-allowed bg-[#8FD3C7]/60 opacity-80'
-            : props.checked
-              ? 'bg-[#0E7C6B]'
-              : 'bg-[#DAD6CE]'
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-            props.checked ? 'translate-x-5' : 'translate-x-0'
+}) => (
+  <div className="flex items-center justify-between gap-4 py-3">
+    <div className="flex-1 pr-2">
+      <div className="flex items-center gap-2">
+        <label
+          htmlFor={props.id}
+          className={`text-sm font-bold ${
+            props.disabled ? 'text-[#1C1F26]' : 'cursor-pointer text-[#1C1F26]'
           }`}
-        />
-      </button>
+        >
+          {props.label}
+        </label>
+        {props.badge && (
+          <span className="rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-extrabold text-[#A46700]">
+            {props.badge}
+          </span>
+        )}
+      </div>
+      <p className="mt-0.5 text-xs font-medium text-[#5B6170]">{props.description}</p>
     </div>
-  )
-;
+
+    <button
+      id={props.id}
+      type="button"
+      role="switch"
+      aria-checked={props.checked}
+      disabled={props.disabled}
+      onClick={() => {
+        if (!props.disabled) {
+          props.onChange(!props.checked);
+        }
+      }}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
+        props.disabled
+          ? 'cursor-not-allowed bg-[#8FD3C7]/60 opacity-80'
+          : (props.checked
+            ? 'bg-[#0E7C6B]'
+            : 'bg-[#DAD6CE]')
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+          props.checked ? 'translate-x-5' : 'translate-x-0'
+        }`}
+      />
+    </button>
+  </div>
+);
 
 export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   isOpen,
@@ -101,7 +99,9 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  if (!isOpen) {return null;}
+  if (!isOpen) {
+    return null;
+  }
 
   const handleChange = (key: keyof NotificationSettings, value: boolean) => {
     setFormData((prev) => ({
@@ -245,49 +245,63 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 label="Nhắc trước 7 ngày"
                 description="Giúp bạn có đủ thời gian lên ý tưởng và chuẩn bị quà chu đáo"
                 checked={Boolean(formData.remindEvent7Days)}
-                onChange={(val) =>{  handleChange('remindEvent7Days', val); }}
+                onChange={(val) => {
+                  handleChange('remindEvent7Days', val);
+                }}
               />
               <SwitchToggle
                 id="remind-3"
                 label="Nhắc trước 3 ngày"
                 description="Thời điểm lý tưởng để đặt hàng online giao kịp đúng hẹn"
                 checked={Boolean(formData.remindEvent3Days)}
-                onChange={(val) =>{  handleChange('remindEvent3Days', val); }}
+                onChange={(val) => {
+                  handleChange('remindEvent3Days', val);
+                }}
               />
               <SwitchToggle
                 id="remind-1"
                 label="Nhắc trước 1 ngày"
                 description="Cảnh báo gấp trước ngày sự kiện diễn ra"
                 checked={Boolean(formData.remindEvent1Day)}
-                onChange={(val) =>{  handleChange('remindEvent1Day', val); }}
+                onChange={(val) => {
+                  handleChange('remindEvent1Day', val);
+                }}
               />
               <SwitchToggle
                 id="remind-sameday"
                 label="Nhắc trong ngày sự kiện"
                 description="Thông báo vào sáng sớm ngày đặc biệt diễn ra"
                 checked={Boolean(formData.remindEventSameDay)}
-                onChange={(val) =>{  handleChange('remindEventSameDay', val); }}
+                onChange={(val) => {
+                  handleChange('remindEventSameDay', val);
+                }}
               />
               <SwitchToggle
                 id="suggested-gifts"
                 label="Kèm 3–5 món quà gợi ý trong thông báo"
                 description="GiGi tự động phân tích sở thích người nhận và gửi sẵn quà hợp gu"
                 checked={Boolean(formData.giftRecommendations)}
-                onChange={(val) =>{  handleChange('giftRecommendations', val); }}
+                onChange={(val) => {
+                  handleChange('giftRecommendations', val);
+                }}
               />
               <SwitchToggle
                 id="checkin-reminder"
                 label="Nhắc điểm danh nhận Xu GiGi"
                 description="Thông báo trước 23:59 nếu bạn chưa điểm danh duy trì chuỗi"
                 checked={Boolean(formData.dailyCheckinReminder)}
-                onChange={(val) =>{  handleChange('dailyCheckinReminder', val); }}
+                onChange={(val) => {
+                  handleChange('dailyCheckinReminder', val);
+                }}
               />
               <SwitchToggle
                 id="price-drop"
                 label="Giảm giá & Khuyến mãi quà đã lưu"
                 description="Thông báo khi món quà trong Wishlist hoặc gợi ý của bạn giảm giá sâu"
                 checked={Boolean(formData.priceDropAlerts)}
-                onChange={(val) =>{  handleChange('priceDropAlerts', val); }}
+                onChange={(val) => {
+                  handleChange('priceDropAlerts', val);
+                }}
               />
             </div>
           </div>
@@ -306,21 +320,27 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 label="Thông báo trong ứng dụng (In-app)"
                 description="Hiển thị tại quả chuông và màn hình Thông báo trên website"
                 checked={Boolean(formData.channelInApp)}
-                onChange={(val) =>{  handleChange('channelInApp', val); }}
+                onChange={(val) => {
+                  handleChange('channelInApp', val);
+                }}
               />
               <SwitchToggle
                 id="channel-push"
                 label="Trình duyệt Web Push"
                 description="Nhận thông báo nổi ngay cả khi bạn không mở tab GiftMatch"
                 checked={Boolean(formData.channelWebPush)}
-                onChange={(val) =>{  handleChange('channelWebPush', val); }}
+                onChange={(val) => {
+                  handleChange('channelWebPush', val);
+                }}
               />
               <SwitchToggle
                 id="channel-email"
                 label="Thư điện tử (Email)"
                 description="Nhận thư tổng kết gợi ý quà chu đáo đến email đăng ký"
                 checked={Boolean(formData.channelEmail)}
-                onChange={(val) =>{  handleChange('channelEmail', val); }}
+                onChange={(val) => {
+                  handleChange('channelEmail', val);
+                }}
               />
             </div>
           </div>

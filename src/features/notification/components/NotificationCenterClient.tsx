@@ -8,7 +8,6 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { subscribeToPushNotifications } from '../services/pushNotification';
 import {
-  closeSettingsModal,
   deleteNotificationThunk,
   fetchNotifications,
   fetchNotificationSettings,
@@ -16,11 +15,9 @@ import {
   markAsReadThunk,
   openSettingsModal,
   setCategoryFilter,
-  updateNotificationSettingsThunk,
 } from '../slices/notificationSlice';
-import type { NotificationCategory, NotificationSettings } from '../types';
+import type { NotificationCategory } from '../types';
 import { NotificationCard } from './NotificationCard';
-import { NotificationSettingsModal } from './NotificationSettingsModal';
 
 const CATEGORY_TABS: { id: NotificationCategory; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
@@ -35,17 +32,9 @@ export const NotificationCenterClient: FC = () => {
   const currentUserId = user?.id ? Number(user.id) : 5;
   const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
 
-  const {
-    items,
-    unreadCount,
-    categoryCounts,
-    selectedCategory,
-    status,
-    settings,
-    isSettingsModalOpen,
-  } = useAppSelector((state) => state.notification);
-
-  const isLoading = status === 'loading';
+  const { items, unreadCount, categoryCounts, selectedCategory } = useAppSelector(
+    (state) => state.notification,
+  );
 
   // Automatically re-bind push subscription for multi-account login if already granted
   useEffect(() => {
@@ -94,19 +83,9 @@ export const NotificationCenterClient: FC = () => {
   );
 
   const handleOpenSettings = useCallback(() => {
+    void dispatch(fetchNotificationSettings());
     dispatch(openSettingsModal());
   }, [dispatch]);
-
-  const handleCloseSettings = useCallback(() => {
-    dispatch(closeSettingsModal());
-  }, [dispatch]);
-
-  const handleSaveSettings = useCallback(
-    async (draft: Partial<NotificationSettings>) => {
-      await dispatch(updateNotificationSettingsThunk(draft)).unwrap();
-    },
-    [dispatch],
-  );
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-8 lg:px-12">
@@ -130,7 +109,9 @@ export const NotificationCenterClient: FC = () => {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() =>{  handleTabChange(tab.id); }}
+                onClick={() => {
+                  handleTabChange(tab.id);
+                }}
                 className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-all ${
                   isActive
                     ? 'border border-[#DAD6CE] bg-[#1C1F26] text-[#F7F5F0] shadow-[0_0_0_3px_#8FD3C7]'
@@ -281,15 +262,6 @@ export const NotificationCenterClient: FC = () => {
           </div>
         </aside>
       </div>
-
-      {/* 3. Notification Settings Modal */}
-      <NotificationSettingsModal
-        isOpen={isSettingsModalOpen}
-        settings={settings}
-        isLoading={isLoading}
-        onClose={handleCloseSettings}
-        onSave={handleSaveSettings}
-      />
     </div>
   );
 };

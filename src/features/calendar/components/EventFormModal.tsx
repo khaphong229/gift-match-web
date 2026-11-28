@@ -92,7 +92,9 @@ const EventTypeSearch = memo(
         }
       };
       document.addEventListener('pointerdown', handlePointerDown);
-      return () =>{  document.removeEventListener('pointerdown', handlePointerDown); };
+      return () => {
+        document.removeEventListener('pointerdown', handlePointerDown);
+      };
     }, [isOpen]);
 
     const handleSelect = (type: string) => {
@@ -111,7 +113,9 @@ const EventTypeSearch = memo(
             placeholder="Tìm hoặc chọn loại sự kiện..."
             value={query}
             maxLength={maxCustomEventTypeLength}
-            onFocus={() =>{  setIsOpen(true); }}
+            onFocus={() => {
+              setIsOpen(true);
+            }}
             onChange={(e) => {
               setQuery(e.target.value);
               setIsOpen(true);
@@ -133,7 +137,9 @@ const EventTypeSearch = memo(
               <button
                 key={type.id}
                 type="button"
-                onClick={() =>{  handleSelect(type.id); }}
+                onClick={() => {
+                  handleSelect(type.id);
+                }}
                 className="border-b border-[#EFECE6] px-4 py-2.5 text-left text-[14px] font-medium text-[#1C1F26] last:border-0 hover:bg-[#E2F1EE]"
               >
                 {type.label}
@@ -301,9 +307,10 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     }
     return [...optionsByNormalizedName.values()];
   }, [recipients]);
-  const eventTypeOptions = useMemo(() => 
-    getEventTypeOptions(events.map((event) => event.eventType))
-  , [events]);
+  const eventTypeOptions = useMemo(
+    () => getEventTypeOptions(events.map((event) => event.eventType)),
+    [events],
+  );
 
   // Recipient search & selection state
   const [recipientSearchText, setRecipientSearchText] = useState('');
@@ -396,7 +403,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     validationTargetRef.current = target;
     setValidationField(field);
     setFormError(message);
-    requestAnimationFrame(() =>{  focusValidationTarget(target); });
+    requestAnimationFrame(() => {
+      focusValidationTarget(target);
+    });
   };
 
   const clearValidationError = () => {
@@ -456,7 +465,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
-    return () =>{  document.removeEventListener('pointerdown', handlePointerDown); };
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
   }, [isSearchOpen]);
 
   useEffect(() => {
@@ -474,7 +485,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
-    return () =>{  document.removeEventListener('pointerdown', handlePointerDown); };
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
   }, [isDeleteConfirmOpen]);
 
   // Sync form when modal opens or editingEvent changes
@@ -949,7 +962,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       <div
         role="dialog"
         aria-modal="true"
-        onClick={(e) =>{  e.stopPropagation(); }}
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
         className="relative flex max-h-[92vh] min-h-0 w-full max-w-[620px] flex-col gap-4 overflow-hidden rounded-[24px] bg-white p-6 shadow-[0_30px_80px_rgba(0,0,0,0.3)] sm:p-7"
       >
         {/* Header */}
@@ -976,16 +991,18 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
         </div>
 
         {/* Error Messages */}
-        {(formError || errorMessage) && (
+        {Boolean(formError || errorMessage) && (
           <div
             role="alert"
             className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D9573D] bg-[#FCE8E2] px-4 py-2.5 text-sm font-semibold text-[#B5432C]"
           >
-            <span>{formError || errorMessage}</span>
+            <span>{formError ?? errorMessage}</span>
             {validationTargetRef.current && (
               <button
                 type="button"
-                onClick={() =>{  focusValidationTarget(validationTargetRef.current); }}
+                onClick={() => {
+                  focusValidationTarget(validationTargetRef.current);
+                }}
                 className="shrink-0 underline underline-offset-2"
               >
                 Đi tới mục cần sửa
@@ -1045,7 +1062,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   </span>
                   <button
                     type="button"
-                    onClick={() =>{  setIsAddingNew(false); }}
+                    onClick={() => {
+                      setIsAddingNew(false);
+                    }}
                     className="text-[12px] font-semibold text-[#5B6170] hover:text-[#1C1F26]"
                   >
                     Huỷ
@@ -1139,7 +1158,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                     type="text"
                     placeholder="Tìm hoặc gõ tên người nhận..."
                     value={recipientSearchText}
-                    onFocus={() =>{  setIsSearchOpen(true); }}
+                    onFocus={() => {
+                      setIsSearchOpen(true);
+                    }}
                     onChange={(e) => {
                       setRecipientSearchText(e.target.value);
                       setIsSearchOpen(true);
@@ -1156,7 +1177,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                       <button
                         key={r.id}
                         type="button"
-                        onClick={() =>{  handleSelectRecipient(r); }}
+                        onClick={() => {
+                          handleSelectRecipient(r);
+                        }}
                         className="flex items-center justify-between px-4 py-2.5 text-left text-[14px] transition-colors hover:bg-[#E2F1EE]"
                       >
                         <span className="font-bold text-[#1C1F26]">{r.name}</span>
@@ -1171,7 +1194,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                         </p>
                         <button
                           type="button"
-                          onClick={() =>{  handleStartAddNew(recipientSearchText.trim()); }}
+                          onClick={() => {
+                            handleStartAddNew(recipientSearchText.trim());
+                          }}
                           className="flex items-center gap-2 text-left text-[13px] font-bold text-[#0E7C6B] hover:text-[#0A5F52]"
                         >
                           <PlusIcon size={14} strokeWidth={2.4} />
@@ -1470,7 +1495,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                     type="button"
                     disabled={isPastNonRecurringDate}
                     onClick={() => {
-                      toggleChannel(ch.id);
+                      void toggleChannel(ch.id);
                     }}
                     className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
                       active
