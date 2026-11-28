@@ -26,6 +26,7 @@
   --animate-gm-mascot-glow: gm-mascot-glow 1.6s ease-in-out infinite;
   --animate-gm-coin-fly: gm-coin-fly 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   --animate-gm-plus-rise: gm-plus-rise 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  --animate-gm-toast-in: gm-toast-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes gm-mascot-ready {
@@ -111,5 +112,16 @@
   100% {
     opacity: 0;
     transform: translateY(-16px) scale(0.94);
+  }
+}
+
+@keyframes gm-toast-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }

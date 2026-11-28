@@ -21,6 +21,8 @@ import type {
   CreateConversionQuoteInput,
   DeleteBankAccountInput,
   DeleteBankAccountResponseDto,
+  LookupBankAccountInput,
+  LookupBankAccountResponseDto,
   SubmitWithdrawalInput,
   SupportedUserBankDto,
   VerifyBankAccountInput,
@@ -87,8 +89,9 @@ const updateBankAccountsAfterRemove = (options: {
   targetId: string;
   includeDisabled: boolean;
   disabledAt?: string | null;
+  isPermanentDelete?: boolean;
 }): BankAccountItemDto[] => {
-  if (!options.includeDisabled) {
+  if (options.isPermanentDelete || !options.includeDisabled) {
     return options.items.filter((item) => item.id !== options.targetId);
   }
 
@@ -142,6 +145,10 @@ const createInitialWithdrawalState = (): WithdrawalState => ({
   deletingBankAccountId: null,
   verifyingBankAccountId: null,
   bankVerifyResult: null,
+
+  bankLookupStatus: 'idle',
+  bankLookupResult: null,
+  bankLookupError: null,
 
   submitStatus: 'idle',
   submitError: null,
@@ -279,6 +286,23 @@ export const removeBankAccount = createAsyncThunk<
 });
 
 /**
+ * Looks up a beneficiary bank account holder name via VietQR (`POST /wallet/bank-accounts/lookup`).
+ */
+export const lookupBankAccount = createAsyncThunk<
+  LookupBankAccountResponseDto,
+  LookupBankAccountInput,
+  { rejectValue: BillingApiErrorInfo }
+>('withdrawal/lookupBankAccount', async (input, thunkApi) => {
+  try {
+    return await withdrawalService.lookupBankAccount(input);
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      extractBillingError(error, 'Không thể tra cứu tên chủ tài khoản qua VietQR lúc này'),
+    );
+  }
+});
+
+/**
  * Verifies a beneficiary bank account holder name via provider account inquiry
  * (`POST /wallet/bank-accounts/:id/verify`).
  */
@@ -390,6 +414,20 @@ const withdrawalSlice = createSlice({
       state.bankMutationError = null;
       state.bankMutationErrorCode = null;
       state.bankVerifyResult = null;
+      state.bankLookupStatus = 'idle';
+      state.bankLookupResult = null;
+      state.bankLookupError = null;
+    },
+
+    /**
+     * Clears the transient VietQR bank account holder lookup result and error.
+     *
+     * @param state - Current withdrawal Redux state.
+     */
+    clearBankLookupResult: (state) => {
+      state.bankLookupStatus = 'idle';
+      state.bankLookupResult = null;
+      state.bankLookupError = null;
     },
 
     /**
@@ -427,6 +465,9 @@ const withdrawalSlice = createSlice({
       state.bankMutationError = null;
       state.bankMutationErrorCode = null;
       state.bankVerifyResult = null;
+      state.bankLookupStatus = 'idle';
+      state.bankLookupResult = null;
+      state.bankLookupError = null;
     },
 
     /**
@@ -526,6 +567,9 @@ const withdrawalSlice = createSlice({
       state.bankMutationError = null;
       state.bankMutationErrorCode = null;
       state.bankVerifyResult = null;
+      state.bankLookupStatus = 'idle';
+      state.bankLookupResult = null;
+      state.bankLookupError = null;
       state.submitError = null;
       state.submitErrorCode = null;
       state.withdrawalsError = null;
@@ -683,11 +727,17 @@ const withdrawalSlice = createSlice({
           state.bankActiveCount = Math.max(0, state.bankActiveCount - 1);
         }
 
+        const isPermanentDelete =
+          response.deleted === true ||
+          response.deletionMode === 'HARD_DELETED' ||
+          action.meta.arg.permanent === true;
+
         state.bankAccounts = updateBankAccountsAfterRemove({
           items: state.bankAccounts,
           targetId: id,
           includeDisabled: state.includeDisabledBanks,
           disabledAt: response.disabledAt,
+          isPermanentDelete,
         });
 
         state.selectedBankAccountId = resolveActiveBankSelection(
@@ -700,6 +750,24 @@ const withdrawalSlice = createSlice({
         state.bankMutationErrorCode = resolveWithdrawalErrorCode(action.payload);
         state.bankMutationError =
           action.payload?.message ?? action.error.message ?? 'Không thể gỡ tài khoản ngân hàng này';
+      })
+      .addCase(lookupBankAccount.pending, (state) => {
+        state.bankLookupStatus = 'loading';
+        state.bankLookupResult = null;
+        state.bankLookupError = null;
+      })
+      .addCase(lookupBankAccount.fulfilled, (state, action) => {
+        state.bankLookupStatus = 'succeeded';
+        state.bankLookupResult = action.payload;
+        state.bankLookupError = null;
+      })
+      .addCase(lookupBankAccount.rejected, (state, action) => {
+        state.bankLookupStatus = 'failed';
+        state.bankLookupResult = null;
+        state.bankLookupError =
+          action.payload?.message ??
+          action.error.message ??
+          'Không thể tra cứu tên chủ tài khoản qua VietQR lúc này';
       })
       .addCase(verifyBankAccount.pending, (state, action) => {
         state.verifyingBankAccountId = action.meta.arg.id.trim();
@@ -851,6 +919,7 @@ const withdrawalSlice = createSlice({
 
 export const {
   setWithdrawalTab,
+  clearBankLookupResult,
   setCoinAmountDraft,
   selectBankAccountForWithdrawal,
   openAddBankStep,

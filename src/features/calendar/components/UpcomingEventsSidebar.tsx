@@ -231,7 +231,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                               onClick={() => {
                                 setConfirmingDeleteEventId(item.event.id);
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-all hover:bg-[#FCE8E2] hover:text-[#B5432C] group-hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-all group-hover:opacity-100 hover:bg-[#FCE8E2] hover:text-[#B5432C] disabled:cursor-not-allowed disabled:opacity-60"
                               title="Xóa sự kiện"
                             >
                               <TrashIcon size={14} />

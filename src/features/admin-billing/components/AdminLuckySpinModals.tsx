@@ -11,7 +11,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, InlineAlert, Modal, Toast } from '@/components/ui';
 import type {
   AdminLuckySpinConfigDto,
   AdminLuckySpinRewardItemDto,
@@ -45,6 +45,7 @@ export const AdminLuckySpinConfigModal = (props: {
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmit: (input: AdminUpdateLuckySpinConfigInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -93,9 +94,16 @@ export const AdminLuckySpinConfigModal = (props: {
       subtitle={t('spin_config_modal_subtitle', { version: cfg?.configVersion ?? 1 })}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div>
           <label htmlFor="spin-cfg-name" className="mb-1 block text-xs font-bold text-[#1C1F26]">
@@ -296,6 +304,7 @@ export const AdminLuckySpinRewardModal = (props: {
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmit: (input: AdminUpsertLuckySpinRewardInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -375,9 +384,16 @@ export const AdminLuckySpinRewardModal = (props: {
       subtitle={t('spin_slot_modal_subtitle')}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
@@ -545,6 +561,7 @@ export const AdminLuckySpinPublishModal = (props: {
   isPublishing: boolean;
   publishError: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onConfirmPublish: (input: AdminPublishLuckySpinInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -559,13 +576,13 @@ export const AdminLuckySpinPublishModal = (props: {
       subtitle={t('spin_publish_modal_subtitle')}
     >
       <div className="flex flex-col gap-4">
-        {props.publishError && (
-          <InlineAlert
-            variant="error"
-            title={t('common_error_title')}
-            message={props.publishError}
-          />
-        )}
+        <Toast
+          isOpen={Boolean(props.publishError)}
+          variant="error"
+          title={t('common_error_title')}
+          message={props.publishError ?? ''}
+          onClose={props.onDismissError}
+        />
 
         <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 text-xs">
           {props.wheelName !== undefined && (
@@ -650,6 +667,7 @@ export const AdminLuckySpinDeleteWheelModal = (props: {
   isDeleting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onConfirm: () => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -662,9 +680,13 @@ export const AdminLuckySpinDeleteWheelModal = (props: {
       title={t('spin_wheels_delete_title')}
     >
       <div className="flex flex-col gap-4">
-        {props.error !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={props.error} />
-        )}
+        <Toast
+          isOpen={props.error !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={props.error ?? ''}
+          onClose={props.onDismissError}
+        />
         {props.isPublished && (
           <InlineAlert
             variant="warning"

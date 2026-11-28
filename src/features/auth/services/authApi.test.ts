@@ -52,6 +52,24 @@ describe('authApi service', () => {
     expect(postSpy).toHaveBeenCalledWith('/auth/email/register', payload);
   });
 
+  it('normalizes and includes optional referralCode on /auth/email/register', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
+
+    await authApi.register({
+      fullName: 'Nguyễn Văn An',
+      email: 'an.nguyen@example.com',
+      password: 'password123',
+      referralCode: '  gm0000045d7e5e  ',
+    });
+
+    expect(postSpy).toHaveBeenCalledWith('/auth/email/register', {
+      fullName: 'Nguyễn Văn An',
+      email: 'an.nguyen@example.com',
+      password: 'password123',
+      referralCode: 'GM0000045D7E5E',
+    });
+  });
+
   it('posts OTP to /auth/email/verify-otp', async () => {
     const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
 

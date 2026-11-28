@@ -519,5 +519,35 @@ describe('withdrawal Redux slice', () => {
         'BANK_VERIFICATION_PROVIDER_UNAVAILABLE',
       );
     });
+
+    it('removes permanently deleted bank account from state even when includeDisabledBanks is true', async () => {
+      const disabledBank: BankAccountItemDto = {
+        ...sampleBank,
+        id: 'bank-disabled-1',
+        status: 'DISABLED',
+        disabledAt: '2026-11-20T10:00:00.000Z',
+      };
+      vi.spyOn(withdrawalService, 'getBankAccounts').mockResolvedValueOnce({
+        userId: 42,
+        activeCount: 0,
+        maxAllowedActiveAccounts: 5,
+        items: [disabledBank],
+      });
+      vi.spyOn(withdrawalService, 'deleteBankAccount').mockResolvedValueOnce({
+        id: 'bank-disabled-1',
+        status: 'DISABLED',
+        disabledAt: '2026-11-20T10:00:00.000Z',
+        deletionMode: 'HARD_DELETED',
+        deleted: true,
+      });
+
+      const store = makeStore();
+      store.dispatch(setIncludeDisabledBanks(true));
+      await store.dispatch(fetchBankAccounts({ includeDisabled: true }));
+      expect(store.getState().withdrawal.bankAccounts).toHaveLength(1);
+
+      await store.dispatch(removeBankAccount({ id: 'bank-disabled-1', permanent: true }));
+      expect(store.getState().withdrawal.bankAccounts).toHaveLength(0);
+    });
   });
 });

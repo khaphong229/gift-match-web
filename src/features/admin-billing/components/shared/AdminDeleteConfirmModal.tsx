@@ -10,9 +10,10 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, InlineAlert, Modal, Toast } from '@/components/ui';
 import {
   cancelAdminDeleteConfirm,
+  clearAdminDeleteError,
   confirmAdminDelete,
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type { AdminDeleteConfirmTarget } from '@/features/admin-billing/types/adminCommon.types';
@@ -49,9 +50,6 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
           </span>
           <Badge variant="error">BIN: {props.target.bankBin}</Badge>
         </div>
-        <p className="mt-1.5 text-xs font-semibold text-[#5B6170]">
-          {t('del_bank_mandates_meta', { count: props.target.activeMandateCount })}
-        </p>
       </div>
     );
   }
@@ -146,6 +144,7 @@ export const AdminDeleteConfirmModal = (props: {
   const dispatch = useAppDispatch();
   const modalState = useAppSelector((state) => state.adminBilling.deleteConfirmModal);
   const [reason, setReason] = useState('');
+  const [permanentVoucherDelete, setPermanentVoucherDelete] = useState(false);
 
   const { target } = modalState;
   if (!target) {
@@ -154,12 +153,15 @@ export const AdminDeleteConfirmModal = (props: {
 
   const isDeleting = modalState.status === 'loading';
   const localDraft = isLocalDraftTarget(target);
+  const supportsPermanentVoucherDelete = target.kind === 'VOUCHER';
+  const usePermanentDelete = supportsPermanentVoucherDelete && permanentVoucherDelete;
 
   const handleClose = () => {
     if (isDeleting) {
       return;
     }
     setReason('');
+    setPermanentVoucherDelete(false);
     dispatch(cancelAdminDeleteConfirm());
   };
 
@@ -167,13 +169,20 @@ export const AdminDeleteConfirmModal = (props: {
     if (localDraft) {
       props.onConfirmLocalDraft?.(target);
       setReason('');
+      setPermanentVoucherDelete(false);
       dispatch(cancelAdminDeleteConfirm());
       return;
     }
 
-    const action = await dispatch(confirmAdminDelete({ reason }));
+    const action = await dispatch(
+      confirmAdminDelete({
+        reason,
+        ...(usePermanentDelete ? { permanent: true } : {}),
+      }),
+    );
     if (action.meta.requestStatus === 'fulfilled') {
       setReason('');
+      setPermanentVoucherDelete(false);
     }
   };
 
@@ -201,7 +210,7 @@ export const AdminDeleteConfirmModal = (props: {
               void handleConfirm();
             }}
           >
-            {t('del_confirm_btn')}
+            {usePermanentDelete ? t('del_confirm_permanent_btn') : t('del_confirm_btn')}
           </Button>
         </div>
       }
@@ -211,15 +220,46 @@ export const AdminDeleteConfirmModal = (props: {
 
         {!localDraft && (
           <InlineAlert
-            variant="warning"
-            title={t('del_safety_policy_title')}
-            message={t('del_safety_policy_desc')}
+            variant={usePermanentDelete ? 'error' : 'warning'}
+            title={
+              usePermanentDelete
+                ? t('del_voucher_permanent_warning_title')
+                : t('del_safety_policy_title')
+            }
+            message={
+              usePermanentDelete
+                ? t('del_voucher_permanent_warning_desc')
+                : t('del_safety_policy_desc')
+            }
           />
         )}
 
-        {modalState.error && (
-          <InlineAlert variant="error" title={t('del_err_title')} message={modalState.error} />
+        {supportsPermanentVoucherDelete && (
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#F2C6BD] bg-[#FFF7F5] px-3.5 py-3 text-xs text-[#1C1F26]">
+            <input
+              type="checkbox"
+              disabled={isDeleting}
+              checked={permanentVoucherDelete}
+              onChange={(event) => {
+                setPermanentVoucherDelete(event.target.checked);
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#C2321F]"
+            />
+            <span className="font-bold text-[#9A2517]">
+              {t('del_voucher_permanent_checkbox_label')}
+            </span>
+          </label>
         )}
+
+        <Toast
+          isOpen={Boolean(modalState.error)}
+          variant="error"
+          title={t('del_err_title')}
+          message={modalState.error ?? ''}
+          onClose={() => {
+            dispatch(clearAdminDeleteError());
+          }}
+        />
 
         {!localDraft && (
           <div>

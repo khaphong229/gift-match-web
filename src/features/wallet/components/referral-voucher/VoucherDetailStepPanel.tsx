@@ -10,7 +10,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert } from '@/components/ui';
+import { Badge, Button, CoinBadge, InlineAlert, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   OwnedVoucherStatus,
@@ -74,6 +74,7 @@ const OwnedCodeSecurityBox = (props: {
   isRevealing: boolean;
   revealError: string | null;
   onRevealCode: (params: { voucherId: string; userVoucherId: string }) => void;
+  onDismissError?: () => void;
 }) => {
   const t = useTranslations('Wallet');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -156,15 +157,13 @@ const OwnedCodeSecurityBox = (props: {
         <p className="mt-2.5 text-xs font-medium text-[#5B6170]">{t('vou_masked_security_hint')}</p>
       )}
 
-      {props.revealError && (
-        <div className="mt-3">
-          <InlineAlert
-            variant="error"
-            title={t('vou_reveal_err_title')}
-            message={props.revealError}
-          />
-        </div>
-      )}
+      <Toast
+        isOpen={Boolean(props.revealError)}
+        variant="error"
+        title={t('vou_reveal_err_title')}
+        message={props.revealError ?? ''}
+        onClose={props.onDismissError}
+      />
     </div>
   );
 };
@@ -296,14 +295,13 @@ const CatalogPreConfirmSection = (props: {
 
   return (
     <>
-      {domainErrorText && (
-        <InlineAlert
-          variant="error"
-          title={t('vou_redeem_err_title')}
-          message={domainErrorText}
-          onClose={props.onDismissError}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(domainErrorText)}
+        variant="error"
+        title={t('vou_redeem_err_title')}
+        message={domainErrorText ?? ''}
+        onClose={props.onDismissError}
+      />
 
       <div className="rounded-2xl border border-[#E2DED6] bg-white p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -392,6 +390,7 @@ export const CatalogRedeemStepPanel = (props: {
 }) => {
   const t = useTranslations('Wallet');
   const { voucher } = props;
+  const [dismissedRedeemedId, setDismissedRedeemedId] = useState<string | null>(null);
 
   const defaultPartner =
     voucher.sourceType === 'INTERNAL' ? t('vou_partner_giftmatch') : t('vou_source_partner');
@@ -434,12 +433,18 @@ export const CatalogRedeemStepPanel = (props: {
 
       {props.lastRedeemedVoucher ? (
         <div className="flex flex-col gap-4">
-          <InlineAlert
+          <Toast
+            isOpen={dismissedRedeemedId !== props.lastRedeemedVoucher.userVoucherId}
             variant="success"
             title={t('vou_redeem_success_title')}
             message={t('vou_redeem_success_desc', {
               balance: formatCoinAmount(props.lastRedeemedVoucher.walletBalance.availableCoin),
             })}
+            onClose={() => {
+              if (props.lastRedeemedVoucher) {
+                setDismissedRedeemedId(props.lastRedeemedVoucher.userVoucherId);
+              }
+            }}
           />
 
           <OwnedCodeSecurityBox
@@ -451,6 +456,7 @@ export const CatalogRedeemStepPanel = (props: {
             isRevealing={props.revealingUserVoucherId === props.lastRedeemedVoucher.userVoucherId}
             revealError={props.revealError}
             onRevealCode={props.onRevealCode}
+            onDismissError={props.onDismissError}
           />
 
           <div className="flex justify-end">
@@ -497,6 +503,7 @@ export const OwnedVoucherDetailStepPanel = (props: {
   revealingUserVoucherId: string | null;
   revealError: string | null;
   onRevealCode: (params: { voucherId: string; userVoucherId: string }) => void;
+  onDismissError?: () => void;
 }) => {
   const t = useTranslations('Wallet');
   const { ownedVoucher } = props;
@@ -579,6 +586,7 @@ export const OwnedVoucherDetailStepPanel = (props: {
         isRevealing={props.revealingUserVoucherId === ownedVoucher.userVoucherId}
         revealError={props.revealError}
         onRevealCode={props.onRevealCode}
+        onDismissError={props.onDismissError}
       />
 
       <VoucherTermsMetadata

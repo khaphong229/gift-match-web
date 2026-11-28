@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { GlobalToastListener } from '@/components/ui/GlobalToastListener';
 import { AdminHeader } from './AdminHeader';
 import { AdminSidebar } from './AdminSidebar';
 
@@ -21,6 +22,7 @@ export const AdminLayout = (props: AdminLayoutProps) => {
 
   return (
     <div className="flex min-h-screen bg-[#F4F2EB] font-sans text-[#1C1F26] antialiased">
+      <GlobalToastListener />
       {/* 1. Sidebar Navigation (Desktop fixed + Mobile Drawer) */}
       <AdminSidebar
         isOpen={isMobileSidebarOpen}
@@ -41,7 +43,7 @@ export const AdminLayout = (props: AdminLayoutProps) => {
         />
 
         {/* Dynamic Page Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{props.children}</main>
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{props.children}</main>
       </div>
     </div>
   );

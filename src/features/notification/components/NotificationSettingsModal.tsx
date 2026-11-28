@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, type FC } from 'react';
-import type { NotificationSettings } from '../types';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   subscribeToPushNotifications,
   unsubscribeFromPushNotifications,
 } from '../services/pushNotification';
+import type { NotificationSettings } from '../types';
 
 export type NotificationSettingsModalProps = {
   isOpen: boolean;
@@ -22,8 +23,15 @@ const SwitchToggle = (props: {
   checked: boolean;
   disabled?: boolean;
   badge?: string;
-  onChange: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
 }) => {
+  let trackClass = 'bg-[#DAD6CE]';
+  if (props.disabled) {
+    trackClass = 'cursor-not-allowed bg-[#8FD3C7]/60 opacity-80';
+  } else if (props.checked) {
+    trackClass = 'bg-[#0E7C6B]';
+  }
+
   return (
     <div className="flex items-center justify-between gap-4 py-3">
       <div className="flex-1 pr-2">
@@ -42,29 +50,22 @@ const SwitchToggle = (props: {
             </span>
           )}
         </div>
-        <p className="mt-0.5 text-xs font-medium text-[#5B6170]">
-          {props.description}
-        </p>
+        <p className="mt-0.5 text-xs font-medium text-[#5B6170]">{props.description}</p>
       </div>
 
       <button
         id={props.id}
         type="button"
         role="switch"
+        aria-label={props.label}
         aria-checked={props.checked}
         disabled={props.disabled}
         onClick={() => {
           if (!props.disabled) {
-            props.onChange(!props.checked);
+            props.onChange?.(!props.checked);
           }
         }}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-          props.disabled
-            ? 'cursor-not-allowed bg-[#8FD3C7]/60 opacity-80'
-            : props.checked
-              ? 'bg-[#0E7C6B]'
-              : 'bg-[#DAD6CE]'
-        }`}
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${trackClass}`}
       >
         <span
           aria-hidden="true"
@@ -77,6 +78,49 @@ const SwitchToggle = (props: {
   );
 };
 
+const buildReminderFormDefaults = (
+  settings: NotificationSettings | null,
+): Partial<NotificationSettings> => ({
+  remindEvent7Days: settings?.remindEvent7Days ?? true,
+  remindEvent3Days: settings?.remindEvent3Days ?? true,
+  remindEvent1Day: settings?.remindEvent1Day ?? true,
+  remindEventSameDay: settings?.remindEventSameDay ?? false,
+  giftRecommendations: settings?.giftRecommendations ?? true,
+  priceDropAlerts: settings?.priceDropAlerts ?? false,
+});
+
+const buildChannelFormDefaults = (
+  settings: NotificationSettings | null,
+): Partial<NotificationSettings> => ({
+  promotionsAndVouchers: settings?.promotionsAndVouchers ?? false,
+  dailyCheckinReminder: settings?.dailyCheckinReminder ?? true,
+  luckySpinReminder: settings?.luckySpinReminder ?? false,
+  channelInApp: settings?.channelInApp ?? true,
+  channelWebPush: settings?.channelWebPush ?? true,
+  channelEmail: settings?.channelEmail ?? true,
+});
+
+const buildInitialNotificationFormData = (
+  settings: NotificationSettings | null,
+): Partial<NotificationSettings> => ({
+  ...buildReminderFormDefaults(settings),
+  ...buildChannelFormDefaults(settings),
+});
+
+const syncWebPushPreference = async (enabled: boolean) => {
+  if (enabled) {
+    const res = await subscribeToPushNotifications();
+    if (!res.success && res.permission === 'denied') {
+      console.warn(
+        'Trình duyệt đang chặn thông báo. Vui lòng bật lại quyền Thông báo trên thanh địa chỉ trình duyệt để kích hoạt.',
+      );
+    }
+    return;
+  }
+
+  await unsubscribeFromPushNotifications();
+};
+
 export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   isOpen,
   settings,
@@ -84,25 +128,16 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [formData, setFormData] = useState<Partial<NotificationSettings>>(() => ({
-    remindEvent7Days: settings?.remindEvent7Days ?? true,
-    remindEvent3Days: settings?.remindEvent3Days ?? true,
-    remindEvent1Day: settings?.remindEvent1Day ?? true,
-    remindEventSameDay: settings?.remindEventSameDay ?? false,
-    giftRecommendations: settings?.giftRecommendations ?? true,
-    priceDropAlerts: settings?.priceDropAlerts ?? false,
-    promotionsAndVouchers: settings?.promotionsAndVouchers ?? false,
-    dailyCheckinReminder: settings?.dailyCheckinReminder ?? true,
-    luckySpinReminder: settings?.luckySpinReminder ?? false,
-    channelInApp: settings?.channelInApp ?? true,
-    channelWebPush: settings?.channelWebPush ?? true,
-    channelEmail: settings?.channelEmail ?? true,
-  }));
+  const [formData, setFormData] = useState<Partial<NotificationSettings>>(() =>
+    buildInitialNotificationFormData(settings),
+  );
 
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  if (!isOpen) return null;
+  if (!isOpen) {
+    return null;
+  }
 
   const handleChange = (key: keyof NotificationSettings, value: boolean) => {
     setFormData((prev) => ({
@@ -111,17 +146,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
     }));
 
     if (key === 'channelWebPush') {
-      if (value) {
-        void subscribeToPushNotifications().then((res) => {
-          if (!res.success && res.permission === 'denied') {
-            console.warn(
-              'Trình duyệt đang chặn thông báo. Vui lòng bật lại quyền Thông báo trên thanh địa chỉ trình duyệt để kích hoạt.',
-            );
-          }
-        });
-      } else {
-        void unsubscribeFromPushNotifications();
-      }
+      void syncWebPushPreference(value);
     }
   };
 
@@ -144,20 +169,23 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="notification-settings-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Đóng popup"
+        className="fixed inset-0 cursor-pointer bg-black/40 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog Content */}
-      <div className="relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-[28px] border border-[#DAD6CE] bg-[#F7F5F0] p-6 shadow-2xl sm:p-8">
+      <dialog
+        open
+        aria-modal="true"
+        aria-labelledby="notification-settings-title"
+        className="relative z-10 m-0 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[28px] border border-[#DAD6CE] bg-[#F7F5F0] p-6 shadow-2xl sm:p-8"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#DAD6CE] pb-4">
           <div>
@@ -214,7 +242,6 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 checked={true}
                 disabled={true}
                 badge="Khóa bắt buộc"
-                onChange={() => {}}
               />
               <SwitchToggle
                 id="sec-wallet"
@@ -223,11 +250,11 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 checked={true}
                 disabled={true}
                 badge="Khóa bắt buộc"
-                onChange={() => {}}
               />
             </div>
             <p className="mt-2 text-[11px] font-medium text-[#7C8293] italic">
-              * Theo chính sách an toàn của GiftMatch, hai loại thông báo trên không thể tắt để đảm bảo bảo vệ tài khoản và tài sản của bạn.
+              * Theo chính sách an toàn của GiftMatch, hai loại thông báo trên không thể tắt để đảm
+              bảo bảo vệ tài khoản và tài sản của bạn.
             </p>
           </div>
 
@@ -245,49 +272,63 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 label="Nhắc trước 7 ngày"
                 description="Giúp bạn có đủ thời gian lên ý tưởng và chuẩn bị quà chu đáo"
                 checked={Boolean(formData.remindEvent7Days)}
-                onChange={(val) => handleChange('remindEvent7Days', val)}
+                onChange={(val) => {
+                  handleChange('remindEvent7Days', val);
+                }}
               />
               <SwitchToggle
                 id="remind-3"
                 label="Nhắc trước 3 ngày"
                 description="Thời điểm lý tưởng để đặt hàng online giao kịp đúng hẹn"
                 checked={Boolean(formData.remindEvent3Days)}
-                onChange={(val) => handleChange('remindEvent3Days', val)}
+                onChange={(val) => {
+                  handleChange('remindEvent3Days', val);
+                }}
               />
               <SwitchToggle
                 id="remind-1"
                 label="Nhắc trước 1 ngày"
                 description="Cảnh báo gấp trước ngày sự kiện diễn ra"
                 checked={Boolean(formData.remindEvent1Day)}
-                onChange={(val) => handleChange('remindEvent1Day', val)}
+                onChange={(val) => {
+                  handleChange('remindEvent1Day', val);
+                }}
               />
               <SwitchToggle
                 id="remind-sameday"
                 label="Nhắc trong ngày sự kiện"
                 description="Thông báo vào sáng sớm ngày đặc biệt diễn ra"
                 checked={Boolean(formData.remindEventSameDay)}
-                onChange={(val) => handleChange('remindEventSameDay', val)}
+                onChange={(val) => {
+                  handleChange('remindEventSameDay', val);
+                }}
               />
               <SwitchToggle
                 id="suggested-gifts"
                 label="Kèm 3–5 món quà gợi ý trong thông báo"
                 description="GiGi tự động phân tích sở thích người nhận và gửi sẵn quà hợp gu"
                 checked={Boolean(formData.giftRecommendations)}
-                onChange={(val) => handleChange('giftRecommendations', val)}
+                onChange={(val) => {
+                  handleChange('giftRecommendations', val);
+                }}
               />
               <SwitchToggle
                 id="checkin-reminder"
                 label="Nhắc điểm danh nhận Xu GiGi"
                 description="Thông báo trước 23:59 nếu bạn chưa điểm danh duy trì chuỗi"
                 checked={Boolean(formData.dailyCheckinReminder)}
-                onChange={(val) => handleChange('dailyCheckinReminder', val)}
+                onChange={(val) => {
+                  handleChange('dailyCheckinReminder', val);
+                }}
               />
               <SwitchToggle
                 id="price-drop"
                 label="Giảm giá & Khuyến mãi quà đã lưu"
                 description="Thông báo khi món quà trong Wishlist hoặc gợi ý của bạn giảm giá sâu"
                 checked={Boolean(formData.priceDropAlerts)}
-                onChange={(val) => handleChange('priceDropAlerts', val)}
+                onChange={(val) => {
+                  handleChange('priceDropAlerts', val);
+                }}
               />
             </div>
           </div>
@@ -306,21 +347,27 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 label="Thông báo trong ứng dụng (In-app)"
                 description="Hiển thị tại quả chuông và màn hình Thông báo trên website"
                 checked={Boolean(formData.channelInApp)}
-                onChange={(val) => handleChange('channelInApp', val)}
+                onChange={(val) => {
+                  handleChange('channelInApp', val);
+                }}
               />
               <SwitchToggle
                 id="channel-push"
                 label="Trình duyệt Web Push"
                 description="Nhận thông báo nổi ngay cả khi bạn không mở tab GiftMatch"
                 checked={Boolean(formData.channelWebPush)}
-                onChange={(val) => handleChange('channelWebPush', val)}
+                onChange={(val) => {
+                  handleChange('channelWebPush', val);
+                }}
               />
               <SwitchToggle
                 id="channel-email"
                 label="Thư điện tử (Email)"
                 description="Nhận thư tổng kết gợi ý quà chu đáo đến email đăng ký"
                 checked={Boolean(formData.channelEmail)}
-                onChange={(val) => handleChange('channelEmail', val)}
+                onChange={(val) => {
+                  handleChange('channelEmail', val);
+                }}
               />
             </div>
           </div>
@@ -329,9 +376,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
         {/* Footer Actions */}
         <div className="mt-8 flex items-center justify-end gap-3 border-t border-[#DAD6CE] pt-5">
           {saveSuccess && (
-            <span className="text-xs font-bold text-[#0E7C6B]">
-              ✓ Đã lưu cài đặt thành công!
-            </span>
+            <span className="text-xs font-bold text-[#0E7C6B]">✓ Đã lưu cài đặt thành công!</span>
           )}
           <button
             type="button"
@@ -350,7 +395,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
             {saving ? 'Đang lưu...' : 'Lưu cấu hình'}
           </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 };

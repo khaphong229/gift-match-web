@@ -7,6 +7,7 @@
  */
 
 import {
+  clearAdminModuleErrors,
   createAdminLuckySpinReward,
   publishAdminLuckySpin,
   updateAdminLuckySpinConfig,
@@ -116,6 +117,9 @@ export const AdminLuckySpinDraftWheelDialogs = (props: {
         isSubmitting={isMutating}
         error={spinState.mutationError}
         onClose={props.onClose}
+        onDismissError={() => {
+          dispatch(clearAdminModuleErrors());
+        }}
         onSubmit={(input) => {
           void handleSaveConfig(input);
         }}
@@ -136,6 +140,9 @@ export const AdminLuckySpinDraftWheelDialogs = (props: {
         isSubmitting={isMutating}
         error={spinState.mutationError}
         onClose={props.onClose}
+        onDismissError={() => {
+          dispatch(clearAdminModuleErrors());
+        }}
         onSubmit={(input) => {
           void handleSaveSlot(input);
         }}
@@ -155,6 +162,9 @@ export const AdminLuckySpinDraftWheelDialogs = (props: {
         isPublishing={spinState.publishStatus === 'loading'}
         publishError={spinState.publishError}
         onClose={props.onClose}
+        onDismissError={() => {
+          dispatch(clearAdminModuleErrors());
+        }}
         onConfirmPublish={(input) => {
           void handlePublish(input);
         }}

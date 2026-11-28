@@ -14,13 +14,17 @@ import type {
   CreateConversionQuoteInput,
   DeleteBankAccountInput,
   DeleteBankAccountResponseDto,
+  LookupBankAccountInput,
+  LookupBankAccountResponseDto,
   SupportedUserBankDto,
   VerifyBankAccountInput,
   VerifyBankAccountResponseDto,
   WithdrawalItemDto,
   WithdrawalListQueryParams,
   WithdrawalListResponseDto,
+  WithdrawalPaginationMetaDto,
 } from '@/features/wallet/types/withdrawal.types';
+import type { AxiosResponseWithMeta } from '@/libs/AxiosClient';
 import { axiosClient } from '@/libs/AxiosClient';
 import { AddBankAccountValidation } from '@/validations/WithdrawalValidation';
 
@@ -86,6 +90,99 @@ const sanitizePositiveInt = (candidate: number | undefined, fallback: number): n
     return Math.trunc(candidate);
   }
   return fallback;
+};
+
+const parseNonNegativeInt = (candidate: unknown): number | undefined => {
+  if (typeof candidate === 'number' && Number.isFinite(candidate) && candidate >= 0) {
+    return Math.trunc(candidate);
+  }
+  if (typeof candidate === 'string' && candidate.trim().length > 0) {
+    const parsed = Number(candidate);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      return Math.trunc(parsed);
+    }
+  }
+  return undefined;
+};
+
+type RawWithdrawalListPayload =
+  | WithdrawalListResponseDto
+  | WithdrawalItemDto[]
+  | {
+      items?: WithdrawalItemDto[];
+      data?: WithdrawalItemDto[];
+      meta?: Record<string, unknown>;
+    };
+
+const extractWithdrawalItems = (
+  payload: RawWithdrawalListPayload | null | undefined,
+): WithdrawalItemDto[] => {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (!payload || typeof payload !== 'object') {
+    return [];
+  }
+  if ('items' in payload && Array.isArray(payload.items)) {
+    return payload.items;
+  }
+  if ('data' in payload && Array.isArray(payload.data)) {
+    return payload.data;
+  }
+  return [];
+};
+
+const extractWithdrawalMeta = (
+  payload: RawWithdrawalListPayload | null | undefined,
+  envelopeMeta: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined => {
+  if (payload && typeof payload === 'object' && 'meta' in payload && isPlainRecord(payload.meta)) {
+    return payload.meta;
+  }
+  return envelopeMeta;
+};
+
+/**
+ * Normalizes `GET /wallet/withdrawals` responses across both object (`{ items, meta }`)
+ * and unwrapped paginated envelope (`data: WithdrawalItemDto[]` + `response.meta`) formats.
+ *
+ * @param payload - Unwrapped `response.data` payload.
+ * @param envelopeMeta - Optional top-level `meta` preserved by `AxiosClient`.
+ * @param requestedPage - Requested 1-based page number fallback.
+ * @param requestedLimit - Requested page size fallback.
+ * @returns Normalized `{ items, meta }` pagination response.
+ */
+const normalizeWithdrawalListResponse = (
+  payload: RawWithdrawalListPayload | null | undefined,
+  envelopeMeta: Record<string, unknown> | undefined,
+  requestedPage: number,
+  requestedLimit: number,
+): WithdrawalListResponseDto => {
+  const items = extractWithdrawalItems(payload);
+  const rawMeta = extractWithdrawalMeta(payload, envelopeMeta);
+
+  const page = sanitizePositiveInt(parseNonNegativeInt(rawMeta?.page), requestedPage);
+  const limit = sanitizePositiveInt(
+    parseNonNegativeInt(rawMeta?.limit ?? rawMeta?.pageSize),
+    requestedLimit,
+  );
+  const total = parseNonNegativeInt(rawMeta?.total) ?? items.length;
+  const computedTotalPages = total === 0 ? 0 : Math.ceil(total / limit);
+  const totalPages = parseNonNegativeInt(rawMeta?.totalPages) ?? computedTotalPages;
+  const hasNext = typeof rawMeta?.hasNext === 'boolean' ? rawMeta.hasNext : page < totalPages;
+  const hasPrev =
+    typeof rawMeta?.hasPrev === 'boolean' ? rawMeta.hasPrev : page > 1 && totalPages > 0;
+
+  const meta: WithdrawalPaginationMetaDto = {
+    page,
+    limit,
+    total,
+    totalPages,
+    hasNext,
+    hasPrev,
+  };
+
+  return { items, meta };
 };
 
 /**
@@ -229,19 +326,51 @@ export const withdrawalService = {
   },
 
   /**
-   * Disables or deletes a beneficiary bank account (`DELETE /wallet/bank-accounts/:id`).
+   * Disables or permanently deletes a beneficiary bank account (`DELETE /wallet/bank-accounts/:id`).
    *
-   * @param input - Target bank account `id` and optional deletion `reason`.
+   * @param input - Target bank account `id`, optional deletion `reason`, and optional `permanent` flag.
    * @returns Deletion confirmation response.
    */
   async deleteBankAccount(input: DeleteBankAccountInput): Promise<DeleteBankAccountResponseDto> {
     const cleanId = input.id.trim();
     const cleanReason = input.reason?.trim();
-    const dataPayload = cleanReason && cleanReason.length > 0 ? { reason: cleanReason } : {};
+    const dataPayload: { reason?: string; permanent?: boolean } = {};
+    if (cleanReason && cleanReason.length > 0) {
+      dataPayload.reason = cleanReason;
+    }
+    if (input.permanent === true) {
+      dataPayload.permanent = true;
+    }
+
+    const config: {
+      data: { reason?: string; permanent?: boolean };
+      params?: { permanent: true };
+    } =
+      input.permanent === true
+        ? { params: { permanent: true }, data: dataPayload }
+        : { data: dataPayload };
 
     const response = await axiosClient.delete<DeleteBankAccountResponseDto>(
       `/wallet/bank-accounts/${encodeURIComponent(cleanId)}`,
-      { data: dataPayload },
+      config,
+    );
+    return response.data;
+  },
+
+  /**
+   * Looks up a beneficiary bank account holder name via VietQR before saving the bank account
+   * (`POST /wallet/bank-accounts/lookup`).
+   *
+   * @param input - Bank BIN (preserving leading zeros) and bank account number.
+   * @returns VietQR lookup result including `found` and `accountName`.
+   */
+  async lookupBankAccount(input: LookupBankAccountInput): Promise<LookupBankAccountResponseDto> {
+    const response = await axiosClient.post<LookupBankAccountResponseDto>(
+      '/wallet/bank-accounts/lookup',
+      {
+        bankBin: input.bankBin.trim(),
+        accountNumber: input.accountNumber.trim(),
+      },
     );
     return response.data;
   },
@@ -298,19 +427,22 @@ export const withdrawalService = {
    * @returns Paginated withdrawal order items and metadata.
    */
   async getWithdrawals(query?: WithdrawalListQueryParams): Promise<WithdrawalListResponseDto> {
+    const page = sanitizePositiveInt(query?.page, 1);
+    const limit = sanitizePositiveInt(query?.limit, 8);
     const params: Record<string, string | number> = {
-      page: sanitizePositiveInt(query?.page, 1),
-      limit: sanitizePositiveInt(query?.limit, 8),
+      page,
+      limit,
     };
 
     if (query?.status) {
       params.status = query.status;
     }
 
-    const response = await axiosClient.get<WithdrawalListResponseDto>('/wallet/withdrawals', {
-      params,
-    });
-    return response.data;
+    const response: AxiosResponseWithMeta<RawWithdrawalListPayload> =
+      await axiosClient.get<RawWithdrawalListPayload>('/wallet/withdrawals', {
+        params,
+      });
+    return normalizeWithdrawalListResponse(response.data, response.meta, page, limit);
   },
 
   /**

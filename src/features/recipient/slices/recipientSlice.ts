@@ -139,7 +139,7 @@ const recipientSlice = createSlice({
       .addCase(fetchRecipients.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? action.error.message ?? 'Lỗi không xác định';
-        state.items = state.items ?? [];
+        state.items ??= [];
       });
 
     // ── createRecipient ────────────────────
@@ -167,11 +167,9 @@ const recipientSlice = createSlice({
       .addCase(deleteRecipient.fulfilled, (state, action) => {
         state.status = 'idle';
         // Lọc bỏ item có id vừa xóa
-        state.items = (state.items ?? []).filter(
-          (item) => String(item.id) !== String(action.payload),
-        );
+        state.items = (state.items ?? []).filter((item) => item.id !== action.payload);
         // Bỏ chọn nếu item bị xóa đang được chọn
-        if (String(state.selectedId) === String(action.payload)) {
+        if (state.selectedId === action.payload) {
           state.selectedId = null;
         }
       })

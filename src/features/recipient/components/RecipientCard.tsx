@@ -113,7 +113,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
         <button
           type="button"
           onClick={() => {
-            props.onSelect(String(props.recipient.id));
+            props.onSelect(props.recipient.id);
           }}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left focus:outline-none"
         >
@@ -134,7 +134,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
           onClick={(e) => {
             e.stopPropagation();
             // TODO: [Team] Thêm dialog xác nhận trước khi xóa
-            props.onDelete(String(props.recipient.id));
+            props.onDelete(props.recipient.id);
           }}
           aria-label={t('delete_label', { name: props.recipient.name })}
           className="shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 focus:ring-2 focus:ring-red-400 focus:outline-none"

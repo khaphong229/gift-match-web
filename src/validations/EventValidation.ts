@@ -36,9 +36,7 @@ export const EventValidation = z.object({
   remindTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/u, {
     message: 'Giờ nhắc phải theo định dạng hh:mm',
   }),
-  notifyChannels: z
-    .array(z.string())
-    .min(1, { message: 'Vui lòng chọn ít nhất 1 kênh nhắc' }),
+  notifyChannels: z.array(z.string()).min(1, { message: 'Vui lòng chọn ít nhất 1 kênh nhắc' }),
   notes: z.string().max(200, { message: 'Ghi chú tối đa 200 ký tự' }).optional(),
 });
 

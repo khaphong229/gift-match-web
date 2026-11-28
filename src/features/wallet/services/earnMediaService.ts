@@ -127,22 +127,24 @@ const normalizeSwipeProduct = (raw: unknown): SwipeCatalogProduct | null => {
  * @param raw - Unknown response body.
  * @param requestedPage - Page number that was requested.
  * @param limit - Page size that was requested.
+ * @param fallbackMeta - Optional pagination metadata preserved from the outer API envelope.
  * @returns Normalized product page.
  */
 const normalizeSwipeProductsResponse = (
   raw: unknown,
   requestedPage: number,
   limit: number,
+  fallbackMeta?: Record<string, unknown>,
 ): SwipeProductsPageResult => {
   let rawItems: unknown[] = [];
-  let meta: Record<string, unknown> = {};
+  let meta: Record<string, unknown> = fallbackMeta ?? {};
 
   if (Array.isArray(raw)) {
     rawItems = raw;
   } else if (isRecord(raw)) {
     const list = Array.isArray(raw.items) ? raw.items : raw.data;
     rawItems = Array.isArray(list) ? list : [];
-    meta = isRecord(raw.meta) ? raw.meta : raw;
+    meta = isRecord(raw.meta) ? raw.meta : { ...fallbackMeta, ...raw };
   }
 
   const items: SwipeCatalogProduct[] = [];
@@ -181,7 +183,8 @@ export const earnMediaService = {
     const limit =
       query?.limit && query.limit > 0 ? Math.trunc(query.limit) : DEFAULT_PRODUCTS_LIMIT;
     const response = await axiosClient.get<unknown>('/products', { params: { page, limit } });
-    return normalizeSwipeProductsResponse(response.data, page, limit);
+    const responseMeta = 'meta' in response && isRecord(response.meta) ? response.meta : undefined;
+    return normalizeSwipeProductsResponse(response.data, page, limit, responseMeta);
   },
 
   /**

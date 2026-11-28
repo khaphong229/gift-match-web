@@ -122,6 +122,7 @@ export type RegisterPayload = {
   fullName: string;
   firstName?: string;
   lastName?: string;
+  referralCode?: string;
 };
 
 export type VerifyOtpPayload = {

@@ -88,17 +88,17 @@ export const WalletQuestCardsGrid = (props: {
   ];
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-extrabold text-[#1C1F26] sm:text-xl">
+        <h2 className="text-xl font-extrabold text-[#1C1F26] sm:text-2xl">
           {t('quests_section_title')}
         </h2>
-        <p className="mt-0.5 text-xs font-medium text-[#5B6170] sm:text-sm">
+        <p className="mt-1 text-sm font-medium text-[#5B6170] sm:text-base">
           {t('quests_section_subtitle')}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
         <DailyCheckinQuestCard
           currentStreak={props.currentStreak}
           nextStreakDay={props.nextStreakDay}
@@ -111,30 +111,31 @@ export const WalletQuestCardsGrid = (props: {
           onOpenCalendar={() => {
             props.onOpenModal('checkin');
           }}
-          className="sm:col-span-2"
+          className="md:col-span-2 xl:col-span-4"
         />
 
         {secondaryQuests.map((quest) => (
           <div
             key={quest.slug}
-            className="flex flex-col justify-between gap-5 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-xs transition-shadow hover:shadow-md"
+            className="flex min-w-0 flex-col justify-between gap-6 rounded-[28px] border border-[#DAD6CE] bg-white p-6 shadow-[0_8px_24px_rgba(28,31,38,0.05)] transition-shadow hover:shadow-[0_12px_30px_rgba(28,31,38,0.09)] sm:p-7"
           >
-            <div className="flex items-start gap-4">
-              <div
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${quest.iconBgClass}`}
-              >
-                <FeatureIcon name={quest.icon} size={32} />
+            <div className="flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-3">
+                <div
+                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${quest.iconBgClass}`}
+                >
+                  <FeatureIcon name={quest.icon} size={38} />
+                </div>
+                <Badge variant={quest.badgeVariant} className="shrink-0">
+                  {quest.badgeText}
+                </Badge>
               </div>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-extrabold text-[#1C1F26] sm:text-lg">
-                    {quest.title}
-                  </h3>
-                  <Badge variant={quest.badgeVariant}>{quest.badgeText}</Badge>
-                </div>
-
-                <p className="mt-1 text-sm font-medium text-[#5B6170]">{quest.description}</p>
+              <div className="min-w-0">
+                <h3 className="text-lg font-extrabold text-[#1C1F26] sm:text-xl">{quest.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed font-medium text-[#5B6170] sm:text-[15px]">
+                  {quest.description}
+                </p>
               </div>
             </div>
 
@@ -142,6 +143,7 @@ export const WalletQuestCardsGrid = (props: {
               variant={quest.buttonVariant}
               size="md"
               fullWidth
+              className="h-12 text-[15px]"
               onClick={() => {
                 props.onOpenModal(quest.slug);
               }}

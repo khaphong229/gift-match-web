@@ -42,7 +42,6 @@ import {
   DEFAULT_MAX_LUCKY_SPIN_TOTAL_PCT,
 } from '../types/adminEarnSpinVoucher.types';
 import type {
-  AdminBankExistingMandatePolicy,
   AdminBankItemDto,
   AdminPaymentListItemDto,
   AdminPlanAuditEntryDto,
@@ -340,11 +339,6 @@ export const parseAdminBankItem = (raw: unknown): AdminBankItemDto | null => {
   if (bankBin.length === 0) {
     return null;
   }
-  const policyRaw = readString(raw, 'existingMandatePolicy', 'PAUSE_RENEWAL_NOTIFY_USER');
-  const existingMandatePolicy: AdminBankExistingMandatePolicy =
-    policyRaw === 'ALLOW_EXISTING_ACTIVE_MANDATES'
-      ? 'ALLOW_EXISTING_ACTIVE_MANDATES'
-      : 'PAUSE_RENEWAL_NOTIFY_USER';
 
   return {
     id: readNumber(raw, 'id', 0),
@@ -353,15 +347,10 @@ export const parseAdminBankItem = (raw: unknown): AdminBankItemDto | null => {
     bankName: readString(raw, 'bankName', bankBin),
     shortName: readNullableString(raw, 'shortName'),
     logoUrl: readNullableString(raw, 'logoUrl'),
-    provider: readString(raw, 'provider', 'TINGEE'),
+    provider: readString(raw, 'provider', 'VIETQR'),
     enabled: readBoolean(raw, 'enabled', true),
     supportsWithdrawal: readBoolean(raw, 'supportsWithdrawal', true),
-    supportsAutoRenew: readBoolean(raw, 'supportsAutoRenew', false),
-    providerSupported: readBoolean(raw, 'providerSupported', false),
-    verifiedAt: readNullableString(raw, 'verifiedAt'),
     source: readString(raw, 'source', 'MANUAL_ADMIN_ENTRY'),
-    existingMandatePolicy,
-    activeMandateCount: readNumber(raw, 'activeMandateCount', 0),
     displayOrder: readNumber(raw, 'displayOrder', 0),
     note: readNullableString(raw, 'note'),
     version: Math.max(1, readNumber(raw, 'version', 1)),
@@ -472,7 +461,7 @@ export const parseAdminPaymentItem = (raw: unknown): AdminPaymentListItemDto | n
     planName: readNullableString(raw, 'planName'),
     transactionType: txTypeRaw === 'RENEWAL' ? 'RENEWAL' : 'INITIAL',
     paymentMethod: methodRaw === 'DIRECT_DEBIT' ? 'DIRECT_DEBIT' : 'BANK_TRANSFER',
-    provider: readString(raw, 'provider', 'TINGEE'),
+    provider: readString(raw, 'provider', 'PAYOS'),
     providerTxId: readNullableString(raw, 'providerTxId'),
     status: readString(raw, 'status', 'PENDING'),
     isVerifiedPaid: readBoolean(raw, 'isVerifiedPaid', false),
@@ -1090,6 +1079,13 @@ export const parseCoinConversionRuleItem = (
     minNetVnd: readNumber(raw, 'minNetVnd', 0),
     quoteTtlSeconds: Math.max(30, readNumber(raw, 'quoteTtlSeconds', 180)),
     withdrawablePolicyEnabled: readBoolean(raw, 'withdrawablePolicyEnabled', true),
+    allowPromoCashout: readBoolean(
+      raw,
+      'allowPromoCashout',
+      isRecord(raw.auditMetadata)
+        ? readBoolean(raw.auditMetadata, 'allowPromoCashout', false)
+        : false,
+    ),
     allowedWithdrawableSources: readStringArray(raw, 'allowedWithdrawableSources'),
     effectiveAt: readString(raw, 'effectiveAt', ''),
     expiresAt: readNullableString(raw, 'expiresAt'),
@@ -1120,6 +1116,13 @@ export const parseWithdrawalSettingsItem = (raw: unknown): AdminWithdrawalSettin
     pendingAutoRejectAfterHours:
       typeof raw.pendingAutoRejectAfterHours === 'number' ? raw.pendingAutoRejectAfterHours : null,
     withdrawablePolicyEnabled: readBoolean(raw, 'withdrawablePolicyEnabled', true),
+    allowPromoCashout: readBoolean(
+      raw,
+      'allowPromoCashout',
+      isRecord(raw.auditMetadata)
+        ? readBoolean(raw.auditMetadata, 'allowPromoCashout', false)
+        : false,
+    ),
     allowedWithdrawableSources: readStringArray(raw, 'allowedWithdrawableSources'),
     changeReason: readNullableString(raw, 'changeReason'),
     updatedAt: readNullableString(raw, 'updatedAt'),
@@ -1183,7 +1186,7 @@ const parseWithdrawalBankSnapshot = (rawSnap: unknown): WithdrawalBankAccountSna
 };
 
 /**
- * Parses Tingee payout transaction metadata inside an Admin withdrawal item.
+ * Parses payOS payout transaction metadata inside an Admin withdrawal item.
  *
  * @param rawTx - Unknown `payoutTransaction` property.
  * @returns Normalized `AdminPayoutTransactionDto` or `null`.
@@ -1193,7 +1196,7 @@ const parseWithdrawalPayoutTx = (rawTx: unknown): AdminPayoutTransactionDto | nu
     return null;
   }
   return {
-    provider: readString(rawTx, 'provider', 'TINGEE'),
+    provider: readString(rawTx, 'provider', 'PAYOS'),
     providerTxId: readNullableString(rawTx, 'providerTxId'),
     status: readString(rawTx, 'status', 'PENDING'),
     bankTransferReference: readNullableString(rawTx, 'bankTransferReference'),

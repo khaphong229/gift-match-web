@@ -244,6 +244,65 @@ export const formatCountdownMmSs = (totalSeconds: number): string => {
  * @param status - Current backend checkout order status.
  * @returns `true` when the order is failed, expired, or cancelled.
  */
+export const DEFAULT_SUBSCRIPTION_VAT_RATE = 0.1;
+
+/**
+ * Normalized subscription checkout pricing breakdown including default 10% VAT.
+ *
+ * @public
+ */
+export type SubscriptionVatPricing = {
+  originalAmount: number;
+  discountAmount: number;
+  subtotalAmount: number;
+  vatRate: number;
+  vatPercent: number;
+  vatAmount: number;
+  finalAmount: number;
+  originalTotalWithVat: number;
+};
+
+/**
+ * Calculates subscription checkout pricing with default 10% VAT applied to the post-discount subtotal.
+ *
+ * @public
+ * @param options - Plan base price, optional discount amount, and optional VAT rate (`0..1`, default `0.1`).
+ * @returns Breakdown with `subtotalAmount`, `vatRate`, `vatPercent`, `vatAmount`, `finalAmount`, and `originalTotalWithVat`.
+ */
+export const calculateSubscriptionVatPricing = (options: {
+  originalAmount: number;
+  discountAmount?: number;
+  vatRate?: number;
+}): SubscriptionVatPricing => {
+  const originalAmount = Math.max(0, Math.round(options.originalAmount));
+  const discountAmount = Math.min(
+    originalAmount,
+    Math.max(0, Math.round(options.discountAmount ?? 0)),
+  );
+  const subtotalAmount = Math.max(0, originalAmount - discountAmount);
+  const vatRate =
+    typeof options.vatRate === 'number' &&
+    Number.isFinite(options.vatRate) &&
+    options.vatRate >= 0 &&
+    options.vatRate <= 1
+      ? options.vatRate
+      : DEFAULT_SUBSCRIPTION_VAT_RATE;
+  const vatAmount = Math.round(subtotalAmount * vatRate);
+  const finalAmount = subtotalAmount + vatAmount;
+  const originalTotalWithVat = originalAmount + Math.round(originalAmount * vatRate);
+
+  return {
+    originalAmount,
+    discountAmount,
+    subtotalAmount,
+    vatRate,
+    vatPercent: Math.round(vatRate * 100),
+    vatAmount,
+    finalAmount,
+    originalTotalWithVat,
+  };
+};
+
 export const isTerminalFailureStatus = (status: CheckoutOrderStatus | undefined): boolean =>
   status === 'FAILED' || status === 'EXPIRED' || status === 'CANCELLED';
 
@@ -287,7 +346,6 @@ const mapVerifiedOrderSummary = (
   tier: detail.tier,
   amount: detail.amountPaid > 0 ? detail.amountPaid : detail.amount,
   billingCycleDays: detail.planSnapshot.billingCycleDays,
-  autoRenew: detail.autoRenew,
   isPendingSync: detail.status === 'PAID_PENDING_SYNC' || !detail.subscriptionActivated,
   paidAt: detail.paidAt,
   expiresAt: subscriptionExpiresAt ?? null,
@@ -321,7 +379,6 @@ const mapVerifiedPaymentSummary = (
     tier: payment.tier,
     amount: payment.amountPaid > 0 ? payment.amountPaid : payment.amount,
     billingCycleDays: snapshot?.billingCycleDays ?? fallbackPlan?.billingCycleDays ?? 30,
-    autoRenew: false,
     isPendingSync:
       payment.status === 'PAID_PENDING_SYNC' || payment.tierSyncStatus === 'PENDING_SYNC',
     paidAt: payment.paidAt,

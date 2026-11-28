@@ -8,8 +8,9 @@
  */
 
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, CoinBadge, EmptyState, InlineAlert } from '@/components/ui';
+import { Badge, CoinBadge, EmptyState, InlineAlert, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   WithdrawalItemDto,
@@ -151,8 +152,10 @@ export const WithdrawalTimelineDetailStep = (props: {
   errorMessage: string | null;
   justCreated?: boolean;
   onRetry: () => void;
+  onDismissError?: () => void;
 }) => {
   const t = useTranslations('Wallet');
+  const [dismissedCreatedId, setDismissedCreatedId] = useState<string | null>(null);
 
   const resolveStatusLabel = (status: WithdrawalStatus): string => {
     if (status === 'PENDING') {
@@ -192,15 +195,15 @@ export const WithdrawalTimelineDetailStep = (props: {
   if (!props.withdrawal) {
     return (
       <div className="flex flex-col gap-3">
-        {props.errorMessage && (
-          <InlineAlert
-            variant="error"
-            title={t('wd_detail_err_title')}
-            message={props.errorMessage}
-            actionLabel={t('ref_retry_action')}
-            onActionClick={props.onRetry}
-          />
-        )}
+        <Toast
+          isOpen={Boolean(props.errorMessage)}
+          variant="error"
+          title={t('wd_detail_err_title')}
+          message={props.errorMessage ?? ''}
+          actionLabel={t('ref_retry_action')}
+          onActionClick={props.onRetry}
+          onClose={props.onDismissError}
+        />
         <EmptyState
           mascotVariant="empty"
           mascotSize={80}
@@ -217,32 +220,44 @@ export const WithdrawalTimelineDetailStep = (props: {
 
   return (
     <div className="flex flex-col gap-4">
-      {props.justCreated && (
-        <InlineAlert
-          variant="success"
-          title={t('wd_created_banner_title')}
-          message={t('wd_created_banner_desc', {
-            coins: formatCoinAmount(props.withdrawal.coinAmount),
-            netVnd: formatCurrencyVnd(props.withdrawal.netVnd),
-          })}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.justCreated) && dismissedCreatedId !== orderId}
+        variant="success"
+        title={t('wd_created_banner_title')}
+        message={t('wd_created_banner_desc', {
+          coins: formatCoinAmount(props.withdrawal.coinAmount),
+          netVnd: formatCurrencyVnd(props.withdrawal.netVnd),
+        })}
+        onClose={() => {
+          setDismissedCreatedId(orderId);
+        }}
+      />
 
-      {props.errorMessage && (
-        <InlineAlert
-          variant="error"
-          title={t('wd_detail_err_title')}
-          message={props.errorMessage}
-          actionLabel={t('ref_retry_action')}
-          onActionClick={props.onRetry}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.errorMessage)}
+        variant="error"
+        title={t('wd_detail_err_title')}
+        message={props.errorMessage ?? ''}
+        actionLabel={t('ref_retry_action')}
+        onActionClick={props.onRetry}
+        onClose={props.onDismissError}
+      />
 
       {props.withdrawal.rejectReason && (
         <InlineAlert
           variant="error"
           title={t('wd_reject_reason_title')}
           message={props.withdrawal.rejectReason}
+        />
+      )}
+
+      {props.withdrawal.status === 'FAILED' && !props.withdrawal.coinLocked && (
+        <InlineAlert
+          variant="warning"
+          title={t('wd_failed_refund_title')}
+          message={t('wd_failed_refund_desc', {
+            coins: formatCoinAmount(props.withdrawal.coinAmount),
+          })}
         />
       )}
 

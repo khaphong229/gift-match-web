@@ -13,16 +13,18 @@
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, CoinBadge, EmptyState, InlineAlert, Modal, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
   addBankAccount,
+  clearBankLookupResult,
   clearWithdrawalFeedback,
   fetchBankAccounts,
   fetchConversionRate,
   fetchSupportedUserBanks,
   fetchWithdrawalDetail,
   fetchWithdrawals,
+  lookupBankAccount,
   navigateWithdrawalBack,
   openAddBankStep,
   openWithdrawalTimelineStep,
@@ -38,6 +40,8 @@ import {
 } from '@/features/wallet/slices/withdrawalSlice';
 import type {
   ConversionRateResponseDto,
+  LookupBankAccountInput,
+  LookupBankAccountResponseDto,
   WithdrawalErrorCode,
   WithdrawalHistoryFiltersState,
   WithdrawalItemDto,
@@ -218,7 +222,9 @@ const ConversionBalancesCard = (props: { rate: ConversionRateResponseDto }) => {
 
         <div className="col-span-2 rounded-2xl bg-white/80 px-3 py-2 sm:col-span-1">
           <p className="text-[11px] font-semibold text-[#5B6170]">
-            {t('wd_stat_non_cashout_promo')}
+            {props.rate.allowPromoCashout
+              ? t('wd_stat_non_withdrawable_other')
+              : t('wd_stat_non_cashout_promo')}
           </p>
           <p className="mt-0.5 text-sm font-extrabold text-[#5B6170]">
             {t('wd_coin_unit_value', { coins: formatCoinAmount(nonCashoutCoins) })}
@@ -343,7 +349,9 @@ const ConversionCalculatorLoadedBody = (props: {
       return t('wd_policy_reason_insufficient_available', { min: minCoinsText });
     }
     if (rawReason === 'INSUFFICIENT_WITHDRAWABLE_COIN_FROM_ALLOWED_SOURCES') {
-      return t('wd_policy_reason_insufficient_sources', { min: minCoinsText });
+      return props.rate.allowPromoCashout
+        ? t('wd_policy_reason_insufficient_sources_promo_allowed', { min: minCoinsText })
+        : t('wd_policy_reason_insufficient_sources', { min: minCoinsText });
     }
     return t('wd_policy_ineligible_desc');
   };
@@ -366,14 +374,13 @@ const ConversionCalculatorLoadedBody = (props: {
         />
       )}
 
-      {quoteErrorText && (
-        <InlineAlert
-          variant="error"
-          title={t('wd_quote_err_title')}
-          message={quoteErrorText}
-          onClose={props.onDismissError}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(quoteErrorText)}
+        variant="error"
+        title={t('wd_quote_err_title')}
+        message={quoteErrorText ?? ''}
+        onClose={props.onDismissError}
+      />
 
       <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 text-xs sm:grid-cols-4">
         <div>
@@ -687,6 +694,7 @@ const WithdrawalHistoryTabPanel = (props: {
   onSelectWithdrawal: (withdrawalId: string) => void;
   onGoToConvertTab: () => void;
   onRetry: () => void;
+  onDismissError?: () => void;
 }) => {
   const t = useTranslations('Wallet');
 
@@ -745,15 +753,15 @@ const WithdrawalHistoryTabPanel = (props: {
         })}
       </div>
 
-      {props.errorMessage && (
-        <InlineAlert
-          variant="error"
-          title={t('wd_history_err_title')}
-          message={props.errorMessage}
-          actionLabel={t('ref_retry_action')}
-          onActionClick={props.onRetry}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.errorMessage)}
+        variant="error"
+        title={t('wd_history_err_title')}
+        message={props.errorMessage ?? ''}
+        actionLabel={t('ref_retry_action')}
+        onActionClick={props.onRetry}
+        onClose={props.onDismissError}
+      />
 
       <WithdrawalHistoryListContent
         isLoading={props.isLoading}
@@ -916,6 +924,19 @@ export const CoinWithdrawalModal = (props: {
   const deletingBankAccountId = useAppSelector((state) => state.withdrawal.deletingBankAccountId);
   const verifyingBankAccountId = useAppSelector((state) => state.withdrawal.verifyingBankAccountId);
   const bankVerifyResult = useAppSelector((state) => state.withdrawal.bankVerifyResult);
+  const bankLookupStatus = useAppSelector((state) => state.withdrawal.bankLookupStatus);
+  const bankLookupResult = useAppSelector((state) => state.withdrawal.bankLookupResult);
+  const bankLookupError = useAppSelector((state) => state.withdrawal.bankLookupError);
+
+  const handleLookupBankAccount = async (
+    input: LookupBankAccountInput,
+  ): Promise<LookupBankAccountResponseDto | null> => {
+    const action = await dispatch(lookupBankAccount(input));
+    if (action.meta.requestStatus === 'fulfilled' && action.payload && 'found' in action.payload) {
+      return action.payload;
+    }
+    return null;
+  };
 
   const submitStatus = useAppSelector((state) => state.withdrawal.submitStatus);
   const submitError = useAppSelector((state) => state.withdrawal.submitError);
@@ -1102,6 +1123,9 @@ export const CoinWithdrawalModal = (props: {
             includeDisabled={includeDisabledBanks}
             isLoading={banksStatus === 'loading'}
             isMutating={bankMutationStatus === 'loading'}
+            isLookingUpBank={bankLookupStatus === 'loading'}
+            bankLookupResult={bankLookupResult}
+            bankLookupError={bankLookupError}
             deletingBankAccountId={deletingBankAccountId}
             listError={banksError}
             mutationError={bankMutationError}
@@ -1114,6 +1138,10 @@ export const CoinWithdrawalModal = (props: {
             }}
             onSubmitAddBank={(input) => {
               void dispatch(addBankAccount(input));
+            }}
+            onLookupBankAccount={handleLookupBankAccount}
+            onClearBankLookup={() => {
+              dispatch(clearBankLookupResult());
             }}
             onDeleteBank={(input) => {
               void dispatch(removeBankAccount(input));
@@ -1135,6 +1163,9 @@ export const CoinWithdrawalModal = (props: {
             justCreated={step.justCreated}
             onRetry={() => {
               void dispatch(fetchWithdrawalDetail(step.withdrawalId));
+            }}
+            onDismissError={() => {
+              dispatch(clearWithdrawalFeedback());
             }}
           />
         )}
@@ -1219,6 +1250,9 @@ export const CoinWithdrawalModal = (props: {
             }}
             onRetry={() => {
               void dispatch(fetchWithdrawals(buildWithdrawalsQuery(withdrawalFilters)));
+            }}
+            onDismissError={() => {
+              dispatch(clearWithdrawalFeedback());
             }}
           />
         )}

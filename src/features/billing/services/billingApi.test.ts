@@ -1,21 +1,18 @@
 /**
- * Unit tests cho dịch vụ billingApi (SVC-5 Subscription, Tingee Checkout & Direct Debit).
+ * Unit tests cho dịch vụ billingApi (SVC-5 Subscription & payOS QR Checkout).
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SUBSCRIPTION_PLANS } from '@/features/billing/constants/billingPlans';
 import type {
-  AuthorizeDirectDebitMandateResponseDto,
+  CancelSubscriptionResponseDto,
   CheckoutOrderDetailResponseDto,
   CheckoutSubscriptionResponseDto,
-  DirectDebitMandateStatusResponseDto,
-  DirectDebitSupportedBanksResponseDto,
   PaymentStatusResponseDto,
+  PreviewCheckoutVoucherResponseDto,
   StartSubscriptionTrialRequestDto,
   SubscriptionMeResponseDto,
   SubscriptionTrialResponseDto,
-  UnlinkDirectDebitMandateResponseDto,
-  UserSubscription,
 } from '@/features/billing/types';
 import { axiosClient } from '@/libs/AxiosClient';
 import { billingApi } from './billingApi';
@@ -38,18 +35,20 @@ const mockSubscriptionMe: SubscriptionMeResponseDto = {
   },
   startedAt: '2026-11-01T00:00:00.000Z',
   expiresAt: '2026-12-01T00:00:00.000Z',
-  nextBillingAt: '2026-12-01T00:00:00.000Z',
+  nextBillingAt: null,
   cancelledAt: null,
-  autoRenew: true,
-  preferredProvider: 'TINGEE',
+  renewalMode: 'MANUAL_QR_EMAIL_REMINDER',
+  renewalReminderDaysBefore: 3,
+  renewalReminderSentAt: null,
+  daysUntilExpiry: 15,
+  preferredProvider: 'PAYOS',
   paymentMethod: {
-    provider: 'TINGEE',
+    provider: 'PAYOS',
     type: 'BANK_TRANSFER',
     bankCode: 'VCB',
     maskedAccount: '****5678',
     accountHolder: 'NGUYEN VAN A',
   },
-  mandate: null,
   entitlement: {
     tier: 'PLUS',
     planCode: 'PLUS_MONTHLY',
@@ -79,11 +78,8 @@ const mockTrialResponse: SubscriptionTrialResponseDto = {
   trialDays: 7,
   startedAt: '2026-11-13T10:00:00.000Z',
   expiresAt: '2026-11-20T10:00:00.000Z',
-  autoRenew: false,
-  trialAutoRenewConsent: false,
   nextBillingAt: null,
   paymentMethod: 'NONE',
-  mandate: null,
   entitlement: {
     tier: 'PLUS',
     planCode: 'PLUS_MONTHLY',
@@ -104,55 +100,24 @@ const mockTrialResponse: SubscriptionTrialResponseDto = {
   idempotentReplay: false,
 };
 
-const mockBanksResponse: DirectDebitSupportedBanksResponseDto = {
-  banks: [
-    {
-      bankBin: '01202001',
-      bankCode: 'TESTBANK',
-      bankName: 'Ngân hàng Kiểm thử UAT',
-      shortName: 'TestBank',
-      logoUrl: null,
-      provider: 'TINGEE',
-      providerSupported: true,
-      verifiedAt: '2026-11-01T00:00:00.000Z',
-      source: 'TEST_ONLY',
-      enabled: true,
-      displayOrder: 1,
-      version: 1,
-      isTestFixture: true,
-      audit: {
-        verifiedBy: 'system',
-        updatedBy: null,
-        updatedAt: '2026-11-01T00:00:00.000Z',
-      },
-    },
-  ],
-  total: 1,
-  provider: 'TINGEE',
-  environment: 'uat',
-  whitelistReady: true,
-  providerBlocker: null,
-};
-
 const mockCheckoutResponse: CheckoutSubscriptionResponseDto = {
   orderId: 'ord_991',
   orderCode: 'GM-ORD-991',
+  payosOrderCode: 991_001,
   userId: 42,
   planCode: 'PLUS_MONTHLY',
   amount: 79_000,
   currency: 'VND',
-  provider: 'TINGEE',
+  provider: 'PAYOS',
   paymentMethod: 'BANK_TRANSFER',
   status: 'PENDING',
-  qrCodeUrl: 'https://uat.tingee.vn/qr/991.png',
-  checkoutUrl: 'https://uat.tingee.vn/pay/991',
+  qrCodeUrl: 'https://img.vietqr.io/image/970436-0123456789-compact2.png',
+  checkoutUrl: 'https://pay.payos.vn/web/991',
   createdAt: '2026-11-13T10:00:00.000Z',
   expiresAt: '2026-11-13T10:15:00.000Z',
   idempotencyKey: 'chk-key-01',
   requestFingerprint: 'fp-01',
   idempotentReplay: false,
-  autoRenew: false,
-  autoRenewConsent: false,
   returnUrl: 'http://localhost:3000/thanh-toan?planCode=PLUS_MONTHLY',
   cancelUrl: 'http://localhost:3000/thanh-toan?planCode=PLUS_MONTHLY',
   planSnapshot: {
@@ -171,15 +136,13 @@ const mockCheckoutResponse: CheckoutSubscriptionResponseDto = {
     },
   },
   paymentLink: {
-    provider: 'TINGEE',
-    providerOrderRef: 'TG-991',
-    checkoutUrl: 'https://uat.tingee.vn/pay/991',
-    qrCodeUrl: 'https://uat.tingee.vn/qr/991.png',
+    provider: 'PAYOS',
+    providerOrderRef: '991001',
+    checkoutUrl: 'https://pay.payos.vn/web/991',
+    qrCodeUrl: 'https://img.vietqr.io/image/970436-0123456789-compact2.png',
     expiresAt: '2026-11-13T10:15:00.000Z',
-    mode: 'UAT_FIXTURE',
+    mode: 'LIVE',
   },
-  directDebitAttempt: null,
-  mandate: null,
 };
 
 describe('billingApi service', () => {
@@ -217,9 +180,6 @@ describe('billingApi service', () => {
 
       const payload: StartSubscriptionTrialRequestDto = {
         planCode: 'PLUS_MONTHLY',
-        autoRenewAfterTrial: true,
-        trialAutoRenewConsent: true,
-        mandateId: 'MANDATE-ACTIVE-01',
         idempotencyKey: 'trial-fixed-key-123',
       };
 
@@ -234,121 +194,49 @@ describe('billingApi service', () => {
     });
   });
 
-  describe('Tingee Direct Debit endpoints', () => {
-    it('fetches supported Direct Debit banks preserving leading zero in bankBin', async () => {
-      const getSpy = vi
-        .spyOn(axiosClient, 'get')
-        .mockResolvedValueOnce({ data: mockBanksResponse });
-
-      const result = await billingApi.getDirectDebitBanks();
-
-      expect(getSpy).toHaveBeenCalledWith('/subscriptions/direct-debit/banks');
-      expect(result.banks[0]?.bankBin).toBe('01202001');
-    });
-
-    it('posts Direct Debit mandate authorization with Idempotency-Key header', async () => {
-      const mockAuthResponse: AuthorizeDirectDebitMandateResponseDto = {
-        mandateId: 'mnd_01',
-        provider: 'TINGEE',
-        providerRequestId: 'req_01',
-        status: 'PENDING',
-        bankBin: '01202001',
-        bankCode: 'TESTBANK',
-        bankName: 'Ngân hàng Kiểm thử UAT',
-        maskedPhone: '091***5678',
-        maskedAccount: null,
-        authorizationUrl: 'https://uat.tingee.vn/mandate/req_01',
-        requiresAccountConfirmationPerCharge: false,
-        chargeConfirmationState: 'AWAITING_ACCOUNT_CONFIRMATION',
-        requiresReconciliation: true,
-        createdAt: '2026-11-13T10:00:00.000Z',
-        expiresAt: '2026-11-13T10:15:00.000Z',
-        replayed: false,
-      };
-      const postSpy = vi
-        .spyOn(axiosClient, 'post')
-        .mockResolvedValueOnce({ data: mockAuthResponse });
-
-      const payload = {
-        bankBin: '01202001',
-        phone: '0912345678',
-        returnUrl: 'http://localhost:3000/thanh-toan?planCode=PLUS_MONTHLY',
-        idempotencyKey: 'dd-key-01',
-      };
-
-      const result = await billingApi.authorizeDirectDebitMandate(payload);
-
-      expect(postSpy).toHaveBeenCalledWith('/subscriptions/direct-debit/authorize', payload, {
-        headers: {
-          'Idempotency-Key': 'dd-key-01',
+  describe('payOS checkout and reconciliation endpoints', () => {
+    it('previews checkout voucher discount via POST /subscriptions/checkout/voucher-preview', async () => {
+      const mockPreview: PreviewCheckoutVoucherResponseDto = {
+        valid: true,
+        planCode: 'PRO_MONTHLY',
+        planName: 'GiftMatch Pro (Tháng)',
+        originalAmount: 49_000,
+        discountAmount: 4900,
+        finalAmount: 44_100,
+        currency: 'VND',
+        isFreeAfterDiscount: false,
+        voucher: {
+          userVoucherId: 'uv-1',
+          voucherId: 'vou-1',
+          voucherCodeId: 'vc-1',
+          code: 'GMV-2026-CHAOMUNG',
+          maskedCode: '********MUNG',
+          title: 'Chào mừng 2026',
+          discountType: 'PERCENT',
+          discountValue: 10,
+          maxDiscountVnd: null,
+          minOrderVnd: null,
+          originalAmount: 49_000,
+          discountAmount: 4900,
+          finalAmount: 44_100,
+          validUntil: '2026-12-18T02:00:00.000Z',
         },
-      });
-      expect(result).toStrictEqual(mockAuthResponse);
-    });
-
-    it('queries Direct Debit mandate status with refreshFromProvider params', async () => {
-      const mockStatus: DirectDebitMandateStatusResponseDto = {
-        hasMandate: true,
-        mandateId: 'mnd_01',
-        provider: 'TINGEE',
-        providerRequestId: 'req_01',
-        status: 'ACTIVE',
-        activationSource: 'PROVIDER_STATUS_API',
-        bankBin: '01202001',
-        bankCode: 'TESTBANK',
-        bankName: 'Ngân hàng Kiểm thử UAT',
-        maskedPhone: '091***5678',
-        maskedAccount: '****9999',
-        authorizationUrl: null,
-        requiresAccountConfirmationPerCharge: false,
-        chargeConfirmationState: 'PROVIDER_MANAGED',
-        requiresReconciliation: false,
-        lastReconciliationError: null,
-        activatedAt: '2026-11-13T10:02:00.000Z',
-        revokedAt: null,
-        expiresAt: null,
-        updatedAt: '2026-11-13T10:02:00.000Z',
       };
-      const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({ data: mockStatus });
+      const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: mockPreview });
 
-      const result = await billingApi.getDirectDebitMandateStatus({
-        mandateId: 'mnd_01',
-        refreshFromProvider: 'true',
+      const result = await billingApi.previewCheckoutVoucher({
+        planCode: 'PRO_MONTHLY',
+        couponCode: ' gmv-2026-chaomung ',
       });
 
-      expect(getSpy).toHaveBeenCalledWith('/subscriptions/direct-debit/status', {
-        params: {
-          mandateId: 'mnd_01',
-          refreshFromProvider: 'true',
-        },
+      expect(postSpy).toHaveBeenCalledWith('/subscriptions/checkout/voucher-preview', {
+        planCode: 'PRO_MONTHLY',
+        couponCode: 'GMV-2026-CHAOMUNG',
       });
-      expect(result.status).toBe('ACTIVE');
+      expect(result.finalAmount).toBe(44_100);
     });
 
-    it('posts Direct Debit unlink request to /subscriptions/direct-debit/unlink', async () => {
-      const mockUnlink: UnlinkDirectDebitMandateResponseDto = {
-        mandateId: 'mnd_01',
-        status: 'REVOKED',
-        requiresReconciliation: false,
-        revokedAt: '2026-11-13T10:05:00.000Z',
-        autoRenewDisabled: true,
-        paidSubscriptionPreserved: true,
-        subscriptionExpiresAt: '2026-12-13T10:00:00.000Z',
-        message: 'Mandate unlinked',
-      };
-      const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: mockUnlink });
-
-      const result = await billingApi.unlinkDirectDebitMandate({ mandateId: 'mnd_01' });
-
-      expect(postSpy).toHaveBeenCalledWith('/subscriptions/direct-debit/unlink', {
-        mandateId: 'mnd_01',
-      });
-      expect(result).toStrictEqual(mockUnlink);
-    });
-  });
-
-  describe('Tingee checkout and reconciliation endpoints', () => {
-    it('normalizes BANK_TRANSFER checkout to provider TINGEE and autoRenewConsent false', async () => {
+    it('normalizes BANK_TRANSFER checkout to provider PAYOS and forwards isRenewal', async () => {
       const postSpy = vi
         .spyOn(axiosClient, 'post')
         .mockResolvedValueOnce({ data: mockCheckoutResponse });
@@ -356,7 +244,7 @@ describe('billingApi service', () => {
       const result = await billingApi.checkoutSubscription({
         planCode: 'PLUS_MONTHLY',
         paymentMethod: 'BANK_TRANSFER',
-        autoRenewConsent: true,
+        isRenewal: true,
         idempotencyKey: 'chk-key-01',
       });
 
@@ -364,9 +252,9 @@ describe('billingApi service', () => {
         '/subscriptions/checkout',
         {
           planCode: 'PLUS_MONTHLY',
-          provider: 'TINGEE',
+          provider: 'PAYOS',
           paymentMethod: 'BANK_TRANSFER',
-          autoRenewConsent: false,
+          isRenewal: true,
           idempotencyKey: 'chk-key-01',
         },
         {
@@ -418,8 +306,8 @@ describe('billingApi service', () => {
         tier: 'PLUS',
         transactionType: 'INITIAL',
         paymentMethod: 'BANK_TRANSFER',
-        provider: 'TINGEE',
-        providerTxId: 'tg_tx_555',
+        provider: 'PAYOS',
+        providerTxId: 'payos_tx_555',
         amount: 79_000,
         amountPaid: 79_000,
         currency: 'VND',
@@ -450,27 +338,22 @@ describe('billingApi service', () => {
       expect(result.isVerifiedPaid).toBeTruthy();
     });
 
-    it('patches auto-renew setting and posts subscription cancel request', async () => {
-      const mockSub: { data: UserSubscription } = {
-        data: {
-          planId: 'monthly',
-          status: 'canceled',
-          expiresAt: '2026-12-13T00:00:00.000Z',
-          autoRenew: false,
-          paymentMethod: 'vietqr',
-        },
+    it('posts subscription cancel request to /subscriptions/cancel', async () => {
+      const mockCancel: CancelSubscriptionResponseDto = {
+        subscriptionId: 101,
+        status: 'CANCELLED',
+        cancelledAt: '2026-11-13T11:00:00.000Z',
+        expiresAt: '2026-12-13T00:00:00.000Z',
+        message: 'Đã hủy gia hạn gói',
       };
-      const patchSpy = vi.spyOn(axiosClient, 'patch').mockResolvedValueOnce({ data: mockSub });
-      const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: mockSub });
+      const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: mockCancel });
 
-      await billingApi.updateAutoRenew(false);
-      const cancelResult = await billingApi.cancelSubscription();
+      const cancelResult = await billingApi.cancelSubscription('User request');
 
-      expect(patchSpy).toHaveBeenCalledWith('/billing/subscription/auto-renew', {
-        autoRenew: false,
+      expect(postSpy).toHaveBeenCalledWith('/subscriptions/cancel', {
+        reason: 'User request',
       });
-      expect(postSpy).toHaveBeenCalledWith('/billing/subscription/cancel');
-      expect(cancelResult).toStrictEqual(mockSub);
+      expect(cancelResult).toStrictEqual(mockCancel);
     });
   });
 });

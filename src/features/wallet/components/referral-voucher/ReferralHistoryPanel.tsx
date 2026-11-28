@@ -7,7 +7,7 @@
  */
 
 import { useTranslations } from 'next-intl';
-import { Badge, Button, CoinBadge, EmptyState, InitialsAvatar, InlineAlert } from '@/components/ui';
+import { Badge, Button, CoinBadge, EmptyState, InitialsAvatar, Toast } from '@/components/ui';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   ReferralHistoryFiltersState,
@@ -198,6 +198,7 @@ export const ReferralHistoryPanel = (props: {
   errorMessage: string | null;
   onSelectStatus: (status: 'ALL' | ReferralRecordStatus) => void;
   onRetry: () => void;
+  onDismissError?: () => void;
 }) => {
   const t = useTranslations('Wallet');
 
@@ -244,15 +245,15 @@ export const ReferralHistoryPanel = (props: {
         })}
       </div>
 
-      {props.errorMessage && (
-        <InlineAlert
-          variant="error"
-          title={t('ref_history_err_title')}
-          message={props.errorMessage}
-          actionLabel={t('ref_retry_action')}
-          onActionClick={props.onRetry}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.errorMessage)}
+        variant="error"
+        title={t('ref_history_err_title')}
+        message={props.errorMessage ?? ''}
+        actionLabel={t('ref_retry_action')}
+        onActionClick={props.onRetry}
+        onClose={props.onDismissError}
+      />
 
       <ReferralHistoryListContent isLoading={props.isLoading} items={props.items} />
     </div>

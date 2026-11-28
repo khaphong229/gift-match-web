@@ -32,8 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Renders the Premium subscription checkout and reconciliation page (`/thanh-toan`).
- * Supports `planCode`, legacy `plan`, `orderId`, `paymentId`, `mandateId`, and `providerRequestId`
+ * Renders the Premium subscription payOS QR checkout and reconciliation page (`/thanh-toan`).
+ * Supports `planCode`, legacy `plan`, `orderId`, `paymentId`, and `renew`
  * query parameters without granting entitlement until backend verification succeeds.
  *
  * @param props - Asynchronous Next.js App Router search parameters.
@@ -45,13 +45,14 @@ export default async function BillingCheckoutPage(props: {
     plan?: string | string[];
     orderId?: string | string[];
     paymentId?: string | string[];
-    mandateId?: string | string[];
-    providerRequestId?: string | string[];
+    renew?: string | string[];
   }>;
 }) {
   const resolvedSearchParams = await props.searchParams;
   const rawPlan = pickFirstParam(resolvedSearchParams.plan);
+  const rawRenew = pickFirstParam(resolvedSearchParams.renew)?.toLowerCase();
   const initialLegacyPlan: PaidBillingPlanId = rawPlan === 'yearly' ? 'yearly' : 'monthly';
+  const initialIsRenewal = rawRenew === '1' || rawRenew === 'true';
 
   return (
     <UserLayout>
@@ -60,8 +61,7 @@ export default async function BillingCheckoutPage(props: {
         initialLegacyPlan={initialLegacyPlan}
         initialOrderId={pickFirstParam(resolvedSearchParams.orderId)}
         initialPaymentId={pickFirstParam(resolvedSearchParams.paymentId)}
-        initialMandateId={pickFirstParam(resolvedSearchParams.mandateId)}
-        initialProviderRequestId={pickFirstParam(resolvedSearchParams.providerRequestId)}
+        initialIsRenewal={initialIsRenewal}
       />
     </UserLayout>
   );

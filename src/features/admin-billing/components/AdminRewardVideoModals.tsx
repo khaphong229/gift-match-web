@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, InlineAlert, Modal, Toast } from '@/components/ui';
 import type {
   AdminCreateRewardVideoInput,
   AdminUpdateRewardVideoInput,
@@ -345,6 +345,7 @@ export const AdminRewardVideoFormModal = (props: {
   isSubmitting: boolean;
   mutationError: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onUploadFile: (file: File) => Promise<CloudinaryUploadRewardVideoResponseDto | null>;
   onUploadThumbnailFile: (file: File) => Promise<CloudinaryUploadRewardThumbnailResponseDto | null>;
   onSubmitCreate: (input: AdminCreateRewardVideoInput) => void;
@@ -635,9 +636,16 @@ export const AdminRewardVideoFormModal = (props: {
           />
         )}
 
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <RewardVideoUploadBox
@@ -861,6 +869,7 @@ export const AdminVideoRewardSettingsModal = (props: {
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmit: (input: AdminUpdateVideoRewardSettingsInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -903,9 +912,16 @@ export const AdminVideoRewardSettingsModal = (props: {
       subtitle={t('videos_settings_modal_subtitle', { version: cfg?.version ?? 1 })}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
           <input

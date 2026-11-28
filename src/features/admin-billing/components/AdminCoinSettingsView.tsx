@@ -9,8 +9,9 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert } from '@/components/ui';
+import { Badge, Button, CoinBadge, Toast } from '@/components/ui';
 import {
+  clearAdminListErrors,
   clearAdminModuleErrors,
   fetchAdminCoinSettings,
   updateAdminCoinSettings,
@@ -26,6 +27,14 @@ import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { AdminCoinSettingsValidation } from '@/validations/AdminBillingValidation';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import { AdminBillingShell } from './shared/AdminBillingShell';
+import {
+  ADMIN_TABLE_CLASS,
+  ADMIN_TABLE_HEAD_ROW_CLASS,
+  ADMIN_TABLE_TD_CLASS,
+  ADMIN_TABLE_TH_CLASS,
+  AdminDataCard,
+  AdminTableScroll,
+} from './shared/AdminTableLayout';
 
 /**
  * Referral reward policy sub-box inside `CoinSettingsFormCard`.
@@ -135,6 +144,7 @@ const CoinSettingsFormCard = (props: {
   latestVersion: number;
   isSubmitting: boolean;
   mutationError: string | null;
+  onDismissError?: () => void;
   onSubmit: (input: AdminUpdateCoinSettingsInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -206,9 +216,16 @@ const CoinSettingsFormCard = (props: {
         </Badge>
       </div>
 
-      {alertMessage !== null && (
-        <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-      )}
+      <Toast
+        isOpen={alertMessage !== null}
+        variant="error"
+        title={t('common_error_title')}
+        message={alertMessage ?? ''}
+        onClose={() => {
+          setValidationError(null);
+          props.onDismissError?.();
+        }}
+      />
 
       <ReferralPolicyFieldsSection
         referralEnabled={referralEnabled}
@@ -286,21 +303,20 @@ export const AdminCoinSettingsView = () => {
   }, [dispatch]);
 
   return (
-    <AdminBillingShell
-      title={t('coin_settings_page_title')}
-      subtitle={t('coin_settings_page_subtitle')}
-    >
-      {csState.error && (
-        <InlineAlert
-          variant="error"
-          title={t('common_error_title')}
-          message={csState.error}
-          actionLabel={t('common_retry')}
-          onActionClick={() => {
-            void dispatch(fetchAdminCoinSettings());
-          }}
-        />
-      )}
+    <AdminBillingShell title={t('coin_settings_page_title')}>
+      <Toast
+        isOpen={Boolean(csState.error)}
+        variant="error"
+        title={t('common_error_title')}
+        message={csState.error ?? ''}
+        actionLabel={t('common_retry')}
+        onActionClick={() => {
+          void dispatch(fetchAdminCoinSettings());
+        }}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
       <CoinSettingsFormCard
         key={`coin-settings-v${csState.latestVersion}`}
@@ -308,6 +324,9 @@ export const AdminCoinSettingsView = () => {
         latestVersion={csState.latestVersion}
         isSubmitting={csState.mutationStatus === 'loading'}
         mutationError={csState.mutationError}
+        onDismissError={() => {
+          dispatch(clearAdminModuleErrors());
+        }}
         onSubmit={(input) => {
           void dispatch(updateAdminCoinSettings(input));
         }}
@@ -340,41 +359,52 @@ export const AdminCoinSettingsView = () => {
       )}
 
       {csState.history.length > 0 && (
-        <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-          <h3 className="mb-3 text-sm font-extrabold text-[#1C1F26]">
-            {t('common_version_history')}
-          </h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+        <AdminDataCard
+          toolbar={
+            <h3 className="text-sm font-extrabold text-[#1C1F26]">{t('common_version_history')}</h3>
+          }
+        >
+          <AdminTableScroll>
+            <table className={ADMIN_TABLE_CLASS}>
               <thead>
-                <tr className="border-b border-[#E2DED6] font-bold text-[#5B6170] uppercase">
-                  <th className="px-2.5 py-2">{t('common_version')}</th>
-                  <th className="px-2.5 py-2">{t('coin_settings_field_stage')}</th>
-                  <th className="px-2.5 py-2">{t('referrals_col_rewards')}</th>
-                  <th className="px-2.5 py-2">{t('common_audit_reason')}</th>
-                  <th className="px-2.5 py-2">{t('common_updated_at')}</th>
+                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_version')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('coin_settings_field_stage')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_col_rewards')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_audit_reason')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_updated_at')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2DED6]">
                 {csState.history.map((item) => (
-                  <tr key={item.version}>
-                    <td className="px-2.5 py-2.5 font-mono font-bold">v{item.version}</td>
-                    <td className="px-2.5 py-2.5 font-bold">
+                  <tr key={item.version} className="hover:bg-[#F7F5F0]/60">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap`}
+                    >
+                      v{item.version}
+                    </td>
+                    <td className={`${ADMIN_TABLE_TD_CLASS} text-xs font-bold whitespace-nowrap`}>
                       {labels.formatReferralStage(item.referral.eligibleStage)}
                     </td>
-                    <td className="px-2.5 py-2.5 font-bold text-[#0E7C6B]">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-bold whitespace-nowrap text-[#0E7C6B]`}
+                    >
                       +{item.referral.referrerRewardCoin} / +{item.referral.refereeRewardCoin}
                     </td>
-                    <td className="px-2.5 py-2.5 text-[#5B6170]">{item.changeReason ?? '—'}</td>
-                    <td className="px-2.5 py-2.5 text-[#5B6170]">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} text-xs text-[#5B6170]`}>
+                      {item.changeReason ?? '—'}
+                    </td>
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs whitespace-nowrap text-[#5B6170]`}
+                    >
                       {formatDateTimeVi(item.updatedAt)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
+          </AdminTableScroll>
+        </AdminDataCard>
       )}
     </AdminBillingShell>
   );

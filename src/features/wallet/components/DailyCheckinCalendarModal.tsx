@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { AppIcon, CheckIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, Modal, Toast } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type {
   CheckinCalendarDayDto,
@@ -405,6 +405,7 @@ export const DailyCheckinCalendarModal = (props: {
   isSubmittingCheckin: boolean;
   onSelectMonth: (month: string) => void;
   onRetryLoad: () => void;
+  onDismissError?: () => void;
   onCheckin: () => void;
   onClose: () => void;
 }) => {
@@ -476,14 +477,14 @@ export const DailyCheckinCalendarModal = (props: {
       footer={modalFooter}
     >
       <div className="flex flex-col gap-5">
-        {props.calendarError && (
-          <InlineAlert
-            variant="error"
-            title={t('checkin_error_title')}
-            message={props.calendarError}
-            onActionClick={props.onRetryLoad}
-          />
-        )}
+        <Toast
+          isOpen={Boolean(props.calendarError)}
+          variant="error"
+          title={t('checkin_error_title')}
+          message={props.calendarError ?? ''}
+          onActionClick={props.onRetryLoad}
+          onClose={props.onDismissError}
+        />
 
         <CalendarSummaryStats
           currentStreak={stats.currentStreak}

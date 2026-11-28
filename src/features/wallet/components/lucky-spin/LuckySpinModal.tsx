@@ -10,9 +10,10 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { AppIcon, GigiMascot } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, CoinBadge, EmptyState, Modal, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
+  clearLuckySpinErrors,
   clearLuckySpinFeedback,
   dismissLuckySpinRewardModal,
   executeLuckySpin,
@@ -120,7 +121,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'DAILY_FREE_SPIN_QUOTA_EXCEEDED') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="warning"
         title={t('spin_err_title')}
         message={t('spin_err_free_quota_exceeded')}
@@ -133,7 +135,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'INSUFFICIENT_COIN_BALANCE') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="warning"
         title={t('spin_err_title')}
         message={t('spin_err_insufficient_coins')}
@@ -146,7 +149,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'PAID_SPIN_POLICY_NOT_ENABLED') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="info"
         title={t('spin_err_title')}
         message={t('spin_err_paid_not_enabled')}
@@ -157,7 +161,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'DAILY_PAID_SPIN_LIMIT_EXCEEDED') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="warning"
         title={t('spin_err_title')}
         message={t('spin_err_paid_limit_exceeded')}
@@ -168,7 +173,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'LUCKY_SPIN_CONFIG_INVALID_WEIGHTS') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="warning"
         title={t('spin_err_title')}
         message={t('spin_err_invalid_weights')}
@@ -178,7 +184,8 @@ const LuckySpinErrorBanner = (props: {
   }
 
   return (
-    <InlineAlert
+    <Toast
+      isOpen
       variant="error"
       title={t('spin_err_title')}
       message={props.errorMessage ?? t('spin_err_invalid_weights')}
@@ -761,6 +768,9 @@ export const LuckySpinModal = (props: {
               if (resolvedUserId !== null) {
                 void dispatch(fetchLuckySpinHistory(buildHistoryQuery(resolvedUserId)));
               }
+            }}
+            onDismissError={() => {
+              dispatch(clearLuckySpinErrors());
             }}
             onBackToWheel={() => {
               dispatch(setLuckySpinModalView('wheel'));

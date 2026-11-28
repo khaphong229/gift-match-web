@@ -8,7 +8,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Button, InlineAlert, Modal } from '@/components/ui';
+import { Button, Modal, Toast } from '@/components/ui';
 import type {
   AdminCreateLuckySpinWheelInput,
   AdminLuckySpinRewardType,
@@ -291,6 +291,7 @@ export const AdminLuckySpinCreateWheelModal = (props: {
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmit: (input: AdminCreateLuckySpinWheelInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -365,9 +366,16 @@ export const AdminLuckySpinCreateWheelModal = (props: {
       subtitle={t('spin_wheels_create_subtitle')}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>

@@ -12,7 +12,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, CoinBadge, IconButton, InlineAlert, Modal, Toast } from '@/components/ui';
 import type {
   AdminCreateVoucherInput,
   AdminImportVoucherCodesInput,
@@ -544,6 +544,7 @@ export const AdminVoucherFormModal = (props: {
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmitCreate: (input: AdminCreateVoucherInput) => void;
   onSubmitUpdate: (input: AdminUpdateVoucherInput) => void;
 }) => {
@@ -662,9 +663,16 @@ export const AdminVoucherFormModal = (props: {
           />
         )}
 
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
@@ -1039,6 +1047,7 @@ export const AdminVoucherImportCodesModal = (props: {
   onChangeDraftCodesText: (next: string) => void;
   onRequestClearDraftCodes: (codeCount: number) => void;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmit: (input: AdminImportVoucherCodesInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -1112,9 +1121,16 @@ export const AdminVoucherImportCodesModal = (props: {
       subtitle={`${props.voucher.codePrefix} — ${props.voucher.title}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <VoucherAutoGenerateCodesBar
           voucher={props.voucher}
@@ -1353,16 +1369,15 @@ const VoucherPoolCodeTableRow = (props: {
           <span className="font-mono text-xs font-extrabold tracking-wider text-[#1C1F26]">
             {shownCode}
           </span>
-          <button
-            type="button"
+          <IconButton
+            icon={props.isCopied ? 'check' : 'copy'}
+            variant={props.isCopied ? 'success' : 'neutral'}
+            size="sm"
+            label={props.isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
             onClick={() => {
               props.onCopy(props.item);
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#D5D1C8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#0E7C6B] hover:border-[#0E7C6B]"
-          >
-            <AppIcon name={props.isCopied ? 'check' : 'copy'} size={12} />
-            {props.isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
-          </button>
+          />
         </div>
         {props.item.sourceBatchRef && (
           <p className="mt-0.5 text-[11px] text-[#5B6170]">
@@ -1430,16 +1445,15 @@ export const InlineVoucherCodeCopyBadge = (props: {
         {displayCode}
       </span>
       {props.code && (
-        <button
-          type="button"
+        <IconButton
+          icon={isCopied ? 'check' : 'copy'}
+          variant={isCopied ? 'success' : 'neutral'}
+          size="sm"
+          label={isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
           onClick={async () => {
             setIsCopied(await copyPoolCodeSafely(props.code ?? ''));
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#D5D1C8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#0E7C6B] hover:border-[#0E7C6B]"
-        >
-          <AppIcon name={isCopied ? 'check' : 'copy'} size={12} />
-          {isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
-        </button>
+        />
       )}
     </div>
   );

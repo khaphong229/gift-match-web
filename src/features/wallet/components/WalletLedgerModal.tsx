@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, EmptyState, Modal, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   WalletLedgerFiltersState,
@@ -296,6 +296,7 @@ export const WalletLedgerModal = (props: {
   errorMessage: string | null;
   onUpdateFilters: (next: Partial<WalletLedgerFiltersState>) => void;
   onRetry: () => void;
+  onDismissError?: () => void;
   onClose: () => void;
 }) => {
   const t = useTranslations('Wallet');
@@ -362,14 +363,14 @@ export const WalletLedgerModal = (props: {
       <div className="flex flex-col gap-4">
         <LedgerFilterToolbar filters={props.filters} onUpdateFilters={props.onUpdateFilters} />
 
-        {props.errorMessage && (
-          <InlineAlert
-            variant="error"
-            title={t('overview_error_title')}
-            message={props.errorMessage}
-            onActionClick={props.onRetry}
-          />
-        )}
+        <Toast
+          isOpen={Boolean(props.errorMessage)}
+          variant="error"
+          title={t('overview_error_title')}
+          message={props.errorMessage ?? ''}
+          onActionClick={props.onRetry}
+          onClose={props.onDismissError}
+        />
 
         <LedgerContentState
           isLoading={props.isLoading}

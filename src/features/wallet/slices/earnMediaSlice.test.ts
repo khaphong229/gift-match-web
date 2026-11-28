@@ -24,7 +24,9 @@ import {
 import type { WalletResponseDto } from '@/features/wallet/types/wallet.types';
 import { makeStore } from '@/stores/store';
 import {
+  applyShuffledSwipeProducts,
   claimVideoSessionReward,
+  clearSwipeModalSession,
   completeSwipeProductView,
   earnMediaReducer,
   fetchSwipeProducts,
@@ -465,6 +467,57 @@ describe('earnMediaSlice', () => {
       });
 
       expect(rejected.swipe.rewardedProductIds).toStrictEqual([7]);
+    });
+
+    it('shuffles and deduplicates swipe products and starts from index 0 when shuffle is enabled', async () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      vi.spyOn(earnMediaService, 'getSwipeProducts').mockResolvedValueOnce({
+        items: [
+          { productId: 1, title: 'Gift 1', price: 100_000 },
+          { productId: 2, title: 'Gift 2', price: 200_000 },
+          { productId: 1, title: 'Gift 1 duplicate', price: 100_000 },
+          { productId: 3, title: 'Gift 3', price: 300_000 },
+        ],
+        page: 1,
+        hasMore: true,
+      });
+
+      const store = makeStore();
+      await store.dispatch(fetchSwipeProducts({ page: 1, shuffle: true, modalSessionId: 5 }));
+
+      const { swipe } = store.getState().earnMedia;
+      expect(swipe.products.map((item) => item.productId)).toStrictEqual([2, 3, 1]);
+      expect(swipe.selectedProductId).toBe(2);
+      expect(swipe.activeModalSessionId).toBe(5);
+
+      vi.restoreAllMocks();
+    });
+
+    it('replaces deck order on applyShuffledSwipeProducts and clears session metadata on clearSwipeModalSession', () => {
+      const shuffled = earnMediaReducer(
+        undefined,
+        applyShuffledSwipeProducts({
+          products: [
+            { productId: 9, title: 'Gift 9', price: 100_000 },
+            { productId: 4, title: 'Gift 4', price: 200_000 },
+            { productId: 9, title: 'Gift 9 duplicate', price: 100_000 },
+          ],
+          modalSessionId: 7,
+        }),
+      );
+
+      expect(shuffled.swipe.products.map((item) => item.productId)).toStrictEqual([9, 4]);
+      expect(shuffled.swipe).toMatchObject({
+        selectedProductId: 9,
+        activeModalSessionId: 7,
+      });
+
+      const cleared = earnMediaReducer(shuffled, clearSwipeModalSession());
+      expect(cleared.swipe).toMatchObject({
+        selectedProductId: null,
+        activeModalSessionId: null,
+      });
+      expect(cleared.swipe.products.map((item) => item.productId)).toStrictEqual([9, 4]);
     });
   });
 

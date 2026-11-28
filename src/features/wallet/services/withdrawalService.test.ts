@@ -281,6 +281,23 @@ describe('withdrawal HTTP service', () => {
       });
     });
 
+    it('sends permanent=true in query and body when permanently deleting a bank account', async () => {
+      const spy = vi.spyOn(axiosClient, 'delete').mockResolvedValueOnce({
+        data: { id: 'ba-01', status: 'DISABLED', deletionMode: 'HARD_DELETED', deleted: true },
+      });
+
+      const result = await withdrawalService.deleteBankAccount({
+        id: 'ba-01',
+        permanent: true,
+      });
+
+      expect(spy).toHaveBeenCalledWith('/wallet/bank-accounts/ba-01', {
+        params: { permanent: true },
+        data: { permanent: true },
+      });
+      expect(result.deleted).toBeTruthy();
+    });
+
     it('calls POST /wallet/bank-accounts/:id/verify to verify account holder via provider', async () => {
       const spy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
         data: {
@@ -347,6 +364,37 @@ describe('withdrawal HTTP service', () => {
       expect(getSpy).toHaveBeenNthCalledWith(2, '/wallet/withdrawals/wd-501');
       expect(list.items).toHaveLength(1);
       expect(detail.withdrawalId).toBe('wd-501');
+    });
+
+    it('normalizes unwrapped array withdrawal responses with envelope pagination meta', async () => {
+      const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: [sampleWithdrawal],
+        meta: {
+          page: 1,
+          limit: 8,
+          total: 12,
+          totalPages: 2,
+          hasNext: true,
+          hasPrev: false,
+        },
+      });
+
+      const list = await withdrawalService.getWithdrawals({ page: 1, limit: 8 });
+
+      expect(getSpy).toHaveBeenCalledWith('/wallet/withdrawals', {
+        params: { page: 1, limit: 8 },
+      });
+      expect(list).toStrictEqual({
+        items: [sampleWithdrawal],
+        meta: {
+          page: 1,
+          limit: 8,
+          total: 12,
+          totalPages: 2,
+          hasNext: true,
+          hasPrev: false,
+        },
+      });
     });
   });
 });

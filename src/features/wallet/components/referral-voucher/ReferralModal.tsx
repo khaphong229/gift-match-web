@@ -9,7 +9,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { AppIcon, FeatureIcon, GigiMascot } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, CoinBadge, InlineAlert, Modal, Toast } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import {
   clearReferralFeedback,
@@ -270,25 +270,28 @@ const ReferralApplySection = (props: {
   const policyDisabled = !props.overview.policy.enabled || props.overview.policy.policyBlocked;
 
   if (props.overview.appliedReferralCode !== null) {
+    let applySuccessMessage = '';
+    if (props.lastApplyResult) {
+      applySuccessMessage =
+        props.lastApplyResult.coinsGrantedNow > 0
+          ? t('ref_apply_success_coins_desc', {
+              code: props.lastApplyResult.referralCode,
+              coins: formatCoinAmount(props.lastApplyResult.coinsGrantedNow),
+            })
+          : t('ref_apply_success_pending_desc', {
+              code: props.lastApplyResult.referralCode,
+            });
+    }
+
     return (
       <div className="flex flex-col gap-3 rounded-2xl border border-[#CFE8D8] bg-[#F3FAF6] p-4">
-        {props.lastApplyResult && (
-          <InlineAlert
-            variant="success"
-            title={t('ref_apply_success_title')}
-            message={
-              props.lastApplyResult.coinsGrantedNow > 0
-                ? t('ref_apply_success_coins_desc', {
-                    code: props.lastApplyResult.referralCode,
-                    coins: formatCoinAmount(props.lastApplyResult.coinsGrantedNow),
-                  })
-                : t('ref_apply_success_pending_desc', {
-                    code: props.lastApplyResult.referralCode,
-                  })
-            }
-            onClose={props.onDismissFeedback}
-          />
-        )}
+        <Toast
+          isOpen={Boolean(props.lastApplyResult)}
+          variant="success"
+          title={t('ref_apply_success_title')}
+          message={applySuccessMessage}
+          onClose={props.onDismissFeedback}
+        />
 
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -308,16 +311,13 @@ const ReferralApplySection = (props: {
       <h4 className="text-sm font-bold text-[#1C1F26]">{t('ref_apply_section_title')}</h4>
       <p className="mt-1 text-xs font-medium text-[#5B6170]">{t('ref_apply_section_desc')}</p>
 
-      {domainErrorText && (
-        <div className="mt-3">
-          <InlineAlert
-            variant="error"
-            title={t('ref_err_title')}
-            message={domainErrorText}
-            onClose={props.onDismissFeedback}
-          />
-        </div>
-      )}
+      <Toast
+        isOpen={Boolean(domainErrorText)}
+        variant="error"
+        title={t('ref_err_title')}
+        message={domainErrorText ?? ''}
+        onClose={props.onDismissFeedback}
+      />
 
       <form
         onSubmit={(e) => {
@@ -634,20 +634,25 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
           onRetry={() => {
             void dispatch(fetchReferralHistory(buildReferralHistoryQuery(historyFilters)));
           }}
+          onDismissError={() => {
+            dispatch(clearReferralFeedback());
+          }}
         />
       ) : (
         <div className="flex flex-col gap-5">
-          {overviewError && (
-            <InlineAlert
-              variant="error"
-              title={t('ref_overview_err_title')}
-              message={overviewError}
-              actionLabel={t('ref_retry_action')}
-              onActionClick={() => {
-                void dispatch(fetchMyReferralOverview());
-              }}
-            />
-          )}
+          <Toast
+            isOpen={Boolean(overviewError)}
+            variant="error"
+            title={t('ref_overview_err_title')}
+            message={overviewError ?? ''}
+            actionLabel={t('ref_retry_action')}
+            onActionClick={() => {
+              void dispatch(fetchMyReferralOverview());
+            }}
+            onClose={() => {
+              dispatch(clearReferralFeedback());
+            }}
+          />
 
           <ReferralOverviewContent
             overview={overview}

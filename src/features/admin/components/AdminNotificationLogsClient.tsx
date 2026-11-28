@@ -23,6 +23,9 @@ const getChannelBadgeClass = (ch: string) => {
   return 'bg-[#202530] text-[#A6ABB8]';
 };
 
+const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error && error.message.length > 0 ? error.message : fallback;
+
 export const AdminNotificationLogsClient: React.FC = () => {
   const [logs, setLogs] = useState<AdminNotificationLogItem[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -71,7 +74,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
         }
       } catch (error: unknown) {
         if (active) {
-          setFetchError((error as Error)?.message ?? 'Không thể tải danh sách nhật ký');
+          setFetchError(getErrorMessage(error, 'Không thể tải danh sách nhật ký'));
         }
       } finally {
         if (active) {
@@ -99,7 +102,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
-        message: (error as Error)?.message ?? 'Lỗi khi gửi lại thông báo',
+        message: getErrorMessage(error, 'Lỗi khi gửi lại thông báo'),
       });
     } finally {
       setResendingId(null);
@@ -107,7 +110,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
   };
 
   // Handle test dispatch
-  const handleSendTest = async (e: React.FormEvent) => {
+  const handleSendTest = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!testEmail) {
       setFeedback({
@@ -135,7 +138,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
-        message: (error as Error)?.message ?? 'Gửi thử nghiệm thất bại',
+        message: getErrorMessage(error, 'Gửi thử nghiệm thất bại'),
       });
     } finally {
       setIsDispatchingTest(false);
@@ -155,7 +158,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
-        message: (error as Error)?.message ?? 'Lỗi khi quét lịch nhắc',
+        message: getErrorMessage(error, 'Lỗi khi quét lịch nhắc'),
       });
     } finally {
       setIsLoading(false);
@@ -330,7 +333,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setIsTestModalOpen(true)}
+            onClick={() => {
+              setIsTestModalOpen(true);
+            }}
             className="inline-flex items-center gap-2 rounded-xl bg-[#0D7A5F] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#0D7A5F]/20 transition hover:bg-[#0b654e]"
           >
             <span>✉️</span>
@@ -351,7 +356,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
           <span>{feedback.message}</span>
           <button
             type="button"
-            onClick={() => setFeedback(null)}
+            onClick={() => {
+              setFeedback(null);
+            }}
             className="text-xs font-bold opacity-70 hover:opacity-100"
           >
             Đóng
@@ -397,7 +404,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
             <button
               key={c}
               type="button"
-              onClick={() => setChannel(c)}
+              onClick={() => {
+                setChannel(c);
+              }}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 channel === c
                   ? 'bg-[#0D7A5F] text-white'
@@ -421,7 +430,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
             <button
               key={s}
               type="button"
-              onClick={() => setSendStatus(s)}
+              onClick={() => {
+                setSendStatus(s);
+              }}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 sendStatus === s
                   ? 'bg-[#0D7A5F] text-white'
@@ -441,7 +452,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
           <input
             type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+            }}
             placeholder="Tìm theo email (tranghz...), tiêu đề..."
             className="w-full rounded-xl border border-[#2A2E39] bg-[#0E1117] px-3.5 py-2 text-xs text-white placeholder-[#6F768A] focus:border-[#0D7A5F] focus:outline-hidden"
           />
@@ -461,7 +474,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
               <h3 className="text-lg font-bold">Gửi thông báo thử nghiệm</h3>
               <button
                 type="button"
-                onClick={() => setIsTestModalOpen(false)}
+                onClick={() => {
+                  setIsTestModalOpen(false);
+                }}
                 className="text-[#8E95A5] hover:text-white"
               >
                 ✕
@@ -486,7 +501,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
                   type="email"
                   required
                   value={testEmail}
-                  onChange={(e) => setTestEmail(e.target.value)}
+                  onChange={(e) => {
+                    setTestEmail(e.target.value);
+                  }}
                   placeholder="Ví dụ: tranghz@giftmatch.vn"
                   className="mt-1.5 w-full rounded-xl border border-[#2A2E39] bg-[#0E1117] px-3.5 py-2 text-xs text-white focus:border-[#0D7A5F] focus:outline-hidden"
                 />
@@ -507,7 +524,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
                     <button
                       key={k}
                       type="button"
-                      onClick={() => setTestChannel(k)}
+                      onClick={() => {
+                        setTestChannel(k);
+                      }}
                       className={`flex-1 rounded-xl py-2 text-xs font-bold transition ${
                         testChannel === k
                           ? 'bg-[#0D7A5F] text-white'
@@ -532,7 +551,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
                   type="text"
                   required
                   value={testTitle}
-                  onChange={(e) => setTestTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTestTitle(e.target.value);
+                  }}
                   className="mt-1.5 w-full rounded-xl border border-[#2A2E39] bg-[#0E1117] px-3.5 py-2 text-xs text-white focus:border-[#0D7A5F] focus:outline-hidden"
                 />
               </div>
@@ -546,7 +567,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
                   required
                   rows={3}
                   value={testBody}
-                  onChange={(e) => setTestBody(e.target.value)}
+                  onChange={(e) => {
+                    setTestBody(e.target.value);
+                  }}
                   className="mt-1.5 w-full rounded-xl border border-[#2A2E39] bg-[#0E1117] px-3.5 py-2 text-xs text-white focus:border-[#0D7A5F] focus:outline-hidden"
                 />
               </div>
@@ -554,7 +577,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
               <div className="mt-6 flex justify-end gap-2 border-t border-[#2A2E39] pt-4">
                 <button
                   type="button"
-                  onClick={() => setIsTestModalOpen(false)}
+                  onClick={() => {
+                    setIsTestModalOpen(false);
+                  }}
                   className="rounded-xl bg-[#202530] px-4 py-2 text-xs font-bold text-[#A6ABB8] hover:bg-[#2A2E39] hover:text-white"
                 >
                   Hủy bỏ

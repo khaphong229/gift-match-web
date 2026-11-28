@@ -2,16 +2,15 @@
 
 /**
  * Các hộp thoại Thêm / Sửa đơn lẻ (`AdminBankFormModal`) và Nhập hàng loạt (`AdminBulkBanksModal`)
- * cho màn hình Quản lý Ngân hàng hỗ trợ Rút tiền + Tự động gia hạn (`/admin/banks`).
+ * cho màn hình Quản lý Ngân hàng hỗ trợ Rút tiền (`/admin/banks`).
  * Bảo toàn tuyệt đối chữ số `0` đầu của `bankBin` và yêu cầu xác nhận trước khi xóa dòng nháp.
  */
 
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
+import { Button, IconButton, Modal, Toast } from '@/components/ui';
 import type {
-  AdminBankExistingMandatePolicy,
   AdminBankItemDto,
   AdminBulkBankRowInput,
   AdminBulkBanksInput,
@@ -27,41 +26,6 @@ import { parseFormInt, trimToNull, trimToUndefined } from '../utils/adminFormPar
 
 export type BulkBankDraftRow = AdminBulkBankRowInput & {
   rowId: string;
-};
-
-/**
- * Converts an ISO string into a `datetime-local` input value (`YYYY-MM-DDTHH:mm`).
- *
- * @param iso - Optional ISO timestamp.
- * @returns Formatted local datetime string or empty string.
- */
-const toDateTimeLocalInput = (iso: string | null | undefined): string => {
-  if (!iso || iso.trim().length === 0) {
-    return '';
-  }
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-  return date.toISOString().slice(0, 16);
-};
-
-/**
- * Converts a `datetime-local` string to ISO-8601 string or `null`.
- *
- * @param raw - Raw datetime input string.
- * @returns ISO string or `null`.
- */
-const fromDateTimeLocalInput = (raw: string): string | null => {
-  const trimmed = raw.trim();
-  if (trimmed.length === 0) {
-    return null;
-  }
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) {
-    return null;
-  }
-  return parsed.toISOString();
 };
 
 /**
@@ -82,7 +46,6 @@ const parseBulkBankJsonRow = (item: unknown, index: number): BulkBankDraftRow | 
   if (bankBin.length === 0 && bankCode.length === 0) {
     return null;
   }
-  const autoRenew = typeof rec.supportsAutoRenew === 'boolean' ? rec.supportsAutoRenew : false;
   const withdrawal = typeof rec.supportsWithdrawal === 'boolean' ? rec.supportsWithdrawal : true;
   return {
     rowId: `json-${index}-${bankBin}`,
@@ -92,10 +55,7 @@ const parseBulkBankJsonRow = (item: unknown, index: number): BulkBankDraftRow | 
     shortName: typeof rec.shortName === 'string' ? rec.shortName.trim() : null,
     enabled: typeof rec.enabled === 'boolean' ? rec.enabled : true,
     supportsWithdrawal: withdrawal,
-    supportsAutoRenew: autoRenew,
-    providerSupported: autoRenew,
-    verifiedAt: autoRenew ? new Date().toISOString() : null,
-    source: autoRenew ? 'TINGEE_DIRECT_DEBIT_CERTIFIED' : 'MANUAL_ADMIN_ENTRY',
+    source: 'MANUAL_ADMIN_ENTRY',
     displayOrder: index,
   };
 };
@@ -128,7 +88,7 @@ const parseBulkBankJsonText = (trimmed: string): BulkBankDraftRow[] => {
 };
 
 /**
- * Parses CSV lines (`bankBin,bankCode,bankName,supportsWithdrawal,supportsAutoRenew`) into draft rows.
+ * Parses CSV lines (`bankBin,bankCode,bankName,supportsWithdrawal`) into draft rows.
  *
  * @param trimmed - Trimmed CSV text.
  * @returns Parsed draft rows.
@@ -147,7 +107,6 @@ const parseBulkBankCsvText = (trimmed: string): BulkBankDraftRow[] => {
     const bankCode = (cols[1] ?? '').toUpperCase();
     const bankName = cols[2] ?? bankCode;
     const withdrawalFlag = (cols[3] ?? 'true').toLowerCase() !== 'false';
-    const autoRenewFlag = (cols[4] ?? 'false').toLowerCase() === 'true';
     lineIndex += 1;
     rows.push({
       rowId: `csv-${lineIndex}-${bankBin}`,
@@ -157,10 +116,7 @@ const parseBulkBankCsvText = (trimmed: string): BulkBankDraftRow[] => {
       shortName: bankCode,
       enabled: true,
       supportsWithdrawal: withdrawalFlag,
-      supportsAutoRenew: autoRenewFlag,
-      providerSupported: autoRenewFlag,
-      verifiedAt: autoRenewFlag ? new Date().toISOString() : null,
-      source: autoRenewFlag ? 'TINGEE_DIRECT_DEBIT_CERTIFIED' : 'MANUAL_ADMIN_ENTRY',
+      source: 'MANUAL_ADMIN_ENTRY',
       displayOrder: lineIndex,
     });
   }
@@ -181,90 +137,6 @@ const parseBulkBankPasteText = (rawText: string): BulkBankDraftRow[] => {
   return trimmed.startsWith('[') ? parseBulkBankJsonText(trimmed) : parseBulkBankCsvText(trimmed);
 };
 
-/**
- * Renders the Direct Debit certification section required when `enabled && supportsAutoRenew`.
- *
- * @param props - Controlled certification fields.
- * @returns Certification form section.
- */
-const DirectDebitCertificationSection = (props: {
-  providerSupported: boolean;
-  verifiedAtLocal: string;
-  source: string;
-  onChangeProviderSupported: (next: boolean) => void;
-  onChangeVerifiedAtLocal: (next: string) => void;
-  onChangeSource: (next: string) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#F2B544] bg-[#FBF0D9]/65 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-extrabold text-[#7A5300]">
-          {t('banks_cert_section_title')}
-        </span>
-        <Badge variant="warning">{t('banks_cert_badge')}</Badge>
-      </div>
-
-      <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
-        <input
-          type="checkbox"
-          checked={props.providerSupported}
-          onChange={(e) => {
-            props.onChangeProviderSupported(e.target.checked);
-          }}
-          className="h-4 w-4 accent-[#0E7C6B]"
-        />
-        <span>{t('banks_field_provider_supported')}</span>
-      </label>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="admin-bank-verified-at"
-            className="mb-1 block text-xs font-bold text-[#1C1F26]"
-          >
-            {t('banks_field_verified_at')} *
-          </label>
-          <input
-            id="admin-bank-verified-at"
-            type="datetime-local"
-            value={props.verifiedAtLocal}
-            onChange={(e) => {
-              props.onChangeVerifiedAtLocal(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold text-[#1C1F26]"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="admin-bank-cert-source"
-            className="mb-1 block text-xs font-bold text-[#1C1F26]"
-          >
-            {t('banks_field_source')} *
-          </label>
-          <select
-            id="admin-bank-cert-source"
-            value={props.source}
-            onChange={(e) => {
-              props.onChangeSource(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold text-[#1C1F26]"
-          >
-            <option value="TINGEE_DIRECT_DEBIT_CERTIFIED">
-              {t('banks_source_tingee_certified')}
-            </option>
-            <option value="MERCHANT_WHITELIST_CERTIFIED">
-              {t('banks_source_merchant_whitelist')}
-            </option>
-          </select>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 type SingleBankFormDraft = {
   bankBin: string;
   bankCode: string;
@@ -273,11 +145,7 @@ type SingleBankFormDraft = {
   logoUrl: string;
   enabled: boolean;
   supportsWithdrawal: boolean;
-  supportsAutoRenew: boolean;
-  providerSupported: boolean;
-  verifiedAtLocal: string;
   source: string;
-  existingMandatePolicy: AdminBankExistingMandatePolicy;
   displayOrder: string;
   note: string;
   reason: string;
@@ -299,11 +167,7 @@ const createInitialBankDraft = (editing: AdminBankItemDto | null): SingleBankFor
       logoUrl: '',
       enabled: true,
       supportsWithdrawal: true,
-      supportsAutoRenew: false,
-      providerSupported: false,
-      verifiedAtLocal: '',
       source: 'MANUAL_ADMIN_ENTRY',
-      existingMandatePolicy: 'PAUSE_RENEWAL_NOTIFY_USER',
       displayOrder: '0',
       note: '',
       reason: '',
@@ -318,11 +182,7 @@ const createInitialBankDraft = (editing: AdminBankItemDto | null): SingleBankFor
     logoUrl: editing.logoUrl ?? '',
     enabled: editing.enabled,
     supportsWithdrawal: editing.supportsWithdrawal,
-    supportsAutoRenew: editing.supportsAutoRenew,
-    providerSupported: editing.providerSupported,
-    verifiedAtLocal: toDateTimeLocalInput(editing.verifiedAt),
-    source: editing.source,
-    existingMandatePolicy: editing.existingMandatePolicy,
+    source: editing.source || 'MANUAL_ADMIN_ENTRY',
     displayOrder: String(editing.displayOrder),
     note: editing.note ?? '',
     reason: '',
@@ -341,6 +201,7 @@ export const AdminBankFormModal = (props: {
   isSubmitting: boolean;
   mutationError: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmitCreate: (input: AdminCreateBankInput) => void;
   onSubmitUpdate: (input: AdminUpdateBankInput) => void;
 }) => {
@@ -354,22 +215,6 @@ export const AdminBankFormModal = (props: {
     setDraft((prev) => ({ ...prev, ...patch }));
   };
 
-  const handleAutoRenewToggle = (checked: boolean) => {
-    if (!checked) {
-      patchDraft({ supportsAutoRenew: false });
-      return;
-    }
-    const isCertifiedSource =
-      draft.source === 'TINGEE_DIRECT_DEBIT_CERTIFIED' ||
-      draft.source === 'MERCHANT_WHITELIST_CERTIFIED';
-    patchDraft({
-      supportsAutoRenew: true,
-      providerSupported: true,
-      verifiedAtLocal: draft.verifiedAtLocal || new Date().toISOString().slice(0, 16),
-      source: isCertifiedSource ? draft.source : 'TINGEE_DIRECT_DEBIT_CERTIFIED',
-    });
-  };
-
   const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     setValidationError(null);
@@ -381,11 +226,7 @@ export const AdminBankFormModal = (props: {
       logoUrl: trimToNull(draft.logoUrl),
       enabled: draft.enabled,
       supportsWithdrawal: draft.supportsWithdrawal,
-      supportsAutoRenew: draft.supportsAutoRenew,
-      providerSupported: draft.providerSupported,
-      verifiedAt: fromDateTimeLocalInput(draft.verifiedAtLocal),
-      source: draft.source.trim(),
-      existingMandatePolicy: draft.existingMandatePolicy,
+      source: draft.source.trim() || 'MANUAL_ADMIN_ENTRY',
       displayOrder: Math.max(0, parseFormInt(draft.displayOrder, 0)),
       note: trimToNull(draft.note),
       reason: trimToUndefined(draft.reason),
@@ -431,9 +272,16 @@ export const AdminBankFormModal = (props: {
       subtitle={modalSubtitle}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
@@ -449,7 +297,7 @@ export const AdminBankFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ bankBin: e.target.value });
               }}
-              placeholder="01201001"
+              placeholder="970436"
               className={`h-10.5 w-full rounded-xl border px-3 font-mono text-sm font-bold outline-none ${
                 editing
                   ? 'border-[#E2DED6] bg-[#EFECE6] text-[#5B6170]'
@@ -536,7 +384,7 @@ export const AdminBankFormModal = (props: {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 sm:grid-cols-2">
           <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
             <input
               type="checkbox"
@@ -560,84 +408,22 @@ export const AdminBankFormModal = (props: {
             />
             <span>{t('banks_flag_withdrawal')}</span>
           </label>
-
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
-            <input
-              type="checkbox"
-              checked={draft.supportsAutoRenew}
-              onChange={(e) => {
-                const { checked } = e.target;
-                handleAutoRenewToggle(checked);
-              }}
-              className="h-4 w-4 accent-[#0E7C6B]"
-            />
-            <span>{t('banks_flag_auto_renew')}</span>
-          </label>
         </div>
 
-        {draft.enabled && draft.supportsAutoRenew && (
-          <DirectDebitCertificationSection
-            providerSupported={draft.providerSupported}
-            verifiedAtLocal={draft.verifiedAtLocal}
-            source={draft.source}
-            onChangeProviderSupported={(next) => {
-              patchDraft({ providerSupported: next });
+        <div>
+          <label htmlFor="admin-bank-logo" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            {t('banks_field_logo_url')}
+          </label>
+          <input
+            id="admin-bank-logo"
+            type="url"
+            value={draft.logoUrl}
+            onChange={(e) => {
+              patchDraft({ logoUrl: e.target.value });
             }}
-            onChangeVerifiedAtLocal={(next) => {
-              patchDraft({ verifiedAtLocal: next });
-            }}
-            onChangeSource={(next) => {
-              patchDraft({ source: next });
-            }}
+            placeholder="https://..."
+            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
           />
-        )}
-
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="admin-bank-policy"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
-            >
-              {t('banks_field_mandate_policy')}
-            </label>
-            <select
-              id="admin-bank-policy"
-              value={draft.existingMandatePolicy}
-              onChange={(e) => {
-                patchDraft({
-                  existingMandatePolicy:
-                    e.target.value === 'ALLOW_EXISTING_ACTIVE_MANDATES'
-                      ? 'ALLOW_EXISTING_ACTIVE_MANDATES'
-                      : 'PAUSE_RENEWAL_NOTIFY_USER',
-                });
-              }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold text-[#1C1F26]"
-            >
-              <option value="PAUSE_RENEWAL_NOTIFY_USER">{t('banks_policy_pause_notify')}</option>
-              <option value="ALLOW_EXISTING_ACTIVE_MANDATES">
-                {t('banks_policy_allow_existing')}
-              </option>
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="admin-bank-logo"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
-            >
-              {t('banks_field_logo_url')}
-            </label>
-            <input
-              id="admin-bank-logo"
-              type="url"
-              value={draft.logoUrl}
-              onChange={(e) => {
-                patchDraft({ logoUrl: e.target.value });
-              }}
-              placeholder="https://..."
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
-            />
-          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
@@ -711,6 +497,7 @@ export const AdminBulkBanksModal = (props: {
   isSubmitting: boolean;
   mutationError: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onChangeDraftRows: (next: BulkBankDraftRow[]) => void;
   onRequestRemoveDraftRow: (row: BulkBankDraftRow) => void;
   onRequestClearDrafts: () => void;
@@ -735,9 +522,6 @@ export const AdminBulkBanksModal = (props: {
         shortName: '',
         enabled: true,
         supportsWithdrawal: true,
-        supportsAutoRenew: false,
-        providerSupported: false,
-        verifiedAt: null,
         source: 'MANUAL_ADMIN_ENTRY',
         displayOrder: props.draftRows.length + 1,
       },
@@ -773,14 +557,7 @@ export const AdminBulkBanksModal = (props: {
         shortName: trimToNull(row.shortName),
         enabled: row.enabled,
         supportsWithdrawal: row.supportsWithdrawal,
-        supportsAutoRenew: row.supportsAutoRenew,
-        providerSupported: row.supportsAutoRenew ? true : Boolean(row.providerSupported),
-        verifiedAt: row.supportsAutoRenew
-          ? (row.verifiedAt ?? new Date().toISOString())
-          : (row.verifiedAt ?? null),
-        source: row.supportsAutoRenew
-          ? 'TINGEE_DIRECT_DEBIT_CERTIFIED'
-          : (row.source ?? 'MANUAL_ADMIN_ENTRY'),
+        source: row.source ?? 'MANUAL_ADMIN_ENTRY',
         displayOrder: row.displayOrder ?? idx + 1,
       })),
       reason: trimToUndefined(reason),
@@ -807,9 +584,16 @@ export const AdminBulkBanksModal = (props: {
       subtitle={t('banks_bulk_modal_subtitle')}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
           <label htmlFor="bulk-bank-paste" className="mb-1 block text-xs font-bold text-[#1C1F26]">
@@ -822,7 +606,7 @@ export const AdminBulkBanksModal = (props: {
             onChange={(e) => {
               setPasteBuffer(e.target.value);
             }}
-            placeholder="01201001,UATB,Ngan hang UAT,true,false"
+            placeholder="970436,VCB,Vietcombank,true"
             className="w-full rounded-xl border border-[#C9C5BD] bg-white p-2.5 font-mono text-xs text-[#1C1F26] outline-none focus:border-[#0E7C6B]"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -862,7 +646,6 @@ export const AdminBulkBanksModal = (props: {
                   <th className="px-2.5 py-2">{t('banks_field_code')}</th>
                   <th className="px-2.5 py-2">{t('banks_field_name')}</th>
                   <th className="px-2.5 py-2 text-center">{t('banks_flag_withdrawal')}</th>
-                  <th className="px-2.5 py-2 text-center">{t('banks_flag_auto_renew')}</th>
                   <th className="px-2.5 py-2 text-right">{t('common_actions')}</th>
                 </tr>
               </thead>
@@ -914,28 +697,17 @@ export const AdminBulkBanksModal = (props: {
                         className="h-4 w-4 accent-[#0E7C6B]"
                       />
                     </td>
-                    <td className="px-2 py-2 text-center">
-                      <input
-                        type="checkbox"
-                        aria-label={t('banks_flag_auto_renew')}
-                        checked={row.supportsAutoRenew}
-                        onChange={(e) => {
-                          handleUpdateRow(row.rowId, { supportsAutoRenew: e.target.checked });
-                        }}
-                        className="h-4 w-4 accent-[#0E7C6B]"
-                      />
-                    </td>
-                    <td className="px-2 py-2 text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={t('common_delete')}
-                        onClick={() => {
-                          props.onRequestRemoveDraftRow(row);
-                        }}
-                      >
-                        <AppIcon name="trash" size={14} className="text-[#C2321F]" />
-                      </Button>
+                    <td className="px-2 py-2">
+                      <div className="flex items-center justify-end">
+                        <IconButton
+                          icon="trash"
+                          variant="danger"
+                          label={t('common_delete')}
+                          onClick={() => {
+                            props.onRequestRemoveDraftRow(row);
+                          }}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}

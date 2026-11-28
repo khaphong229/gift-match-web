@@ -8,7 +8,7 @@
 import { useTranslations } from 'next-intl';
 import type { FeatureIconName } from '@/components/icons';
 import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, InlineAlert } from '@/components/ui';
+import { Badge, Button, EmptyState, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   LuckySpinHistoryFiltersState,
@@ -398,6 +398,7 @@ export const LuckySpinHistoryPanel = (props: {
   errorMessage: string | null;
   onUpdateFilters: (next: Partial<LuckySpinHistoryFiltersState>) => void;
   onRetry: () => void;
+  onDismissError?: () => void;
   onBackToWheel: () => void;
 }) => {
   const t = useTranslations('Wallet');
@@ -408,14 +409,14 @@ export const LuckySpinHistoryPanel = (props: {
 
       <HistoryFilterBar filters={props.filters} onUpdateFilters={props.onUpdateFilters} />
 
-      {props.errorMessage && (
-        <InlineAlert
-          variant="error"
-          title={t('spin_err_title')}
-          message={props.errorMessage}
-          onActionClick={props.onRetry}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.errorMessage)}
+        variant="error"
+        title={t('spin_err_title')}
+        message={props.errorMessage ?? ''}
+        onActionClick={props.onRetry}
+        onClose={props.onDismissError}
+      />
 
       <HistoryItemsList
         isLoading={props.isLoading}

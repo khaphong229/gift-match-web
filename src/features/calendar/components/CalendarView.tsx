@@ -33,7 +33,8 @@ export const CalendarView = () => {
   );
 
   const eventsInSelectedMonth = useMemo(
-    () => getCalendarMonthEvents(combinedEvents, selectedMonth, selectedYear).map(({ event }) => event),
+    () =>
+      getCalendarMonthEvents(combinedEvents, selectedMonth, selectedYear).map(({ event }) => event),
     [combinedEvents, selectedMonth, selectedYear],
   );
 

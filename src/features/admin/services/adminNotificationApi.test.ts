@@ -1,10 +1,22 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fetchAdminNotificationLogs,
   resendNotification,
   testDispatchNotification,
   triggerCronScan,
 } from './adminNotificationApi';
+
+const buildJsonResponse = (body: unknown): Response => Response.json(body, { status: 200 });
+
+const readCalledUrl = (input: string | URL | Request | undefined): string => {
+  if (typeof input === 'string') {
+    return input;
+  }
+  if (input instanceof URL) {
+    return input.toString();
+  }
+  return input?.url ?? '';
+};
 
 describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
   beforeEach(() => {
@@ -33,10 +45,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
       limit: 20,
     };
 
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve(mockResponse),
-    } as Response);
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(buildJsonResponse(mockResponse));
     vi.stubGlobal('fetch', fetchSpy);
 
     const result = await fetchAdminNotificationLogs({
@@ -48,10 +57,10 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
     });
 
     const [firstCall] = fetchSpy.mock.calls;
-    const [calledUrl] = firstCall ?? [];
-    expect(String(calledUrl)).toContain('/api/v1/admin/notification-logs');
-    expect(String(calledUrl)).toContain('channel=EMAIL');
-    expect(String(calledUrl)).toContain('sendStatus=SENT');
+    const calledUrl = readCalledUrl(firstCall?.[0]);
+    expect(calledUrl).toContain('/api/v1/admin/notification-logs');
+    expect(calledUrl).toContain('channel=EMAIL');
+    expect(calledUrl).toContain('sendStatus=SENT');
     expect(result.items[0]?.targetEmail).toBe('tranghz@giftmatch.vn');
   });
 
@@ -62,19 +71,18 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
       log: { id: 6, sendStatus: 'SENT', targetEmail: 'tranghz@giftmatch.vn' },
     };
 
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve(mockRes),
-    } as Response);
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(buildJsonResponse(mockRes));
     vi.stubGlobal('fetch', fetchSpy);
 
     const result = await resendNotification(6, 'tranghz@giftmatch.vn');
     const [firstCall] = fetchSpy.mock.calls;
-    const [calledUrl, calledOpts] = firstCall ?? [];
+    const calledUrl = readCalledUrl(firstCall?.[0]);
+    const calledOpts = firstCall?.[1];
+    const bodyText = typeof calledOpts?.body === 'string' ? calledOpts.body : '{}';
 
-    expect(String(calledUrl)).toContain('/api/v1/admin/notification-logs/6/resend');
-    expect((calledOpts as RequestInit)?.method).toBe('POST');
-    expect(JSON.parse(String((calledOpts as RequestInit)?.body ?? '{}'))).toStrictEqual({
+    expect(calledUrl).toContain('/api/v1/admin/notification-logs/6/resend');
+    expect(calledOpts?.method).toBe('POST');
+    expect(JSON.parse(bodyText)).toStrictEqual({
       customTargetEmail: 'tranghz@giftmatch.vn',
     });
     expect(result.success).toBeTruthy();
@@ -87,10 +95,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
       log: { id: 7, sendStatus: 'SENT' },
     };
 
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve(mockRes),
-    } as Response);
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(buildJsonResponse(mockRes));
     vi.stubGlobal('fetch', fetchSpy);
 
     const result = await testDispatchNotification({
@@ -101,8 +106,8 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
     });
 
     const [firstCall] = fetchSpy.mock.calls;
-    const [calledUrl] = firstCall ?? [];
-    expect(String(calledUrl)).toContain('/api/v1/admin/notification-logs/test-dispatch');
+    const calledUrl = readCalledUrl(firstCall?.[0]);
+    expect(calledUrl).toContain('/api/v1/admin/notification-logs/test-dispatch');
     expect(result.success).toBeTruthy();
   });
 
@@ -115,10 +120,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
       logsCreated: 2,
     };
 
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve(mockRes),
-    } as Response);
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(buildJsonResponse(mockRes));
     vi.stubGlobal('fetch', fetchSpy);
 
     const result = await triggerCronScan(true);

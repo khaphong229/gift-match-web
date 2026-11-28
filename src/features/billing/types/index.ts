@@ -3,8 +3,8 @@
  *
  * Khai báo đầy đủ hợp đồng DTO cho danh sách gói thành viên (FREE / PLUS / PRO),
  * quyền lợi gói hiện tại của người dùng, luồng kích hoạt dùng thử (Trial),
- * thanh toán VietQR & Ủy quyền Trích nợ Tự động Direct Debit qua Tingee (TINGEE),
- * đối soát trạng thái đơn hàng, cũng như trạng thái Redux toàn cục của phân hệ Billing.
+ * thanh toán QR & gia hạn chủ động qua cổng payOS (`PAYOS`), cơ chế gửi email nhắc
+ * trước 3 ngày khi sắp hết hạn, đối soát trạng thái đơn hàng và Redux state của phân hệ Billing.
  */
 
 /**
@@ -38,6 +38,7 @@ export type SubscriptionPlanDto = {
   name: string;
   description: string | null;
   price: number;
+  vatRate?: number;
   currency: 'VND';
   billingCycleDays: number;
   features: SubscriptionPlanFeaturesDto;
@@ -64,7 +65,8 @@ export type SubscriptionStatusView =
 export type SubscriptionSyncStatus = 'SYNCED' | 'PENDING_SYNC' | 'NOT_APPLICABLE';
 
 /**
- * Tóm tắt phương thức thanh toán gắn với gói đăng ký hiện tại.
+ * Tóm tắt phương thức thanh toán gắn với gói đăng ký hiện tại
+ * (vẫn hỗ trợ đọc giá trị lịch sử `'DIRECT_DEBIT'` từ bản ghi cũ).
  *
  * @public
  */
@@ -74,18 +76,6 @@ export type SubscriptionPaymentMethodSummaryDto = {
   bankCode: string | null;
   maskedAccount: string | null;
   accountHolder: string | null;
-};
-
-/**
- * Tóm tắt ủy quyền trích nợ tự động (Direct Debit Mandate) của người dùng.
- *
- * @public
- */
-export type SubscriptionMandateSummaryDto = {
-  mandateIdMasked: string;
-  provider: string;
-  status: string;
-  authorizedAt: string | null;
 };
 
 /**
@@ -107,7 +97,7 @@ export type SubscriptionEntitlementDto = {
 };
 
 /**
- * Tóm tắt đơn thanh toán nâng cấp gói đang chờ người dùng hoàn tất.
+ * Tóm tắt đơn thanh toán nâng cấp/gia hạn gói đang chờ người dùng hoàn tất.
  *
  * @public
  */
@@ -147,10 +137,14 @@ export type SubscriptionMeResponseDto = {
   expiresAt: string | null;
   nextBillingAt: string | null;
   cancelledAt: string | null;
-  autoRenew: boolean;
   preferredProvider: string | null;
+  renewalMode?: 'MANUAL_QR_EMAIL_REMINDER';
+  renewalReminderDaysBefore?: number;
+  renewalReminderSentAt?: string | null;
+  daysUntilExpiry?: number | null;
+  canRenew?: boolean;
+  lastExpiredPlanCode?: string | null;
   paymentMethod: SubscriptionPaymentMethodSummaryDto | null;
-  mandate: SubscriptionMandateSummaryDto | null;
   entitlement: SubscriptionEntitlementDto;
   pendingPayment: SubscriptionPendingPaymentSummaryDto | null;
 };
@@ -162,9 +156,6 @@ export type SubscriptionMeResponseDto = {
  */
 export type StartSubscriptionTrialRequestDto = {
   planCode?: string;
-  autoRenewAfterTrial?: boolean;
-  trialAutoRenewConsent?: boolean;
-  mandateId?: string;
   idempotencyKey?: string;
 };
 
@@ -183,11 +174,8 @@ export type SubscriptionTrialResponseDto = {
   trialDays: number;
   startedAt: string;
   expiresAt: string;
-  autoRenew: boolean;
-  trialAutoRenewConsent: boolean;
   nextBillingAt: string | null;
-  paymentMethod: 'NONE' | 'DIRECT_DEBIT';
-  mandate: SubscriptionMandateSummaryDto | null;
+  paymentMethod: 'NONE';
   entitlement: SubscriptionEntitlementDto;
   tierSyncStatus: 'SYNCED' | 'PENDING_SYNC';
   idempotentReplay: boolean;
@@ -201,215 +189,84 @@ export type SubscriptionTrialResponseDto = {
 export type SubscriptionTrialErrorCode =
   | 'TRIAL_POLICY_NOT_ENABLED'
   | 'TRIAL_NOT_ELIGIBLE'
-  | 'TRIAL_AUTO_RENEW_REQUIRES_CONSENT_AND_MANDATE'
   | 'INVALID_SUBSCRIPTION_PLAN';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Hợp đồng Direct Debit Tingee (`GET/POST /subscriptions/direct-debit/*`)
+// Hợp đồng Tạo đơn Checkout QR & Đối soát trạng thái (`SVC-5` qua `PAYOS`)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Nguồn chứng thực ngân hàng hỗ trợ trích nợ tự động trên Tingee.
+ * Phương thức thanh toán chuẩn hóa trên `SVC-5` (chuyển khoản QR payOS).
  *
  * @public
  */
-export type DirectDebitBankSource =
-  | 'TINGEE_DIRECT_DEBIT_CERTIFIED'
-  | 'MERCHANT_WHITELIST_CERTIFIED'
-  | 'TEST_ONLY';
+export type CheckoutPaymentMethod = 'BANK_TRANSFER';
 
 /**
- * Thông tin một ngân hàng hỗ trợ Direct Debit từ `GET /subscriptions/direct-debit/banks`.
- * Lưu ý: `bankBin` là chuỗi chữ số có thể bắt đầu bằng `'0'` (ví dụ `'01202001'`).
+ * Nhà cung cấp cổng thanh toán chuẩn hóa cho toàn bộ luồng Checkout & Gia hạn QR.
  *
  * @public
  */
-export type DirectDebitBankItemDto = {
-  bankBin: string;
-  bankCode: string;
-  bankName: string;
-  shortName: string;
-  logoUrl: string | null;
-  provider: 'TINGEE';
-  providerSupported: true;
-  verifiedAt: string;
-  source: DirectDebitBankSource;
-  enabled: true;
-  displayOrder: number;
-  version: number;
-  isTestFixture: boolean;
-  audit: {
-    verifiedBy: string | null;
-    updatedBy: string | null;
-    updatedAt: string;
-  };
+export type CheckoutProvider = 'PAYOS';
+
+/**
+ * Thông tin mã voucher đã được xác thực và gắn vào đơn thanh toán Subscription.
+ *
+ * @public
+ */
+export type AppliedCheckoutVoucherDto = {
+  userVoucherId: string;
+  voucherId: string;
+  voucherCodeId: string;
+  code: string;
+  maskedCode: string;
+  title: string;
+  discountType: 'PERCENT' | 'FIXED_VND';
+  discountValue: number;
+  maxDiscountVnd: number | null;
+  minOrderVnd: number | null;
+  originalAmount: number;
+  discountAmount: number;
+  subtotalAmount?: number;
+  vatRate?: number;
+  vatAmount?: number;
+  finalAmount: number;
+  validUntil: string;
 };
 
 /**
- * Danh sách ngân hàng hỗ trợ Direct Debit từ `GET /subscriptions/direct-debit/banks`.
+ * Payload kiểm tra trước mã giảm giá gửi lên `POST /subscriptions/checkout/voucher-preview`.
  *
  * @public
  */
-export type DirectDebitSupportedBanksResponseDto = {
-  banks: DirectDebitBankItemDto[];
-  total: number;
-  provider: 'TINGEE';
-  environment: 'uat' | 'production';
-  whitelistReady: boolean;
-  providerBlocker: string | null;
+export type PreviewCheckoutVoucherRequestDto = {
+  planCode: string;
+  couponCode?: string;
+  voucherCode?: string;
 };
 
 /**
- * Payload khởi tạo ủy quyền trích nợ tự động gửi lên `POST /subscriptions/direct-debit/authorize`.
+ * Phản hồi xác thực và tính trước chiết khấu từ `POST /subscriptions/checkout/voucher-preview`.
  *
  * @public
  */
-export type AuthorizeDirectDebitMandateRequestDto = {
-  bankBin: string;
-  phone: string;
-  returnUrl: string;
-  accountHolderName?: string;
-  idempotencyKey?: string;
+export type PreviewCheckoutVoucherResponseDto = {
+  valid: true;
+  planCode: string;
+  planName: string;
+  originalAmount: number;
+  discountAmount: number;
+  subtotalAmount?: number;
+  vatRate?: number;
+  vatAmount?: number;
+  finalAmount: number;
+  currency: 'VND';
+  isFreeAfterDiscount: boolean;
+  voucher: AppliedCheckoutVoucherDto;
 };
 
 /**
- * Trạng thái ủy quyền trích nợ tự động (Mandate) trên Tingee.
- *
- * @public
- */
-export type DirectDebitMandateStatus =
-  | 'PENDING'
-  | 'ACTIVE'
-  | 'REVOKED'
-  | 'EXPIRED'
-  | 'FAILED'
-  | 'UNLINK_UNKNOWN';
-
-/**
- * Trạng thái xác nhận trừ tiền theo từng chu kỳ của Mandate.
- *
- * @public
- */
-export type ChargeConfirmationState =
-  | 'AWAITING_ACCOUNT_CONFIRMATION'
-  | 'PROVIDER_MANAGED'
-  | 'CONFIRMED_FOR_CURRENT_CYCLE'
-  | 'NOT_APPLICABLE';
-
-/**
- * Phản hồi khởi tạo ủy quyền Direct Debit từ `POST /subscriptions/direct-debit/authorize`.
- *
- * @public
- */
-export type AuthorizeDirectDebitMandateResponseDto = {
-  mandateId: string;
-  provider: 'TINGEE';
-  providerRequestId: string;
-  status: DirectDebitMandateStatus;
-  bankBin: string;
-  bankCode: string;
-  bankName: string;
-  maskedPhone: string;
-  maskedAccount: string | null;
-  authorizationUrl: string | null;
-  requiresAccountConfirmationPerCharge: boolean;
-  chargeConfirmationState: ChargeConfirmationState;
-  requiresReconciliation: boolean;
-  createdAt: string;
-  expiresAt: string;
-  replayed: boolean;
-};
-
-/**
- * Tham số truy vấn kiểm tra trạng thái Mandate qua `GET /subscriptions/direct-debit/status`.
- *
- * @public
- */
-export type DirectDebitMandateStatusQueryDto = {
-  mandateId?: string;
-  providerRequestId?: string;
-  refreshFromProvider?: 'true' | 'false';
-};
-
-/**
- * Phản hồi trạng thái ủy quyền Direct Debit hiện tại từ `GET /subscriptions/direct-debit/status`.
- *
- * @public
- */
-export type DirectDebitMandateStatusResponseDto = {
-  hasMandate: boolean;
-  mandateId: string | null;
-  provider: 'TINGEE' | null;
-  providerRequestId: string | null;
-  status: DirectDebitMandateStatus | 'NONE';
-  activationSource:
-    | 'SIGNED_REGISTER_WEBHOOK'
-    | 'PROVIDER_STATUS_API'
-    | 'SIGNED_WEBHOOK_AND_STATUS_API'
-    | null;
-  bankBin: string | null;
-  bankCode: string | null;
-  bankName: string | null;
-  maskedPhone: string | null;
-  maskedAccount: string | null;
-  authorizationUrl: string | null;
-  requiresAccountConfirmationPerCharge: boolean;
-  chargeConfirmationState: ChargeConfirmationState;
-  requiresReconciliation: boolean;
-  lastReconciliationError: string | null;
-  activatedAt: string | null;
-  revokedAt: string | null;
-  expiresAt: string | null;
-  updatedAt: string | null;
-};
-
-/**
- * Payload hủy liên kết ủy quyền Direct Debit gửi lên `POST /subscriptions/direct-debit/unlink`.
- *
- * @public
- */
-export type UnlinkDirectDebitMandateRequestDto = {
-  mandateId?: string;
-  reason?: string;
-};
-
-/**
- * Phản hồi sau khi hủy liên kết Mandate từ `POST /subscriptions/direct-debit/unlink`.
- *
- * @public
- */
-export type UnlinkDirectDebitMandateResponseDto = {
-  mandateId: string;
-  status: 'REVOKED' | 'UNLINK_UNKNOWN';
-  requiresReconciliation: boolean;
-  revokedAt: string | null;
-  autoRenewDisabled: boolean;
-  paidSubscriptionPreserved: boolean;
-  subscriptionExpiresAt: string | null;
-  message: string;
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Hợp đồng Tạo đơn Checkout & Đối soát trạng thái (`SVC-5` qua `TINGEE`)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Phương thức thanh toán chuẩn hóa trên `SVC-5`.
- *
- * @public
- */
-export type CheckoutPaymentMethod = 'BANK_TRANSFER' | 'DIRECT_DEBIT';
-
-/**
- * Nhà cung cấp cổng thanh toán chuẩn hóa cho toàn bộ luồng Checkout & Direct Debit.
- *
- * @public
- */
-export type CheckoutProvider = 'TINGEE';
-
-/**
- * Payload tạo đơn thanh toán gói cao cấp gửi lên `POST /subscriptions/checkout`.
- * Lưu ý: `autoRenewConsent` chỉ được `true` khi `paymentMethod === 'DIRECT_DEBIT'`.
+ * Payload tạo đơn thanh toán nâng cấp hoặc gia hạn gói cao cấp gửi lên `POST /subscriptions/checkout`.
  *
  * @public
  */
@@ -417,11 +274,12 @@ export type CheckoutSubscriptionRequestDto = {
   planCode: string;
   provider?: CheckoutProvider;
   paymentMethod?: CheckoutPaymentMethod;
-  mandateId?: string;
-  autoRenewConsent?: boolean;
+  isRenewal?: boolean;
   returnUrl?: string;
   cancelUrl?: string;
   idempotencyKey?: string;
+  couponCode?: string;
+  voucherCode?: string;
 };
 
 /**
@@ -442,50 +300,26 @@ export type CheckoutPlanSnapshotDto = {
 };
 
 /**
- * Thông tin liên kết thanh toán và mã QR động trả về từ cổng Tingee.
+ * Thông tin liên kết thanh toán và mã QR động trả về từ cổng payOS.
  *
  * @public
  */
 export type CheckoutPaymentLinkDto = {
   provider: string;
+  payosOrderCode?: number | null;
   providerOrderRef: string;
   checkoutUrl: string | null;
   qrCodeUrl: string;
   qrCode?: string | null;
   qrCodeImage?: string | null;
   qrAccount?: string | null;
+  accountName?: string | null;
   bankName?: string | null;
+  bankBin?: string | null;
   referenceLabelCode?: string | null;
   transferContent?: string | null;
   expiresAt: string;
   mode: 'LIVE' | 'UAT_FIXTURE';
-};
-
-/**
- * Thông tin lượt trích nợ Direct Debit gắn với đơn thanh toán.
- *
- * @public
- */
-export type CheckoutDirectDebitAttemptDto = {
-  attemptId: number;
-  mandateIdMasked: string;
-  attemptNumber: number;
-  status: 'PENDING' | 'PAID' | 'FAILED';
-  autoRenew: boolean;
-  mode: 'LIVE' | 'UAT_FIXTURE';
-};
-
-/**
- * Tóm tắt Mandate đính kèm trên đơn Checkout.
- *
- * @public
- */
-export type CheckoutMandateSummaryDto = {
-  mandateIdMasked: string;
-  provider: string;
-  bankCode: string | null;
-  maskedAccount: string | null;
-  status: string;
 };
 
 /**
@@ -496,9 +330,16 @@ export type CheckoutMandateSummaryDto = {
 export type CheckoutSubscriptionResponseDto = {
   orderId: string;
   orderCode: string;
+  payosOrderCode?: number | null;
   userId: number;
   planCode: string;
   amount: number;
+  originalAmount?: number;
+  discountAmount?: number;
+  subtotalAmount?: number;
+  vatRate?: number;
+  vatAmount?: number;
+  appliedVoucher?: AppliedCheckoutVoucherDto | null;
   currency: 'VND';
   provider: string;
   paymentMethod: CheckoutPaymentMethod;
@@ -507,7 +348,9 @@ export type CheckoutSubscriptionResponseDto = {
   qrCode?: string | null;
   qrCodeImage?: string | null;
   qrAccount?: string | null;
+  accountName?: string | null;
   bankName?: string | null;
+  bankBin?: string | null;
   transferContent?: string | null;
   checkoutUrl: string | null;
   createdAt: string;
@@ -515,14 +358,10 @@ export type CheckoutSubscriptionResponseDto = {
   idempotencyKey: string;
   requestFingerprint: string;
   idempotentReplay: boolean;
-  autoRenew: boolean;
-  autoRenewConsent: boolean;
   returnUrl: string | null;
   cancelUrl: string | null;
   planSnapshot: CheckoutPlanSnapshotDto;
   paymentLink: CheckoutPaymentLinkDto | null;
-  directDebitAttempt: CheckoutDirectDebitAttemptDto | null;
-  mandate: CheckoutMandateSummaryDto | null;
 };
 
 /**
@@ -539,7 +378,7 @@ export type CheckoutOrderStatus =
   | 'CANCELLED';
 
 /**
- * Kết quả kiểm tra đối soát trạng thái giao dịch với nhà cung cấp Tingee.
+ * Kết quả kiểm tra đối soát trạng thái giao dịch với cổng thanh toán payOS.
  *
  * @public
  */
@@ -557,6 +396,7 @@ export type CheckoutReconciliationInfoDto = {
 export type CheckoutOrderDetailResponseDto = {
   orderId: string;
   orderCode: string;
+  payosOrderCode?: number | null;
   userId: number;
   subscriptionId: number | null;
   planId: number;
@@ -567,18 +407,24 @@ export type CheckoutOrderDetailResponseDto = {
   provider: string;
   transactionType: 'INITIAL' | 'RENEWAL';
   amount: number;
+  originalAmount?: number;
+  discountAmount?: number;
+  subtotalAmount?: number;
+  vatRate?: number;
+  vatAmount?: number;
+  appliedVoucher?: AppliedCheckoutVoucherDto | null;
   amountPaid: number;
   currency: 'VND';
   status: CheckoutOrderStatus;
   isVerifiedPaid: boolean;
   subscriptionActivated: boolean;
-  autoRenew: boolean;
-  autoRenewConsent: boolean;
   qrCodeUrl: string | null;
   qrCode?: string | null;
   qrCodeImage?: string | null;
   qrAccount?: string | null;
+  accountName?: string | null;
   bankName?: string | null;
+  bankBin?: string | null;
   transferContent?: string | null;
   checkoutUrl: string | null;
   returnUrl: string | null;
@@ -587,8 +433,6 @@ export type CheckoutOrderDetailResponseDto = {
   requestFingerprint: string;
   planSnapshot: CheckoutPlanSnapshotDto;
   paymentLink: CheckoutPaymentLinkDto | null;
-  directDebitAttempt: CheckoutDirectDebitAttemptDto | null;
-  mandate: CheckoutMandateSummaryDto | null;
   reconciliation: CheckoutReconciliationInfoDto | null;
   createdAt: string;
   expiresAt: string | null;
@@ -609,10 +453,15 @@ export type PaymentStatusResponseDto = {
   planName: string;
   tier: SubscriptionTier;
   transactionType: 'INITIAL' | 'RENEWAL';
-  paymentMethod: CheckoutPaymentMethod;
+  paymentMethod: CheckoutPaymentMethod | 'DIRECT_DEBIT';
   provider: string;
   providerTxId: string | null;
   amount: number;
+  originalAmount?: number;
+  discountAmount?: number;
+  subtotalAmount?: number;
+  vatRate?: number;
+  vatAmount?: number;
   amountPaid: number;
   currency: 'VND';
   status: CheckoutOrderStatus;
@@ -628,18 +477,25 @@ export type PaymentStatusResponseDto = {
 };
 
 /**
- * Các mã lỗi nghiệp vụ trả về từ luồng Checkout và Direct Debit của `SVC-5`.
+ * Các mã lỗi nghiệp vụ trả về từ luồng Checkout của `SVC-5`.
  *
  * @public
  */
 export type BillingCheckoutErrorCode =
   | 'PLAN_ALREADY_ACTIVE'
-  | 'UNSUPPORTED_DIRECT_DEBIT_BANK'
-  | 'INVALID_BANK_BIN'
-  | 'INVALID_PHONE_NUMBER'
-  | 'INACTIVE_MANDATE'
-  | 'MANDATE_ALREADY_ACTIVE'
-  | 'IDEMPOTENCY_KEY_REUSED';
+  | 'IDEMPOTENCY_KEY_REUSED'
+  | 'PAYMENT_PROVIDER_NOT_CONFIGURED'
+  | 'PAYOS_SERVICE_UNAVAILABLE'
+  | 'VOUCHER_NOT_FOUND'
+  | 'VOUCHER_NOT_ACTIVE'
+  | 'VOUCHER_NOT_OWNED'
+  | 'VOUCHER_EXPIRED'
+  | 'VOUCHER_NOT_YET_VALID'
+  | 'VOUCHER_ALREADY_USED'
+  | 'VOUCHER_REVOKED'
+  | 'VOUCHER_MIN_ORDER_NOT_MET'
+  | 'VOUCHER_NOT_APPLICABLE_FOR_SUBSCRIPTION'
+  | 'INVALID_VOUCHER_CODE_FORMAT';
 
 /**
  * Dữ liệu tóm tắt đơn thanh toán đã xác thực thành công (`isVerifiedPaid === true`) cho `PaymentSuccessModal`.
@@ -653,7 +509,6 @@ export type VerifiedPaymentSummary = {
   tier: SubscriptionTier;
   amount: number;
   billingCycleDays: number;
-  autoRenew: boolean;
   isPendingSync: boolean;
   paidAt: string | null;
   expiresAt: string | null;
@@ -661,7 +516,7 @@ export type VerifiedPaymentSummary = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Kiểu dữ liệu phục vụ màn Quản lý gói (`/quan-ly-goi`) & hiển thị VietQR dự phòng
+// Kiểu dữ liệu phục vụ màn Quản lý gói (`/quan-ly-goi`)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Định danh chu kỳ gói trong màn Quản lý gói hiện hữu */
@@ -698,10 +553,20 @@ export type BillingTransaction = {
 /** Thông tin gói đăng ký rút gọn dùng trên màn Quản lý gói */
 export type UserSubscription = {
   planId: BillingPlanId;
+  planCode?: string;
+  planName?: string;
   status: 'active' | 'canceled' | 'expired';
   expiresAt: string | null;
-  autoRenew: boolean;
   paymentMethod: PaymentMethod;
+};
+
+/** Phản hồi hủy gói từ `POST /subscriptions/cancel` */
+export type CancelSubscriptionResponseDto = {
+  subscriptionId: number;
+  status: 'CANCELLED';
+  expiresAt: string | null;
+  cancelledAt: string | null;
+  message?: string;
 };
 
 /** Trạng thái Redux toàn cục của feature Billing */
@@ -721,12 +586,10 @@ export type BillingState = {
   checkoutOrderDetail: CheckoutOrderDetailResponseDto | null;
   paymentStatusDetail: PaymentStatusResponseDto | null;
   reconcileStatus: 'idle' | 'loading' | 'failed';
-  directDebitBanks: DirectDebitSupportedBanksResponseDto | null;
-  directDebitMandate: DirectDebitMandateStatusResponseDto | null;
-  directDebitAuthResult: AuthorizeDirectDebitMandateResponseDto | null;
-  directDebitStatus: 'idle' | 'loading' | 'succeeded' | 'failed';
-  directDebitErrorMessage: string | null;
-  directDebitErrorCode: string | null;
+  voucherPreview: PreviewCheckoutVoucherResponseDto | null;
+  voucherPreviewStatus: 'idle' | 'loading' | 'succeeded' | 'failed';
+  voucherPreviewErrorMessage: string | null;
+  voucherPreviewErrorCode: string | null;
   transactions: BillingTransaction[];
   selectedPlanId: PaidBillingPlanId;
 };

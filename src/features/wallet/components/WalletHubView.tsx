@@ -3,8 +3,13 @@
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { InlineAlert } from '@/components/ui';
+import { Toast } from '@/components/ui';
 import { UserLayout } from '@/components/user';
+import {
+  CLIENT_BILLING_CONTAINER_CLASS,
+  CLIENT_BILLING_EYEBROW_CLASS,
+  CLIENT_BILLING_PAGE_TITLE_CLASS,
+} from '@/features/billing/constants/clientLayout';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import { fetchMyVouchers } from '@/features/wallet/slices/referralVoucherSlice';
 import {
@@ -108,46 +113,46 @@ const WalletFeedbackBanners = (props: {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {props.overviewError && (
-        <InlineAlert
-          variant="error"
-          title={t('overview_error_title')}
-          message={props.overviewError}
-          onActionClick={props.onRetryOverview}
-          onClose={props.onDismiss}
-        />
-      )}
+    <>
+      <Toast
+        isOpen={Boolean(props.overviewError)}
+        variant="error"
+        title={t('overview_error_title')}
+        message={props.overviewError ?? ''}
+        onActionClick={props.onRetryOverview}
+        onClose={props.onDismiss}
+      />
 
-      {props.lastCheckinCoinsEarned !== null && (
-        <InlineAlert
-          variant="success"
-          title={t('checkin_success_title')}
-          message={t('checkin_success_desc', {
-            coins: formatCoinAmount(props.lastCheckinCoinsEarned),
-          })}
-          onClose={props.onDismiss}
-        />
-      )}
+      <Toast
+        isOpen={props.lastCheckinCoinsEarned !== null}
+        variant="success"
+        title={t('checkin_success_title')}
+        message={
+          props.lastCheckinCoinsEarned === null
+            ? ''
+            : t('checkin_success_desc', {
+                coins: formatCoinAmount(props.lastCheckinCoinsEarned),
+              })
+        }
+        onClose={props.onDismiss}
+      />
 
-      {props.alreadyCheckedInNotice && (
-        <InlineAlert
-          variant="info"
-          title={t('checkin_already_title')}
-          message={t('checkin_already_desc')}
-          onClose={props.onDismiss}
-        />
-      )}
+      <Toast
+        isOpen={props.alreadyCheckedInNotice}
+        variant="info"
+        title={t('checkin_already_title')}
+        message={t('checkin_already_desc')}
+        onClose={props.onDismiss}
+      />
 
-      {props.checkinSubmitError && (
-        <InlineAlert
-          variant="error"
-          title={t('checkin_error_title')}
-          message={props.checkinSubmitError}
-          onClose={props.onDismiss}
-        />
-      )}
-    </div>
+      <Toast
+        isOpen={Boolean(props.checkinSubmitError)}
+        variant="error"
+        title={t('checkin_error_title')}
+        message={props.checkinSubmitError ?? ''}
+        onClose={props.onDismiss}
+      />
+    </>
   );
 };
 
@@ -206,6 +211,9 @@ const WalletModalCoordinator = (props: {
         onRetryLoad={() => {
           void dispatch(fetchCheckinStatus({ month: checkinSelectedMonth }));
         }}
+        onDismissError={() => {
+          dispatch(clearWalletFeedback());
+        }}
         onCheckin={props.onCheckin}
         onClose={props.onClose}
       />
@@ -223,6 +231,9 @@ const WalletModalCoordinator = (props: {
         onUpdateFilters={handleUpdateLedgerFilters}
         onRetry={() => {
           void dispatch(fetchWalletLedger(ledgerFilters));
+        }}
+        onDismissError={() => {
+          dispatch(clearWalletFeedback());
         }}
         onClose={props.onClose}
       />
@@ -372,15 +383,11 @@ export const WalletHubView = () => {
 
   return (
     <UserLayout activeNav="coin" coinBalance={balances.availableCoin}>
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-7 px-4 py-6 pb-20 sm:px-6">
+      <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
         <div>
-          <span className="text-xs font-extrabold tracking-widest text-[#0E7C6B] uppercase">
-            {t('hub_eyebrow')}
-          </span>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#1C1F26] sm:text-3xl">
-            {t('hub_title')}
-          </h1>
-          <p className="mt-1 text-sm font-medium text-[#5B6170] sm:text-base">
+          <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('hub_eyebrow')}</span>
+          <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>{t('hub_title')}</h1>
+          <p className="mt-1.5 text-base font-medium text-[#5B6170] sm:text-lg">
             {t('hub_subtitle')}
           </p>
         </div>
