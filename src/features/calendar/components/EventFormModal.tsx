@@ -1,8 +1,16 @@
 'use client';
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarIcon, CheckIcon, ChevronDownIcon, CloseIcon, PlusIcon } from '@/components/icons';
+import {
+  BellIcon,
+  CalendarIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  PlusIcon,
+} from '@/components/icons';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
+import { updateNotificationSettingsThunk } from '@/features/notification/slices/notificationSlice';
 import { createRecipient } from '@/features/recipient/slices/recipientSlice';
 import type { RecipientRelationship } from '@/features/recipient/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
@@ -179,17 +187,22 @@ const reminderOptions = [
   {
     value: 7,
     label: 'Nhắc nhở trước 7 ngày',
-    days: [7, 3, 1],
+    days: [7, 3, 1, 0],
   },
   {
     value: 3,
     label: 'Nhắc nhở trước 3 ngày',
-    days: [3, 1],
+    days: [3, 1, 0],
   },
   {
     value: 1,
     label: 'Nhắc nhở trước 1 ngày',
-    days: [1],
+    days: [1, 0],
+  },
+  {
+    value: 0,
+    label: 'Nhắc đúng ngày diễn ra',
+    days: [0],
   },
 ];
 
@@ -345,6 +358,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   const [remindTime, setRemindTime] = useState<string>('08:00');
   const [channels, setChannels] = useState<string[]>(['EMAIL']);
   const [notesValue, setNotesValue] = useState('');
+  const [showWebPushConfirmModal, setShowWebPushConfirmModal] = useState(false);
+  const [isSubscribingPush, setIsSubscribingPush] = useState(false);
 
   // UI status helpers
   const [formError, setFormError] = useState<string | null>(null);
@@ -725,6 +740,35 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     [eventTypeOptions],
   );
 
+  const handleConfirmEnableWebPush = async () => {
+    setIsSubscribingPush(true);
+    try {
+      const currentUserId = user?.id ? Number(user.id) : 5;
+      const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
+      const res = await subscribeToPushNotifications(currentUserId, currentUserEmail);
+      if (res.success && res.permission === 'granted') {
+        setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
+        // Tự động bật và lưu cấu hình Web Push cho mọi lần sau
+        await dispatch(updateNotificationSettingsThunk({ channelWebPush: true })).unwrap();
+        setShowWebPushConfirmModal(false);
+      } else {
+        if (res.permission === 'denied') {
+          reportValidationError(
+            'channels',
+            'Bạn đã từ chối nhận thông báo trình duyệt. Vui lòng bấm vào biểu tượng ổ khóa 🔒 trên thanh địa chỉ để Cho phép thông báo.',
+          );
+        } else if (res.error) {
+          reportValidationError('channels', res.error);
+        }
+        setShowWebPushConfirmModal(false);
+      }
+    } catch {
+      setShowWebPushConfirmModal(false);
+    } finally {
+      setIsSubscribingPush(false);
+    }
+  };
+
   const toggleChannel = async (channel: string) => {
     if (isPastNonRecurringDate) {
       return;
@@ -732,18 +776,15 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
     clearValidationError();
 
-    if (channel === 'WEB_PUSH' && !channels.includes('WEB_PUSH')) {
+    if (channel === 'WEB_PUSH') {
+      if (channels.includes('WEB_PUSH')) {
+        // Tắt Web Push
+        setChannels((prev) => prev.filter((c) => c !== 'WEB_PUSH'));
+        return;
+      }
+
+      // Người dùng bấm chọn Web Push -> Hiển thị popup xin quyền xác nhận
       if (typeof window !== 'undefined' && 'Notification' in window) {
-        const currentUserId = user?.id ? Number(user.id) : 5;
-        const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
-
-        if (Notification.permission === 'granted') {
-          // Quyền đã được cấp -> Bật bình thường và đồng bộ đăng ký thiết bị ngầm
-          setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
-          void subscribeToPushNotifications(currentUserId, currentUserEmail);
-          return;
-        }
-
         if (Notification.permission === 'denied') {
           reportValidationError(
             'channels',
@@ -752,26 +793,11 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
           return;
         }
 
-        // Quyền đang tắt (chưa cấp) -> Popup xin quyền người dùng
-        try {
-          const res = await subscribeToPushNotifications(currentUserId, currentUserEmail);
-          if (res.success && res.permission === 'granted') {
-            setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
-          } else {
-            if (res.permission === 'denied') {
-              reportValidationError(
-                'channels',
-                'Bạn đã từ chối nhận thông báo trình duyệt. Hệ thống sẽ ưu tiên gửi nhắc qua Email.',
-              );
-            } else if (res.error) {
-              reportValidationError('channels', res.error);
-            }
-          }
-        } catch {
-          // ignore
-        }
+        // Mở popup xin quyền cho người dùng xác nhận
+        setShowWebPushConfirmModal(true);
         return;
       }
+
       setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
       return;
     }
@@ -1605,6 +1631,55 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
           </div>
         </form>
       </div>
+
+      {/* Web Push Permission Request In-App Modal */}
+      {showWebPushConfirmModal && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="animate-in fade-in zoom-in-95 flex w-full max-w-md flex-col gap-4 rounded-3xl border border-[#DAD6CE] bg-white p-6 shadow-2xl duration-150">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#E2F1EE] text-[#0E7C6B]">
+                <BellIcon size={24} />
+              </div>
+              <div>
+                <h3 className="text-[17px] font-black text-[#1C1F26]">
+                  Cấp quyền nhận thông báo Web Push?
+                </h3>
+                <p className="text-xs font-semibold text-[#5B6170]">
+                  Nhắc nhở ngày đặc biệt trực tiếp trên thiết bị
+                </p>
+              </div>
+            </div>
+
+            <p className="text-[13px] leading-relaxed font-medium text-[#5B6170]">
+              GiftMatch sẽ gửi thông báo đẩy đến trình duyệt của bạn vào đúng giờ nhắc hẹn (kể cả
+              khi bạn không mở trang web) để bạn không bao giờ quên tặng quà cho những người thân
+              yêu.
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowWebPushConfirmModal(false);
+                }}
+                className="rounded-full border border-[#DAD6CE] bg-white px-4 py-2 text-xs font-bold text-[#1C1F26] transition hover:bg-[#F7F5F0]"
+              >
+                Để sau
+              </button>
+              <button
+                type="button"
+                disabled={isSubscribingPush}
+                onClick={() => {
+                  void handleConfirmEnableWebPush();
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-[#0E7C6B] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0A5F52] disabled:opacity-60"
+              >
+                {isSubscribingPush ? 'Đang kích hoạt...' : 'Đồng ý & Bật thông báo'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

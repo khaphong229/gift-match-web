@@ -24,7 +24,7 @@ export const initialNotificationSettings: NotificationSettings = {
   promotionsAndVouchers: false,
   dailyCheckinReminder: true,
   luckySpinReminder: true,
-  channelWebPush: true,
+  channelWebPush: false,
   channelEmail: true,
   channelInApp: true,
 };

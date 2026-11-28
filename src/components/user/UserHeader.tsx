@@ -461,16 +461,28 @@ export const UserHeader = (props: UserHeaderProps) => {
   };
 
   useEffect(() => {
-    if (isAuthenticated) {
-      void dispatch(fetchNotifications({ userId: user?.id ? Number(user.id) : 5 }));
-      if (
-        props.coinBalance === undefined &&
-        walletAvailableCoin === undefined &&
-        walletOverviewStatus === 'idle'
-      ) {
-        void dispatch(fetchWalletOverview());
-      }
+    if (!isAuthenticated) {
+      return;
     }
+
+    const uid = user?.id ? Number(user.id) : 5;
+    void dispatch(fetchNotifications({ userId: uid }));
+    if (
+      props.coinBalance === undefined &&
+      walletAvailableCoin === undefined &&
+      walletOverviewStatus === 'idle'
+    ) {
+      void dispatch(fetchWalletOverview());
+    }
+
+    // Tự động kiểm tra và cập nhật số lượng thông báo mới mỗi 15 giây
+    const pollTimer = setInterval(() => {
+      void dispatch(fetchNotifications({ userId: uid }));
+    }, 15_000);
+
+    return () => {
+      clearInterval(pollTimer);
+    };
   }, [
     dispatch,
     isAuthenticated,
