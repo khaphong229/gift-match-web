@@ -37,9 +37,13 @@ describe('notificationApi', () => {
     vi.mocked(axiosClient.patch).mockResolvedValueOnce({ data: mockUpdated });
 
     const result = await notificationApi.markAsRead(1);
-    expect(axiosClient.patch).toHaveBeenCalledWith('/v1/notifications/1/read', {}, {
-      params: { userId: 5 },
-    });
+    expect(axiosClient.patch).toHaveBeenCalledWith(
+      '/v1/notifications/1/read',
+      {},
+      {
+        params: { userId: 5 },
+      },
+    );
     expect(result).toStrictEqual(mockUpdated);
   });
 
@@ -48,9 +52,13 @@ describe('notificationApi', () => {
     vi.mocked(axiosClient.patch).mockResolvedValueOnce({ data: mockResponse });
 
     const result = await notificationApi.markAllAsRead(5);
-    expect(axiosClient.patch).toHaveBeenCalledWith('/v1/notifications/read-all', {}, {
-      params: { userId: 5 },
-    });
+    expect(axiosClient.patch).toHaveBeenCalledWith(
+      '/v1/notifications/read-all',
+      {},
+      {
+        params: { userId: 5 },
+      },
+    );
     expect(result).toStrictEqual(mockResponse);
   });
 

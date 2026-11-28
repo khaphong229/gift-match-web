@@ -80,6 +80,58 @@ const formatSuggestionsCount = (products?: unknown[]): string => {
   return '—';
 };
 
+const computePendingCountdown = (item: AdminNotificationLogItem): string => {
+  if (item.sendStatus !== 'PENDING') {
+    return '';
+  }
+
+  let targetTimeMs: number | null = null;
+  if (item.scheduledAt) {
+    const t = new Date(item.scheduledAt).getTime();
+    if (!Number.isNaN(t)) {
+      targetTimeMs = t;
+    }
+  }
+
+  if (!targetTimeMs && item.body) {
+    const timeMatch = /lúc\s+(\d{1,2}:\d{2})/iu.exec(item.body);
+    const dateMatch = /ngày\s+(\d{1,2}\/\d{1,2}\/\d{4})/iu.exec(item.body);
+    if (timeMatch?.[1]) {
+      const [h, m] = timeMatch[1].split(':').map(Number);
+      const target = new Date();
+      if (dateMatch?.[1]) {
+        const [d, mon, y] = dateMatch[1].split('/').map(Number);
+        if (y !== undefined && d !== undefined) {
+          target.setFullYear(y, (mon ?? 1) - 1, d);
+        }
+      }
+      target.setHours(h ?? 8, m ?? 0, 0, 0);
+      targetTimeMs = target.getTime();
+    }
+  }
+
+  if (!targetTimeMs) {
+    return 'Đang chờ đến giờ gửi';
+  }
+
+  const diffMs = targetTimeMs - Date.now();
+  if (diffMs <= 0) {
+    return 'Đang quét gửi (sắp hoàn tất)';
+  }
+
+  const diffMins = Math.ceil(diffMs / 60000);
+  if (diffMins < 60) {
+    return `Còn ~${diffMins} phút`;
+  }
+  const hours = Math.floor(diffMins / 60);
+  const remainingMins = diffMins % 60;
+  if (diffMins < 1440) {
+    return `Còn ~${hours}h ${remainingMins > 0 ? `${remainingMins}p` : ''}`;
+  }
+  const days = Math.floor(diffMins / 1440);
+  return `Còn ~${days} ngày nữa`;
+};
+
 const formatLogTime = (dateStr: string): string => {
   try {
     const d = new Date(dateStr);
@@ -209,14 +261,30 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
                   </span>
                 )}
                 {item.sendStatus === 'PENDING' && (
-                  <span className="inline-block rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
-                    PENDING
-                  </span>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="inline-block rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
+                      PENDING
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#2563EB]">
+                      {computePendingCountdown(item)}
+                    </span>
+                  </div>
                 )}
               </td>
 
               <td className="px-5 py-3.5 whitespace-nowrap text-[#71717A]">
-                {formatLogTime(item.createdAt)}
+                {item.sendStatus === 'PENDING' ? (
+                  <div className="flex flex-col text-[11px]">
+                    <span className="font-semibold text-[#1C1F26]">
+                      {formatLogTime(item.scheduledAt || item.createdAt)}
+                    </span>
+                    <span className="text-[10px] text-[#2563EB]">
+                      (Dự kiến gửi)
+                    </span>
+                  </div>
+                ) : (
+                  formatLogTime(item.createdAt)
+                )}
               </td>
 
               <td className="px-5 py-3.5 text-right whitespace-nowrap">
@@ -322,14 +390,21 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
                   <span className="font-bold text-[#D9381E]">FAILED (Lỗi phát tin)</span>
                 )}
                 {item.sendStatus === 'PENDING' && (
-                  <span className="font-bold text-[#1D4ED8]">PENDING (Đang chờ đến giờ gửi)</span>
+                  <div className="flex flex-col">
+                    <span className="font-bold text-[#1D4ED8]">PENDING (Đang chờ đến giờ gửi)</span>
+                    <span className="text-[11px] font-semibold text-[#2563EB]">
+                      {computePendingCountdown(item)}
+                    </span>
+                  </div>
                 )}
               </div>
             </div>
             <div>
-              <span className="text-[#71717A]">Thời gian:</span>
+              <span className="text-[#71717A]">
+                {item.sendStatus === 'PENDING' ? 'Dự kiến gửi:' : 'Thời gian tạo:'}
+              </span>
               <div className="font-semibold text-[#1C1F26]">
-                {new Date(item.createdAt).toLocaleString('vi-VN')}
+                {new Date(item.scheduledAt || item.createdAt).toLocaleString('vi-VN')}
               </div>
             </div>
           </div>
@@ -715,8 +790,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
     setIsResendingAll(true);
     const results = await Promise.allSettled(
-      failedLogs.map(async (item) =>
-        await resendNotification(item.id, item.targetEmail ?? 'tranghz2003@gmail.com'),
+      failedLogs.map(
+        async (item) =>
+          await resendNotification(item.id, item.targetEmail ?? 'tranghz2003@gmail.com'),
       ),
     );
     const successCount = results.filter((r) => r.status === 'fulfilled').length;

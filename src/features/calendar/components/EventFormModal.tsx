@@ -204,6 +204,11 @@ const reminderOptions = [
     label: 'Nhắc đúng ngày diễn ra',
     days: [0],
   },
+  {
+    value: -1,
+    label: 'Không nhắc nhở',
+    days: [],
+  },
 ];
 
 const formatDateInput = (value: string) => {
@@ -290,6 +295,7 @@ const parseEventDate = (
 export const EventFormModal = (props: { onSuccess: (message: string) => void }) => {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const notificationSettings = useAppSelector((state) => state.notification.settings);
   const isModalOpen = useAppSelector((state) => state.calendar.isModalOpen);
   const editingEvent = useAppSelector((state) => state.calendar.editingEvent);
   const createDate = useAppSelector((state) => state.calendar.createDate);
@@ -783,22 +789,34 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
         return;
       }
 
-      // Người dùng bấm chọn Web Push -> Hiển thị popup xin quyền xác nhận
-      if (typeof window !== 'undefined' && 'Notification' in window) {
-        if (Notification.permission === 'denied') {
-          reportValidationError(
-            'channels',
-            'Trình duyệt đang chặn thông báo. Vui lòng bấm vào biểu tượng ổ khóa 🔒 trên thanh địa chỉ để Cho phép thông báo.',
-          );
-          return;
-        }
+      // Người dùng bấm chọn Web Push:
+      // Nếu trình duyệt đã được cấp quyền và user đã bật Web Push trước đó -> Bật luôn, KHÔNG mở lại popup xin quyền
+      const isAlreadyGranted =
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted' &&
+        Boolean(notificationSettings?.channelWebPush);
 
-        // Mở popup xin quyền cho người dùng xác nhận
-        setShowWebPushConfirmModal(true);
+      if (isAlreadyGranted) {
+        setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
         return;
       }
 
-      setChannels((prev) => [...new Set([...prev, 'WEB_PUSH'])]);
+      // Nếu trình duyệt đang chặn thông báo
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'denied'
+      ) {
+        reportValidationError(
+          'channels',
+          'Trình duyệt đang chặn thông báo. Vui lòng bấm vào biểu tượng ổ khóa 🔒 trên thanh địa chỉ để Cho phép thông báo.',
+        );
+        return;
+      }
+
+      // Chỉ hiển thị popup xin quyền lần đầu khi user chưa bật Web Push
+      setShowWebPushConfirmModal(true);
       return;
     }
 
@@ -864,14 +882,15 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
     // 4. Map reminder offset to array
     const selectedRemind = reminderOptions.find((opt) => opt.value === remindOffset);
-    const remindDaysBefore = selectedRemind ? selectedRemind.days : [3, 2, 1];
+    const isNoReminder = remindOffset === -1;
+    const remindDaysBefore = selectedRemind ? selectedRemind.days : [3, 1, 0];
 
-    if (channels.length === 0 && !isPastNonRecurringDate) {
+    if (!isNoReminder && channels.length === 0 && !isPastNonRecurringDate) {
       reportValidationError('channels', 'Vui lòng chọn ít nhất 1 kênh nhận thông báo');
       return;
     }
 
-    let finalChannels = [...channels];
+    let finalChannels = isNoReminder ? [] : [...channels];
     if (finalChannels.includes('WEB_PUSH') && !isPastNonRecurringDate) {
       if (typeof window !== 'undefined' && 'Notification' in window) {
         if (Notification.permission !== 'granted') {
@@ -1479,7 +1498,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
               <div className="relative w-full min-w-0">
                 <select
                   value={remindTime}
-                  disabled={isPastNonRecurringDate}
+                  disabled={isPastNonRecurringDate || remindOffset === -1}
                   onChange={(e) => {
                     setRemindTime(e.target.value);
                   }}
@@ -1499,7 +1518,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                 />
               </div>
               <p className="text-[11px] font-medium text-[#5B6170]">
-                Hệ thống sẽ quét và gửi thông báo vào khung giờ này.
+                {remindOffset === -1
+                  ? 'Không áp dụng khi chọn Không nhắc nhở'
+                  : 'Hệ thống sẽ quét và gửi thông báo vào khung giờ này.'}
               </p>
             </div>
           </div>
@@ -1507,34 +1528,40 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
           {/* Section 6: Kênh nhắc */}
           <div ref={channelsRef} className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-[#1C1F26]">
-              Kênh nhận nhắc nhở <span className="text-[#C2321F]">*</span>
+              Kênh nhận nhắc nhở {remindOffset !== -1 && <span className="text-[#C2321F]">*</span>}
             </span>
-            <div className="flex gap-2">
-              {[
-                { id: 'WEB_PUSH', label: 'Web Push (Trình duyệt)' },
-                { id: 'EMAIL', label: 'Email' },
-              ].map((ch) => {
-                const active = channels.includes(ch.id);
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    disabled={isPastNonRecurringDate}
-                    onClick={() => {
-                      void toggleChannel(ch.id);
-                    }}
-                    className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
-                      active
-                        ? 'border-[1.5px] border-[#0E7C6B] bg-[#E2F1EE] text-[#0A5F52]'
-                        : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
-                    } disabled:cursor-not-allowed disabled:opacity-60`}
-                  >
-                    {active && <CheckIcon size={13} strokeWidth={2.4} />}
-                    <span>{ch.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {remindOffset === -1 ? (
+              <p className="text-[12px] font-medium text-[#5B6170]">
+                Đã chọn không nhắc nhở: Sự kiện sẽ chỉ lưu vào lịch cá nhân, không gửi thông báo qua Email hoặc Web Push.
+              </p>
+            ) : (
+              <div className="flex gap-2">
+                {[
+                  { id: 'WEB_PUSH', label: 'Web Push (Trình duyệt)' },
+                  { id: 'EMAIL', label: 'Email' },
+                ].map((ch) => {
+                  const active = channels.includes(ch.id);
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      disabled={isPastNonRecurringDate}
+                      onClick={() => {
+                        void toggleChannel(ch.id);
+                      }}
+                      className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
+                        active
+                          ? 'border-[1.5px] border-[#0E7C6B] bg-[#E2F1EE] text-[#0A5F52]'
+                          : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
+                    >
+                      {active && <CheckIcon size={13} strokeWidth={2.4} />}
+                      <span>{ch.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {validationField === 'channels' && formError && (
               <span className="text-[11px] text-[#B5432C]">{formError}</span>
             )}

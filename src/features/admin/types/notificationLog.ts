@@ -22,6 +22,7 @@ export type AdminNotificationLogItem = {
   fallbackReason?: string | null;
   isRead: boolean;
   readAt?: string | null;
+  scheduledAt?: string | null;
   createdAt: string;
 };
 

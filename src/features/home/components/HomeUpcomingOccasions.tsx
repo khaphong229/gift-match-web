@@ -7,20 +7,9 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRightIcon, SettingsIcon, SparkleIcon } from '@/components/icons';
-import {
-  fetchNotificationSettings,
-  openSettingsModal,
-} from '@/features/notification/slices/notificationSlice';
-import { useAppDispatch } from '@/stores/hooks';
+import { ArrowRightIcon, SparkleIcon } from '@/components/icons';
 
 export const HomeUpcomingOccasions = (props: { className?: string }) => {
-  const dispatch = useAppDispatch();
-
-  const handleOpenSettings = () => {
-    void dispatch(fetchNotificationSettings());
-    dispatch(openSettingsModal());
-  };
   const occasions = [
     {
       id: 'occ-1',
@@ -68,15 +57,6 @@ export const HomeUpcomingOccasions = (props: { className?: string }) => {
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleOpenSettings}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-[#F7F6F2] px-3 py-1 text-xs font-semibold text-[#1C1F26] shadow-2xs transition hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0E7C6B]"
-            title="Cài đặt thông báo & kênh nhắc nhở"
-          >
-            <SettingsIcon size={12} />
-            <span>Cài đặt nhắc</span>
-          </button>
           <Link
             href="/lich"
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline sm:text-sm"
