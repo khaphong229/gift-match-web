@@ -143,22 +143,6 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
   return `Còn ~${days} ngày nữa`;
 };
 
-const formatLogTime = (dateStr: string): string => {
-  try {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) {
-      return dateStr;
-    }
-    const hours = String(d.getHours()).padStart(2, '0');
-    const mins = String(d.getMinutes()).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    return `${hours}:${mins} ${day}/${month}`;
-  } catch {
-    return dateStr;
-  }
-};
-
 type StatCardsProps = {
   totalCount: number;
   giftPercentage: string;
@@ -234,7 +218,6 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
             <th className="px-5 py-3.5">KÊNH</th>
             <th className="px-5 py-3.5">GỢI Ý</th>
             <th className="px-5 py-3.5">TRẠNG THÁI</th>
-            <th className="px-5 py-3.5">THỜI GIAN</th>
             <th className="px-5 py-3.5 text-right" />
           </tr>
         </thead>
@@ -306,19 +289,6 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
                       {computePendingCountdown(item)}
                     </span>
                   </div>
-                )}
-              </td>
-
-              <td className="px-5 py-3.5 whitespace-nowrap text-[#71717A]">
-                {item.sendStatus === 'PENDING' ? (
-                  <div className="flex flex-col text-[11px]">
-                    <span className="font-semibold text-[#1C1F26]">
-                      {formatLogTime(item.scheduledAt || item.createdAt)}
-                    </span>
-                    <span className="text-[10px] text-[#2563EB]">(Dự kiến gửi)</span>
-                  </div>
-                ) : (
-                  formatLogTime(item.createdAt)
                 )}
               </td>
 

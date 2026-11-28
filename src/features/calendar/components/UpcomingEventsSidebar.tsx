@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { SparkleIcon, TrashIcon } from '@/components/icons';
+import { TrashIcon } from '@/components/icons';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { deleteEventThunk, openEditModal } from '../slices/calendarSlice';
 import type { ReminderEvent } from '../types';
@@ -94,17 +93,22 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
       allUserEvents,
       selectedMonth,
       selectedYear,
-    ).map(({ event, daysLeft }) => ({
-      kind: 'event',
-      id: `event-${event.id}`,
-      event,
-      title: event.title,
-      recipientName: event.recipientNameSnapshot,
-      day: event.eventDay,
-      month: event.eventMonth,
-      daysLeft,
-      repeatYearly: event.repeatYearly,
-    }));
+    ).map(({ event, daysLeft }) => {
+      const solarParts = event.nextOccurrenceSolar ? event.nextOccurrenceSolar.split('-').map(Number) : null;
+      const displayDay = solarParts?.[2] ?? event.eventDay;
+      const displayMonth = solarParts?.[1] ?? event.eventMonth;
+      return {
+        kind: 'event',
+        id: `event-${event.id}`,
+        event,
+        title: event.title,
+        recipientName: event.recipientNameSnapshot,
+        day: displayDay,
+        month: displayMonth,
+        daysLeft,
+        repeatYearly: event.repeatYearly,
+      };
+    });
     const specialEvents: SidebarItem[] = getSpecialDates(selectedYear, recipients)
       .filter((specialDate) => specialDate.month === selectedMonth)
       .map((specialDate) => ({
@@ -187,23 +191,11 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
 
                     {/* Event Details */}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      {item.kind === 'event' ? (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => {
-                            handleEdit(item.event);
-                          }}
-                          title="Bấm để chỉnh sửa sự kiện"
-                          className="text-left text-[15px] leading-[21px] font-bold break-words text-[#1C1F26] transition-colors hover:text-[#0E7C6B] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {item.recipientName || item.title}
-                        </button>
-                      ) : (
-                        <span className="text-[15px] leading-[21px] font-bold break-words text-[#1C1F26]">
-                          {item.title}
-                        </span>
-                      )}
+                      <span className="text-[15px] leading-[21px] font-bold break-words text-[#1C1F26]">
+                        {item.kind === 'event'
+                          ? item.recipientName || item.title
+                          : item.title}
+                      </span>
                       <div className="text-[13px] leading-[18px] font-semibold break-words text-[#5B6170]">
                         {item.kind === 'special'
                           ? `${item.recipientName ? `Dành cho: ${item.recipientName} · ` : ''}${daysLeftText}`
@@ -214,14 +206,17 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                     {/* Action Buttons */}
                     {item.kind === 'event' && (
                       <div className="flex shrink-0 items-center gap-1.5">
-                        <Link
-                          href={`/trang-chu?recipientId=${item.event.recipientId}`}
-                          className="inline-flex h-8 items-center justify-center gap-1 rounded-full bg-[#0E7C6B] px-3 text-[12px] font-bold text-white shadow-sm transition-colors hover:bg-[#0A5F52]"
-                          title="Gợi ý quà tặng cho dịp này"
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => {
+                            handleEdit(item.event);
+                          }}
+                          className="inline-flex h-8 items-center justify-center rounded-full border border-[#DAD6CE] bg-white px-3 text-[12px] font-bold text-[#1C1F26] shadow-xs transition-colors hover:border-[#0E7C6B] hover:text-[#0E7C6B] disabled:cursor-not-allowed disabled:opacity-60"
+                          title="Chỉnh sửa sự kiện"
                         >
-                          <SparkleIcon size={12} />
-                          <span>Gợi ý</span>
-                        </Link>
+                          Sửa
+                        </button>
 
                         {item.event.id > 0 && (
                           <div

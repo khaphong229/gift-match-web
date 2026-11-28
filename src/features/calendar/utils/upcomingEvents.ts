@@ -28,6 +28,29 @@ export const getCalendarMonthEvents = (
   fromDate = new Date(),
 ): CalendarMonthEvent[] =>
   events.flatMap((event) => {
+    // Với sự kiện Âm lịch: kiểm tra theo ngày Dương lịch diễn ra tiếp theo (nextOccurrenceSolar)
+    if (event.calendarType === 'LUNAR' && event.nextOccurrenceSolar) {
+      const parts = event.nextOccurrenceSolar.split('-').map(Number);
+      const occYear = parts[0];
+      const occMonth = parts[1];
+      const occDay = parts[2];
+      if (
+        occYear !== undefined &&
+        occMonth !== undefined &&
+        occDay !== undefined &&
+        occMonth === month &&
+        occYear === year
+      ) {
+        return [
+          {
+            event,
+            daysLeft: getCalendarDayOffset(occDay, occMonth, occYear, fromDate),
+          },
+        ];
+      }
+      return [];
+    }
+
     if (event.eventMonth !== month) {
       return [];
     }
