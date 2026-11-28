@@ -23,6 +23,11 @@ export type AdminNotificationLogItem = {
   isRead: boolean;
   readAt?: string | null;
   scheduledAt?: string | null;
+  eventDate?: string | null;
+  remindMilestones?: string | null;
+  remindersRemaining?: number | null;
+  totalReminders?: number | null;
+  nextReminderAt?: string | null;
   createdAt: string;
 };
 

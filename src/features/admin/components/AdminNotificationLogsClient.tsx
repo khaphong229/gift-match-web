@@ -47,6 +47,17 @@ const formatEventTitle = (title?: string): string => {
   return title;
 };
 
+const formatDisplayEventDate = (dateStr?: string | null): string => {
+  if (!dateStr) {
+    return '—';
+  }
+  const parts = dateStr.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return dateStr;
+};
+
 const formatChannelLabel = (channel: string): string => {
   if (channel === 'WEB_PUSH') {
     return 'Web Push';
@@ -119,7 +130,7 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
     return 'Đang quét gửi (sắp hoàn tất)';
   }
 
-  const diffMins = Math.ceil(diffMs / 60000);
+  const diffMins = Math.ceil(diffMs / 60_000);
   if (diffMins < 60) {
     return `Còn ~${diffMins} phút`;
   }
@@ -216,6 +227,10 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
           <tr className="border-b border-[#F0ECE1] bg-white text-[11px] font-bold tracking-wider text-[#71717A] uppercase">
             <th className="px-5 py-3.5">NGƯỜI DÙNG</th>
             <th className="px-5 py-3.5">SỰ KIỆN</th>
+            <th className="px-5 py-3.5">NGÀY SỰ KIỆN</th>
+            <th className="px-5 py-3.5">CÀI ĐẶT NHẮC</th>
+            <th className="px-5 py-3.5">TIẾN ĐỘ NHẮC</th>
+            <th className="px-5 py-3.5">LẦN NHẮC TIẾP THEO</th>
             <th className="px-5 py-3.5">KÊNH</th>
             <th className="px-5 py-3.5">GỢI Ý</th>
             <th className="px-5 py-3.5">TRẠNG THÁI</th>
@@ -234,6 +249,28 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
                 <span className="line-clamp-1" title={item.title}>
                   {formatEventTitle(item.title)}
                 </span>
+              </td>
+
+              <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
+                {formatDisplayEventDate(item.eventDate)}
+              </td>
+
+              <td className="px-5 py-3.5 whitespace-nowrap text-[11px] text-[#4B5563]">
+                {item.remindMilestones ?? 'Mặc định'}
+              </td>
+
+              <td className="px-5 py-3.5 whitespace-nowrap">
+                {item.totalReminders ? (
+                  <span className="inline-block rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-semibold text-[#3F3F46]">
+                    Còn {item.remindersRemaining ?? 0}/{item.totalReminders} lần
+                  </span>
+                ) : (
+                  <span className="text-[#A1A1AA]">—</span>
+                )}
+              </td>
+
+              <td className="px-5 py-3.5 whitespace-nowrap text-[11px] font-medium text-[#2563EB]">
+                {item.nextReminderAt ?? '—'}
               </td>
 
               <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
@@ -278,9 +315,7 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
                     <span className="font-semibold text-[#1C1F26]">
                       {formatLogTime(item.scheduledAt || item.createdAt)}
                     </span>
-                    <span className="text-[10px] text-[#2563EB]">
-                      (Dự kiến gửi)
-                    </span>
+                    <span className="text-[10px] text-[#2563EB]">(Dự kiến gửi)</span>
                   </div>
                 ) : (
                   formatLogTime(item.createdAt)
@@ -407,6 +442,32 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
                 {new Date(item.scheduledAt || item.createdAt).toLocaleString('vi-VN')}
               </div>
             </div>
+            <div>
+              <span className="text-[#71717A]">Ngày sự kiện:</span>
+              <div className="font-semibold text-[#1C1F26]">
+                {formatDisplayEventDate(item.eventDate)}
+              </div>
+            </div>
+            <div>
+              <span className="text-[#71717A]">Cài đặt mốc nhắc:</span>
+              <div className="font-semibold text-[#1C1F26]">
+                {item.remindMilestones ?? 'Mặc định'}
+              </div>
+            </div>
+            <div>
+              <span className="text-[#71717A]">Tiến độ nhắc nhở:</span>
+              <div className="font-semibold text-[#1C1F26]">
+                {item.totalReminders
+                  ? `Còn ${item.remindersRemaining ?? 0}/${item.totalReminders} lần nhắc`
+                  : '—'}
+              </div>
+            </div>
+            <div>
+              <span className="text-[#71717A]">Lần nhắc tiếp theo:</span>
+              <div className="font-semibold text-[#2563EB]">
+                {item.nextReminderAt ?? '—'}
+              </div>
+            </div>
           </div>
 
           <div>
@@ -488,6 +549,8 @@ type TestModalProps = {
   isDispatching: boolean;
   errorMessage: string | null;
   onSubmit: (e: React.FormEvent) => void;
+  onSubscribeLocal?: () => void;
+  isSubscribingLocal?: boolean;
 };
 
 const TestModal: React.FC<TestModalProps> = (props) => {
@@ -586,9 +649,23 @@ const TestModal: React.FC<TestModalProps> = (props) => {
             </div>
 
             {props.channel === 'WEB_PUSH' && (
-              <div className="mt-2.5 rounded-xl border border-[#FBE5B5] bg-[#FEF7E6] px-3.5 py-2 text-[11px] text-[#8B6B23]">
-                🔔 Gửi popup tới thiết bị đã bật thông báo của{' '}
-                <strong className="text-[#A46700]">{props.email || 'tài khoản này'}</strong>.
+              <div className="mt-2.5 flex flex-col gap-2 rounded-xl border border-[#D5EBE4] bg-[#F0FAF7] p-3 text-[11px] text-[#0D7A5F]">
+                <div>
+                  🔔 Gửi popup Web Push tới thiết bị đã bật thông báo của{' '}
+                  <strong className="text-[#0D7A5F]">{props.email || 'tài khoản này'}</strong>.
+                </div>
+                {props.onSubscribeLocal && (
+                  <button
+                    type="button"
+                    onClick={props.onSubscribeLocal}
+                    disabled={props.isSubscribingLocal}
+                    className="self-start rounded-lg bg-[#0D7A5F] px-3 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-[#0b654e] disabled:opacity-50"
+                  >
+                    {props.isSubscribingLocal
+                      ? 'Đang kích hoạt...'
+                      : 'Kích hoạt Web Push trên máy này'}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -827,6 +904,24 @@ export const AdminNotificationLogsClient: React.FC = () => {
       });
 
       if (res.success) {
+        if (
+          testChannel === 'WEB_PUSH' &&
+          typeof window !== 'undefined' &&
+          'Notification' in window &&
+          Notification.permission === 'granted'
+        ) {
+          try {
+            const reg = await navigator.serviceWorker.ready;
+            await reg.showNotification(testTitle, {
+              body: testBody,
+              icon: '/favicon.ico',
+              badge: '/favicon.ico',
+            });
+          } catch {
+            // fallback
+          }
+        }
+
         setFeedback({
           type: 'success',
           message: res.message ?? `Đã phát thông báo thành công tới ${testEmail}`,
@@ -1112,6 +1207,10 @@ export const AdminNotificationLogsClient: React.FC = () => {
         setBody={setTestBody}
         isDispatching={isDispatchingTest}
         errorMessage={testModalError}
+        onSubscribeLocal={() => {
+          void handleSubscribeWebPush();
+        }}
+        isSubscribingLocal={isSubscribing}
         onSubmit={(e) => {
           void handleSendTest(e);
         }}

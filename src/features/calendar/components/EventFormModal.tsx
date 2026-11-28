@@ -211,6 +211,24 @@ const reminderOptions = [
   },
 ];
 
+const AVAILABLE_REMIND_HOURS = [
+  '08:00',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+  '18:00',
+  '19:00',
+  '20:00',
+  '21:00',
+  '22:00',
+];
+
 const formatDateInput = (value: string) => {
   const digits = value.replaceAll(/\D/gu, '').slice(0, 4);
   return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
@@ -617,6 +635,42 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     return !('error' in eventDate) && isEventDateInPast(eventDate, calendarType);
   }, [calendarType, dateStr, repeatYearly, selectedEventType, yearStr]);
 
+  const isEventToday = useMemo(() => {
+    const date = parseEventDate(dateStr, yearStr, selectedEventType);
+    if ('error' in date) return false;
+    const now = new Date();
+    const todayDay = now.getDate();
+    const todayMonth = now.getMonth() + 1;
+    const todayYear = now.getFullYear();
+
+    if (calendarType === 'SOLAR') {
+      return date.day === todayDay && date.month === todayMonth;
+    }
+    try {
+      const solar = convertLunarToSolar(date.day, date.month, todayYear);
+      return solar.day === todayDay && solar.month === todayMonth;
+    } catch {
+      return false;
+    }
+  }, [calendarType, dateStr, selectedEventType, yearStr]);
+
+  const currentTimeStr = useMemo(() => {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  }, []);
+
+  // Nếu sự kiện diễn ra hôm nay và remindTime đang là giờ đã qua -> tự động chọn giờ hợp lệ kế tiếp
+  useEffect(() => {
+    if (isEventToday && remindOffset !== -1) {
+      if (remindTime <= currentTimeStr) {
+        const nextValidHour = AVAILABLE_REMIND_HOURS.find((h) => h > currentTimeStr);
+        if (nextValidHour) {
+          setRemindTime(nextValidHour);
+        }
+      }
+    }
+  }, [isEventToday, currentTimeStr, remindOffset, remindTime]);
+
   const handleSelectRecipient = (r: { id: number; name: string; role: string }) => {
     setSelectedRecipient({ id: r.id, name: r.name, role: r.role, isNew: false });
     setIsSearchOpen(false);
@@ -884,6 +938,14 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     const selectedRemind = reminderOptions.find((opt) => opt.value === remindOffset);
     const isNoReminder = remindOffset === -1;
     const remindDaysBefore = selectedRemind ? selectedRemind.days : [3, 1, 0];
+
+    if (isEventToday && !isNoReminder && remindTime <= currentTimeStr) {
+      reportValidationError(
+        'date',
+        'Khung giờ thông báo cho ngày hôm nay đã qua. Vui lòng chọn khung giờ sau thời điểm hiện tại.',
+      );
+      return;
+    }
 
     if (!isNoReminder && channels.length === 0 && !isPastNonRecurringDate) {
       reportValidationError('channels', 'Vui lòng chọn ít nhất 1 kênh nhận thông báo');
@@ -1504,12 +1566,14 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   }}
                   className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B] disabled:cursor-not-allowed disabled:bg-[#F7F5F0] disabled:text-[#8C919C]"
                 >
-                  <option value="08:00">08:00</option>
-                  <option value="09:00">09:00</option>
-                  <option value="12:00">12:00</option>
-                  <option value="18:00">18:00</option>
-                  <option value="20:00">20:00</option>
-                  <option value="21:00">21:00</option>
+                  {AVAILABLE_REMIND_HOURS.map((h) => {
+                    const isPast = isEventToday && h <= currentTimeStr;
+                    return (
+                      <option key={h} value={h} disabled={isPast}>
+                        {h} {isPast ? '(Đã qua)' : ''}
+                      </option>
+                    );
+                  })}
                 </select>
                 <ChevronDownIcon
                   size={16}
@@ -1520,7 +1584,11 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
               <p className="text-[11px] font-medium text-[#5B6170]">
                 {remindOffset === -1
                   ? 'Không áp dụng khi chọn Không nhắc nhở'
-                  : 'Hệ thống sẽ quét và gửi thông báo vào khung giờ này.'}
+                  : isEventToday && AVAILABLE_REMIND_HOURS.every((h) => h <= currentTimeStr)
+                    ? 'Các khung giờ trong ngày hôm nay đã qua. Vui lòng chọn Không nhắc nhở hoặc chọn ngày khác.'
+                    : isEventToday
+                      ? 'Sự kiện diễn ra hôm nay: chỉ khả dụng các khung giờ sau thời điểm hiện tại.'
+                      : 'Hệ thống sẽ quét và gửi thông báo vào khung giờ này.'}
               </p>
             </div>
           </div>
@@ -1532,7 +1600,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
             </span>
             {remindOffset === -1 ? (
               <p className="text-[12px] font-medium text-[#5B6170]">
-                Đã chọn không nhắc nhở: Sự kiện sẽ chỉ lưu vào lịch cá nhân, không gửi thông báo qua Email hoặc Web Push.
+                Đã chọn không nhắc nhở: Sự kiện sẽ chỉ lưu vào lịch cá nhân, không gửi thông báo qua
+                Email hoặc Web Push.
               </p>
             ) : (
               <div className="flex gap-2">

@@ -43,7 +43,7 @@ async function getOrRegisterServiceWorker(): Promise<ServiceWorkerRegistration |
 // Lấy VAPID Public Key từ backend reminder-service
 async function fetchVapidPublicKey(): Promise<string> {
   const DEFAULT_KEY =
-    'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZElOOrCs4WUxBIQ9b6kV8ps0v-gE52Umsn5_kw';
+    'BH6CVOmx0bQF4eGzlO0OMjAUGg_Ei1blrpY0m2H9VguiSBwEkz9Bb7PV00ycqkI_N87eTkpNGHlQxiH57GOohs4';
   try {
     const res = await fetch(`${REMINDER_API_URL}/api/v1/notifications/push/public-key`);
     if (!res.ok) {
@@ -107,14 +107,20 @@ export async function subscribeToPushNotifications(
   }
 
   try {
-    let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) {
-      const convertedKey = urlBase64ToUint8Array(vapidKey);
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: convertedKey as unknown as BufferSource,
-      });
+    const existingSubscription = await registration.pushManager.getSubscription();
+    if (existingSubscription) {
+      try {
+        await existingSubscription.unsubscribe();
+      } catch {
+        // bỏ qua lỗi nếu subscription cũ đã không còn hợp lệ
+      }
     }
+
+    const convertedKey = urlBase64ToUint8Array(vapidKey);
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: convertedKey as unknown as BufferSource,
+    });
 
     const subJson = subscription.toJSON();
     if (!subJson.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {
@@ -144,6 +150,17 @@ export async function subscribeToPushNotifications(
 
     if (!response.ok) {
       throw new Error(`Server trả về mã lỗi ${response.status}`);
+    }
+
+    // Hiển thị ngay thông báo xác nhận thành công trên màn hình desktop của người dùng
+    try {
+      await registration.showNotification('GiftMatch - Web Push Đã Kích Hoạt!', {
+        body: 'Bạn sẽ nhận được nhắc nhở ngày đặc biệt và gợi ý quà tặng đúng giờ hẹn.',
+        icon: '/favicon.ico',
+        badge: '/favicon.ico',
+      });
+    } catch {
+      // bỏ qua lỗi nếu môi trường không cho phép showNotification trực tiếp
     }
 
     return {
