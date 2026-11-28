@@ -93,22 +93,17 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
       allUserEvents,
       selectedMonth,
       selectedYear,
-    ).map(({ event, daysLeft }) => {
-      const solarParts = event.nextOccurrenceSolar ? event.nextOccurrenceSolar.split('-').map(Number) : null;
-      const displayDay = solarParts?.[2] ?? event.eventDay;
-      const displayMonth = solarParts?.[1] ?? event.eventMonth;
-      return {
-        kind: 'event',
-        id: `event-${event.id}`,
-        event,
-        title: event.title,
-        recipientName: event.recipientNameSnapshot,
-        day: displayDay,
-        month: displayMonth,
-        daysLeft,
-        repeatYearly: event.repeatYearly,
-      };
-    });
+    ).map(({ event, daysLeft }) => ({
+      kind: 'event',
+      id: `event-${event.id}`,
+      event,
+      title: event.title,
+      recipientName: event.recipientNameSnapshot,
+      day: event.eventDay,
+      month: event.eventMonth,
+      daysLeft,
+      repeatYearly: event.repeatYearly,
+    }));
     const specialEvents: SidebarItem[] = getSpecialDates(selectedYear, recipients)
       .filter((specialDate) => specialDate.month === selectedMonth)
       .map((specialDate) => ({
@@ -191,10 +186,8 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
 
                     {/* Event Details */}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-[15px] leading-[21px] font-bold break-words text-[#1C1F26]">
-                        {item.kind === 'event'
-                          ? item.recipientName || item.title
-                          : item.title}
+                      <span className="text-left text-[15px] leading-[21px] font-bold break-words text-[#1C1F26]">
+                        {item.recipientName || item.title}
                       </span>
                       <div className="text-[13px] leading-[18px] font-semibold break-words text-[#5B6170]">
                         {item.kind === 'special'
@@ -232,7 +225,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                               onClick={() => {
                                 setConfirmingDeleteEventId(item.event.id);
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-all group-hover:opacity-100 hover:bg-[#FCE8E2] hover:text-[#B5432C] disabled:cursor-not-allowed disabled:opacity-60"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7C8293] transition-all hover:bg-[#FCE8E2] hover:text-[#B5432C] disabled:cursor-not-allowed disabled:opacity-60"
                               title="Xóa sự kiện"
                             >
                               <TrashIcon size={14} />

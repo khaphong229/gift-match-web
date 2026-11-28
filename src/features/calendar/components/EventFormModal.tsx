@@ -632,7 +632,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
   const isEventToday = useMemo(() => {
     const date = parseEventDate(dateStr, yearStr, selectedEventType);
-    if ('error' in date) return false;
+    if ('error' in date) {return false;}
     const now = new Date();
     const todayDay = now.getDate();
     const todayMonth = now.getMonth() + 1;
@@ -661,10 +661,14 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     return AVAILABLE_REMIND_HOURS.filter((h) => h > currentTimeStr);
   }, [isEventToday, currentTimeStr]);
 
-  // Nếu sự kiện diễn ra hôm nay và remindTime đang là giờ đã qua -> tự động chọn giờ hợp lệ kế tiếp trong danh sách khả dụng
+  // Nếu sự kiện diễn ra hôm nay và remindTime đang là giờ đã qua -> tự động chọn giờ hợp lệ kế tiếp
   useEffect(() => {
     if (isEventToday && remindOffset !== -1) {
-      if (availableRemindHours.length > 0 && !availableRemindHours.includes(remindTime) && availableRemindHours[0]) {
+      if (
+        availableRemindHours.length > 0 &&
+        availableRemindHours[0] &&
+        !availableRemindHours.includes(remindTime)
+      ) {
         setRemindTime(availableRemindHours[0]);
       }
     }
@@ -935,8 +939,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
     // 4. Map reminder offset to array
     const selectedRemind = reminderOptions.find((opt) => opt.value === remindOffset);
-    const isNoReminder = remindOffset === -1 || !repeatYearly;
-    const remindDaysBefore = isNoReminder ? [] : (selectedRemind ? selectedRemind.days : [3, 1, 0]);
+    const isNoReminder = remindOffset === -1;
+    const remindDaysBefore = selectedRemind ? selectedRemind.days : [3, 1, 0];
 
     if (isEventToday && !isNoReminder && remindTime <= currentTimeStr) {
       reportValidationError(
@@ -1526,7 +1530,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
               <div className="relative w-full min-w-0">
                 <select
                   value={remindOffset}
-                  disabled={isPastNonRecurringDate || !repeatYearly}
+                  disabled={isPastNonRecurringDate}
                   onChange={(e) => {
                     setRemindOffset(Number(e.target.value));
                   }}
@@ -1544,15 +1548,11 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   strokeWidth={2}
                 />
               </div>
-              {!repeatYearly ? (
-                <p className="text-[11px] font-medium text-[#5B6170]">
-                  Đã tắt lặp lại hằng năm; nhắc trước không khả dụng.
-                </p>
-              ) : isPastNonRecurringDate ? (
+              {isPastNonRecurringDate && (
                 <p className="text-[11px] font-medium text-[#5B6170]">
                   Ngày đã qua và không lặp hằng năm; nhắc trước không khả dụng.
                 </p>
-              ) : null}
+              )}
             </div>
 
             {/* Khung giờ gửi thông báo (remindTime) */}
@@ -1565,7 +1565,6 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   value={remindTime}
                   disabled={
                     isPastNonRecurringDate ||
-                    !repeatYearly ||
                     remindOffset === -1 ||
                     availableRemindHours.length === 0
                   }
@@ -1576,7 +1575,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                 >
                   {availableRemindHours.length === 0 ? (
                     <option value="" disabled>
-                      Không còn khung giờ khả dụng hôm nay
+                      Không còn khung giờ hôm nay
                     </option>
                   ) : (
                     availableRemindHours.map((h) => (
@@ -1593,8 +1592,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                 />
               </div>
               <p className="text-[11px] font-medium text-[#5B6170]">
-                {!repeatYearly || remindOffset === -1
-                  ? 'Không áp dụng khi tắt lặp lại hằng năm hoặc chọn Không nhắc nhở'
+                {remindOffset === -1
+                  ? 'Không áp dụng khi chọn Không nhắc nhở'
                   : isEventToday && availableRemindHours.length === 0
                     ? 'Các khung giờ trong ngày hôm nay đã qua. Vui lòng chọn Không nhắc nhở hoặc chọn ngày khác.'
                     : isEventToday
@@ -1607,12 +1606,11 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
           {/* Section 6: Kênh nhắc */}
           <div ref={channelsRef} className="flex flex-col gap-1.5">
             <span className="text-[13px] font-semibold text-[#1C1F26]">
-              Kênh nhận nhắc nhở{' '}
-              {remindOffset !== -1 && repeatYearly && <span className="text-[#C2321F]">*</span>}
+              Kênh nhận nhắc nhở {remindOffset !== -1 && <span className="text-[#C2321F]">*</span>}
             </span>
-            {remindOffset === -1 || !repeatYearly ? (
+            {remindOffset === -1 ? (
               <p className="text-[12px] font-medium text-[#5B6170]">
-                Đã tắt lặp lại hằng năm hoặc không nhắc nhở: Sự kiện sẽ chỉ lưu vào lịch cá nhân, không gửi thông báo qua
+                Đã chọn không nhắc nhở: Sự kiện sẽ chỉ lưu vào lịch cá nhân, không gửi thông báo qua
                 Email hoặc Web Push.
               </p>
             ) : (
@@ -1626,7 +1624,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                     <button
                       key={ch.id}
                       type="button"
-                      disabled={isPastNonRecurringDate || !repeatYearly}
+                      disabled={isPastNonRecurringDate}
                       onClick={() => {
                         void toggleChannel(ch.id);
                       }}
@@ -1646,15 +1644,11 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
             {validationField === 'channels' && formError && (
               <span className="text-[11px] text-[#B5432C]">{formError}</span>
             )}
-            {!repeatYearly ? (
-              <p className="text-[11px] font-medium text-[#5B6170]">
-                Đã tắt lặp lại hằng năm; kênh nhắc nhở không khả dụng.
-              </p>
-            ) : isPastNonRecurringDate ? (
+            {isPastNonRecurringDate && (
               <p className="text-[11px] font-medium text-[#5B6170]">
                 Ngày đã qua và không lặp hằng năm; kênh nhắc nhở không khả dụng.
               </p>
-            ) : null}
+            )}
           </div>
 
           {/* Section 7: Ghi chú */}

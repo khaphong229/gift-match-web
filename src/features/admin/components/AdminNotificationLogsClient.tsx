@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CloseIcon, RefreshIcon, SearchIcon } from '@/components/icons';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
@@ -104,6 +104,20 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
     }
   }
 
+  if (!targetTimeMs && item.nextReminderAt) {
+    const match = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/u.exec(
+      item.nextReminderAt,
+    );
+    if (match?.[1] && match[2] && match[3] && match[4] && match[5]) {
+      const h = Number(match[1]);
+      const m = Number(match[2]);
+      const d = Number(match[3]);
+      const mon = Number(match[4]) - 1;
+      const y = Number(match[5]);
+      targetTimeMs = new Date(y, mon, d, h, m, 0, 0).getTime();
+    }
+  }
+
   if (!targetTimeMs && item.body) {
     const timeMatch = /lúc\s+(\d{1,2}:\d{2})/iu.exec(item.body);
     const dateMatch = /ngày\s+(\d{1,2}\/\d{1,2}\/\d{4})/iu.exec(item.body);
@@ -130,17 +144,34 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
     return 'Đang quét gửi (sắp hoàn tất)';
   }
 
-  const diffMins = Math.ceil(diffMs / 60_000);
-  if (diffMins < 60) {
-    return `Còn ~${diffMins} phút`;
+  const totalMins = Math.ceil(diffMs / 60_000);
+  if (totalMins < 60) {
+    return `Còn ~${totalMins} phút`;
   }
-  const hours = Math.floor(diffMins / 60);
-  const remainingMins = diffMins % 60;
-  if (diffMins < 1440) {
-    return `Còn ~${hours}h ${remainingMins > 0 ? `${remainingMins}p` : ''}`;
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hours < 24) {
+    return `Còn ~${hours}h ${mins > 0 ? `${mins}p` : ''}`.trim();
   }
-  const days = Math.floor(diffMins / 1440);
-  return `Còn ~${days} ngày nữa`;
+  const days = Math.floor(hours / 24);
+  const remainingHours = hours % 24;
+  if (remainingHours > 0) {
+    return `Còn ~${days} ngày ${remainingHours}h`;
+  }
+  return `Còn ~${days} ngày`;
+};
+
+const formatDayKey = (dateStr: string): string => {
+  try {
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) {return 'Khác';}
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  } catch {
+    return 'Khác';
+  }
 };
 
 type StatCardsProps = {
@@ -204,6 +235,20 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
     );
   }
 
+  const groupedByDay = useMemo(() => {
+    const groups: { dateKey: string; items: AdminNotificationLogItem[] }[] = [];
+    for (const item of props.logs) {
+      const key = formatDayKey(item.createdAt);
+      let group = groups.find((g) => g.dateKey === key);
+      if (!group) {
+        group = { dateKey: key, items: [] };
+        groups.push(group);
+      }
+      group.items.push(item);
+    }
+    return groups;
+  }, [props.logs]);
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
@@ -222,101 +267,116 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
           </tr>
         </thead>
         <tbody className="divide-y divide-[#F3EFE6] bg-white">
-          {props.logs.map((item) => (
-            <tr key={item.id} className="transition-colors hover:bg-[#FAF9F5]">
-              <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
-                {item.targetEmail ?? 'tranghz2003@gmail.com'}
-              </td>
-
-              <td className="max-w-xs px-5 py-3.5 text-[#374151]">
-                <span className="line-clamp-1" title={item.title}>
-                  {formatEventTitle(item.title)}
-                </span>
-              </td>
-
-              <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
-                {formatDisplayEventDate(item.eventDate)}
-              </td>
-
-              <td className="px-5 py-3.5 whitespace-nowrap text-[11px] text-[#4B5563]">
-                {item.remindMilestones ?? 'Mặc định'}
-              </td>
-
-              <td className="px-5 py-3.5 whitespace-nowrap">
-                {item.totalReminders ? (
-                  <span className="inline-block rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-semibold text-[#3F3F46]">
-                    Còn {item.remindersRemaining ?? 0}/{item.totalReminders} lần
-                  </span>
-                ) : (
-                  <span className="text-[#A1A1AA]">—</span>
-                )}
-              </td>
-
-              <td className="px-5 py-3.5 whitespace-nowrap text-[11px] font-medium text-[#2563EB]">
-                {item.nextReminderAt ?? '—'}
-              </td>
-
-              <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
-                {formatChannelLabel(item.channel)}
-              </td>
-
-              <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
-                {formatSuggestionsCount(item.suggestedProducts)}
-              </td>
-
-              <td className="px-5 py-3.5 whitespace-nowrap">
-                {item.sendStatus === 'SENT' && (
-                  <span className="inline-block rounded-md bg-[#E2F3EE] px-2.5 py-0.5 text-[11px] font-bold text-[#0D7A5F]">
-                    SENT
-                  </span>
-                )}
-                {item.sendStatus === 'SENT_WITH_FALLBACK' && (
-                  <span className="inline-block rounded-md bg-[#FEF7E6] px-2.5 py-0.5 text-[11px] font-bold text-[#A46700]">
-                    SENT_WITH_FALLBACK
-                  </span>
-                )}
-                {item.sendStatus === 'FAILED' && (
-                  <span className="inline-block rounded-md bg-[#FDEEEB] px-2.5 py-0.5 text-[11px] font-bold text-[#D9381E]">
-                    FAILED
-                  </span>
-                )}
-                {item.sendStatus === 'PENDING' && (
-                  <div className="flex flex-col gap-0.5">
-                    <span className="inline-block rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
-                      PENDING
-                    </span>
-                    <span className="text-[10px] font-semibold text-[#2563EB]">
-                      {computePendingCountdown(item)}
+          {groupedByDay.map((group: { dateKey: string; items: AdminNotificationLogItem[] }) => (
+            <React.Fragment key={group.dateKey}>
+              <tr className="border-y border-[#E8E4DC] bg-[#FAF9F5]">
+                <td colSpan={10} className="px-5 py-2.5 text-xs font-bold text-[#1C1F26]">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-2 w-2 rounded-full bg-[#0D7A5F]" />
+                    <span>Ngày {group.dateKey}</span>
+                    <span className="text-[11px] font-semibold text-[#71717A]">
+                      ({group.items.length} thông báo)
                     </span>
                   </div>
-                )}
-              </td>
+                </td>
+              </tr>
+              {group.items.map((item: AdminNotificationLogItem) => (
+                <tr key={item.id} className="transition-colors hover:bg-[#FAF9F5]">
+                  <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
+                    {item.targetEmail ?? 'tranghz2003@gmail.com'}
+                  </td>
 
-              <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                {item.sendStatus === 'FAILED' ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      props.onResend(item);
-                    }}
-                    disabled={props.resendingId === item.id}
-                    className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
-                  >
-                    {props.resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      props.onSelectLog(item);
-                    }}
-                    className="text-xs font-semibold text-[#0D7A5F] transition-colors hover:underline"
-                  >
-                    Chi tiết
-                  </button>
-                )}
-              </td>
-            </tr>
+                  <td className="max-w-xs px-5 py-3.5 text-[#374151]">
+                    <span className="line-clamp-1" title={item.title}>
+                      {formatEventTitle(item.title)}
+                    </span>
+                  </td>
+
+                  <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
+                    {formatDisplayEventDate(item.eventDate)}
+                  </td>
+
+                  <td className="px-5 py-3.5 text-[11px] whitespace-nowrap text-[#4B5563]">
+                    {item.remindMilestones ?? 'Mặc định'}
+                  </td>
+
+                  <td className="px-5 py-3.5 whitespace-nowrap">
+                    {item.totalReminders ? (
+                      <span className="inline-block rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-semibold text-[#3F3F46]">
+                        Còn {item.remindersRemaining ?? 0}/{item.totalReminders} lần
+                      </span>
+                    ) : (
+                      <span className="text-[#A1A1AA]">—</span>
+                    )}
+                  </td>
+
+                  <td className="px-5 py-3.5 text-[11px] font-medium whitespace-nowrap text-[#2563EB]">
+                    {item.nextReminderAt ?? '—'}
+                  </td>
+
+                  <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
+                    {formatChannelLabel(item.channel)}
+                  </td>
+
+                  <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
+                    {formatSuggestionsCount(item.suggestedProducts)}
+                  </td>
+
+                  <td className="px-5 py-3.5 whitespace-nowrap">
+                    {item.sendStatus === 'SENT' && (
+                      <span className="inline-block rounded-md bg-[#E2F3EE] px-2.5 py-0.5 text-[11px] font-bold text-[#0D7A5F]">
+                        SENT
+                      </span>
+                    )}
+                    {item.sendStatus === 'SENT_WITH_FALLBACK' && (
+                      <span className="inline-block rounded-md bg-[#FEF7E6] px-2.5 py-0.5 text-[11px] font-bold text-[#A46700]">
+                        SENT_WITH_FALLBACK
+                      </span>
+                    )}
+                    {item.sendStatus === 'FAILED' && (
+                      <span className="inline-block rounded-md bg-[#FDEEEB] px-2.5 py-0.5 text-[11px] font-bold text-[#D9381E]">
+                        FAILED
+                      </span>
+                    )}
+                    {item.sendStatus === 'PENDING' && (
+                      <div className="flex flex-col gap-0.5">
+                        <span className="inline-block rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
+                          PENDING
+                        </span>
+                        <span className="text-[10px] font-semibold text-[#2563EB]">
+                          {computePendingCountdown(item)}
+                        </span>
+                      </div>
+                    )}
+                  </td>
+
+                  <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                    {item.sendStatus === 'FAILED' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          props.onResend(item);
+                        }}
+                        disabled={props.resendingId === item.id}
+                        className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
+                      >
+                        {props.resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          props.onSelectLog(item);
+                        }}
+                        className="text-xs font-semibold text-[#0D7A5F] transition-colors hover:underline"
+                      >
+                        Chi tiết
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </React.Fragment>
           ))}
         </tbody>
       </table>
@@ -434,9 +494,7 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
             </div>
             <div>
               <span className="text-[#71717A]">Lần nhắc tiếp theo:</span>
-              <div className="font-semibold text-[#2563EB]">
-                {item.nextReminderAt ?? '—'}
-              </div>
+              <div className="font-semibold text-[#2563EB]">{item.nextReminderAt ?? '—'}</div>
             </div>
           </div>
 
@@ -769,9 +827,11 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    const fetchLogs = async () => {
+    const fetchLogs = async (silent = false) => {
       try {
-        setIsLoading(true);
+        if (!silent) {
+          setIsLoading(true);
+        }
         setFetchError(null);
         const data = await fetchAdminNotificationLogs({
           channel,
@@ -783,21 +843,30 @@ export const AdminNotificationLogsClient: React.FC = () => {
           setTotal(typeof data?.total === 'number' ? data.total : 0);
         }
       } catch (error: unknown) {
-        if (active) {
+        if (active && !silent) {
           setLogs([]);
           setFetchError((error as Error)?.message ?? 'Không thể tải danh sách nhật ký');
         }
       } finally {
-        if (active) {
+        if (active && !silent) {
           setIsLoading(false);
         }
       }
     };
     void fetchLogs();
+
+    // Tự động cập nhật logs mỗi 5 giây không giật màn hình
+    const intervalId = setInterval(() => {
+      void fetchLogs(true);
+    }, 5000);
+
     return () => {
       active = false;
+      clearInterval(intervalId);
     };
   }, [channel, sendStatus, searchTerm, refreshTrigger]);
+
+  const [selectedDateFilter, setSelectedDateFilter] = useState<string>('ALL');
 
   const handleResend = async (item: AdminNotificationLogItem) => {
     try {
@@ -821,6 +890,35 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   const safeLogs = Array.isArray(logs) ? logs : [];
   const totalCount = total;
+
+  // Sắp xếp mới nhất lên đầu (createdAt desc)
+  const sortedLogs = useMemo(() => 
+    [...safeLogs].sort((a, b) => {
+      const timeA = new Date(a.createdAt).getTime();
+      const timeB = new Date(b.createdAt).getTime();
+      return timeB - timeA || b.id - a.id;
+    })
+  , [safeLogs]);
+
+  // Danh sách các ngày có thông báo
+  const availableDateOptions = useMemo(() => {
+    const dates = new Set<string>();
+    for (const item of sortedLogs) {
+      dates.add(formatDayKey(item.createdAt));
+    }
+    return [...dates];
+  }, [sortedLogs]);
+
+  // Danh sách log hiển thị theo bộ lọc ngày
+  const displayedLogs = useMemo(() => {
+    if (selectedDateFilter === 'ALL') {
+      return sortedLogs;
+    }
+    return sortedLogs.filter(
+      (l: AdminNotificationLogItem) => formatDayKey(l.createdAt) === selectedDateFilter,
+    );
+  }, [sortedLogs, selectedDateFilter]);
+
   const sentCount = safeLogs.filter((l) => l.sendStatus === 'SENT').length;
   const fallbackCount = safeLogs.filter((l) => l.sendStatus === 'SENT_WITH_FALLBACK').length;
   const failedCount = safeLogs.filter((l) => l.sendStatus === 'FAILED').length;
@@ -1116,6 +1214,25 @@ export const AdminNotificationLogsClient: React.FC = () => {
             ))}
           </div>
 
+          {/* Day selector */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-[#71717A]">Lọc ngày:</span>
+            <select
+              value={selectedDateFilter}
+              onChange={(e) => {
+                setSelectedDateFilter(e.target.value);
+              }}
+              className="h-8 rounded-full border border-[#DCD7CD] bg-white px-3 text-xs font-semibold text-[#1C1F26] shadow-xs outline-none focus:border-[#0D7A5F]"
+            >
+              <option value="ALL">Tất cả ngày</option>
+              {availableDateOptions.map((d: string) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {/* Action Button: Retry all failed */}
           <button
             type="button"
@@ -1136,7 +1253,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
         <NotificationTable
           isLoading={isLoading}
           fetchError={fetchError}
-          logs={safeLogs}
+          logs={displayedLogs}
           resendingId={resendingId}
           onResend={(item) => {
             void handleResend(item);

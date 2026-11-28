@@ -92,15 +92,39 @@ export const NotificationCenterClient: FC = () => {
       {/* 1. Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-4xl">
-            Thông báo
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-4xl">
+              Thông báo
+            </h1>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllAsRead}
+                title="Đánh dấu tất cả thông báo là đã đọc"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 text-xs font-bold text-[#0B6B5D] shadow-2xs transition-colors hover:bg-[#E2F1EE]"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span>Đọc tất cả</span>
+              </button>
+            )}
+          </div>
           <p className="mt-1 text-sm font-semibold text-[#5B6170]">
             Theo dõi nhắc hẹn sự kiện, biến động ví xu và thông báo từ GiGi
           </p>
         </div>
 
-        {/* Filter Pills & Actions */}
+        {/* Filter Pills */}
         <div className="flex flex-wrap items-center gap-2">
           {CATEGORY_TABS.map((tab) => {
             const isActive = selectedCategory === tab.id;
@@ -129,29 +153,6 @@ export const NotificationCenterClient: FC = () => {
               </button>
             );
           })}
-
-          {/* Mark All As Read */}
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllAsRead}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border-2 border-transparent px-3 text-sm font-bold text-[#0B6B5D] transition-colors hover:bg-[#E2F1EE]"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span>Đánh dấu đã đọc</span>
-            </button>
-          )}
         </div>
       </div>
 
