@@ -1,6 +1,7 @@
 import type {
   AdminNotificationLogItem,
   AdminNotificationLogsResponse,
+  EventSendHistoryResponse,
   QueryAdminNotificationLogParams,
   TestDispatchNotificationPayload,
 } from '../types/notificationLog';
@@ -20,6 +21,9 @@ const buildNotificationQueryString = (params?: QueryAdminNotificationLogParams):
   }
   if (params?.search) {
     query.set('search', params.search);
+  }
+  if (params?.eventId) {
+    query.set('eventId', String(params.eventId));
   }
   if (params?.page) {
     query.set('page', String(params.page));
@@ -41,7 +45,9 @@ export async function fetchAdminNotificationLogs(
   params?: QueryAdminNotificationLogParams,
 ): Promise<AdminNotificationLogsResponse> {
   const queryString = buildNotificationQueryString(params);
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs?${queryString}`);
+  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs?${queryString}`, {
+    cache: 'no-store',
+  });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}: Không thể tải nhật ký thông báo`);
   }
@@ -60,6 +66,17 @@ export async function fetchAdminNotificationLogs(
     page,
     limit,
   };
+}
+
+export async function fetchEventSendHistory(eventId: number): Promise<EventSendHistoryResponse> {
+  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/events/${eventId}/send-history`, {
+    cache: 'no-store',
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: Không thể tải lịch sử gửi`);
+  }
+  const json = await res.json();
+  return json?.data ?? json;
 }
 
 export async function resendNotification(

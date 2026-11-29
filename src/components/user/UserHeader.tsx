@@ -153,7 +153,7 @@ const UserNotificationsDropdown = (props: {
                 Chưa có thông báo nào dành cho bạn.
               </div>
             ) : (
-              items.map((item) => {
+              items.map((item, idx) => {
                 let badgeClass = 'bg-[#ECEEFB] text-[#3B44B0]';
                 let badgeLabel = 'Hệ thống';
                 if (item.category === 'REMINDER') {
@@ -166,7 +166,7 @@ const UserNotificationsDropdown = (props: {
 
                 return (
                   <button
-                    key={item.id}
+                    key={`header-notif-${item.id}-${idx}`}
                     type="button"
                     onClick={() => {
                       onItemClick(item);

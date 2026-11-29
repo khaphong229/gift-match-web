@@ -288,7 +288,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
               <SwitchToggle
                 id="checkin-reminder"
                 label="Nhắc điểm danh nhận Xu GiGi"
-                description="Thông báo trước 23:59 nếu bạn chưa điểm danh duy trì chuỗi"
+                description="Nhắc lúc 21:00 hàng ngày nếu bạn chưa điểm danh — gửi In-app, Email và Web Push"
                 checked={Boolean(formData.dailyCheckinReminder)}
                 onChange={(val) => {
                   handleChange('dailyCheckinReminder', val);
@@ -297,11 +297,11 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
               <SwitchToggle
                 id="price-drop"
                 label="Giảm giá & Khuyến mãi quà đã lưu"
-                description="Thông báo khi món quà trong Wishlist hoặc gợi ý của bạn giảm giá sâu"
-                checked={Boolean(formData.priceDropAlerts)}
-                onChange={(val) => {
-                  handleChange('priceDropAlerts', val);
-                }}
+                description="Thông báo khi món quà trong Wishlist giảm giá — tính năng đang phát triển"
+                checked={false}
+                disabled={true}
+                badge="Version sau"
+                onChange={() => {}}
               />
             </div>
           </div>

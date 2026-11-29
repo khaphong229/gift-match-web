@@ -32,7 +32,7 @@ export const NotificationCenterClient: FC = () => {
   const currentUserId = user?.id ? Number(user.id) : 5;
   const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
 
-  const { items, unreadCount, categoryCounts, selectedCategory } = useAppSelector(
+  const { items, unreadCount, categoryCounts, selectedCategory, settings } = useAppSelector(
     (state) => state.notification,
   );
 
@@ -48,14 +48,18 @@ export const NotificationCenterClient: FC = () => {
   }, [currentUserId, currentUserEmail]);
 
   useEffect(() => {
+    void dispatch(fetchNotificationSettings());
+  }, [dispatch]);
+
+  // Tải lại danh sách mỗi khi cấu hình thông báo thay đổi (tắt In-App → ẩn hết, tắt gợi ý quà → bỏ gợi ý)
+  useEffect(() => {
     void dispatch(
       fetchNotifications({
         userId: currentUserId,
         category: selectedCategory === 'ALL' ? undefined : selectedCategory,
       }),
     );
-    void dispatch(fetchNotificationSettings());
-  }, [dispatch, selectedCategory, currentUserId]);
+  }, [dispatch, selectedCategory, currentUserId, settings]);
 
   const handleTabChange = useCallback(
     (category: NotificationCategory) => {
@@ -186,9 +190,9 @@ export const NotificationCenterClient: FC = () => {
               </Link>
             </div>
           ) : (
-            items.map((item) => (
+            items.map((item, idx) => (
               <NotificationCard
-                key={item.id}
+                key={`notif-${item.id}-${idx}`}
                 notification={item}
                 onMarkAsRead={handleMarkAsRead}
                 onDelete={handleDelete}

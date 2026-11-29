@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEventDateInPast } from './eventDates';
+import { getDaysUntilEvent, isEventDateInPast } from './eventDates';
 import { getLunarDate } from './lunarCalendar';
 
 describe('past event dates', () => {
@@ -28,5 +28,53 @@ describe('past event dates', () => {
         today,
       ),
     ).toBeFalsy();
+  });
+});
+
+describe('days until event', () => {
+  const today = new Date(2026, 10, 29);
+
+  it('returns zero for an event today', () => {
+    expect(
+      getDaysUntilEvent({
+        eventDate: { day: 29, month: 11 },
+        calendarType: 'SOLAR',
+        repeatYearly: true,
+        today,
+      }),
+    ).toBe(0);
+  });
+
+  it('counts days to an upcoming solar event', () => {
+    expect(
+      getDaysUntilEvent({
+        eventDate: { day: 3, month: 12 },
+        calendarType: 'SOLAR',
+        repeatYearly: true,
+        today,
+      }),
+    ).toBe(4);
+  });
+
+  it('rolls a passed yearly event to next year', () => {
+    expect(
+      getDaysUntilEvent({
+        eventDate: { day: 28, month: 11 },
+        calendarType: 'SOLAR',
+        repeatYearly: true,
+        today,
+      }),
+    ).toBe(364);
+  });
+
+  it('returns null for a passed one-time event', () => {
+    expect(
+      getDaysUntilEvent({
+        eventDate: { day: 28, month: 11, year: 2026 },
+        calendarType: 'SOLAR',
+        repeatYearly: false,
+        today,
+      }),
+    ).toBeNull();
   });
 });

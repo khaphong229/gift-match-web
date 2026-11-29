@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { FC } from 'react';
+import { useNow } from '@/features/calendar/hooks/useNow';
 import type { NotificationIconType, NotificationItem } from '../types';
 
 export type NotificationCardProps = {
@@ -11,7 +12,7 @@ export type NotificationCardProps = {
   onDelete?: (id: number) => void;
 };
 
-const formatRelativeTime = (isoString?: string): string => {
+const formatRelativeTime = (isoString: string | undefined, nowMs: number): string => {
   if (!isoString) {
     return '';
   }
@@ -20,7 +21,7 @@ const formatRelativeTime = (isoString?: string): string => {
     return isoString;
   }
 
-  const diffMs = Date.now() - date.getTime();
+  const diffMs = nowMs - date.getTime();
   const diffSec = Math.floor(diffMs / 1000);
   const diffMin = Math.floor(diffSec / 60);
   const diffHour = Math.floor(diffMin / 60);
@@ -89,7 +90,9 @@ export const NotificationCard: FC<NotificationCardProps> = ({
 }) => {
   const isUnread = !notification.isRead;
   const iconSrc = resolveMascotSrc(notification.iconType, notification.category);
-  const timeText = formatRelativeTime(notification.createdAt);
+  // Tự cập nhật "x phút trước" mà không cần reload
+  const now = useNow(60_000);
+  const timeText = formatRelativeTime(notification.createdAt, now.getTime());
 
   const handleCardClick = () => {
     if (isUnread) {

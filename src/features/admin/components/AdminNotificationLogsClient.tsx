@@ -1,17 +1,19 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CloseIcon, RefreshIcon, SearchIcon } from '@/components/icons';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
   fetchAdminNotificationLogs,
+  fetchEventSendHistory,
   resendNotification,
   testDispatchNotification,
   triggerCronScan,
 } from '../services/adminNotificationApi';
 import type {
   AdminNotificationLogItem,
+  EventSendHistoryItem,
   NotificationChannel,
   NotificationSendStatus,
 } from '../types/notificationLog';
@@ -96,11 +98,17 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
     return '';
   }
 
-  // Ưu tiên parse nextReminderAt (format: "HH:mm - DD/MM/YYYY") vì scheduledAt
-  // trong PENDING logs có thể là thời điểm tạo log ban đầu, không phải lần nhắc tiếp theo
+  // scheduledAt của bản PENDING luôn là thời điểm (ISO) của mốc nhắc tiếp theo
   let targetTimeMs: number | null = null;
 
-  if (item.nextReminderAt && item.nextReminderAt !== 'Đã hoàn thành') {
+  if (item.scheduledAt) {
+    const t = new Date(item.scheduledAt).getTime();
+    if (!Number.isNaN(t)) {
+      targetTimeMs = t;
+    }
+  }
+
+  if (!targetTimeMs && item.nextReminderAt && item.nextReminderAt !== 'Đã hoàn thành') {
     const match = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/u.exec(
       item.nextReminderAt,
     );
@@ -112,14 +120,6 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
       const y = Number(match[5]);
       // Tạo Date theo giờ local (ICT +7) — đây là local time của thiết bị
       targetTimeMs = new Date(y, mon, d, h, m, 0, 0).getTime();
-    }
-  }
-
-  // Fallback: dùng scheduledAt (ISO UTC)
-  if (!targetTimeMs && item.scheduledAt) {
-    const t = new Date(item.scheduledAt).getTime();
-    if (!Number.isNaN(t)) {
-      targetTimeMs = t;
     }
   }
 
@@ -166,16 +166,131 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
   return `Còn ~${days} ngày`;
 };
 
-const formatMonthKey = (dateStr: string): string => {
-  try {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) {return 'Khác';}
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const year = d.getFullYear();
-    return `${month}/${year}`;
-  } catch {
-    return 'Khác';
+/**
+ * Thời điểm đại diện của log: PENDING dùng thời điểm dự kiến gửi, log đã gửi dùng thời điểm gửi.
+ * @param item - Log thông báo
+ * @returns Timestamp (ms), 0 nếu không hợp lệ
+ */
+const getLogReferenceTime = (item: AdminNotificationLogItem): number => {
+  // Log đã gửi theo lịch: dùng giờ của mốc (đúng giờ người dùng cài), gửi thủ công: dùng sentAt
+  const raw =
+    item.sendStatus === 'PENDING'
+      ? (item.scheduledAt ?? item.createdAt)
+      : (item.scheduledAt ?? item.sentAt ?? item.createdAt);
+  const time = new Date(raw).getTime();
+  return Number.isNaN(time) ? 0 : time;
+};
+
+type MonthGroup = {
+  year: number;
+  month: number;
+  label: string;
+  items: AdminNotificationLogItem[];
+};
+
+/**
+ * Tháng/năm của log: theo ngày sự kiện (cột "Ngày sự kiện"), nếu không có thì theo thời điểm gửi.
+ * @param item - Log thông báo
+ * @returns Năm và tháng (1-12)
+ */
+const getLogMonth = (item: AdminNotificationLogItem): { year: number; month: number } => {
+  const match = /^(\d{4})-(\d{2})/u.exec(item.eventDate ?? item.occurrenceDate ?? '');
+  if (match?.[1] && match[2]) {
+    return { year: Number(match[1]), month: Number(match[2]) };
   }
+  const d = new Date(getLogReferenceTime(item));
+  return { year: d.getFullYear(), month: d.getMonth() + 1 };
+};
+
+/**
+ * Sắp xếp trong bảng: PENDING lên trước (mốc gần nhất trước), sau đó log đã gửi mới nhất trước.
+ * @param a - Log thứ nhất
+ * @param b - Log thứ hai
+ * @returns Giá trị so sánh
+ */
+const compareLogsInGroup = (a: AdminNotificationLogItem, b: AdminNotificationLogItem): number => {
+  const aPending = a.sendStatus === 'PENDING';
+  const bPending = b.sendStatus === 'PENDING';
+  if (aPending !== bPending) {
+    return aPending ? -1 : 1;
+  }
+  if (aPending) {
+    return getLogReferenceTime(a) - getLogReferenceTime(b) || a.id - b.id;
+  }
+  return getLogReferenceTime(b) - getLogReferenceTime(a) || b.id - a.id;
+};
+
+/**
+ * Gom tất cả log cùng tháng/năm vào một bảng. Thứ tự: tháng hiện tại trước, các tháng trong năm
+ * nay theo độ gần với hiện tại (tương lai gần ưu tiên), các năm khác (vd 2027) xuống dưới cùng.
+ * @param logs - Danh sách log
+ * @param now - Thời điểm hiện tại
+ * @returns Các nhóm theo tháng
+ */
+const groupLogsByMonth = (logs: AdminNotificationLogItem[], now: Date): MonthGroup[] => {
+  // Dedup theo id trước khi group để tránh duplicate key React
+  const seen = new Set<number>();
+  const uniqueLogs = logs.filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+
+  const groups = new Map<string, MonthGroup>();
+  for (const item of uniqueLogs) {
+    const { year, month } = getLogMonth(item);
+    const key = `${year}-${month}`;
+    const group = groups.get(key) ?? {
+      year,
+      month,
+      label: `Tháng ${String(month).padStart(2, '0')}/${year}`,
+      items: [],
+    };
+    group.items.push(item);
+    groups.set(key, group);
+  }
+
+  const currentYear = now.getFullYear();
+  const currentIndex = currentYear * 12 + now.getMonth();
+  const rank = (g: MonthGroup) => {
+    const diff = g.year * 12 + (g.month - 1) - currentIndex;
+    return [g.year === currentYear ? 0 : 1, Math.abs(diff), diff >= 0 ? 0 : 1] as const;
+  };
+
+  return [...groups.values()]
+    .toSorted((a, b) => {
+      const ra = rank(a);
+      const rb = rank(b);
+      return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2];
+    })
+    .map((group) => ({ ...group, items: group.items.toSorted(compareLogsInGroup) }));
+};
+
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+/**
+ * Thời gian gửi hiển thị: PENDING = mốc nhắc tiếp theo theo giờ đã cài, đã gửi = giờ của mốc đã gửi.
+ * @param item - Log thông báo
+ * @returns Chuỗi "HH:mm - dd/MM/yyyy"
+ */
+const formatSendTime = (item: AdminNotificationLogItem): string => {
+  if (item.sendStatus === 'PENDING' && item.nextReminderAt) {
+    return item.nextReminderAt;
+  }
+  const time = getLogReferenceTime(item);
+  if (time === 0) {
+    return '—';
+  }
+  const d = new Date(time);
+
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())} - ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
+
+const formatMilestoneLabel = (daysBefore?: number | null): string => {
+  if (daysBefore === null || daysBefore === undefined) {
+    return 'Gửi thủ công';
+  }
+  return daysBefore === 0 ? 'Đúng ngày' : `Trước ${daysBefore} ngày`;
 };
 
 type StatCardsProps = {
@@ -211,6 +326,137 @@ const StatCards: React.FC<StatCardsProps> = (props) => (
   </div>
 );
 
+type NotificationMonthTableProps = {
+  items: AdminNotificationLogItem[];
+  resendingId: number | null;
+  onResend: (item: AdminNotificationLogItem) => void;
+  onSelectLog: (item: AdminNotificationLogItem) => void;
+};
+
+const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) => (
+  <div className="overflow-x-auto">
+    <table className="w-full text-left text-xs">
+      <thead>
+        <tr className="border-b border-[#F0ECE1] bg-white text-[11px] font-bold tracking-wider text-[#71717A] uppercase">
+          <th className="px-5 py-3.5">NGƯỜI DÙNG</th>
+          <th className="px-5 py-3.5">SỰ KIỆN</th>
+          <th className="px-5 py-3.5">NGÀY SỰ KIỆN</th>
+          <th className="px-5 py-3.5">CÀI ĐẶT NHẮC</th>
+          <th className="px-5 py-3.5">TIẾN ĐỘ NHẮC</th>
+          <th className="px-5 py-3.5">LẦN NHẮC TIẾP THEO</th>
+          <th className="px-5 py-3.5">KÊNH</th>
+          <th className="px-5 py-3.5">GỢI Ý</th>
+          <th className="px-5 py-3.5">TRẠNG THÁI</th>
+          <th className="px-5 py-3.5 text-right" />
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-[#F3EFE6] bg-white">
+        {props.items.map((item, idx) => (
+          <tr key={`log-${item.id}-${item.channel}-${item.sendStatus}-${idx}`} className="transition-colors hover:bg-[#FAF9F5]">
+            <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
+              {item.targetEmail ?? 'tranghz2003@gmail.com'}
+            </td>
+
+            <td className="max-w-xs px-5 py-3.5 text-[#374151]">
+              <span className="line-clamp-1" title={item.title}>
+                {formatEventTitle(item.title)}
+              </span>
+              {item.eventId && item.sendStatus !== 'PENDING' && (
+                <span className="text-[10px] text-[#71717A]">
+                  Lần gửi mốc: {formatMilestoneLabel(item.daysBefore)}
+                </span>
+              )}
+            </td>
+
+            <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
+              {formatDisplayEventDate(item.eventDate)}
+            </td>
+
+            <td className="px-5 py-3.5 text-[11px] whitespace-nowrap text-[#4B5563]">
+              {item.remindMilestones ?? 'Mặc định'}
+            </td>
+
+            <td className="px-5 py-3.5 whitespace-nowrap">
+              {item.totalReminders ? (
+                <span className="inline-block rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-semibold text-[#3F3F46]">
+                  Còn {item.remindersRemaining ?? 0}/{item.totalReminders} lần
+                </span>
+              ) : (
+                <span className="text-[#A1A1AA]">—</span>
+              )}
+            </td>
+
+            <td className="px-5 py-3.5 text-[11px] font-medium whitespace-nowrap text-[#2563EB]">
+              {item.nextReminderAt ?? '—'}
+            </td>
+
+            <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
+              {formatChannelLabel(item.channel)}
+            </td>
+
+            <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
+              {formatSuggestionsCount(item.suggestedProducts)}
+            </td>
+
+            <td className="px-5 py-3.5 whitespace-nowrap">
+              {item.sendStatus === 'SENT' && (
+                <span className="inline-block rounded-md bg-[#E2F3EE] px-2.5 py-0.5 text-[11px] font-bold text-[#0D7A5F]">
+                  SENT
+                </span>
+              )}
+              {item.sendStatus === 'SENT_WITH_FALLBACK' && (
+                <span className="inline-block rounded-md bg-[#FEF7E6] px-2.5 py-0.5 text-[11px] font-bold text-[#A46700]">
+                  SENT_WITH_FALLBACK
+                </span>
+              )}
+              {item.sendStatus === 'FAILED' && (
+                <span className="inline-block rounded-md bg-[#FDEEEB] px-2.5 py-0.5 text-[11px] font-bold text-[#D9381E]">
+                  FAILED
+                </span>
+              )}
+              {item.sendStatus === 'PENDING' && (
+                <div className="flex flex-col gap-0.5">
+                  <span className="inline-block rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
+                    PENDING
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#2563EB]">
+                    {computePendingCountdown(item)}
+                  </span>
+                </div>
+              )}
+            </td>
+
+            <td className="px-5 py-3.5 text-right whitespace-nowrap">
+              {item.sendStatus === 'FAILED' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    props.onResend(item);
+                  }}
+                  disabled={props.resendingId === item.id}
+                  className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
+                >
+                  {props.resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    props.onSelectLog(item);
+                  }}
+                  className="text-xs font-semibold text-[#0D7A5F] transition-colors hover:underline"
+                >
+                  Chi tiết
+                </button>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
 type NotificationTableProps = {
   isLoading: boolean;
   fetchError: string | null;
@@ -239,151 +485,141 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
     );
   }
 
-  const groupedByMonth = useMemo(() => {
-    const groups: { monthKey: string; items: AdminNotificationLogItem[] }[] = [];
-    for (const item of props.logs) {
-      const key = formatMonthKey(item.createdAt);
-      let group = groups.find((g) => g.monthKey === key);
-      if (!group) {
-        group = { monthKey: key, items: [] };
-        groups.push(group);
+  return (
+    <div className="divide-y divide-[#E8E4DC]">
+      {groupLogsByMonth(props.logs, new Date()).map((group) => (
+        <section key={group.label}>
+          <div className="flex items-center gap-2 bg-[#FAF9F5] px-5 py-2.5 text-xs font-bold text-[#1C1F26]">
+            <span className="inline-flex h-2 w-2 rounded-full bg-[#0D7A5F]" />
+            <span>{group.label}</span>
+            <span className="text-[11px] font-semibold text-[#71717A]">
+              ({group.items.length} thông báo)
+            </span>
+          </div>
+          <NotificationMonthTable
+            items={group.items}
+            resendingId={props.resendingId}
+            onResend={props.onResend}
+            onSelectLog={props.onSelectLog}
+          />
+        </section>
+      ))}
+    </div>
+  );
+};
+
+const SEND_STATUS_CLASS: Record<EventSendHistoryItem['sendStatus'], string> = {
+  SENT: 'bg-[#E2F3EE] text-[#0D7A5F]',
+  SENT_WITH_FALLBACK: 'bg-[#FEF7E6] text-[#A46700]',
+  FAILED: 'bg-[#FDEEEB] text-[#D9381E]',
+};
+
+const EventSendHistory: React.FC<{ eventId: number }> = (props) => {
+  const [history, setHistory] = useState<EventSendHistoryItem[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Tải lịch sử và tự làm mới mỗi 5s (và khi quay lại tab) để lần nhắc mới hiện ngay, không cần reload
+  useEffect(() => {
+    let active = true;
+    const loadHistory = async () => {
+      try {
+        const res = await fetchEventSendHistory(props.eventId);
+        if (active) {
+          setHistory(Array.isArray(res?.items) ? res.items : []);
+          setLoadError(null);
+        }
+      } catch (error: unknown) {
+        if (active) {
+          setLoadError(error instanceof Error ? error.message : 'Không thể tải lịch sử gửi');
+        }
       }
-      group.items.push(item);
-    }
-    return groups;
-  }, [props.logs]);
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void loadHistory();
+      }
+    };
+    void loadHistory();
+    const intervalId = setInterval(() => {
+      void loadHistory();
+    }, 5000);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [props.eventId]);
+
+  // Mỗi mốc nhắc (ngày diễn ra + số ngày trước) là 1 lần nhắc; các kênh của cùng mốc dùng chung số lần
+  const reminderKeys = [
+    ...new Set(
+      (history ?? [])
+        .toSorted(
+          (a, b) =>
+            new Date(a.scheduledAt ?? a.sentAt ?? 0).getTime() -
+            new Date(b.scheduledAt ?? b.sentAt ?? 0).getTime(),
+        )
+        .map((h) => `${h.occurrenceDate}:${h.daysBefore}`),
+    ),
+  ];
+  const getReminderNumber = (h: EventSendHistoryItem) =>
+    reminderKeys.indexOf(`${h.occurrenceDate}:${h.daysBefore}`) + 1;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-xs">
-        <thead>
-          <tr className="border-b border-[#F0ECE1] bg-white text-[11px] font-bold tracking-wider text-[#71717A] uppercase">
-            <th className="px-5 py-3.5">NGƯỜI DÙNG</th>
-            <th className="px-5 py-3.5">SỰ KIỆN</th>
-            <th className="px-5 py-3.5">NGÀY SỰ KIỆN</th>
-            <th className="px-5 py-3.5">CÀI ĐẶT NHẮC</th>
-            <th className="px-5 py-3.5">TIẾN ĐỘ NHẮC</th>
-            <th className="px-5 py-3.5">LẦN NHẮC TIẾP THEO</th>
-            <th className="px-5 py-3.5">KÊNH</th>
-            <th className="px-5 py-3.5">GỢI Ý</th>
-            <th className="px-5 py-3.5">TRẠNG THÁI</th>
-            <th className="px-5 py-3.5 text-right" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#F3EFE6] bg-white">
-          {groupedByMonth.map((group: { monthKey: string; items: AdminNotificationLogItem[] }) => (
-            <React.Fragment key={group.monthKey}>
-              <tr className="border-y border-[#E8E4DC] bg-[#FAF9F5]">
-                <td colSpan={10} className="px-5 py-2.5 text-xs font-bold text-[#1C1F26]">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-2 w-2 rounded-full bg-[#0D7A5F]" />
-                    <span>Tháng {group.monthKey}</span>
-                    <span className="text-[11px] font-semibold text-[#71717A]">
-                      ({group.items.length} thông báo)
-                    </span>
-                  </div>
-                </td>
+    <div>
+      <span className="font-semibold text-[#1C1F26]">
+        Lịch sử các lần nhắc
+        {history && history.length > 0
+          ? ` (${reminderKeys.length} lần nhắc, ${history.length} lượt gửi)`
+          : ''}
+        :
+      </span>
+      {loadError && <p className="mt-1 text-rose-500">{loadError}</p>}
+      {!loadError && !history && <p className="mt-1 text-[#71717A]">Đang tải...</p>}
+      {history?.length === 0 && (
+        <p className="mt-1 rounded-xl border border-dashed border-[#E8E4DC] px-3 py-2 text-[#71717A]">
+          Chưa có lần nhắc nào cho sự kiện này.
+        </p>
+      )}
+      {history && history.length > 0 && (
+        <div className="mt-1 max-h-48 overflow-y-auto rounded-xl border border-[#E8E4DC]">
+          <table className="w-full text-left text-[11px]">
+            <thead className="sticky top-0 bg-[#FAF9F5] text-[#71717A]">
+              <tr>
+                <th className="px-3 py-2">Lần</th>
+                <th className="px-3 py-2">Thời gian gửi</th>
+                <th className="px-3 py-2">Mốc</th>
+                <th className="px-3 py-2">Kênh</th>
+                <th className="px-3 py-2">Trạng thái</th>
               </tr>
-              {group.items.map((item: AdminNotificationLogItem) => (
-                <tr key={item.id} className="transition-colors hover:bg-[#FAF9F5]">
-                  <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
-                    {item.targetEmail ?? 'tranghz2003@gmail.com'}
+            </thead>
+            <tbody className="divide-y divide-[#F3EFE6]">
+              {history.map((h) => (
+                <tr key={h.id} title={h.lastError ?? undefined}>
+                  <td className="px-3 py-1.5 font-bold whitespace-nowrap">
+                    Lần {getReminderNumber(h)}
                   </td>
-
-                  <td className="max-w-xs px-5 py-3.5 text-[#374151]">
-                    <span className="line-clamp-1" title={item.title}>
-                      {formatEventTitle(item.title)}
+                  <td className="px-3 py-1.5 whitespace-nowrap">
+                    {new Date(h.scheduledAt ?? h.sentAt).toLocaleString('vi-VN')}
+                  </td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">
+                    {formatMilestoneLabel(h.daysBefore)}
+                  </td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">{formatChannelLabel(h.channel)}</td>
+                  <td className="px-3 py-1.5 whitespace-nowrap">
+                    <span
+                      className={`rounded-md px-2 py-0.5 font-bold ${SEND_STATUS_CLASS[h.sendStatus]}`}
+                    >
+                      {h.sendStatus}
                     </span>
-                  </td>
-
-                  <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
-                    {formatDisplayEventDate(item.eventDate)}
-                  </td>
-
-                  <td className="px-5 py-3.5 text-[11px] whitespace-nowrap text-[#4B5563]">
-                    {item.remindMilestones ?? 'Mặc định'}
-                  </td>
-
-                  <td className="px-5 py-3.5 whitespace-nowrap">
-                    {item.totalReminders ? (
-                      <span className="inline-block rounded-md bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-semibold text-[#3F3F46]">
-                        Còn {item.remindersRemaining ?? 0}/{item.totalReminders} lần
-                      </span>
-                    ) : (
-                      <span className="text-[#A1A1AA]">—</span>
-                    )}
-                  </td>
-
-                  <td className="px-5 py-3.5 text-[11px] font-medium whitespace-nowrap text-[#2563EB]">
-                    {item.nextReminderAt ?? '—'}
-                  </td>
-
-                  <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
-                    {formatChannelLabel(item.channel)}
-                  </td>
-
-                  <td className="px-5 py-3.5 whitespace-nowrap text-[#374151]">
-                    {formatSuggestionsCount(item.suggestedProducts)}
-                  </td>
-
-                  <td className="px-5 py-3.5 whitespace-nowrap">
-                    {item.sendStatus === 'SENT' && (
-                      <span className="inline-block rounded-md bg-[#E2F3EE] px-2.5 py-0.5 text-[11px] font-bold text-[#0D7A5F]">
-                        SENT
-                      </span>
-                    )}
-                    {item.sendStatus === 'SENT_WITH_FALLBACK' && (
-                      <span className="inline-block rounded-md bg-[#FEF7E6] px-2.5 py-0.5 text-[11px] font-bold text-[#A46700]">
-                        SENT_WITH_FALLBACK
-                      </span>
-                    )}
-                    {item.sendStatus === 'FAILED' && (
-                      <span className="inline-block rounded-md bg-[#FDEEEB] px-2.5 py-0.5 text-[11px] font-bold text-[#D9381E]">
-                        FAILED
-                      </span>
-                    )}
-                    {item.sendStatus === 'PENDING' && (
-                      <div className="flex flex-col gap-0.5">
-                        <span className="inline-block rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
-                          PENDING
-                        </span>
-                        <span className="text-[10px] font-semibold text-[#2563EB]">
-                          {computePendingCountdown(item)}
-                        </span>
-                      </div>
-                    )}
-                  </td>
-
-                  <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                    {item.sendStatus === 'FAILED' ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          props.onResend(item);
-                        }}
-                        disabled={props.resendingId === item.id}
-                        className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
-                      >
-                        {props.resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          props.onSelectLog(item);
-                        }}
-                        className="text-xs font-semibold text-[#0D7A5F] transition-colors hover:underline"
-                      >
-                        Chi tiết
-                      </button>
-                    )}
                   </td>
                 </tr>
               ))}
-            </React.Fragment>
-          ))}
-        </tbody>
-      </table>
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 };
@@ -417,7 +653,7 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
         className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-xs"
       />
 
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-[#E8E4DC] bg-white p-6 text-[#1C1F26] shadow-2xl">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E8E4DC] bg-white p-6 text-[#1C1F26] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#F0ECE1] pb-3">
           <div>
             <span className="text-xs font-bold tracking-wider text-[#0D7A5F] uppercase">
@@ -469,12 +705,8 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
               </div>
             </div>
             <div>
-              <span className="text-[#71717A]">
-                {item.sendStatus === 'PENDING' ? 'Dự kiến gửi:' : 'Thời gian tạo:'}
-              </span>
-              <div className="font-semibold text-[#1C1F26]">
-                {new Date(item.scheduledAt || item.createdAt).toLocaleString('vi-VN')}
-              </div>
+              <span className="text-[#71717A]">Thời gian gửi:</span>
+              <div className="font-semibold text-[#1C1F26]">{formatSendTime(item)}</div>
             </div>
             <div>
               <span className="text-[#71717A]">Ngày sự kiện:</span>
@@ -508,6 +740,8 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
               {item.body}
             </p>
           </div>
+
+          {item.eventId ? <EventSendHistory eventId={item.eventId} /> : null}
 
           {item.lastError && (
             <div className="rounded-xl border border-[#F8D0C8] bg-[#FDEEEB] p-3 text-[#D9381E]">
@@ -841,6 +1075,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
           channel,
           sendStatus,
           search: searchTerm,
+          // Lấy toàn bộ log để gom đủ theo từng tháng
+          limit: 1000,
         });
         if (active) {
           setLogs(Array.isArray(data?.items) ? data.items : []);
@@ -859,18 +1095,23 @@ export const AdminNotificationLogsClient: React.FC = () => {
     };
     void fetchLogs();
 
-    // Tự động cập nhật logs mỗi 5 giây không giật màn hình
+    // Tự động cập nhật logs mỗi 5 giây không giật màn hình, và ngay khi quay lại tab
     const intervalId = setInterval(() => {
       void fetchLogs(true);
     }, 5000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchLogs(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       active = false;
       clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [channel, sendStatus, searchTerm, refreshTrigger]);
-
-  const [selectedDateFilter, setSelectedDateFilter] = useState<string>('ALL');
 
   const handleResend = async (item: AdminNotificationLogItem) => {
     try {
@@ -894,34 +1135,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   const safeLogs = Array.isArray(logs) ? logs : [];
   const totalCount = total;
-
-  // Sắp xếp mới nhất lên đầu (createdAt desc)
-  const sortedLogs = useMemo(() => 
-    [...safeLogs].sort((a, b) => {
-      const timeA = new Date(a.createdAt).getTime();
-      const timeB = new Date(b.createdAt).getTime();
-      return timeB - timeA || b.id - a.id;
-    })
-  , [safeLogs]);
-
-  // Danh sách các tháng có thông báo
-  const availableDateOptions = useMemo(() => {
-    const months = new Set<string>();
-    for (const item of sortedLogs) {
-      months.add(formatMonthKey(item.createdAt));
-    }
-    return [...months];
-  }, [sortedLogs]);
-
-  // Danh sách log hiển thị theo bộ lọc tháng
-  const displayedLogs = useMemo(() => {
-    if (selectedDateFilter === 'ALL') {
-      return sortedLogs;
-    }
-    return sortedLogs.filter(
-      (l: AdminNotificationLogItem) => formatMonthKey(l.createdAt) === selectedDateFilter,
-    );
-  }, [sortedLogs, selectedDateFilter]);
 
   const sentCount = safeLogs.filter((l) => l.sendStatus === 'SENT').length;
   const fallbackCount = safeLogs.filter((l) => l.sendStatus === 'SENT_WITH_FALLBACK').length;
@@ -1024,7 +1237,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
   const handleTriggerCron = async () => {
     try {
       setIsLoading(true);
-      const res = await triggerCronScan(true);
+      // Chỉ gửi các mốc đã đến hạn; sự kiện tương lai giữ trạng thái PENDING
+      const res = await triggerCronScan(false);
       setFeedback({
         type: 'success',
         message: `${res.message} (${res.logsCreated} thông báo mới được tạo).`,
@@ -1218,25 +1432,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
             ))}
           </div>
 
-          {/* Month selector */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-[#71717A]">Lọc tháng:</span>
-            <select
-              value={selectedDateFilter}
-              onChange={(e) => {
-                setSelectedDateFilter(e.target.value);
-              }}
-              className="h-8 rounded-full border border-[#DCD7CD] bg-white px-3 text-xs font-semibold text-[#1C1F26] shadow-xs outline-none focus:border-[#0D7A5F]"
-            >
-              <option value="ALL">Tất cả tháng</option>
-              {availableDateOptions.map((d: string) => (
-                <option key={d} value={d}>
-                  Tháng {d}
-                </option>
-              ))}
-            </select>
-          </div>
-
           {/* Action Button: Retry all failed */}
           <button
             type="button"
@@ -1257,7 +1452,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
         <NotificationTable
           isLoading={isLoading}
           fetchError={fetchError}
-          logs={displayedLogs}
+          logs={safeLogs}
           resendingId={resendingId}
           onResend={(item) => {
             void handleResend(item);
@@ -1271,7 +1466,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
       {/* Detail Modal */}
       {selectedLog && (
         <DetailModal
-          item={selectedLog}
+          // Luôn hiển thị bản mới nhất của log (danh sách tự làm mới mỗi 5s)
+          item={safeLogs.find((log) => log.id === selectedLog.id) ?? selectedLog}
           onClose={() => {
             setSelectedLog(null);
           }}

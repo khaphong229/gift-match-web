@@ -10,11 +10,15 @@ import {
   PlusIcon,
 } from '@/components/icons';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
-import { updateNotificationSettingsThunk } from '@/features/notification/slices/notificationSlice';
+import {
+  fetchNotificationSettings,
+  updateNotificationSettingsThunk,
+} from '@/features/notification/slices/notificationSlice';
 import { createRecipient } from '@/features/recipient/slices/recipientSlice';
 import type { RecipientRelationship } from '@/features/recipient/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { normalizeSearchText } from '@/utils/normalizeSearchText';
+import { useNow } from '../hooks/useNow';
 import {
   closeModal,
   createEventThunk,
@@ -22,7 +26,7 @@ import {
   updateEventThunk,
 } from '../slices/calendarSlice';
 import type { CalendarType } from '../types';
-import { isEventDateInPast } from '../utils/eventDates';
+import { getDaysUntilEvent, isEventDateInPast } from '../utils/eventDates';
 import { builtInEventTypes, findMatchingEventType, getEventTypeOptions } from '../utils/eventTypes';
 import type { EventTypeOption } from '../utils/eventTypes';
 import { convertLunarToSolar, getLunarDate } from '../utils/lunarCalendar';
@@ -186,18 +190,23 @@ const maxRelationshipLength = 40;
 const reminderOptions = [
   {
     value: 7,
-    label: 'Nhắc nhở trước 7 ngày',
-    days: [7, 3, 1, 0],
+    label: 'Nhắc nhở trước 7 ngày (8 lần)',
+    days: [7, 6, 5, 4, 3, 2, 1, 0],
   },
   {
     value: 3,
-    label: 'Nhắc nhở trước 3 ngày',
-    days: [3, 1, 0],
+    label: 'Nhắc nhở trước 3 ngày (4 lần)',
+    days: [3, 2, 1, 0],
   },
   {
     value: 1,
-    label: 'Nhắc nhở trước 1 ngày',
+    label: 'Nhắc nhở trước 1 ngày (2 lần)',
     days: [1, 0],
+  },
+  {
+    value: 0,
+    label: 'Nhắc trong ngày (1 lần)',
+    days: [0],
   },
   {
     value: -1,
@@ -373,7 +382,71 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   const [yearStr, setYearStr] = useState('');
   const [calendarType, setCalendarType] = useState<CalendarType>('SOLAR');
   const [repeatYearly, setRepeatYearly] = useState(true);
-  const [remindOffset, setRemindOffset] = useState<number>(3);
+  const [selectedRemindOffset, setSelectedRemindOffset] = useState<number>(3);
+
+  // Thời điểm hiện tại tự cập nhật mỗi 30s (và khi quay lại tab) để mốc/khung giờ nhắc luôn realtime
+  const now = useNow(30_000);
+  const currentTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const hoursLeftToday = AVAILABLE_REMIND_HOURS.filter((h) => h > currentTimeStr);
+
+  // Số ngày từ hôm nay đến lần diễn ra kế tiếp của sự kiện (null = ngày không hợp lệ / đã qua)
+  const parsedEventDate = parseEventDate(dateStr, yearStr, selectedEventType);
+  const daysUntilEvent =
+    'error' in parsedEventDate
+      ? null
+      : getDaysUntilEvent({ eventDate: parsedEventDate, calendarType, repeatYearly, today: now });
+
+  // Mốc "Nhắc trước N ngày" bị tắt trong Cấu hình thông báo → disable trong form; bật lại → mở lại
+  const isReminderOptionTurnedOff = (value: number): boolean => {
+    if (value === 7) {
+      return ! notificationSettings?.remindEvent7Days;
+    }
+    if (value === 3) {
+      return ! notificationSettings?.remindEvent3Days;
+    }
+    if (value === 1) {
+      return ! notificationSettings?.remindEvent1Day;
+    }
+    if (value === 0) {
+      return ! notificationSettings?.remindEventSameDay;
+    }
+    return false;
+  };
+
+  // Mốc vượt quá số ngày còn lại tới sự kiện (vd còn 5 ngày → không thể nhắc trước 7 ngày),
+  // hoặc mốc đầu tiên rơi vào hôm nay nhưng đã hết khung giờ trong ngày
+  const isReminderOptionOutOfRange = (value: number): boolean => {
+    if (value < 0 || daysUntilEvent === null) {
+      return false;
+    }
+    return value > daysUntilEvent || (value === daysUntilEvent && hoursLeftToday.length === 0);
+  };
+
+  const isReminderOptionDisabled = (value: number): boolean =>
+    isReminderOptionTurnedOff(value) || isReminderOptionOutOfRange(value);
+
+  // Ghi chú lý do lựa chọn bị disable, hiển thị cạnh nhãn trong dropdown
+  const getReminderOptionNote = (value: number): string => {
+    if (isReminderOptionTurnedOff(value)) {
+      return ' (đã tắt trong Cấu hình thông báo)';
+    }
+    if (!isReminderOptionOutOfRange(value)) {
+      return '';
+    }
+    if (daysUntilEvent === value) {
+      return ' (đã qua khung giờ hôm nay)';
+    }
+    return ` (sự kiện chỉ còn ${daysUntilEvent} ngày)`;
+  };
+
+  // Lựa chọn đang bị disable → dùng mốc gần nhất còn hợp lệ (hoặc "Không nhắc nhở")
+  const remindOffset = isReminderOptionDisabled(selectedRemindOffset)
+    ? (reminderOptions.find(
+        (opt) => opt.value < selectedRemindOffset && !isReminderOptionDisabled(opt.value),
+      )?.value ?? -1)
+    : selectedRemindOffset;
+  // Lần nhắc đầu tiên rơi vào hôm nay → chỉ cho chọn khung giờ sau thời điểm hiện tại
+  const isFirstReminderToday = remindOffset >= 0 && daysUntilEvent === remindOffset;
   const [remindTime, setRemindTime] = useState<string>('08:00');
   const [channels, setChannels] = useState<string[]>(['EMAIL']);
   const [notesValue, setNotesValue] = useState('');
@@ -466,7 +539,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setYearStr('');
     setCalendarType('SOLAR');
     setRepeatYearly(true);
-    setRemindOffset(3);
+    setSelectedRemindOffset(3);
     setRemindTime('08:00');
     setChannels(['EMAIL']);
     setNotesValue('');
@@ -561,7 +634,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       // Determine remind offset
       const maxRemind = Math.max(...(editingEvent.remindDaysBefore || [3]));
       const matchedOption = reminderOptions.find((opt) => opt.value === maxRemind);
-      setRemindOffset(matchedOption ? matchedOption.value : 3);
+      setSelectedRemindOffset(matchedOption ? matchedOption.value : 3);
       setRemindTime(editingEvent.remindTime || '08:00');
 
       setChannels(editingEvent.notifyChannels || ['WEB_PUSH', 'EMAIL']);
@@ -630,49 +703,26 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     return !('error' in eventDate) && isEventDateInPast(eventDate, calendarType);
   }, [calendarType, dateStr, repeatYearly, selectedEventType, yearStr]);
 
-  const isEventToday = useMemo(() => {
-    const date = parseEventDate(dateStr, yearStr, selectedEventType);
-    if ('error' in date) {return false;}
-    const now = new Date();
-    const todayDay = now.getDate();
-    const todayMonth = now.getMonth() + 1;
-    const todayYear = now.getFullYear();
+  const availableRemindHours = isFirstReminderToday ? hoursLeftToday : AVAILABLE_REMIND_HOURS;
 
-    if (calendarType === 'SOLAR') {
-      return date.day === todayDay && date.month === todayMonth;
-    }
-    try {
-      const solar = convertLunarToSolar(date.day, date.month, todayYear);
-      return solar.day === todayDay && solar.month === todayMonth;
-    } catch {
-      return false;
-    }
-  }, [calendarType, dateStr, selectedEventType, yearStr]);
-
-  const currentTimeStr = useMemo(() => {
-    const now = new Date();
-    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  }, []);
-
-  const availableRemindHours = useMemo(() => {
-    if (!isEventToday) {
-      return AVAILABLE_REMIND_HOURS;
-    }
-    return AVAILABLE_REMIND_HOURS.filter((h) => h > currentTimeStr);
-  }, [isEventToday, currentTimeStr]);
-
-  // Nếu sự kiện diễn ra hôm nay và remindTime đang là giờ đã qua -> tự động chọn giờ hợp lệ kế tiếp
+  // Lần nhắc đầu tiên là hôm nay và remindTime đang là giờ đã qua -> tự động chọn giờ hợp lệ kế tiếp
   useEffect(() => {
-    if (isEventToday && remindOffset !== -1) {
-      if (
-        availableRemindHours.length > 0 &&
-        availableRemindHours[0] &&
-        !availableRemindHours.includes(remindTime)
-      ) {
-        setRemindTime(availableRemindHours[0]);
-      }
+    if (
+      isFirstReminderToday &&
+      availableRemindHours.length > 0 &&
+      availableRemindHours[0] &&
+      !availableRemindHours.includes(remindTime)
+    ) {
+      setRemindTime(availableRemindHours[0]);
     }
-  }, [isEventToday, availableRemindHours, remindOffset, remindTime]);
+  }, [isFirstReminderToday, availableRemindHours, remindTime]);
+
+  // Luôn lấy Cấu hình thông báo mới nhất mỗi khi mở form (tạo / sửa)
+  useEffect(() => {
+    if (isModalOpen) {
+      void dispatch(fetchNotificationSettings());
+    }
+  }, [dispatch, isModalOpen]);
 
   const handleSelectRecipient = (r: { id: number; name: string; role: string }) => {
     setSelectedRecipient({ id: r.id, name: r.name, role: r.role, isNew: false });
@@ -942,7 +992,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     const isNoReminder = remindOffset === -1;
     const remindDaysBefore = selectedRemind ? selectedRemind.days : [3, 1, 0];
 
-    if (isEventToday && !isNoReminder && remindTime <= currentTimeStr) {
+    if (isFirstReminderToday && !isNoReminder && remindTime <= currentTimeStr) {
       reportValidationError(
         'date',
         'Khung giờ thông báo cho ngày hôm nay đã qua. Vui lòng chọn khung giờ sau thời điểm hiện tại.',
@@ -1532,13 +1582,18 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   value={remindOffset}
                   disabled={isPastNonRecurringDate}
                   onChange={(e) => {
-                    setRemindOffset(Number(e.target.value));
+                    setSelectedRemindOffset(Number(e.target.value));
                   }}
                   className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B] disabled:cursor-not-allowed disabled:bg-[#F7F5F0] disabled:text-[#8C919C]"
                 >
                   {reminderOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
+                    <option
+                      key={opt.value}
+                      value={opt.value}
+                      disabled={isReminderOptionDisabled(opt.value)}
+                    >
                       {opt.label}
+                      {getReminderOptionNote(opt.value)}
                     </option>
                   ))}
                 </select>
@@ -1594,10 +1649,10 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
               <p className="text-[11px] font-medium text-[#5B6170]">
                 {remindOffset === -1
                   ? 'Không áp dụng khi chọn Không nhắc nhở'
-                  : isEventToday && availableRemindHours.length === 0
+                  : isFirstReminderToday && availableRemindHours.length === 0
                     ? 'Các khung giờ trong ngày hôm nay đã qua. Vui lòng chọn Không nhắc nhở hoặc chọn ngày khác.'
-                    : isEventToday
-                      ? 'Sự kiện diễn ra hôm nay: chỉ hiển thị các khung giờ sau thời điểm hiện tại.'
+                    : isFirstReminderToday
+                      ? 'Lần nhắc đầu tiên là hôm nay: chỉ hiển thị các khung giờ sau thời điểm hiện tại.'
                       : 'Hệ thống sẽ quét và gửi thông báo vào khung giờ này.'}
               </p>
             </div>

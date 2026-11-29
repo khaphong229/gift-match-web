@@ -28,7 +28,30 @@ export type AdminNotificationLogItem = {
   remindersRemaining?: number | null;
   totalReminders?: number | null;
   nextReminderAt?: string | null;
+  occurrenceDate?: string | null;
+  daysBefore?: number | null;
+  sentAt?: string | null;
   createdAt: string;
+};
+
+export type EventSendHistoryItem = {
+  id: number;
+  channel: string;
+  sendStatus: 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED';
+  daysBefore: number | null;
+  occurrenceDate: string | null;
+  scheduledAt: string | null;
+  sentAt: string;
+  retryCount: number;
+  lastError: string | null;
+  targetEmail: string | null;
+};
+
+export type EventSendHistoryResponse = {
+  eventId: number;
+  eventTitle: string | null;
+  totalSent: number;
+  items: EventSendHistoryItem[];
 };
 
 export type AdminNotificationLogsResponse = {
@@ -42,6 +65,7 @@ export type QueryAdminNotificationLogParams = {
   channel?: string;
   sendStatus?: string;
   search?: string;
+  eventId?: number;
   page?: number;
   limit?: number;
 };

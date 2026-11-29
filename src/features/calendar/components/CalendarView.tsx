@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { ArrowLeftIcon, ArrowRightIcon } from '@/components/icons';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { useNow } from '../hooks/useNow';
 import {
   openCreateModal,
   openEditModal,
@@ -119,7 +120,8 @@ export const CalendarView = () => {
   }
 
   const daysOfWeek = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  const today = new Date();
+  // Tự cập nhật để ô "hôm nay" đổi đúng khi qua ngày mà không cần reload
+  const today = useNow(60_000);
   const specialDates = useMemo(
     () => getSpecialDates(selectedYear, recipients),
     [recipients, selectedYear],
@@ -248,41 +250,43 @@ export const CalendarView = () => {
                     {specialDate.title}
                   </span>
                 )}
-                {cell.events.map((ev) => {
-                  let badgeBg = '#8FD3C7';
-                  let textColor = '#1C1F26';
-                  let borderColor = '#DAD6CE';
+                {cell.events
+                  .filter((ev, evIdx, arr) => arr.findIndex((e) => e.id === ev.id) === evIdx)
+                  .map((ev, evIdx) => {
+                    let badgeBg = '#8FD3C7';
+                    let textColor = '#1C1F26';
+                    let borderColor = '#DAD6CE';
 
-                  if (ev.eventType === 'HOLIDAY' && ev.calendarType === 'LUNAR') {
-                    badgeBg = '#ECEEFB';
-                    textColor = '#3B44B0';
-                    borderColor = 'transparent';
-                  } else if (ev.eventType === 'HOLIDAY') {
-                    badgeBg = '#CFE8D8';
-                    textColor = '#1C1F26';
-                    borderColor = '#DAD6CE';
-                  }
+                    if (ev.eventType === 'HOLIDAY' && ev.calendarType === 'LUNAR') {
+                      badgeBg = '#ECEEFB';
+                      textColor = '#3B44B0';
+                      borderColor = 'transparent';
+                    } else if (ev.eventType === 'HOLIDAY') {
+                      badgeBg = '#CFE8D8';
+                      textColor = '#1C1F26';
+                      borderColor = '#DAD6CE';
+                    }
 
-                  return (
-                    <button
-                      key={ev.id}
-                      type="button"
-                      title="Bấm để chỉnh sửa sự kiện"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        dispatch(openEditModal(ev));
-                      }}
-                      style={{
-                        background: badgeBg,
-                        color: textColor,
-                        borderColor,
-                      }}
-                      className="rounded-[6px] border px-1.5 py-1 text-left text-[11px] leading-4 font-bold break-words whitespace-normal shadow-2xs transition-colors hover:opacity-95"
-                    >
-                      {ev.title}
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={`ev-${ev.id}-${cell.day}-${cell.month}-${evIdx}`}
+                        type="button"
+                        title="Bấm để chỉnh sửa sự kiện"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          dispatch(openEditModal(ev));
+                        }}
+                        style={{
+                          background: badgeBg,
+                          color: textColor,
+                          borderColor,
+                        }}
+                        className="rounded-[6px] border px-1.5 py-1 text-left text-[11px] leading-4 font-bold break-words whitespace-normal shadow-2xs transition-colors hover:opacity-95"
+                      >
+                        {ev.title}
+                      </button>
+                    );
+                  })}
               </div>
             </>
           );
