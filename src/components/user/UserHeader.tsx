@@ -144,18 +144,6 @@ const UserNotificationsDropdown = (props: {
                   Đã đọc tất cả
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  onToggle();
-                  onOpenSettings();
-                }}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#5B6170] transition-colors hover:bg-[#F0EEEA] hover:text-[#0E7C6B]"
-                title="Cài đặt thông báo & nhắc hẹn"
-                aria-label="Cài đặt thông báo & nhắc hẹn"
-              >
-                <SettingsIcon size={15} />
-              </button>
             </div>
           </div>
 

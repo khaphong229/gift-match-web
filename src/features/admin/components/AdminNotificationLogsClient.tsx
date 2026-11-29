@@ -96,15 +96,11 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
     return '';
   }
 
+  // Ưu tiên parse nextReminderAt (format: "HH:mm - DD/MM/YYYY") vì scheduledAt
+  // trong PENDING logs có thể là thời điểm tạo log ban đầu, không phải lần nhắc tiếp theo
   let targetTimeMs: number | null = null;
-  if (item.scheduledAt) {
-    const t = new Date(item.scheduledAt).getTime();
-    if (!Number.isNaN(t)) {
-      targetTimeMs = t;
-    }
-  }
 
-  if (!targetTimeMs && item.nextReminderAt) {
+  if (item.nextReminderAt && item.nextReminderAt !== 'Đã hoàn thành') {
     const match = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/u.exec(
       item.nextReminderAt,
     );
@@ -114,7 +110,16 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
       const d = Number(match[3]);
       const mon = Number(match[4]) - 1;
       const y = Number(match[5]);
+      // Tạo Date theo giờ local (ICT +7) — đây là local time của thiết bị
       targetTimeMs = new Date(y, mon, d, h, m, 0, 0).getTime();
+    }
+  }
+
+  // Fallback: dùng scheduledAt (ISO UTC)
+  if (!targetTimeMs && item.scheduledAt) {
+    const t = new Date(item.scheduledAt).getTime();
+    if (!Number.isNaN(t)) {
+      targetTimeMs = t;
     }
   }
 
@@ -161,14 +166,13 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
   return `Còn ~${days} ngày`;
 };
 
-const formatDayKey = (dateStr: string): string => {
+const formatMonthKey = (dateStr: string): string => {
   try {
     const d = new Date(dateStr);
     if (Number.isNaN(d.getTime())) {return 'Khác';}
-    const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
+    return `${month}/${year}`;
   } catch {
     return 'Khác';
   }
@@ -235,13 +239,13 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
     );
   }
 
-  const groupedByDay = useMemo(() => {
-    const groups: { dateKey: string; items: AdminNotificationLogItem[] }[] = [];
+  const groupedByMonth = useMemo(() => {
+    const groups: { monthKey: string; items: AdminNotificationLogItem[] }[] = [];
     for (const item of props.logs) {
-      const key = formatDayKey(item.createdAt);
-      let group = groups.find((g) => g.dateKey === key);
+      const key = formatMonthKey(item.createdAt);
+      let group = groups.find((g) => g.monthKey === key);
       if (!group) {
-        group = { dateKey: key, items: [] };
+        group = { monthKey: key, items: [] };
         groups.push(group);
       }
       group.items.push(item);
@@ -267,13 +271,13 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
           </tr>
         </thead>
         <tbody className="divide-y divide-[#F3EFE6] bg-white">
-          {groupedByDay.map((group: { dateKey: string; items: AdminNotificationLogItem[] }) => (
-            <React.Fragment key={group.dateKey}>
+          {groupedByMonth.map((group: { monthKey: string; items: AdminNotificationLogItem[] }) => (
+            <React.Fragment key={group.monthKey}>
               <tr className="border-y border-[#E8E4DC] bg-[#FAF9F5]">
                 <td colSpan={10} className="px-5 py-2.5 text-xs font-bold text-[#1C1F26]">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex h-2 w-2 rounded-full bg-[#0D7A5F]" />
-                    <span>Ngày {group.dateKey}</span>
+                    <span>Tháng {group.monthKey}</span>
                     <span className="text-[11px] font-semibold text-[#71717A]">
                       ({group.items.length} thông báo)
                     </span>
@@ -900,22 +904,22 @@ export const AdminNotificationLogsClient: React.FC = () => {
     })
   , [safeLogs]);
 
-  // Danh sách các ngày có thông báo
+  // Danh sách các tháng có thông báo
   const availableDateOptions = useMemo(() => {
-    const dates = new Set<string>();
+    const months = new Set<string>();
     for (const item of sortedLogs) {
-      dates.add(formatDayKey(item.createdAt));
+      months.add(formatMonthKey(item.createdAt));
     }
-    return [...dates];
+    return [...months];
   }, [sortedLogs]);
 
-  // Danh sách log hiển thị theo bộ lọc ngày
+  // Danh sách log hiển thị theo bộ lọc tháng
   const displayedLogs = useMemo(() => {
     if (selectedDateFilter === 'ALL') {
       return sortedLogs;
     }
     return sortedLogs.filter(
-      (l: AdminNotificationLogItem) => formatDayKey(l.createdAt) === selectedDateFilter,
+      (l: AdminNotificationLogItem) => formatMonthKey(l.createdAt) === selectedDateFilter,
     );
   }, [sortedLogs, selectedDateFilter]);
 
@@ -1214,9 +1218,9 @@ export const AdminNotificationLogsClient: React.FC = () => {
             ))}
           </div>
 
-          {/* Day selector */}
+          {/* Month selector */}
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-[#71717A]">Lọc ngày:</span>
+            <span className="text-[11px] font-bold text-[#71717A]">Lọc tháng:</span>
             <select
               value={selectedDateFilter}
               onChange={(e) => {
@@ -1224,10 +1228,10 @@ export const AdminNotificationLogsClient: React.FC = () => {
               }}
               className="h-8 rounded-full border border-[#DCD7CD] bg-white px-3 text-xs font-semibold text-[#1C1F26] shadow-xs outline-none focus:border-[#0D7A5F]"
             >
-              <option value="ALL">Tất cả ngày</option>
+              <option value="ALL">Tất cả tháng</option>
               {availableDateOptions.map((d: string) => (
                 <option key={d} value={d}>
-                  {d}
+                  Tháng {d}
                 </option>
               ))}
             </select>

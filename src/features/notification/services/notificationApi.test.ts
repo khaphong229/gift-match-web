@@ -1,3 +1,4 @@
+import type { AxiosInstance } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axiosClient } from '@/libs/AxiosClient';
 import { notificationApi } from './notificationApi';
@@ -9,10 +10,10 @@ vi.mock(import('@/libs/AxiosClient'), () => ({
     patch: vi.fn(),
     put: vi.fn(),
     delete: vi.fn(),
-  },
+  } as unknown as AxiosInstance,
 }));
 
-describe(notificationApi, () => {
+describe('notificationApi', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
