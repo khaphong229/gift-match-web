@@ -73,19 +73,19 @@ export const AdminMatchingSessionsTable = ({
   };
 
   return (
-    <div className="rounded-2xl border border-[#E7E3DA] bg-gradient-to-b from-white to-[#FDFCFB] p-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
       {/* Header & Controls */}
-      <div className="flex flex-col gap-4 border-b border-[#F0ECE1] pb-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[#ECE6DA] pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-extrabold text-[#1C1F26]">
+            <h3 className="text-base font-extrabold text-[#23272D]">
               Lịch sử các Phiên tìm quà gần đây
             </h3>
-            <span className="rounded-full bg-[#E2F1EE] px-2.5 py-0.5 text-xs font-bold text-[#0E7C6B]">
+            <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-bold text-[#EF6B5B]">
               {total} phiên ghi nhận
             </span>
           </div>
-          <p className="text-xs font-medium text-[#6F7582]">
+          <p className="text-xs font-medium text-[#7D828A]">
             Theo dõi chi tiết các truy vấn người dùng, tiêu chí AI bóc tách và sản phẩm được xếp
             hạng
           </p>
@@ -101,15 +101,15 @@ export const AdminMatchingSessionsTable = ({
               onChange={(e) => {
                 setSearchTerm(e.target.value);
               }}
-              className="h-9 w-64 rounded-full border border-[#DAD6CE] bg-white pr-3 pl-9 text-xs font-medium text-[#1C1F26] placeholder-[#8C92A0] transition-colors focus:border-[#0E7C6B] focus:ring-1 focus:ring-[#0E7C6B] focus:outline-hidden"
+              className="h-9 w-64 rounded-full border border-[#ECE6DA] bg-white pr-3 pl-9 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-colors focus:border-[#EF6B5B] focus:ring-1 focus:ring-[#EF6B5B] focus:outline-hidden"
             />
-            <span className="pointer-events-none absolute top-2.5 left-3 text-[#8C92A0]">
+            <span className="pointer-events-none absolute top-2.5 left-3 text-[#7D828A]">
               <SearchIcon size={14} />
             </span>
           </div>
 
           {/* Status filter tabs */}
-          <div className="flex items-center gap-1 rounded-full border border-[#DAD6CE] bg-[#F4F2EB] p-1 text-xs font-bold">
+          <div className="flex items-center gap-1 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] p-1 text-xs font-bold">
             {(['ALL', 'COMPLETED', 'FAILED_COMPENSATED'] as const).map((st) => {
               const statusLabels: Record<'ALL' | 'COMPLETED' | 'FAILED_COMPENSATED', string> = {
                 ALL: 'Tất cả',
@@ -125,8 +125,8 @@ export const AdminMatchingSessionsTable = ({
                   }}
                   className={`cursor-pointer rounded-full px-3 py-1 transition-all ${
                     statusFilter === st
-                      ? 'bg-white text-[#1C1F26] shadow-xs'
-                      : 'text-[#6F7582] hover:text-[#1C1F26]'
+                      ? 'bg-white text-[#23272D] shadow-xs'
+                      : 'text-[#7D828A] hover:text-[#23272D]'
                   }`}
                 >
                   {statusLabels[st]}
@@ -139,8 +139,8 @@ export const AdminMatchingSessionsTable = ({
 
       {/* Table */}
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-xs text-[#1C1F26]">
-          <thead className="border-b border-[#F0ECE1] bg-[#FAF8F5] text-[11px] font-extrabold tracking-wider text-[#6F7582] uppercase">
+        <table className="w-full text-left text-xs text-[#23272D]">
+          <thead className="border-b border-[#ECE6DA] bg-[#FCF9F2] text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
             <tr>
               <th className="px-4 py-3.5">Mã phiên (ID)</th>
               <th className="px-4 py-3.5">Đối tượng & Dịp</th>
@@ -151,7 +151,7 @@ export const AdminMatchingSessionsTable = ({
               <th className="px-4 py-3.5 text-right">Thao tác</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#F0ECE1]">
+          <tbody className="divide-y divide-[#ECE6DA]">
             {!isLoading &&
               filteredSessions.length > 0 &&
               filteredSessions.map((session) => {
@@ -167,22 +167,22 @@ export const AdminMatchingSessionsTable = ({
                 return (
                   <tr
                     key={session.id}
-                    className="group transition-colors duration-150 hover:bg-[#F9F8F5]"
+                    className="group transition-colors duration-150 hover:bg-[#FCF9F2]"
                   >
                     <td className="px-4 py-3.5">
-                      <span className="rounded-md border border-[#E7E3DA] bg-[#FAF8F5] px-2 py-1 font-mono text-[11px] font-bold text-[#0E7C6B] group-hover:border-[#0E7C6B]/40">
+                      <span className="rounded-md border border-[#ECE6DA] bg-[#FCF9F2] px-2 py-1 font-mono text-[11px] font-bold text-[#EF6B5B] group-hover:border-[#EF6B5B]/40">
                         {session.id.slice(0, 8)}...
                       </span>
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#1C1F26]">{relLabel}</div>
-                      <div className="text-[11px] font-medium text-[#6F7582]">{occasion}</div>
+                      <div className="font-bold text-[#23272D]">{relLabel}</div>
+                      <div className="text-[11px] font-medium text-[#7D828A]">{occasion}</div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#1C1F26]">
+                      <div className="font-bold text-[#23272D]">
                         {session.budgetMax.toLocaleString('vi-VN')}đ
                       </div>
-                      <div className="text-[10px] text-[#6F7582]">
+                      <div className="text-[10px] text-[#7D828A]">
                         Từ {session.budgetMin.toLocaleString('vi-VN')}đ
                       </div>
                     </td>
@@ -190,41 +190,41 @@ export const AdminMatchingSessionsTable = ({
                       {topGift ? (
                         <div>
                           <div
-                            className="truncate font-semibold text-[#1C1F26]"
+                            className="truncate font-semibold text-[#23272D]"
                             title={topGift.productName}
                           >
                             {topGift.productName}
                           </div>
                           <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-                            <span className="font-bold text-[#0E7C6B]">
+                            <span className="font-bold text-[#EF6B5B]">
                               {topGift.price.toLocaleString('vi-VN')}đ
                             </span>
-                            <span className="py-0.2 rounded bg-[#E2F1EE] px-1.5 text-[10px] font-extrabold text-[#0E7C6B]">
+                            <span className="py-0.2 rounded bg-[#FDE8E1] px-1.5 text-[10px] font-extrabold text-[#EF6B5B]">
                               ★ {topGift.matchScore}đ
                             </span>
                           </div>
                         </div>
                       ) : (
-                        <span className="text-[#8C92A0]">Chưa có kết quả</span>
+                        <span className="text-[#7D828A]">Chưa có kết quả</span>
                       )}
                     </td>
                     <td className="px-4 py-3.5">
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                           isCompleted
-                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-                            : 'bg-amber-50 text-amber-700 ring-1 ring-amber-600/20'
+                            ? 'border border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D]'
+                            : 'border border-[#ECE6DA] bg-[#FDF3D8] text-[#7A5300]'
                         }`}
                       >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            isCompleted ? 'bg-emerald-500' : 'bg-amber-500'
+                            isCompleted ? 'bg-[#15803D]' : 'bg-[#D97706]'
                           }`}
                         />
                         {isCompleted ? 'Hoàn tất' : 'Bồi hoàn'}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 font-mono text-[11px] text-[#6F7582]">
+                    <td className="px-4 py-3.5 font-mono text-[11px] text-[#7D828A]">
                       {new Date(session.createdAt).toLocaleDateString('vi-VN', {
                         day: '2-digit',
                         month: '2-digit',
@@ -239,7 +239,7 @@ export const AdminMatchingSessionsTable = ({
                           onClick={() => {
                             setSelectedSession(session);
                           }}
-                          className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3 py-1 text-[11px] font-bold text-[#1C1F26] shadow-2xs transition-all hover:border-[#0E7C6B] hover:bg-[#F4F2EB]"
+                          className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3 py-1 text-[11px] font-bold text-[#23272D] shadow-2xs transition-all hover:border-[#EF6B5B] hover:bg-[#FCF9F2]"
                         >
                           Chi tiết
                         </button>
@@ -250,7 +250,7 @@ export const AdminMatchingSessionsTable = ({
                               await handleDelete(session.id);
                             }}
                             disabled={deletingId === session.id}
-                            className="cursor-pointer rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-rose-700"
+                            className="cursor-pointer rounded-full bg-[#C83E3B] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#B03230]"
                           >
                             Xác nhận xóa
                           </button>
@@ -262,7 +262,7 @@ export const AdminMatchingSessionsTable = ({
                             }}
                             disabled={deletingId === session.id}
                             aria-label={`Xóa phiên ${session.id}`}
-                            className="cursor-pointer rounded-full p-1.5 text-[#8C92A0] transition-colors hover:bg-rose-50 hover:text-rose-600"
+                            className="cursor-pointer rounded-full p-1.5 text-[#7D828A] transition-colors hover:bg-[#FEF2F2] hover:text-[#C83E3B]"
                             title="Xóa phiên này"
                           >
                             <TrashIcon size={14} />
@@ -278,7 +278,7 @@ export const AdminMatchingSessionsTable = ({
       </div>
 
       {/* Pagination */}
-      <div className="mt-5 flex items-center justify-between border-t border-[#F0ECE1] pt-4 text-xs font-semibold text-[#6F7582]">
+      <div className="mt-5 flex items-center justify-between border-t border-[#ECE6DA] pt-4 text-xs font-semibold text-[#7D828A]">
         <span>Hiển thị trang {currentPage}</span>
         <div className="flex items-center gap-2">
           <button
@@ -287,7 +287,7 @@ export const AdminMatchingSessionsTable = ({
             onClick={() => {
               onPageChange(currentPage - 1);
             }}
-            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1F26] shadow-2xs transition-colors hover:bg-[#F4F2EB] disabled:opacity-40"
+            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-xs font-bold text-[#23272D] shadow-2xs transition-colors hover:bg-[#FCF9F2] disabled:opacity-40"
           >
             Trang trước
           </button>
@@ -297,7 +297,7 @@ export const AdminMatchingSessionsTable = ({
             onClick={() => {
               onPageChange(currentPage + 1);
             }}
-            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1C1F26] shadow-2xs transition-colors hover:bg-[#F4F2EB] disabled:opacity-40"
+            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-xs font-bold text-[#23272D] shadow-2xs transition-colors hover:bg-[#FCF9F2] disabled:opacity-40"
           >
             Trang sau
           </button>
@@ -307,18 +307,18 @@ export const AdminMatchingSessionsTable = ({
       {/* MODAL CHI TIẾT PHIÊN */}
       {selectedSession && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="animate-in fade-in zoom-in-95 w-full max-w-2xl overflow-hidden rounded-3xl border border-[#E7E3DA] bg-white p-6 shadow-2xl duration-200">
-            <div className="flex items-center justify-between border-b border-[#F0ECE1] pb-4">
+          <div className="animate-in fade-in zoom-in-95 w-full max-w-2xl overflow-hidden rounded-3xl border border-[#ECE6DA] bg-white p-6 shadow-2xl duration-200">
+            <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E2F1EE] text-[#0E7C6B]">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDE8E1] text-[#EF6B5B]">
                     <SparkleIcon size={16} />
                   </span>
-                  <h4 className="text-base font-extrabold text-[#1C1F26]">
+                  <h4 className="text-base font-extrabold text-[#23272D]">
                     Chi tiết Phiên Matching #{selectedSession.id.slice(0, 8)}
                   </h4>
                 </div>
-                <p className="mt-1 text-xs text-[#6F7582]">
+                <p className="mt-1 text-xs text-[#7D828A]">
                   {RELATIONSHIP_LABELS[selectedSession.relationship ?? ''] ??
                     selectedSession.relationship}{' '}
                   · Dịp:{' '}
@@ -333,7 +333,7 @@ export const AdminMatchingSessionsTable = ({
                 onClick={() => {
                   setSelectedSession(null);
                 }}
-                className="cursor-pointer rounded-full p-2 text-[#8C92A0] transition-colors hover:bg-[#F4F2EB] hover:text-[#1C1F26]"
+                className="cursor-pointer rounded-full p-2 text-[#7D828A] transition-colors hover:bg-[#FCF9F2] hover:text-[#23272D]"
               >
                 <CloseIcon size={18} />
               </button>
@@ -341,29 +341,29 @@ export const AdminMatchingSessionsTable = ({
 
             <div className="mt-4 max-h-[60vh] space-y-3 overflow-y-auto pr-1">
               <div className="flex items-center justify-between">
-                <h5 className="text-[11px] font-extrabold tracking-wider text-[#6F7582] uppercase">
+                <h5 className="text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
                   Top Quà được thuật toán AI chấm điểm (
                   {selectedSession.recommendations?.length ?? 0} món):
                 </h5>
-                <span className="text-[11px] font-bold text-[#0E7C6B]">Sắp xếp theo MMR Rank</span>
+                <span className="text-[11px] font-bold text-[#EF6B5B]">Sắp xếp theo MMR Rank</span>
               </div>
 
               {selectedSession.recommendations && selectedSession.recommendations.length > 0 ? (
                 selectedSession.recommendations.map((rec, idx) => (
                   <div
                     key={rec.id || idx}
-                    className="flex items-start gap-3 rounded-2xl border border-[#E7E3DA] bg-gradient-to-r from-[#FAF8F5] to-white p-3.5 text-xs transition-all hover:border-[#0E7C6B]/40 hover:shadow-xs"
+                    className="flex items-start gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 text-xs transition-all hover:border-[#EF6B5B]/40 hover:shadow-xs"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0E7C6B] to-emerald-600 font-mono text-xs font-black text-white shadow-xs">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#EF6B5B] font-mono text-xs font-black text-white shadow-xs">
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="font-extrabold text-[#1C1F26]">{rec.productName}</div>
+                      <div className="font-extrabold text-[#23272D]">{rec.productName}</div>
                       <div className="mt-1 flex items-center gap-2">
-                        <span className="font-extrabold text-[#0E7C6B]">
+                        <span className="font-extrabold text-[#EF6B5B]">
                           {rec.price.toLocaleString('vi-VN')}đ
                         </span>
-                        <span className="rounded-md bg-[#E2F1EE] px-2 py-0.5 text-[10px] font-bold text-[#0E7C6B]">
+                        <span className="rounded-md bg-[#FDE8E1] px-2 py-0.5 text-[10px] font-bold text-[#EF6B5B]">
                           Điểm phù hợp: {rec.matchScore} / 10
                         </span>
                       </div>
@@ -372,7 +372,7 @@ export const AdminMatchingSessionsTable = ({
                           {rec.matchReasons.map((r, i) => (
                             <span
                               key={i}
-                              className="rounded-md border border-[#E7E3DA] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#5B6170]"
+                              className="rounded-md border border-[#ECE6DA] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#7D828A]"
                             >
                               ✓ {r}
                             </span>
@@ -380,7 +380,7 @@ export const AdminMatchingSessionsTable = ({
                         </div>
                       )}
                       {rec.meaningStatement && (
-                        <p className="mt-2 rounded-xl bg-[#F4F2EB]/60 p-2 text-[11px] text-[#5B6170] italic">
+                        <p className="mt-2 rounded-xl bg-[#FCF9F2]/60 p-2 text-[11px] text-[#7D828A] italic">
                           &ldquo;{rec.meaningStatement}&rdquo;
                         </p>
                       )}
@@ -388,19 +388,19 @@ export const AdminMatchingSessionsTable = ({
                   </div>
                 ))
               ) : (
-                <p className="py-6 text-center text-xs text-[#6F7582]">
+                <p className="py-6 text-center text-xs text-[#7D828A]">
                   Không có sản phẩm nào trong phiên này.
                 </p>
               )}
             </div>
 
-            <div className="mt-6 flex justify-end border-t border-[#F0ECE1] pt-4">
+            <div className="mt-6 flex justify-end border-t border-[#ECE6DA] pt-4">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedSession(null);
                 }}
-                className="cursor-pointer rounded-full bg-[#1C1F26] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs transition-all hover:bg-black"
+                className="cursor-pointer rounded-full bg-[#23272D] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs transition-all hover:bg-black"
               >
                 Đóng
               </button>

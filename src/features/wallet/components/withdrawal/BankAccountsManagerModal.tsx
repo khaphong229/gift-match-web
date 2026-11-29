@@ -134,7 +134,7 @@ export const BankAccountsManagerModal = (props: {
       <Link
         href="/vi-xu?modal=withdrawal"
         onClick={handleCloseModal}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-transparent px-3.5 text-xs font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-transparent px-3.5 text-xs font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
       >
         <AppIcon name="bag" size={15} />
         <span>{t('wd_bank_go_withdraw_btn')}</span>

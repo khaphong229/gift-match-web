@@ -92,11 +92,11 @@ const ExchangeCatalogVoucherCard = (props: {
   const missingCoins = Math.max(0, props.item.costCoin - props.availableCoin);
 
   return (
-    <article className="flex flex-col justify-between rounded-[24px] border border-[#DAD6CE] bg-white p-5 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(28,31,38,0.1)]">
+    <article className="flex flex-col justify-between rounded-[24px] border border-[#ECE6DA] bg-white p-5 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(28,31,38,0.1)]">
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FBF0D9]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FDF3D8]">
               <FeatureIcon name="gift-card" size={28} />
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -114,16 +114,16 @@ const ExchangeCatalogVoucherCard = (props: {
           <CoinBadge amount={props.item.costCoin} size="sm" />
         </div>
 
-        <h3 className="mt-3.5 line-clamp-2 text-base leading-snug font-extrabold text-[#1C1F26]">
+        <h3 className="mt-3.5 line-clamp-2 text-base leading-snug font-extrabold text-[#23272D]">
           {props.item.title}
         </h3>
 
         {props.item.benefit && (
-          <p className="mt-1 line-clamp-1 text-xs font-bold text-[#0E7C6B]">{props.item.benefit}</p>
+          <p className="mt-1 line-clamp-1 text-xs font-bold text-[#EF6B5B]">{props.item.benefit}</p>
         )}
 
         {props.item.description && (
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed font-medium text-[#5B6170]">
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed font-medium text-[#7D828A]">
             {props.item.description}
           </p>
         )}
@@ -138,7 +138,7 @@ const ExchangeCatalogVoucherCard = (props: {
           </div>
         )}
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#5B6170]">
+        <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#7D828A]">
           <span>
             {props.item.validUntil
               ? t('vou_valid_until', { date: formatDateTimeVi(props.item.validUntil) })
@@ -156,7 +156,7 @@ const ExchangeCatalogVoucherCard = (props: {
         </div>
       </div>
 
-      <div className="mt-4 border-t border-[#EFECE6] pt-3.5">
+      <div className="mt-4 border-t border-[#F3EFE6] pt-3.5">
         <Button
           variant={outOfStock ? 'outline' : 'primary'}
           size="sm"
@@ -194,7 +194,7 @@ const ExchangeCatalogGridContent = (props: {
         {[1, 2, 3, 4].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-56 animate-pulse rounded-[24px] border border-[#DAD6CE] bg-[#F7F5F0]"
+            className="h-56 animate-pulse rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2]"
           />
         ))}
       </div>
@@ -246,7 +246,7 @@ const ExchangePaginationFooter = (props: {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-bold text-[#5B6170]">
+      <span className="text-xs font-bold text-[#7D828A]">
         {t('vou_page_summary', {
           page: props.meta.page,
           totalPages: safeTotalPages,
@@ -396,8 +396,8 @@ export const VoucherExchangeModal = (props: {
       title={isDetailStep ? t('vou_detail_redeem_title') : t('vou_exchange_title')}
       subtitle={isDetailStep ? t('vou_detail_redeem_subtitle') : t('vou_exchange_subtitle')}
       headerExtra={
-        <div className="hidden items-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-3 py-1 sm:inline-flex">
-          <span className="text-xs font-semibold text-[#5B6170]">{t('vou_balance_label')}</span>
+        <div className="hidden items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 sm:inline-flex">
+          <span className="text-xs font-semibold text-[#7D828A]">{t('vou_balance_label')}</span>
           <CoinBadge amount={props.availableCoin} size="sm" />
         </div>
       }
@@ -437,7 +437,7 @@ export const VoucherExchangeModal = (props: {
         />
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-3.5 rounded-[24px] border border-[#DAD6CE] bg-[#F7F5F0]/75 p-4">
+          <div className="flex flex-col gap-3.5 rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2]/75 p-4">
             <SearchInput
               variant="full"
               value={searchDraft}
@@ -449,7 +449,7 @@ export const VoucherExchangeModal = (props: {
               onSubmit={() => {
                 dispatch(setCatalogFilters({ search: searchDraft.trim() }));
               }}
-              className="h-13! border-[#DAD6CE]! bg-white! shadow-none! transition-colors focus-within:border-[#0E7C6B]!"
+              className="h-13! border-[#ECE6DA]! bg-white! shadow-none! transition-colors focus-within:border-[#EF6B5B]!"
               inputClassName="text-sm!"
             />
 
@@ -469,8 +469,8 @@ export const VoucherExchangeModal = (props: {
                       }}
                       className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                         isActive
-                          ? 'bg-[#0E7C6B] text-white shadow-xs'
-                          : 'border border-[#DAD6CE] bg-white text-[#5B6170] hover:bg-[#EFECE6] hover:text-[#1C1F26]'
+                          ? 'bg-[#EF6B5B] text-white shadow-xs'
+                          : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
                       }`}
                     >
                       {renderSourceLabel(option)}
@@ -487,8 +487,8 @@ export const VoucherExchangeModal = (props: {
                   }}
                   className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                     catalogFilters.affordableOnly
-                      ? 'bg-[#FBF0D9] text-[#7A5300] ring-1 ring-[#F2B544]'
-                      : 'border border-[#DAD6CE] bg-white text-[#5B6170] hover:bg-[#EFECE6] hover:text-[#1C1F26]'
+                      ? 'bg-[#FDF3D8] text-[#7A5300] ring-1 ring-[#F2B544]'
+                      : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
                   }`}
                 >
                   {t('vou_filter_affordable')}
@@ -503,8 +503,8 @@ export const VoucherExchangeModal = (props: {
                   }}
                   className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                     catalogFilters.includeOutOfStock
-                      ? 'bg-[#E2F1EE] text-[#0E7C6B] ring-1 ring-[#0E7C6B]/30'
-                      : 'border border-[#DAD6CE] bg-white text-[#5B6170] hover:bg-[#EFECE6] hover:text-[#1C1F26]'
+                      ? 'bg-[#FDE8E1] text-[#EF6B5B] ring-1 ring-[#EF6B5B]/30'
+                      : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
                   }`}
                 >
                   {t('vou_filter_include_out_of_stock')}

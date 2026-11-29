@@ -558,7 +558,7 @@ const resolveCycleLabel = (
 const VietQrGraphic = (props: { ariaLabel: string }) => (
   <div
     aria-label={props.ariaLabel}
-    className="shrink-0 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-xs"
+    className="shrink-0 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-xs"
   >
     <svg
       width="256"
@@ -575,10 +575,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="18" y="18" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="18" y="18" width="16" height="16" rx="2" fill="#23272D" />
       <rect
         x="136"
         y="4"
@@ -586,10 +586,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="150" y="18" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="150" y="18" width="16" height="16" rx="2" fill="#23272D" />
       <rect
         x="4"
         y="136"
@@ -597,10 +597,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="18" y="150" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="18" y="150" width="16" height="16" rx="2" fill="#23272D" />
       {QR_CELL_COORDS.map((coord) => (
         <rect
           key={`${coord[0]}-${coord[1]}`}
@@ -609,10 +609,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
           width="10"
           height="10"
           rx="2"
-          fill="#1C1F26"
+          fill="#23272D"
         />
       ))}
-      <rect x="76" y="76" width="32" height="32" rx="8" fill="#0E7C6B" />
+      <rect x="76" y="76" width="32" height="32" rx="8" fill="#EF6B5B" />
       <circle cx="92" cy="92" r="7" fill="#F2B544" />
     </svg>
   </div>
@@ -629,7 +629,7 @@ const DynamicOrderQrBox = (props: { qrCodeUrl: string | null; ariaLabel: string 
 
   if (props.qrCodeUrl && failedUrl !== props.qrCodeUrl) {
     return (
-      <div className="shrink-0 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-xs">
+      <div className="shrink-0 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-xs">
         <Image
           src={props.qrCodeUrl}
           alt={props.ariaLabel}
@@ -791,34 +791,34 @@ const QrTransferDetailsList = (props: {
   const displayBankName = formatPayosBankName(props.orderData.bankName);
 
   return (
-    <div className="w-full min-w-0 flex-1 divide-y divide-[#E2DED6] text-[15px] sm:text-base">
+    <div className="w-full min-w-0 flex-1 divide-y divide-[#ECE6DA] text-[15px] sm:text-base">
       <div className="flex items-center justify-between gap-3 py-3">
-        <span className="text-[#5B6170]">{t('bank_label')}</span>
-        <span className="text-right font-bold text-[#1C1F26]">{displayBankName}</span>
+        <span className="text-[#7D828A]">{t('bank_label')}</span>
+        <span className="text-right font-bold text-[#23272D]">{displayBankName}</span>
       </div>
 
       {props.orderData.accountName && (
         <div className="flex items-center justify-between gap-3 py-3">
-          <span className="text-[#5B6170]">{t('account_holder_label')}</span>
-          <span className="text-right font-bold text-[#1C1F26]">{props.orderData.accountName}</span>
+          <span className="text-[#7D828A]">{t('account_holder_label')}</span>
+          <span className="text-right font-bold text-[#23272D]">{props.orderData.accountName}</span>
         </div>
       )}
 
       {props.orderData.qrAccount && (
         <div className="flex items-center justify-between gap-3 py-3">
-          <span className="text-[#5B6170]">{t('account_number_label')}</span>
+          <span className="text-[#7D828A]">{t('account_number_label')}</span>
           <button
             type="button"
             aria-label={t('copy_aria')}
             onClick={() => {
               props.onCopyText('qr-account', props.orderData.qrAccount ?? '');
             }}
-            className="inline-flex cursor-pointer items-center gap-2 font-mono font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
+            className="inline-flex cursor-pointer items-center gap-2 font-mono font-bold text-[#23272D] hover:text-[#EF6B5B]"
           >
             <span>{props.orderData.qrAccount}</span>
-            <AppIcon name="copy" size={16} className="text-[#5B6170]" />
+            <AppIcon name="copy" size={16} className="text-[#7D828A]" />
             {props.copiedField === 'qr-account' && (
-              <span className="rounded bg-[#E2F1EE] px-2 py-0.5 text-xs font-extrabold text-[#0E7C6B]">
+              <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
                 {t('copied_badge')}
               </span>
             )}
@@ -827,19 +827,19 @@ const QrTransferDetailsList = (props: {
       )}
 
       <div className="flex items-center justify-between gap-3 py-3">
-        <span className="text-[#5B6170]">{t('amount_label')}</span>
+        <span className="text-[#7D828A]">{t('amount_label')}</span>
         <button
           type="button"
           aria-label={t('copy_aria')}
           onClick={() => {
             props.onCopyText('qr-amount', String(props.orderData.amountVnd));
           }}
-          className="inline-flex cursor-pointer items-center gap-2 font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
+          className="inline-flex cursor-pointer items-center gap-2 font-bold text-[#23272D] hover:text-[#EF6B5B]"
         >
           <span>{formatCurrencyVnd(props.orderData.amountVnd)}</span>
-          <AppIcon name="copy" size={16} className="text-[#5B6170]" />
+          <AppIcon name="copy" size={16} className="text-[#7D828A]" />
           {props.copiedField === 'qr-amount' && (
-            <span className="rounded bg-[#E2F1EE] px-2 py-0.5 text-xs font-extrabold text-[#0E7C6B]">
+            <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
               {t('copied_badge')}
             </span>
           )}
@@ -847,19 +847,19 @@ const QrTransferDetailsList = (props: {
       </div>
 
       <div className="flex items-center justify-between gap-3 py-3">
-        <span className="text-[#5B6170]">{t('transfer_content_label')}</span>
+        <span className="text-[#7D828A]">{t('transfer_content_label')}</span>
         <button
           type="button"
           aria-label={t('copy_aria')}
           onClick={() => {
             props.onCopyText('qr-content', props.orderData.transferContent);
           }}
-          className="inline-flex cursor-pointer items-center gap-2 text-right font-bold text-[#0E7C6B] hover:underline"
+          className="inline-flex cursor-pointer items-center gap-2 text-right font-bold text-[#EF6B5B] hover:underline"
         >
           <span className="break-all">{props.orderData.transferContent}</span>
-          <AppIcon name="copy" size={16} className="shrink-0 text-[#5B6170]" />
+          <AppIcon name="copy" size={16} className="shrink-0 text-[#7D828A]" />
           {props.copiedField === 'qr-content' && (
-            <span className="rounded bg-[#E2F1EE] px-2 py-0.5 text-xs font-extrabold text-[#0E7C6B]">
+            <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
               {t('copied_badge')}
             </span>
           )}
@@ -878,26 +878,26 @@ const ReconciliationStepsList = () => {
   const t = useTranslations('Billing');
 
   return (
-    <div className="flex flex-col gap-3 border-y border-[#EFECE6] py-4">
+    <div className="flex flex-col gap-3 border-y border-[#F3EFE6] py-4">
       <div className="flex items-center gap-3.5">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0E7C6B] text-white">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] text-white">
           <CheckIcon size={14} />
         </span>
-        <span className="flex-1 text-[15px] font-medium text-[#1C1F26] sm:text-base">
+        <span className="flex-1 text-[15px] font-medium text-[#23272D] sm:text-base">
           {t('pending_step_1')}
         </span>
       </div>
 
       <div className="flex items-center gap-3.5">
         <span className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-[#F2B544]" />
-        <span className="flex-1 text-[15px] font-bold text-[#1C1F26] sm:text-base">
+        <span className="flex-1 text-[15px] font-bold text-[#23272D] sm:text-base">
           {t('pending_step_2')}
         </span>
       </div>
 
       <div className="flex items-center gap-3.5">
-        <span className="h-7 w-7 shrink-0 rounded-full bg-[#DAD6CE]" />
-        <span className="flex-1 text-[15px] font-medium text-[#5B6170] sm:text-base">
+        <span className="h-7 w-7 shrink-0 rounded-full bg-[#ECE6DA]" />
+        <span className="flex-1 text-[15px] font-medium text-[#7D828A] sm:text-base">
           {t('pending_step_3')}
         </span>
       </div>
@@ -926,9 +926,9 @@ const CheckoutQrCardBody = (props: {
 
   if (props.isLoadingQr && !props.orderData) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] px-6 py-12 text-center">
-        <div className="h-56 w-56 animate-pulse rounded-2xl bg-[#E9E6DE] sm:h-64 sm:w-64" />
-        <p className="text-base font-semibold text-[#5B6170]">{t('checkout_generating_qr')}</p>
+      <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] px-6 py-12 text-center">
+        <div className="h-56 w-56 animate-pulse rounded-2xl bg-[#ECE6DA] sm:h-64 sm:w-64" />
+        <p className="text-base font-semibold text-[#7D828A]">{t('checkout_generating_qr')}</p>
       </div>
     );
   }
@@ -948,7 +948,7 @@ const CheckoutQrCardBody = (props: {
   if (props.orderData) {
     return (
       <>
-        <div className="flex flex-col items-center gap-6 rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] p-5 sm:p-6 md:flex-row md:items-center lg:gap-7">
+        <div className="flex flex-col items-center gap-6 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-5 sm:p-6 md:flex-row md:items-center lg:gap-7">
           <DynamicOrderQrBox qrCodeUrl={props.orderData.qrCodeUrl} ariaLabel={t('qr_code_aria')} />
           <QrTransferDetailsList
             orderData={props.orderData}
@@ -961,9 +961,9 @@ const CheckoutQrCardBody = (props: {
 
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-2xl border border-[#C2321F]/40 bg-[#FCE8E2] p-4 text-sm leading-relaxed font-semibold text-[#C2321F] sm:text-[15px]"
+          className="flex items-start gap-3 rounded-2xl border border-[#C83E3B]/40 bg-[#FDE8E1] p-4 text-sm leading-relaxed font-semibold text-[#C83E3B] sm:text-[15px]"
         >
-          <AppIcon name="alert" size={18} className="mt-0.5 shrink-0 text-[#C2321F]" />
+          <AppIcon name="alert" size={18} className="mt-0.5 shrink-0 text-[#C83E3B]" />
           <span>{t('pending_help_note')}</span>
         </div>
 
@@ -981,7 +981,7 @@ const CheckoutQrCardBody = (props: {
 
           <Link
             href="/trang-chu"
-            className="inline-flex h-12 items-center justify-center rounded-full bg-[#0E7C6B] px-7 text-[15px] font-bold text-white transition-colors hover:bg-[#0A5F52]"
+            className="inline-flex h-12 items-center justify-center rounded-full bg-[#EF6B5B] px-7 text-[15px] font-bold text-white transition-colors hover:bg-[#D95D4C]"
           >
             {t('pending_btn_home')}
           </Link>
@@ -1001,7 +1001,7 @@ const CheckoutQrCardBody = (props: {
   }
 
   return (
-    <div className="flex flex-col items-start gap-3 rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] p-5">
+    <div className="flex flex-col items-start gap-3 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-5">
       <Button
         variant="primary"
         size="md"
@@ -1036,7 +1036,7 @@ const CheckoutQrCard = (props: {
   return (
     <section className={`flex min-w-0 flex-col gap-6 lg:col-span-7 ${CLIENT_BILLING_CARD_CLASS}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold tracking-tight text-[#1C1F26] sm:text-2xl">
+        <h2 className="text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl">
           {t('scan_qr_title')}
         </h2>
 
@@ -1106,35 +1106,35 @@ const CheckoutPriceSummaryCard = (props: {
       <div className="flex items-center gap-4">
         <FeatureIcon name="gift-card" size={54} className="shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-extrabold text-[#1C1F26] sm:text-xl">
+          <p className="truncate text-lg font-extrabold text-[#23272D] sm:text-xl">
             {props.pricing.planName}
           </p>
-          <p className="mt-0.5 text-sm font-medium text-[#5B6170]">{cycleLabel}</p>
+          <p className="mt-0.5 text-sm font-medium text-[#7D828A]">{cycleLabel}</p>
         </div>
       </div>
 
-      <div className="h-px bg-[#EFECE6]" />
+      <div className="h-px bg-[#F3EFE6]" />
 
       {/* Bảng tính tiền: Tiền gốc -> Mã giảm giá -> Thuế -> Giá cuối cùng */}
       <div className="flex flex-col gap-3.5 text-[15px] sm:text-base">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[#5B6170]">{t('order_price_label')}</span>
-          <span className="font-bold text-[#1C1F26]">
+          <span className="text-[#7D828A]">{t('order_price_label')}</span>
+          <span className="font-bold text-[#23272D]">
             {formatCurrencyVnd(props.pricing.originalAmount)}
           </span>
         </div>
 
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-[#5B6170]">{t('order_discount_label')}</span>
+            <span className="text-[#7D828A]">{t('order_discount_label')}</span>
             {props.pricing.appliedVoucher && (
-              <span className="rounded-full bg-[#E2F1EE] px-2.5 py-0.5 text-xs font-bold text-[#0E7C6B]">
+              <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-bold text-[#EF6B5B]">
                 {props.pricing.appliedVoucher.code}
               </span>
             )}
           </div>
           <span
-            className={`shrink-0 font-bold ${hasDiscount ? 'text-[#0E7C6B]' : 'text-[#1C1F26]'}`}
+            className={`shrink-0 font-bold ${hasDiscount ? 'text-[#EF6B5B]' : 'text-[#23272D]'}`}
           >
             {hasDiscount
               ? `-${formatCurrencyVnd(props.pricing.discountAmount)}`
@@ -1143,26 +1143,26 @@ const CheckoutPriceSummaryCard = (props: {
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[#5B6170]">
+          <span className="text-[#7D828A]">
             {t('order_vat_label', { percent: Math.round(props.pricing.vatRate * 100) })}
           </span>
-          <span className="font-bold text-[#1C1F26]">
+          <span className="font-bold text-[#23272D]">
             {formatCurrencyVnd(props.pricing.taxAmount)}
           </span>
         </div>
       </div>
 
-      <div className="h-px bg-[#EFECE6]" />
+      <div className="h-px bg-[#F3EFE6]" />
 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-lg font-bold text-[#1C1F26]">{t('order_total_label')}</span>
+        <span className="text-lg font-bold text-[#23272D]">{t('order_total_label')}</span>
         <div className="flex items-baseline gap-2.5">
           {hasDiscount && (
-            <span className="text-base font-semibold text-[#8A8F9B] line-through">
+            <span className="text-base font-semibold text-[#7D828A] line-through">
               {formatCurrencyVnd(props.pricing.originalTotalWithVat)}
             </span>
           )}
-          <span className="text-3xl font-extrabold text-[#0E7C6B] sm:text-[32px]">
+          <span className="text-3xl font-extrabold text-[#EF6B5B] sm:text-[32px]">
             {formatCurrencyVnd(props.pricing.finalAmount)}
           </span>
         </div>

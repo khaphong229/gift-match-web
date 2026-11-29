@@ -74,7 +74,7 @@ const WheelSlotValueInput = (props: {
 }) => {
   const t = useTranslations('AdminBilling');
   const inputClass =
-    'h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]';
+    'h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D]';
 
   if (props.row.rewardType === 'COIN') {
     return (
@@ -87,7 +87,7 @@ const WheelSlotValueInput = (props: {
         onChange={(e) => {
           props.onChange({ coinAmount: e.target.value });
         }}
-        className={`${inputClass} text-[#0E7C6B]`}
+        className={`${inputClass} text-[#EF6B5B]`}
       />
     );
   }
@@ -129,7 +129,7 @@ const WheelSlotValueInput = (props: {
   }
 
   return (
-    <div className="flex h-10 items-center rounded-xl border border-dashed border-[#DAD6CE] px-3 text-xs font-semibold text-[#5B6170]">
+    <div className="flex h-10 items-center rounded-xl border border-dashed border-[#ECE6DA] px-3 text-xs font-semibold text-[#7D828A]">
       —
     </div>
   );
@@ -161,8 +161,8 @@ const WheelSlotRowEditor = (props: {
   };
 
   return (
-    <div className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-[#E2DED6] bg-white p-3 sm:grid-cols-[2.5rem_minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_6.5rem_auto]">
-      <span className="font-mono text-xs font-extrabold text-[#5B6170]">
+    <div className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-[#ECE6DA] bg-white p-3 sm:grid-cols-[2.5rem_minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_6.5rem_auto]">
+      <span className="font-mono text-xs font-extrabold text-[#7D828A]">
         {t('spin_wheels_row_title', { row: props.rowNumber })}
       </span>
       <input
@@ -174,7 +174,7 @@ const WheelSlotRowEditor = (props: {
         onChange={(e) => {
           props.onChange({ name: e.target.value });
         }}
-        className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+        className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
       />
       <select
         aria-label={`${t('spin_slot_field_type')} #${props.rowNumber}`}
@@ -185,7 +185,7 @@ const WheelSlotRowEditor = (props: {
             handleTypeChange(v);
           }
         }}
-        className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold text-[#1C1F26]"
+        className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
       >
         <option value="COIN">{t('spin_reward_type_coin')}</option>
         <option value="VOUCHER">{t('spin_reward_type_voucher')}</option>
@@ -210,21 +210,21 @@ const WheelSlotRowEditor = (props: {
           onChange={(e) => {
             props.onChange({ probabilityPct: e.target.value });
           }}
-          className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white pr-7 pl-3 text-sm font-extrabold text-[#0E7C6B]"
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white pr-7 pl-3 text-sm font-extrabold text-[#EF6B5B]"
         />
-        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-[#5B6170]">
+        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-[#7D828A]">
           %
         </span>
       </div>
       <div className="flex items-center justify-between gap-2 sm:justify-end">
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[#1C1F26]">
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[#23272D]">
           <input
             type="checkbox"
             checked={props.row.isActive}
             onChange={(e) => {
               props.onChange({ isActive: e.target.checked });
             }}
-            className="h-4 w-4 accent-[#0E7C6B]"
+            className="h-4 w-4 accent-[#EF6B5B]"
           />
           <span>{t('common_active')}</span>
         </label>
@@ -253,15 +253,15 @@ const WheelTotalIndicator = (props: { totalPct: number }) => {
   const isExceeded = props.totalPct > MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT;
   const isComplete = props.totalPct === MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT;
 
-  let toneClass = 'border-[#F0D9A8] bg-[#FBF0D9] text-[#7A5300]';
+  let toneClass = 'border-[#ECE6DA] bg-[#FDF3D8] text-[#7A5300]';
   let message = t('spin_wheels_total_under', {
     pct: Number((MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT - props.totalPct).toFixed(2)),
   });
   if (isExceeded) {
-    toneClass = 'border-[#F2C4B8] bg-[#FCE8E2] text-[#C2321F]';
+    toneClass = 'border-[#FDE8E1] bg-[#FDE8E1] text-[#C83E3B]';
     message = t('spin_wheels_total_exceeded');
   } else if (isComplete) {
-    toneClass = 'border-[#BFDCCB] bg-[#E8F4EC] text-[#2E6B45]';
+    toneClass = 'border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D]';
     message = t('spin_wheels_total_ok');
   }
 
@@ -379,7 +379,7 @@ export const AdminLuckySpinCreateWheelModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="wheel-new-name" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="wheel-new-name" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('spin_field_wheel_name')} *
             </label>
             <input
@@ -390,13 +390,13 @@ export const AdminLuckySpinCreateWheelModal = (props: {
               onChange={(e) => {
                 setName(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
           <div>
             <label
               htmlFor="wheel-new-reason"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('common_audit_reason')}
             </label>
@@ -408,42 +408,42 @@ export const AdminLuckySpinCreateWheelModal = (props: {
               onChange={(e) => {
                 setChangeReason(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
             />
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
               <input
                 type="checkbox"
                 checked={freeSpinEnabled}
                 onChange={(e) => {
                   setFreeSpinEnabled(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
               <span>{t('spin_flag_free_enabled')}</span>
             </label>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
               <input
                 type="checkbox"
                 checked={exposeWeightsPublicly}
                 onChange={(e) => {
                   setExposeWeightsPublicly(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
               <span>{t('spin_flag_expose_weights')}</span>
             </label>
           </div>
-          <p className="text-[11px] font-medium text-[#5B6170]">{t('spin_free_only_plan_note')}</p>
+          <p className="text-[11px] font-medium text-[#7D828A]">{t('spin_free_only_plan_note')}</p>
         </div>
 
         <div className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-[#1C1F26]">
+            <h3 className="text-sm font-extrabold text-[#23272D]">
               {t('spin_wheels_slots_heading', { count: rows.length, max: MAX_WHEEL_SLOTS })}
             </h3>
             <div className="flex items-center gap-2">
@@ -492,7 +492,7 @@ export const AdminLuckySpinCreateWheelModal = (props: {
           <WheelTotalIndicator totalPct={totalPct} />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>

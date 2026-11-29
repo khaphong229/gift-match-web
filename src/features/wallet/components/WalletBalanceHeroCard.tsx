@@ -43,12 +43,12 @@ export const WalletBalanceHeroCard = (props: {
   const ownedVoucherCount = props.ownedVoucherCount ?? 0;
 
   return (
-    <section className="relative overflow-hidden rounded-[32px] border border-[#F2B544]/55 bg-linear-to-br from-[#FBF0D9] via-[#FCEECC] to-[#F5D899] p-6 shadow-[0_10px_34px_rgba(242,181,68,0.2)] sm:p-8 lg:p-10">
+    <section className="relative overflow-hidden rounded-[32px] border border-[#ECE6DA] bg-[#FDF3D8] p-6 shadow-[0_10px_34px_rgba(35,39,45,0.06)] sm:p-8 lg:p-10">
       <div className="flex flex-col justify-between gap-7 lg:flex-row lg:items-center lg:gap-10">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
             <FeatureIcon name="coin" size={30} />
-            <span className="text-xs font-extrabold tracking-wider text-[#1C1F26]/75 uppercase sm:text-sm">
+            <span className="text-xs font-extrabold tracking-wider text-[#23272D]/75 uppercase sm:text-sm">
               {t('available_balance_label')}
             </span>
           </div>
@@ -61,14 +61,14 @@ export const WalletBalanceHeroCard = (props: {
                 <CoinBadge
                   amount={props.availableCoin}
                   size="lg"
-                  className="border-[#1C1F26]/15 bg-white/90 px-5 py-2.5 text-3xl font-black shadow-xs sm:text-4xl"
+                  className="border-[#23272D]/15 bg-white/90 px-5 py-2.5 text-3xl font-black shadow-xs sm:text-4xl"
                 />
                 {estimatedVndNumber === null ? (
                   props.isLoadingConversionRate && (
                     <div className="h-7 w-36 animate-pulse rounded-full bg-white/60" />
                   )
                 ) : (
-                  <span className="text-xl font-extrabold tracking-tight text-[#1C1F26]/85 sm:text-2xl">
+                  <span className="text-xl font-extrabold tracking-tight text-[#23272D]/85 sm:text-2xl">
                     {t('conversion_hint', { vnd: formatCoinAmount(estimatedVndNumber) })}
                   </span>
                 )}
@@ -94,12 +94,12 @@ export const WalletBalanceHeroCard = (props: {
             size="md"
             fullWidth
             className="h-12 px-5 text-[15px]"
-            leftIcon={<AppIcon name="tag" size={18} className="text-[#0E7C6B]" />}
+            leftIcon={<AppIcon name="tag" size={18} className="text-[#EF6B5B]" />}
             onClick={props.onNavigateVoucherVault}
           >
             <span>{t('action_voucher_vault')}</span>
             {ownedVoucherCount > 0 && (
-              <span className="ml-1.5 rounded-full bg-[#E2F1EE] px-2.5 py-0.5 text-xs font-extrabold text-[#0E7C6B]">
+              <span className="ml-1.5 rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
                 {ownedVoucherCount}
               </span>
             )}
@@ -122,7 +122,7 @@ export const WalletBalanceHeroCard = (props: {
             variant="outline"
             size="md"
             fullWidth
-            className="h-12 border-[#1C1F26]/25 bg-white/65 px-5 text-[15px] hover:bg-white"
+            className="h-12 border-[#23272D]/25 bg-white/65 px-5 text-[15px] hover:bg-white"
             leftIcon={<AppIcon name="clock" size={18} />}
             onClick={() => {
               props.onOpenModal('ledger');

@@ -22,7 +22,7 @@ export default async function AdminDashboardPage() {
       change: '+14% tuần này',
       isPositive: true,
       icon: SparkleIcon,
-      color: 'bg-[#E2F1EE] text-[#0E7C6B]',
+      color: 'bg-[#FDE8E1] text-[#EF6B5B]',
     },
     {
       label: t('stat_active_users'),
@@ -30,7 +30,7 @@ export default async function AdminDashboardPage() {
       change: '+8% tháng này',
       isPositive: true,
       icon: UsersIcon,
-      color: 'bg-[#ECEEFB] text-[#3B44B0]',
+      color: 'bg-[#FDE8E1] text-[#D95D4C]',
     },
     {
       label: t('stat_affiliate_clicks'),
@@ -38,7 +38,7 @@ export default async function AdminDashboardPage() {
       change: '+22% tuần này',
       isPositive: true,
       icon: GiftIcon,
-      color: 'bg-[#FBF0D9] text-[#E0A334]',
+      color: 'bg-[#FDF3D8] text-[#D95D4C]',
     },
     {
       label: t('stat_estimated_revenue'),
@@ -46,7 +46,7 @@ export default async function AdminDashboardPage() {
       change: '+18% so với kỳ trước',
       isPositive: true,
       icon: CoinIcon,
-      color: 'bg-[#E8F4EC] text-[#2E6B45]',
+      color: 'bg-[#ECFDF5] text-[#15803D]',
     },
   ];
 
@@ -89,10 +89,10 @@ export default async function AdminDashboardPage() {
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       {/* Page Title */}
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1C1F26] sm:text-3xl">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
           {t('title')}
         </h1>
-        <p className="mt-1 text-sm font-medium text-[#5B6170] sm:text-base">{t('subtitle')}</p>
+        <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-base">{t('subtitle')}</p>
       </div>
 
       {/* KPI Cards */}
@@ -102,10 +102,10 @@ export default async function AdminDashboardPage() {
           return (
             <div
               key={kpi.label}
-              className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-5 shadow-sm sm:p-6"
+              className="flex flex-col justify-between gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5 shadow-sm sm:p-6"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold tracking-wider text-[#5B6170] uppercase">
+                <span className="text-xs font-bold tracking-wider text-[#7D828A] uppercase">
                   {kpi.label}
                 </span>
                 <div
@@ -116,10 +116,10 @@ export default async function AdminDashboardPage() {
               </div>
 
               <div>
-                <div className="text-2xl font-black tracking-tight text-[#1C1F26] sm:text-3xl">
+                <div className="text-2xl font-black tracking-tight text-[#23272D] sm:text-3xl">
                   {kpi.value}
                 </div>
-                <div className="mt-1 text-xs font-semibold text-[#2E6B45]">{kpi.change}</div>
+                <div className="mt-1 text-xs font-semibold text-[#15803D]">{kpi.change}</div>
               </div>
             </div>
           );
@@ -127,16 +127,16 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* Top Products Table */}
-      <div className="rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-sm">
+      <div className="rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-sm">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-[#1C1F26]">{t('top_products_title')}</h2>
+          <h2 className="text-lg font-bold text-[#23272D]">{t('top_products_title')}</h2>
           <Badge variant="tag">Top tuần</Badge>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E2DED6] text-xs font-bold text-[#5B6170] uppercase">
+              <tr className="border-b border-[#ECE6DA] text-xs font-bold text-[#7D828A] uppercase">
                 <th className="px-2 py-3">Sản phẩm</th>
                 <th className="px-2 py-3">Sàn TMĐT</th>
                 <th className="px-2 py-3 text-right">Lượt gợi ý</th>
@@ -144,18 +144,18 @@ export default async function AdminDashboardPage() {
                 <th className="px-2 py-3 text-right">Tỷ lệ chuyển đổi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DED6]">
+            <tbody className="divide-y divide-[#ECE6DA]">
               {topGifts.map((gift) => (
-                <tr key={gift.id} className="transition-colors hover:bg-[#F7F5F0]/60">
-                  <td className="px-2 py-3.5 font-bold text-[#1C1F26]">{gift.title}</td>
-                  <td className="px-2 py-3.5 font-semibold text-[#5B6170]">{gift.platform}</td>
-                  <td className="px-2 py-3.5 text-right font-semibold text-[#1C1F26]">
+                <tr key={gift.id} className="transition-colors hover:bg-[#FCF9F2]/60">
+                  <td className="px-2 py-3.5 font-bold text-[#23272D]">{gift.title}</td>
+                  <td className="px-2 py-3.5 font-semibold text-[#7D828A]">{gift.platform}</td>
+                  <td className="px-2 py-3.5 text-right font-semibold text-[#23272D]">
                     {gift.matches.toLocaleString()}
                   </td>
-                  <td className="px-2 py-3.5 text-right font-semibold text-[#0E7C6B]">
+                  <td className="px-2 py-3.5 text-right font-semibold text-[#EF6B5B]">
                     {gift.clicks.toLocaleString()}
                   </td>
-                  <td className="px-2 py-3.5 text-right font-bold text-[#1C1F26]">{gift.rate}</td>
+                  <td className="px-2 py-3.5 text-right font-bold text-[#23272D]">{gift.rate}</td>
                 </tr>
               ))}
             </tbody>

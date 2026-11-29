@@ -40,32 +40,32 @@ export const AccountProfileView = () => {
     <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-7 py-6">
       <Link
         href="/trang-chu"
-        className="inline-flex h-10 items-center gap-2 self-start rounded-full border border-[#E2DED6] bg-white pr-4 pl-3 text-sm font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+        className="inline-flex h-10 items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white pr-4 pl-3 text-sm font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
       >
         <ArrowLeftIcon size={18} />
         <span>{t('action_home')}</span>
       </Link>
 
       <div>
-        <span className="text-xs font-extrabold tracking-[0.12em] text-[#0E7C6B] uppercase sm:text-[13px]">
+        <span className="text-xs font-extrabold tracking-[0.12em] text-[#EF6B5B] uppercase sm:text-[13px]">
           {t('eyebrow')}
         </span>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-4xl">
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl">
           {t('title')}
         </h1>
       </div>
 
-      <section className="flex flex-wrap items-center justify-between gap-6 rounded-[28px] border border-[#DAD6CE] bg-white p-6 shadow-xs sm:p-7">
+      <section className="flex flex-wrap items-center justify-between gap-6 rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-xs sm:p-7">
         <div className="flex items-center gap-5">
-          <InitialsAvatar initials={initials} size="lg" bgColor="#0E7C6B" textColor="#FFFFFF" />
+          <InitialsAvatar initials={initials} size="lg" bgColor="#EF6B5B" textColor="#FFFFFF" />
           <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-extrabold text-[#1C1F26] sm:text-2xl">{displayName}</h2>
+            <h2 className="text-xl font-extrabold text-[#23272D] sm:text-2xl">{displayName}</h2>
             {displayEmail.length > 0 && (
-              <p className="text-sm text-[#5B6170] sm:text-base">{displayEmail}</p>
+              <p className="text-sm text-[#7D828A] sm:text-base">{displayEmail}</p>
             )}
             <span
               className={`mt-1 inline-flex self-start rounded-full px-3 py-0.5 text-xs font-bold ${
-                tier === 'PRO' ? 'bg-[#E2F1EE] text-[#0E7C6B]' : 'bg-[#FBF0D9] text-[#7A5300]'
+                tier === 'PRO' ? 'bg-[#FDE8E1] text-[#EF6B5B]' : 'bg-[#FDF3D8] text-[#7A5300]'
               }`}
             >
               {tier === 'PRO' ? t('tier_pro') : t('tier_free')}
@@ -79,11 +79,11 @@ export const AccountProfileView = () => {
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           href="/goi-cao-cap"
-          className="flex min-w-0 flex-col gap-2.5 rounded-3xl border border-[#DAD6CE] bg-white p-6 transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#F7F5F0]"
+          className="flex min-w-0 flex-col gap-2.5 rounded-3xl border border-[#ECE6DA] bg-white p-6 transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]"
         >
-          <SparkleIcon size={24} className="text-[#E0A334]" />
-          <h3 className="text-lg font-bold text-[#1C1F26]">{t('action_premium_title')}</h3>
-          <p className="text-sm leading-relaxed text-[#5B6170]">{t('action_premium_desc')}</p>
+          <SparkleIcon size={24} className="text-[#D95D4C]" />
+          <h3 className="text-lg font-bold text-[#23272D]">{t('action_premium_title')}</h3>
+          <p className="text-sm leading-relaxed text-[#7D828A]">{t('action_premium_desc')}</p>
         </Link>
 
         <button
@@ -91,11 +91,11 @@ export const AccountProfileView = () => {
           onClick={() => {
             setBankAccountsModalOpen(true);
           }}
-          className="flex min-w-0 cursor-pointer flex-col gap-2.5 rounded-3xl border border-[#DAD6CE] bg-white p-6 text-left transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#F7F5F0]"
+          className="flex min-w-0 cursor-pointer flex-col gap-2.5 rounded-3xl border border-[#ECE6DA] bg-white p-6 text-left transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]"
         >
-          <AppIcon name="wallet" size={24} className="text-[#0E7C6B]" />
-          <h3 className="text-lg font-bold text-[#1C1F26]">{t('action_bank_accounts_title')}</h3>
-          <p className="text-sm leading-relaxed text-[#5B6170]">{t('action_bank_accounts_desc')}</p>
+          <AppIcon name="wallet" size={24} className="text-[#EF6B5B]" />
+          <h3 className="text-lg font-bold text-[#23272D]">{t('action_bank_accounts_title')}</h3>
+          <p className="text-sm leading-relaxed text-[#7D828A]">{t('action_bank_accounts_desc')}</p>
         </button>
 
         <button
@@ -103,20 +103,20 @@ export const AccountProfileView = () => {
           onClick={() => {
             setSubscriptionModalOpen(true);
           }}
-          className="flex min-w-0 cursor-pointer flex-col gap-2.5 rounded-3xl border border-[#DAD6CE] bg-white p-6 text-left transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#F7F5F0]"
+          className="flex min-w-0 cursor-pointer flex-col gap-2.5 rounded-3xl border border-[#ECE6DA] bg-white p-6 text-left transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]"
         >
-          <SettingsIcon size={24} className="text-[#0E7C6B]" />
-          <h3 className="text-lg font-bold text-[#1C1F26]">{t('action_subscription_title')}</h3>
-          <p className="text-sm leading-relaxed text-[#5B6170]">{t('action_subscription_desc')}</p>
+          <SettingsIcon size={24} className="text-[#EF6B5B]" />
+          <h3 className="text-lg font-bold text-[#23272D]">{t('action_subscription_title')}</h3>
+          <p className="text-sm leading-relaxed text-[#7D828A]">{t('action_subscription_desc')}</p>
         </button>
 
         <Link
           href="/nguoi-nhan"
-          className="flex min-w-0 flex-col gap-2.5 rounded-3xl border border-[#DAD6CE] bg-white p-6 transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#F7F5F0]"
+          className="flex min-w-0 flex-col gap-2.5 rounded-3xl border border-[#ECE6DA] bg-white p-6 transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]"
         >
-          <UsersIcon size={24} className="text-[#0E7C6B]" />
-          <h3 className="text-lg font-bold text-[#1C1F26]">{t('action_recipients_title')}</h3>
-          <p className="text-sm leading-relaxed text-[#5B6170]">{t('action_recipients_desc')}</p>
+          <UsersIcon size={24} className="text-[#EF6B5B]" />
+          <h3 className="text-lg font-bold text-[#23272D]">{t('action_recipients_title')}</h3>
+          <p className="text-sm leading-relaxed text-[#7D828A]">{t('action_recipients_desc')}</p>
         </Link>
       </section>
 

@@ -60,13 +60,13 @@ const PlanBenefitsFields = (props: {
   const t = useTranslations('AdminBilling');
 
   return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4">
-      <p className="mb-2.5 text-xs font-extrabold text-[#1C1F26]">{props.heading}</p>
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
+      <p className="mb-2.5 text-xs font-extrabold text-[#23272D]">{props.heading}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label
             htmlFor="pro-benefit-recipients"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
+            className="mb-1 block text-xs font-semibold text-[#7D828A]"
           >
             {t('plans_benefit_max_recipients')}
           </label>
@@ -79,14 +79,14 @@ const PlanBenefitsFields = (props: {
             onChange={(e) => {
               props.onChangeMaxRecipients(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
           />
         </div>
 
         <div>
           <label
             htmlFor="pro-benefit-spins"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
+            className="mb-1 block text-xs font-semibold text-[#7D828A]"
           >
             {t('plans_benefit_daily_spins')}
           </label>
@@ -99,14 +99,14 @@ const PlanBenefitsFields = (props: {
             onChange={(e) => {
               props.onChangeDailyFreeSpins(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
           />
         </div>
 
         <div>
           <label
             htmlFor="pro-benefit-coins"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
+            className="mb-1 block text-xs font-semibold text-[#7D828A]"
           >
             {t('plans_benefit_bonus_coins')}
           </label>
@@ -119,7 +119,7 @@ const PlanBenefitsFields = (props: {
             onChange={(e) => {
               props.onChangeBonusCoins(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
           />
         </div>
       </div>
@@ -307,7 +307,7 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="free-plan-tier"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_tier')}
               </label>
@@ -317,9 +317,9 @@ const SubscriptionPlanFormModal = (props: {
                 readOnly
                 disabled
                 value={t('plans_tier_free')}
-                className="h-10.5 w-full rounded-xl border border-[#E2DED6] bg-[#EFECE6] px-3 text-sm font-bold text-[#5B6170]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-[#F3EFE6] px-3 text-sm font-bold text-[#7D828A]"
               />
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
                 {t('plans_free_tier_locked_hint')}
               </p>
             </div>
@@ -327,7 +327,7 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="pro-plan-name"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_name')} *
               </label>
@@ -340,14 +340,14 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ name: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="free-plan-cycle-days"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_cycle_days')} *
               </label>
@@ -360,7 +360,7 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ billingCycleDays: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D]"
               />
             </div>
           </div>
@@ -369,7 +369,7 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="pro-plan-code"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_cycle')} *
               </label>
@@ -382,7 +382,7 @@ const SubscriptionPlanFormModal = (props: {
                     code: e.target.value === 'PRO_YEARLY' ? 'PRO_YEARLY' : 'PRO_MONTHLY',
                   });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D] disabled:bg-[#F3EFE6]"
               >
                 <option value="PRO_MONTHLY">{t('plans_cycle_monthly')}</option>
                 <option value="PRO_YEARLY">{t('plans_cycle_yearly')}</option>
@@ -392,7 +392,7 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="pro-plan-name"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_name')} *
               </label>
@@ -403,7 +403,7 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ name: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
               />
             </div>
           </div>
@@ -411,7 +411,7 @@ const SubscriptionPlanFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="pro-plan-price" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="pro-plan-price" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('plans_field_price_vnd')} *
             </label>
             <input
@@ -423,17 +423,17 @@ const SubscriptionPlanFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ priceVnd: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6] disabled:text-[#5B6170]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D] disabled:bg-[#F3EFE6] disabled:text-[#7D828A]"
             />
             {isEditingFree && (
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
                 {t('plans_free_price_locked_hint')}
               </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="pro-plan-trial" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="pro-plan-trial" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('plans_field_trial_days')}
             </label>
             <input
@@ -446,10 +446,10 @@ const SubscriptionPlanFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ trialDays: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26] disabled:bg-[#EFECE6] disabled:text-[#5B6170]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] disabled:bg-[#F3EFE6] disabled:text-[#7D828A]"
             />
             {isEditingFree && (
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
                 {t('plans_free_trial_locked_hint')}
               </p>
             )}
@@ -475,7 +475,7 @@ const SubscriptionPlanFormModal = (props: {
         />
 
         <div>
-          <label htmlFor="pro-plan-desc" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="pro-plan-desc" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('plans_field_description')}
           </label>
           <textarea
@@ -486,13 +486,13 @@ const SubscriptionPlanFormModal = (props: {
             onChange={(e) => {
               patchDraft({ description: e.target.value });
             }}
-            className="w-full rounded-xl border border-[#C9C5BD] bg-white p-3 text-sm text-[#1C1F26]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-3 text-sm text-[#23272D]"
           />
         </div>
 
         <label
           className={`flex items-center gap-2 text-xs font-bold ${
-            isEditingFree ? 'text-[#5B6170]' : 'cursor-pointer text-[#1C1F26]'
+            isEditingFree ? 'text-[#7D828A]' : 'cursor-pointer text-[#23272D]'
           }`}
         >
           <input
@@ -502,7 +502,7 @@ const SubscriptionPlanFormModal = (props: {
             onChange={(e) => {
               patchDraft({ isActive: e.target.checked });
             }}
-            className="h-4 w-4 accent-[#0E7C6B]"
+            className="h-4 w-4 accent-[#EF6B5B]"
           />
           <span>
             {isEditingFree ? t('plans_free_always_active_label') : t('plans_field_is_active')}
@@ -510,7 +510,7 @@ const SubscriptionPlanFormModal = (props: {
         </label>
 
         <div>
-          <label htmlFor="pro-plan-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="pro-plan-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -521,11 +521,11 @@ const SubscriptionPlanFormModal = (props: {
               patchDraft({ reason: e.target.value });
             }}
             placeholder={t('common_audit_reason_placeholder')}
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -658,14 +658,14 @@ export const AdminSubscriptionPlansView = () => {
               <option value="FREE">{t('plans_tier_free')}</option>
             </select>
 
-            <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-3.5 text-xs font-bold text-[#1C1F26] transition-colors hover:bg-[#FAF8F4] sm:w-auto">
+            <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3.5 text-xs font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2] sm:w-auto">
               <input
                 type="checkbox"
                 checked={includeInactive}
                 onChange={(e) => {
                   setIncludeInactive(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
               <span>{t('plans_filter_include_inactive')}</span>
             </label>
@@ -692,11 +692,11 @@ export const AdminSubscriptionPlansView = () => {
               return (
                 <div
                   key={plan.id || plan.code}
-                  className="flex min-w-0 flex-col justify-between gap-4 rounded-3xl border border-[#DAD6CE] bg-[#FAF8F4] p-5"
+                  className="flex min-w-0 flex-col justify-between gap-4 rounded-3xl border border-[#ECE6DA] bg-[#FCF9F2] p-5"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-extrabold text-[#5B6170]">
+                      <span className="font-mono text-xs font-extrabold text-[#7D828A]">
                         {plan.code} · v{plan.version}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -710,24 +710,24 @@ export const AdminSubscriptionPlansView = () => {
                       </div>
                     </div>
 
-                    <h3 className="mt-2 text-lg font-extrabold text-[#1C1F26]">{plan.name}</h3>
-                    <p className="mt-1 text-2xl font-black text-[#0E7C6B]">
+                    <h3 className="mt-2 text-lg font-extrabold text-[#23272D]">{plan.name}</h3>
+                    <p className="mt-1 text-2xl font-black text-[#EF6B5B]">
                       {formatCurrencyVnd(plan.priceVnd)}
-                      <span className="ml-1 text-xs font-semibold text-[#5B6170]">
+                      <span className="ml-1 text-xs font-semibold text-[#7D828A]">
                         / {t('plans_cycle_days_unit', { days: plan.billingCycleDays })}
                       </span>
                     </p>
 
-                    <div className="mt-3 space-y-1.5 rounded-2xl bg-white p-3 text-xs font-semibold text-[#5B6170]">
+                    <div className="mt-3 space-y-1.5 rounded-2xl bg-white p-3 text-xs font-semibold text-[#7D828A]">
                       <div className="flex items-center justify-between">
                         <span>{t('plans_benefit_max_recipients')}</span>
-                        <span className="font-extrabold text-[#1C1F26]">
+                        <span className="font-extrabold text-[#23272D]">
                           {plan.benefits.maxRecipients}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span>{t('plans_benefit_daily_spins')}</span>
-                        <span className="font-extrabold text-[#1C1F26]">
+                        <span className="font-extrabold text-[#23272D]">
                           {plan.benefits.dailyFreeSpins}
                         </span>
                       </div>
@@ -737,12 +737,12 @@ export const AdminSubscriptionPlansView = () => {
                       </div>
                     </div>
 
-                    <p className="mt-2 text-[11px] font-medium text-[#5B6170]">
+                    <p className="mt-2 text-[11px] font-medium text-[#7D828A]">
                       {formatDateTimeVi(plan.updatedAt)}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 border-t border-[#E2DED6] pt-3">
+                  <div className="flex items-center justify-end gap-2 border-t border-[#ECE6DA] pt-3">
                     {isLegacyPlus && plan.isActive && (
                       <Button
                         variant="danger"

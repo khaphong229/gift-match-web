@@ -22,15 +22,15 @@ const TOOLTIP_OFFSET_PX = 8;
 
 const variantClasses: Record<IconButtonVariant, string> = {
   neutral:
-    'border-[#E2DED6] bg-white text-[#5B6170] hover:border-[#0E7C6B]/40 hover:bg-[#F7F5F0] hover:text-[#1C1F26]',
+    'border-[#ECE6DA] bg-white text-[#7D828A] hover:border-[#EF6B5B]/40 hover:bg-[#FCF9F2] hover:text-[#23272D]',
   primary:
-    'border-[#E2DED6] bg-white text-[#0E7C6B] hover:border-[#0E7C6B]/45 hover:bg-[#E8F6F3] hover:text-[#0A5F52]',
+    'border-[#ECE6DA] bg-white text-[#EF6B5B] hover:border-[#EF6B5B]/45 hover:bg-[#FDE8E1] hover:text-[#D95D4C]',
   success:
-    'border-[#BFDCCB] bg-[#E8F4EC]/60 text-[#15803D] hover:border-[#15803D]/50 hover:bg-[#D8EFE0] hover:text-[#14532D]',
+    'border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D] hover:border-[#15803D]/50 hover:bg-[#ECFDF5] hover:text-[#15803D]',
   warning:
-    'border-[#F0D9A8] bg-[#FBF0D9]/60 text-[#9A5B00] hover:border-[#D97706]/50 hover:bg-[#F7E3BA] hover:text-[#7A5300]',
+    'border-[#ECE6DA] bg-[#FDF3D8] text-[#7A5300] hover:border-[#D97706]/50 hover:bg-[#FDF3D8] hover:text-[#7A5300]',
   danger:
-    'border-[#F2C6BD] bg-[#FCE8E2]/50 text-[#C2321F] hover:border-[#C2321F]/50 hover:bg-[#F9D5CB] hover:text-[#9A2517]',
+    'border-[#ECE6DA] bg-[#FEF2F2] text-[#C83E3B] hover:border-[#C83E3B]/50 hover:bg-[#FEF2F2] hover:text-[#C83E3B]',
 };
 
 const sizeClasses: Record<IconButtonSize, { button: string; icon: number }> = {
@@ -108,7 +108,7 @@ const FloatingTooltip = (props: { label: string; position: TooltipPosition | nul
         left: props.position.left,
         right: props.position.right,
       }}
-      className={`pointer-events-none fixed z-[9999] rounded-lg bg-[#1C1F26] px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap text-white shadow-[0_6px_18px_rgba(28,31,38,0.22)] ${transformClass}`}
+      className={`pointer-events-none fixed z-[9999] rounded-lg bg-[#23272D] px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap text-white shadow-[0_6px_18px_rgba(28,31,38,0.22)] ${transformClass}`}
     >
       {props.label}
     </span>
@@ -141,7 +141,7 @@ export const IconButton = (props: {
   const sizeSpec = sizeClasses[size];
   const isDisabled = Boolean(props.disabled);
 
-  const controlClasses = `inline-flex shrink-0 cursor-pointer items-center justify-center border transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C6B]/40 focus-visible:ring-offset-1 active:scale-95 ${
+  const controlClasses = `inline-flex shrink-0 cursor-pointer items-center justify-center border transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF6B5B]/40 focus-visible:ring-offset-1 active:scale-95 ${
     sizeSpec.button
   } ${variantClasses[variant]} ${
     isDisabled ? 'pointer-events-none cursor-not-allowed opacity-45 active:scale-100' : ''

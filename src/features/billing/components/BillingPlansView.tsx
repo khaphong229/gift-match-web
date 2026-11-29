@@ -252,12 +252,12 @@ const CurrentEntitlementBanner = (props: {
               <EntitlementStatusBadge status={currentStatus} />
             </div>
 
-            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#1C1F26] sm:text-2xl lg:text-[26px]">
+            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl lg:text-[26px]">
               {props.entitlement.planName}
             </h2>
 
             {props.mySubscription?.expiresAt ? (
-              <p className="mt-1 text-sm font-semibold text-[#5B6170]">
+              <p className="mt-1 text-sm font-semibold text-[#7D828A]">
                 {isExpiredForRenewal
                   ? t('entitlement_expired_at', {
                       date: formatDateTimeVi(props.mySubscription.expiresAt),
@@ -267,7 +267,7 @@ const CurrentEntitlementBanner = (props: {
                     })} · ${t('entitlement_renewal_reminder_hint')}`}
               </p>
             ) : (
-              <p className="mt-1 text-sm font-semibold text-[#5B6170]">
+              <p className="mt-1 text-sm font-semibold text-[#7D828A]">
                 {t('entitlement_free_hint')}
               </p>
             )}
@@ -279,7 +279,7 @@ const CurrentEntitlementBanner = (props: {
             {isExpiredForRenewal && (
               <Link
                 href={`/thanh-toan?planCode=${encodeURIComponent(renewTargetPlanCode)}&renew=1`}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#0E7C6B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
               >
                 <AppIcon name="refresh" size={16} />
                 <span>{t('cta_renew_qr')}</span>
@@ -311,7 +311,7 @@ const CurrentEntitlementBanner = (props: {
             <button
               type="button"
               onClick={props.onOpenManage}
-              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-5 text-sm font-bold text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-5 text-sm font-bold text-[#EF6B5B] transition-colors hover:bg-[#FDE8E1]"
             >
               <AppIcon name="wallet" size={16} />
               <span>{t('manage_subscription_link')}</span>
@@ -324,14 +324,14 @@ const CurrentEntitlementBanner = (props: {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 border-t border-[#EFECE6] pt-5 sm:grid-cols-3">
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#F7F5F0] px-5 py-4">
+      <div className="grid grid-cols-1 gap-4 border-t border-[#F3EFE6] pt-5 sm:grid-cols-3">
+        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
           <FeatureIcon name="people" size={44} className="shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#5B6170] uppercase">
+            <p className="text-xs font-bold text-[#7D828A] uppercase">
               {t('entitlement_recipients_label')}
             </p>
-            <p className="mt-0.5 text-base font-extrabold text-[#1C1F26] sm:text-lg">
+            <p className="mt-0.5 text-base font-extrabold text-[#23272D] sm:text-lg">
               {props.entitlement.maxRecipients < 0 || props.entitlement.maxRecipients >= 9999
                 ? t('compare_unlimited')
                 : t('entitlement_recipients_value', { count: props.entitlement.maxRecipients })}
@@ -339,22 +339,22 @@ const CurrentEntitlementBanner = (props: {
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#F7F5F0] px-5 py-4">
+        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
           <FeatureIcon name="lucky-spin" size={44} className="shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#5B6170] uppercase">
+            <p className="text-xs font-bold text-[#7D828A] uppercase">
               {t('entitlement_spins_label')}
             </p>
-            <p className="mt-0.5 text-base font-extrabold text-[#1C1F26] sm:text-lg">
+            <p className="mt-0.5 text-base font-extrabold text-[#23272D] sm:text-lg">
               {t('entitlement_spins_value', { count: props.entitlement.dailyFreeSpins })}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#F7F5F0] px-5 py-4">
+        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
           <FeatureIcon name="coin" size={44} className="shrink-0" />
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-xs font-bold text-[#5B6170] uppercase">
+            <p className="text-xs font-bold text-[#7D828A] uppercase">
               {t('entitlement_coins_label')}
             </p>
             <CoinBadge amount={props.entitlement.bonusCoins} size="md" showPlus />
@@ -393,7 +393,7 @@ const SubscriptionPlansGrid = (props: {
         {[1, 2, 3].map((placeholderId) => (
           <div
             key={placeholderId}
-            className="h-[480px] animate-pulse rounded-[32px] border border-[#DAD6CE] bg-white p-8"
+            className="h-[480px] animate-pulse rounded-[32px] border border-[#ECE6DA] bg-white p-8"
           />
         ))}
       </div>

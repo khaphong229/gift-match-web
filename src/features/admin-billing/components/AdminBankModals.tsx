@@ -285,7 +285,7 @@ export const AdminBankFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
-            <label htmlFor="admin-bank-bin" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="admin-bank-bin" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('banks_field_bin')} *
             </label>
             <input
@@ -300,8 +300,8 @@ export const AdminBankFormModal = (props: {
               placeholder="970436"
               className={`h-10.5 w-full rounded-xl border px-3 font-mono text-sm font-bold outline-none ${
                 editing
-                  ? 'border-[#E2DED6] bg-[#EFECE6] text-[#5B6170]'
-                  : 'border-[#C9C5BD] bg-white text-[#1C1F26] focus:border-[#0E7C6B]'
+                  ? 'border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A]'
+                  : 'border-[#ECE6DA] bg-white text-[#23272D] focus:border-[#EF6B5B]'
               }`}
             />
           </div>
@@ -309,7 +309,7 @@ export const AdminBankFormModal = (props: {
           <div>
             <label
               htmlFor="admin-bank-code"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('banks_field_code')} *
             </label>
@@ -321,14 +321,14 @@ export const AdminBankFormModal = (props: {
                 patchDraft({ bankCode: e.target.value.toUpperCase() });
               }}
               placeholder="VCB"
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] uppercase outline-none focus:border-[#0E7C6B]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D] uppercase outline-none focus:border-[#EF6B5B]"
             />
           </div>
 
           <div>
             <label
               htmlFor="admin-bank-short"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('banks_field_short_name')}
             </label>
@@ -340,7 +340,7 @@ export const AdminBankFormModal = (props: {
                 patchDraft({ shortName: e.target.value });
               }}
               placeholder="Vietcombank"
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] outline-none focus:border-[#EF6B5B]"
             />
           </div>
         </div>
@@ -349,7 +349,7 @@ export const AdminBankFormModal = (props: {
           <div className="sm:col-span-2">
             <label
               htmlFor="admin-bank-name"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('banks_field_name')} *
             </label>
@@ -360,14 +360,14 @@ export const AdminBankFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ bankName: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] outline-none focus:border-[#EF6B5B]"
             />
           </div>
 
           <div>
             <label
               htmlFor="admin-bank-order"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('banks_field_display_order')}
             </label>
@@ -379,39 +379,39 @@ export const AdminBankFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ displayOrder: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] outline-none focus:border-[#EF6B5B]"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 sm:grid-cols-2">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 sm:grid-cols-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
             <input
               type="checkbox"
               checked={draft.enabled}
               onChange={(e) => {
                 patchDraft({ enabled: e.target.checked });
               }}
-              className="h-4 w-4 accent-[#0E7C6B]"
+              className="h-4 w-4 accent-[#EF6B5B]"
             />
             <span>{t('banks_flag_enabled')}</span>
           </label>
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
             <input
               type="checkbox"
               checked={draft.supportsWithdrawal}
               onChange={(e) => {
                 patchDraft({ supportsWithdrawal: e.target.checked });
               }}
-              className="h-4 w-4 accent-[#0E7C6B]"
+              className="h-4 w-4 accent-[#EF6B5B]"
             />
             <span>{t('banks_flag_withdrawal')}</span>
           </label>
         </div>
 
         <div>
-          <label htmlFor="admin-bank-logo" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="admin-bank-logo" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('banks_field_logo_url')}
           </label>
           <input
@@ -422,7 +422,7 @@ export const AdminBankFormModal = (props: {
               patchDraft({ logoUrl: e.target.value });
             }}
             placeholder="https://..."
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
           />
         </div>
 
@@ -430,7 +430,7 @@ export const AdminBankFormModal = (props: {
           <div>
             <label
               htmlFor="admin-bank-note"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('banks_field_note')}
             </label>
@@ -441,14 +441,14 @@ export const AdminBankFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ note: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
             />
           </div>
 
           <div>
             <label
               htmlFor="admin-bank-reason"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('common_audit_reason')}
             </label>
@@ -460,12 +460,12 @@ export const AdminBankFormModal = (props: {
                 patchDraft({ reason: e.target.value });
               }}
               placeholder={t('common_audit_reason_placeholder')}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -595,8 +595,8 @@ export const AdminBulkBanksModal = (props: {
           }}
         />
 
-        <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
-          <label htmlFor="bulk-bank-paste" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+        <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+          <label htmlFor="bulk-bank-paste" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('banks_bulk_paste_label')}
           </label>
           <textarea
@@ -607,7 +607,7 @@ export const AdminBulkBanksModal = (props: {
               setPasteBuffer(e.target.value);
             }}
             placeholder="970436,VCB,Vietcombank,true"
-            className="w-full rounded-xl border border-[#C9C5BD] bg-white p-2.5 font-mono text-xs text-[#1C1F26] outline-none focus:border-[#0E7C6B]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-2.5 font-mono text-xs text-[#23272D] outline-none focus:border-[#EF6B5B]"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -638,9 +638,9 @@ export const AdminBulkBanksModal = (props: {
         </div>
 
         {props.draftRows.length > 0 && (
-          <div className="overflow-x-auto rounded-2xl border border-[#E2DED6]">
+          <div className="overflow-x-auto rounded-2xl border border-[#ECE6DA]">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E2DED6] bg-[#F7F5F0] font-bold text-[#5B6170] uppercase">
+              <thead className="border-b border-[#ECE6DA] bg-[#FCF9F2] font-bold text-[#7D828A] uppercase">
                 <tr>
                   <th className="px-2.5 py-2">{t('banks_field_bin')}</th>
                   <th className="px-2.5 py-2">{t('banks_field_code')}</th>
@@ -649,7 +649,7 @@ export const AdminBulkBanksModal = (props: {
                   <th className="px-2.5 py-2 text-right">{t('common_actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6] bg-white">
+              <tbody className="divide-y divide-[#ECE6DA] bg-white">
                 {props.draftRows.map((row) => (
                   <tr key={row.rowId}>
                     <td className="px-2 py-2">
@@ -661,7 +661,7 @@ export const AdminBulkBanksModal = (props: {
                         onChange={(e) => {
                           handleUpdateRow(row.rowId, { bankBin: e.target.value });
                         }}
-                        className="h-9 w-28 rounded-lg border border-[#C9C5BD] px-2 font-mono text-xs font-bold"
+                        className="h-9 w-28 rounded-lg border border-[#ECE6DA] px-2 font-mono text-xs font-bold"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -672,7 +672,7 @@ export const AdminBulkBanksModal = (props: {
                         onChange={(e) => {
                           handleUpdateRow(row.rowId, { bankCode: e.target.value.toUpperCase() });
                         }}
-                        className="h-9 w-24 rounded-lg border border-[#C9C5BD] px-2 text-xs font-bold uppercase"
+                        className="h-9 w-24 rounded-lg border border-[#ECE6DA] px-2 text-xs font-bold uppercase"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -683,7 +683,7 @@ export const AdminBulkBanksModal = (props: {
                         onChange={(e) => {
                           handleUpdateRow(row.rowId, { bankName: e.target.value });
                         }}
-                        className="h-9 w-full min-w-44 rounded-lg border border-[#C9C5BD] px-2 text-xs"
+                        className="h-9 w-full min-w-44 rounded-lg border border-[#ECE6DA] px-2 text-xs"
                       />
                     </td>
                     <td className="px-2 py-2 text-center">
@@ -694,7 +694,7 @@ export const AdminBulkBanksModal = (props: {
                         onChange={(e) => {
                           handleUpdateRow(row.rowId, { supportsWithdrawal: e.target.checked });
                         }}
-                        className="h-4 w-4 accent-[#0E7C6B]"
+                        className="h-4 w-4 accent-[#EF6B5B]"
                       />
                     </td>
                     <td className="px-2 py-2">
@@ -717,7 +717,7 @@ export const AdminBulkBanksModal = (props: {
         )}
 
         <div>
-          <label htmlFor="bulk-bank-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="bulk-bank-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -728,11 +728,11 @@ export const AdminBulkBanksModal = (props: {
               setReason(e.target.value);
             }}
             placeholder={t('common_audit_reason_placeholder')}
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>

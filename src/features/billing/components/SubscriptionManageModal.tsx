@@ -134,7 +134,7 @@ const CurrentPlanPrimaryAction = (props: {
       <Link
         href={`/thanh-toan?planCode=${encodeURIComponent(props.renewPlanCode)}&renew=1`}
         onClick={props.onCloseModal}
-        className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+        className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
       >
         {t('sub_renew_qr_btn')}
       </Link>
@@ -150,7 +150,7 @@ const CurrentPlanPrimaryAction = (props: {
       <button
         type="button"
         onClick={props.onExplorePlans}
-        className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+        className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
       >
         {t('sub_upgrade_pro_cta')}
       </button>
@@ -161,7 +161,7 @@ const CurrentPlanPrimaryAction = (props: {
     <Link
       href="/goi-cao-cap"
       onClick={props.onCloseModal}
-      className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+      className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
     >
       {t('sub_upgrade_pro_cta')}
     </Link>
@@ -194,7 +194,7 @@ const CurrentSubscriptionCard = (props: {
       props.effectiveSubscription.status === 'active');
 
   const cardSurfaceClass = props.isModal
-    ? 'rounded-2xl border border-[#E2DED6] bg-[#FAF8F4]/70 p-5 sm:p-6'
+    ? 'rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2]/70 p-5 sm:p-6'
     : CLIENT_BILLING_CARD_CLASS;
 
   return (
@@ -204,21 +204,21 @@ const CurrentSubscriptionCard = (props: {
           <FeatureIcon name="gift-card" size={60} className="shrink-0" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold tracking-[0.12em] text-[#0E7C6B] uppercase">
+              <span className="text-xs font-extrabold tracking-[0.12em] text-[#EF6B5B] uppercase">
                 {t('sub_current_eyebrow')}
               </span>
               {props.effectiveSubscription.status === 'canceled' && (
                 <Badge variant="warning">{t('sub_status_canceled_badge')}</Badge>
               )}
             </div>
-            <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#1C1F26] sm:text-2xl">
+            <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl">
               {props.planHeading}
             </h3>
-            <p className="mt-1 text-sm font-medium text-[#5B6170] sm:text-[15px]">
+            <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-[15px]">
               {props.formattedExpiresAt
                 ? t.rich('sub_expires_desc', {
                     date: () => (
-                      <b className="font-bold text-[#1C1F26]">{props.formattedExpiresAt}</b>
+                      <b className="font-bold text-[#23272D]">{props.formattedExpiresAt}</b>
                     ),
                   })
                 : t('sub_free_desc')}
@@ -241,7 +241,7 @@ const CurrentSubscriptionCard = (props: {
             <Link
               href="/thanh-toan?planCode=PRO_YEARLY"
               onClick={props.onCloseModal}
-              className="inline-flex h-10.5 items-center justify-center rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#E0A334]"
+              className="inline-flex h-10.5 items-center justify-center rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#D95D4C]"
             >
               {t('sub_upgrade_yearly_cta')}
             </Link>
@@ -277,13 +277,13 @@ const PaymentHistoryTableCard = (props: {
 }) => {
   const t = useTranslations('Billing');
   const cardSurfaceClass = props.isModal
-    ? 'rounded-2xl border border-[#DAD6CE] bg-white'
-    : 'rounded-[28px] border border-[#DAD6CE] bg-white shadow-[0_8px_28px_rgba(28,31,38,0.06)]';
+    ? 'rounded-2xl border border-[#ECE6DA] bg-white'
+    : 'rounded-[28px] border border-[#ECE6DA] bg-white shadow-[0_8px_28px_rgba(28,31,38,0.06)]';
 
   return (
     <section className={`w-full min-w-0 overflow-hidden ${cardSurfaceClass}`}>
-      <div className="border-b border-[#E2DED6] bg-[#FAF8F4]/60 px-5 py-4 sm:px-6">
-        <h3 className="text-lg font-extrabold tracking-tight text-[#1C1F26] sm:text-xl">
+      <div className="border-b border-[#ECE6DA] bg-[#FCF9F2]/60 px-5 py-4 sm:px-6">
+        <h3 className="text-lg font-extrabold tracking-tight text-[#23272D] sm:text-xl">
           {t('sub_history_title')}
         </h3>
       </div>
@@ -304,7 +304,7 @@ const PaymentHistoryTableCard = (props: {
         <div className="w-full overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm sm:text-[15px]">
             <thead>
-              <tr className="border-b border-[#E2DED6] bg-[#F7F5F0]/85 text-xs font-bold tracking-wider text-[#5B6170] uppercase">
+              <tr className="border-b border-[#ECE6DA] bg-[#FCF9F2]/85 text-xs font-bold tracking-wider text-[#7D828A] uppercase">
                 <th scope="col" className="px-4 py-3.5 whitespace-nowrap first:pl-5 sm:first:pl-6">
                   {t('sub_col_date')}
                 </th>
@@ -328,19 +328,19 @@ const PaymentHistoryTableCard = (props: {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFECE6]">
+            <tbody className="divide-y divide-[#F3EFE6]">
               {props.transactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-[#F7F5F0]/60">
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#1C1F26] first:pl-5 sm:first:pl-6">
+                <tr key={tx.id} className="hover:bg-[#FCF9F2]/60">
+                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#23272D] first:pl-5 sm:first:pl-6">
                     {tx.createdAt}
                   </td>
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#1C1F26]">
+                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#23272D]">
                     {props.resolvePlanHeading(tx.planId)}
                   </td>
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#5B6170]">
+                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#7D828A]">
                     {props.resolveMethodLabel(tx.method)}
                   </td>
-                  <td className="px-4 py-3.5 text-right align-middle font-bold whitespace-nowrap text-[#1C1F26]">
+                  <td className="px-4 py-3.5 text-right align-middle font-bold whitespace-nowrap text-[#23272D]">
                     {formatCurrencyVnd(tx.amountVnd)}
                   </td>
                   <td className="px-4 py-3.5 align-middle whitespace-nowrap">
@@ -358,7 +358,7 @@ const PaymentHistoryTableCard = (props: {
                         />
                       </div>
                     ) : (
-                      <span className="text-[#A9AEB8]">—</span>
+                      <span className="text-[#7D828A]">—</span>
                     )}
                   </td>
                 </tr>
@@ -478,7 +478,7 @@ export const SubscriptionManageContent = (props: {
   };
 
   const policySurfaceClass = isModal
-    ? 'rounded-2xl border border-[#E2DED6] bg-[#FAF8F4]/70 p-4 sm:p-5'
+    ? 'rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2]/70 p-4 sm:p-5'
     : CLIENT_BILLING_CARD_CLASS;
 
   return (
@@ -519,10 +519,10 @@ export const SubscriptionManageContent = (props: {
 
       <section className={policySurfaceClass}>
         <div className="flex items-start gap-3">
-          <AppIcon name="info" size={19} className="mt-0.5 shrink-0 text-[#5B6170]" />
-          <p className="text-sm leading-relaxed font-medium text-[#5B6170]">
+          <AppIcon name="info" size={19} className="mt-0.5 shrink-0 text-[#7D828A]" />
+          <p className="text-sm leading-relaxed font-medium text-[#7D828A]">
             {t.rich('sub_cancel_policy', {
-              bold: (chunks) => <b className="font-bold text-[#1C1F26]">{chunks}</b>,
+              bold: (chunks) => <b className="font-bold text-[#23272D]">{chunks}</b>,
             })}
           </p>
         </div>

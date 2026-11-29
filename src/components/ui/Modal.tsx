@@ -33,18 +33,18 @@ const sizeClasses: Record<ModalSize, string> = {
 
 const getPanelSurfaceClasses = (surface: ModalSurfaceVariant, isFullscreen: boolean): string => {
   if (surface === 'navy') {
-    const borderClass = isFullscreen ? 'border-0' : 'border border-[#F2B544]/35';
-    return `${borderClass} bg-[#14213D] bg-linear-to-b from-[#1F2F55] via-[#14213D] to-[#0F1A30] text-white shadow-[0_40px_100px_rgba(0,0,0,0.5)]`;
+    const borderClass = isFullscreen ? 'border-0' : 'border border-[#ECE6DA]/20';
+    return `${borderClass} bg-[#23272D] text-white shadow-[0_40px_100px_rgba(0,0,0,0.45)]`;
   }
 
-  const borderClass = isFullscreen ? 'border-0' : 'border border-[#DAD6CE]';
-  return `${borderClass} bg-white text-[#1C1F26] shadow-[0_24px_64px_rgba(28,31,38,0.18)]`;
+  const borderClass = isFullscreen ? 'border-0' : 'border border-[#ECE6DA]';
+  return `${borderClass} bg-white text-[#23272D] shadow-[0_24px_64px_rgba(28,31,38,0.18)]`;
 };
 
 const getActionIconButtonClasses = (isNavy: boolean): string =>
   isNavy
     ? 'border border-white/15 bg-white/10 text-white hover:bg-white/20'
-    : 'border border-[#E2DED6] bg-[#F7F5F0] text-[#1C1F26] hover:bg-[#EFECE6]';
+    : 'border border-[#ECE6DA] bg-[#FCF9F2] text-[#23272D] hover:bg-[#F3EFE6]';
 
 const useModalLockAndEscape = (onClose: () => void) => {
   useEffect(() => {
@@ -103,7 +103,7 @@ const ModalHeader = (props: ModalHeaderProps) => {
   return (
     <div
       className={`flex shrink-0 items-start justify-between gap-3 px-5 py-4 sm:px-6 ${
-        props.isNavy ? 'border-b border-white/10' : 'border-b border-[#E2DED6]'
+        props.isNavy ? 'border-b border-white/10' : 'border-b border-[#ECE6DA]'
       }`}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -129,7 +129,7 @@ const ModalHeader = (props: ModalHeaderProps) => {
             {hasSubtitle && (
               <p
                 id={props.subtitleId}
-                className={`mt-0.5 text-sm ${props.isNavy ? 'text-white/75' : 'text-[#5B6170]'}`}
+                className={`mt-0.5 text-sm ${props.isNavy ? 'text-white/75' : 'text-[#7D828A]'}`}
               >
                 {props.subtitle}
               </p>
@@ -181,10 +181,10 @@ const OpenModalOverlay = (props: ModalProps) => {
           tabIndex={-1}
           aria-label={closeLabel}
           onClick={props.onClose}
-          className="fixed inset-0 cursor-pointer bg-[#1C1F26]/55 backdrop-blur-xs"
+          className="fixed inset-0 cursor-pointer bg-[#23272D]/55 backdrop-blur-xs"
         />
       ) : (
-        <div aria-hidden="true" className="fixed inset-0 bg-[#1C1F26]/55 backdrop-blur-xs" />
+        <div aria-hidden="true" className="fixed inset-0 bg-[#23272D]/55 backdrop-blur-xs" />
       )}
 
       <dialog
@@ -217,8 +217,8 @@ const OpenModalOverlay = (props: ModalProps) => {
           <div
             className={`shrink-0 px-5 py-4 sm:px-6 ${
               isNavy
-                ? 'border-t border-white/10 bg-[#0F1A30]/70'
-                : 'border-t border-[#E2DED6] bg-[#F7F5F0]'
+                ? 'border-t border-white/10 bg-[#23272D]'
+                : 'border-t border-[#ECE6DA] bg-[#FCF9F2]'
             }`}
           >
             {props.footer}

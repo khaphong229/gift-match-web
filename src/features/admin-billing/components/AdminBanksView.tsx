@@ -243,7 +243,7 @@ export const AdminBanksView = () => {
       >
         {banksState.status === 'loading' && banksState.items.length === 0 && (
           <AdminTableStateBox>
-            <div className="h-40 animate-pulse rounded-2xl bg-[#EFECE6]" />
+            <div className="h-40 animate-pulse rounded-2xl bg-[#F3EFE6]" />
           </AdminTableStateBox>
         )}
 
@@ -276,22 +276,22 @@ export const AdminBanksView = () => {
                   <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {banksState.items.map((bank) => (
-                  <tr key={bank.id || bank.bankBin} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={bank.id || bank.bankBin} className="hover:bg-[#FCF9F2]/60">
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
                     >
                       {bank.bankBin}
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} min-w-52`}>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-extrabold text-[#1C1F26]">{bank.bankCode}</span>
+                        <span className="font-extrabold text-[#23272D]">{bank.bankCode}</span>
                         <Badge variant={bank.enabled ? 'success' : 'neutral'}>
                           {bank.enabled ? t('common_enabled') : t('common_disabled')}
                         </Badge>
                       </div>
-                      <p className="mt-0.5 text-xs font-medium text-[#5B6170]">
+                      <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
                         {bank.bankName}
                         {bank.shortName ? ` (${bank.shortName})` : ''}
                       </p>
@@ -309,13 +309,13 @@ export const AdminBanksView = () => {
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#7D828A]`}
                     >
                       <div>{bank.provider || 'VIETQR'}</div>
                       <div className="text-[11px]">{formatDateTimeVi(bank.updatedAt)}</div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
                     >
                       v{bank.version}
                     </td>

@@ -147,11 +147,11 @@ const RewardVideoUploadBox = (props: {
   const t = useTranslations('AdminBilling');
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-dashed border-[#0E7C6B] bg-[#E8F6F3]/45 p-3.5">
+    <div className="flex flex-col justify-between rounded-2xl border border-dashed border-[#EF6B5B] bg-[#FDE8E1]/45 p-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold text-[#0B6456]">{t('videos_upload_box_title')}</p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
+          <p className="text-xs font-extrabold text-[#D95D4C]">{t('videos_upload_box_title')}</p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
             {t('videos_upload_box_hint')}
           </p>
         </div>
@@ -169,7 +169,7 @@ const RewardVideoUploadBox = (props: {
         accept="video/mp4,video/webm,video/quicktime"
         disabled={props.disabled}
         onChange={props.onSelectFile}
-        className="mt-3 block w-full text-xs font-semibold text-[#1C1F26] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#0E7C6B] file:px-3.5 file:py-1.5 file:text-xs file:font-bold file:text-white"
+        className="mt-3 block w-full text-xs font-semibold text-[#23272D] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#EF6B5B] file:px-3.5 file:py-1.5 file:text-xs file:font-bold file:text-white"
       />
     </div>
   );
@@ -191,8 +191,8 @@ const RewardThumbnailUploadBox = (props: {
   const trimmedThumb = props.thumbnailUrl.trim();
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-dashed border-[#C9C5BD] bg-[#FAF8F4] p-3.5">
-      <div className="relative flex h-16 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#DAD6CE] bg-[#EFECE6]">
+    <div className="flex items-center gap-3 rounded-2xl border border-dashed border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+      <div className="relative flex h-16 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#ECE6DA] bg-[#F3EFE6]">
         {trimmedThumb.length > 0 ? (
           <Image
             src={trimmedThumb}
@@ -209,7 +209,7 @@ const RewardThumbnailUploadBox = (props: {
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <p className="text-xs font-extrabold text-[#1C1F26]">{t('videos_thumb_upload_title')}</p>
+          <p className="text-xs font-extrabold text-[#23272D]">{t('videos_thumb_upload_title')}</p>
           {props.uploadStatus === 'loading' && (
             <Badge variant="warning">{t('videos_uploading_badge')}</Badge>
           )}
@@ -217,7 +217,7 @@ const RewardThumbnailUploadBox = (props: {
             <Badge variant="success">{t('videos_uploaded_badge')}</Badge>
           )}
         </div>
-        <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
+        <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
           {t('videos_thumb_upload_hint')}
         </p>
         <input
@@ -226,7 +226,7 @@ const RewardThumbnailUploadBox = (props: {
           accept="image/jpeg,image/png,image/webp"
           disabled={props.disabled}
           onChange={props.onSelectFile}
-          className="mt-2 block w-full text-xs font-semibold text-[#1C1F26] file:mr-2.5 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#1C1F26] file:px-3.5 file:py-1.5 file:text-xs file:font-bold file:text-white"
+          className="mt-2 block w-full text-xs font-semibold text-[#23272D] file:mr-2.5 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#23272D] file:px-3.5 file:py-1.5 file:text-xs file:font-bold file:text-white"
         />
       </div>
     </div>
@@ -250,7 +250,7 @@ const DetectedVideoMetadataFields = (props: {
   const placeholder =
     props.status === 'loading' ? t('videos_metadata_loading') : t('videos_field_duration_pending');
   const readOnlyClass =
-    'h-10 w-full cursor-not-allowed rounded-xl border border-[#DAD6CE] bg-[#EFECE6] px-3 text-sm font-bold text-[#1C1F26]';
+    'h-10 w-full cursor-not-allowed rounded-xl border border-[#ECE6DA] bg-[#F3EFE6] px-3 text-sm font-bold text-[#23272D]';
   const aspectValue =
     props.aspectRatio.length > 0 && props.videoWidth !== null && props.videoHeight !== null
       ? t('videos_field_aspect_ratio_value', {
@@ -263,7 +263,7 @@ const DetectedVideoMetadataFields = (props: {
   return (
     <>
       <div>
-        <label htmlFor="rv-duration" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+        <label htmlFor="rv-duration" className="mb-1 block text-xs font-bold text-[#23272D]">
           {t('videos_field_duration')} *
         </label>
         <input
@@ -279,7 +279,7 @@ const DetectedVideoMetadataFields = (props: {
       </div>
 
       <div>
-        <label htmlFor="rv-aspect" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+        <label htmlFor="rv-aspect" className="mb-1 block text-xs font-bold text-[#23272D]">
           {t('videos_field_aspect_ratio')} *
         </label>
         <input
@@ -308,20 +308,20 @@ const DetectedVideoMetadataHint = (props: { status: VideoMetadataStatus }) => {
 
   if (props.status === 'loading') {
     return (
-      <p id="rv-metadata-hint" aria-live="polite" className="text-[11px] font-bold text-[#0E7C6B]">
+      <p id="rv-metadata-hint" aria-live="polite" className="text-[11px] font-bold text-[#EF6B5B]">
         {t('videos_metadata_loading')}
       </p>
     );
   }
   if (props.status === 'failed') {
     return (
-      <p id="rv-metadata-hint" aria-live="polite" className="text-[11px] font-bold text-[#C2321F]">
+      <p id="rv-metadata-hint" aria-live="polite" className="text-[11px] font-bold text-[#C83E3B]">
         {t('videos_metadata_failed')}
       </p>
     );
   }
   return (
-    <p id="rv-metadata-hint" className="text-[11px] font-medium text-[#5B6170]">
+    <p id="rv-metadata-hint" className="text-[11px] font-medium text-[#7D828A]">
       {t('videos_field_duration_hint')}
     </p>
   );
@@ -668,7 +668,7 @@ export const AdminRewardVideoFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="rv-title" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="rv-title" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('videos_field_title')} *
             </label>
             <input
@@ -678,12 +678,12 @@ export const AdminRewardVideoFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ title: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
 
           <div>
-            <label htmlFor="rv-status" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="rv-status" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('common_status')} *
             </label>
             <select
@@ -692,7 +692,7 @@ export const AdminRewardVideoFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ status: toEditableVideoStatus(e.target.value) });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
             >
               <option value="DRAFT">{t('status_draft')}</option>
               <option value="PUBLISHED">{t('status_published')}</option>
@@ -704,7 +704,7 @@ export const AdminRewardVideoFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="rv-video-url" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="rv-video-url" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('videos_field_video_url')} *
             </label>
             <input
@@ -736,12 +736,12 @@ export const AdminRewardVideoFormModal = (props: {
                 void probeVideoUrl(draft.videoUrl);
               }}
               placeholder="https://res.cloudinary.com/..."
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
             />
           </div>
 
           <div>
-            <label htmlFor="rv-thumb-url" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="rv-thumb-url" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('videos_field_thumb_url')} *
             </label>
             <input
@@ -753,7 +753,7 @@ export const AdminRewardVideoFormModal = (props: {
                 patchDraft({ thumbnailUrl: e.target.value });
               }}
               placeholder="https://res.cloudinary.com/..."
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
             />
           </div>
         </div>
@@ -768,7 +768,7 @@ export const AdminRewardVideoFormModal = (props: {
           />
 
           <div>
-            <label htmlFor="rv-reward-coin" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="rv-reward-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('videos_field_reward_coin')} *
             </label>
             <input
@@ -782,12 +782,12 @@ export const AdminRewardVideoFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ rewardCoin: e.target.value });
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#0E7C6B]"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
             />
           </div>
 
           <div>
-            <label htmlFor="rv-order" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="rv-order" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('banks_field_display_order')}
             </label>
             <input
@@ -798,7 +798,7 @@ export const AdminRewardVideoFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ displayOrder: e.target.value });
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
         </div>
@@ -806,7 +806,7 @@ export const AdminRewardVideoFormModal = (props: {
         <DetectedVideoMetadataHint status={metadataStatus} />
 
         <div>
-          <label htmlFor="rv-desc" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="rv-desc" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('plans_field_description')}
           </label>
           <textarea
@@ -816,12 +816,12 @@ export const AdminRewardVideoFormModal = (props: {
             onChange={(e) => {
               patchDraft({ description: e.target.value });
             }}
-            className="w-full rounded-xl border border-[#C9C5BD] bg-white p-2.5 text-xs text-[#1C1F26]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-2.5 text-xs text-[#23272D]"
           />
         </div>
 
         <div>
-          <label htmlFor="rv-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="rv-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -832,11 +832,11 @@ export const AdminRewardVideoFormModal = (props: {
               patchDraft({ reason: e.target.value });
             }}
             placeholder={t('common_audit_reason_placeholder')}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -923,20 +923,20 @@ export const AdminVideoRewardSettingsModal = (props: {
           }}
         />
 
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
           <input
             type="checkbox"
             checked={enabled}
             onChange={(e) => {
               setEnabled(e.target.checked);
             }}
-            className="h-4 w-4 accent-[#0E7C6B]"
+            className="h-4 w-4 accent-[#EF6B5B]"
           />
           <span>{t('videos_settings_enabled_label')}</span>
         </label>
 
         <div>
-          <label htmlFor="vrs-free-views" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vrs-free-views" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('videos_settings_max_free_views')} *
           </label>
           <input
@@ -949,15 +949,15 @@ export const AdminVideoRewardSettingsModal = (props: {
             onChange={(e) => {
               setMaxViewsPerDay(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#0E7C6B]"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
           />
-          <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+          <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
             {t('videos_settings_max_free_views_hint')}
           </p>
         </div>
 
         <div>
-          <label htmlFor="vrs-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vrs-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -967,11 +967,11 @@ export const AdminVideoRewardSettingsModal = (props: {
             onChange={(e) => {
               setChangeReason(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -1017,7 +1017,7 @@ export const AdminVideoPreviewModal = (props: {
               <track kind="captions" />
             </video>
           </div>
-          <p className="text-center text-xs font-medium text-[#5B6170]">
+          <p className="text-center text-xs font-medium text-[#7D828A]">
             {props.video.description ?? props.video.videoUrl}
           </p>
         </div>

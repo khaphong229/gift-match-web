@@ -108,7 +108,7 @@ const WithdrawalTabSwitcher = (props: {
   const t = useTranslations('Wallet');
 
   return (
-    <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E2DED6] bg-[#F7F5F0] p-1 sm:inline-flex sm:rounded-full">
+    <div className="flex flex-wrap gap-1 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-1 sm:inline-flex sm:rounded-full">
       <button
         type="button"
         onClick={() => {
@@ -116,8 +116,8 @@ const WithdrawalTabSwitcher = (props: {
         }}
         className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
           props.activeTab === 'convert'
-            ? 'bg-white text-[#1C1F26] shadow-xs'
-            : 'text-[#5B6170] hover:text-[#1C1F26]'
+            ? 'bg-white text-[#23272D] shadow-xs'
+            : 'text-[#7D828A] hover:text-[#23272D]'
         }`}
       >
         {t('wd_tab_convert')}
@@ -130,13 +130,13 @@ const WithdrawalTabSwitcher = (props: {
         }}
         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
           props.activeTab === 'banks'
-            ? 'bg-white text-[#1C1F26] shadow-xs'
-            : 'text-[#5B6170] hover:text-[#1C1F26]'
+            ? 'bg-white text-[#23272D] shadow-xs'
+            : 'text-[#7D828A] hover:text-[#23272D]'
         }`}
       >
         <span>{t('wd_tab_banks')}</span>
         {props.bankActiveCount > 0 && (
-          <span className="rounded-full bg-[#DDEFE5] px-2 py-0.5 text-[11px] font-extrabold text-[#1D5E43]">
+          <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-extrabold text-[#15803D]">
             {props.bankActiveCount}
           </span>
         )}
@@ -149,13 +149,13 @@ const WithdrawalTabSwitcher = (props: {
         }}
         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
           props.activeTab === 'history'
-            ? 'bg-white text-[#1C1F26] shadow-xs'
-            : 'text-[#5B6170] hover:text-[#1C1F26]'
+            ? 'bg-white text-[#23272D] shadow-xs'
+            : 'text-[#7D828A] hover:text-[#23272D]'
         }`}
       >
         <span>{t('wd_tab_history')}</span>
         {props.historyTotal > 0 && (
-          <span className="rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[11px] font-extrabold text-[#7A5300]">
+          <span className="rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[11px] font-extrabold text-[#7A5300]">
             {props.historyTotal}
           </span>
         )}
@@ -182,19 +182,19 @@ const ConversionBalancesCard = (props: { rate: ConversionRateResponseDto }) => {
   ).grossVnd;
 
   return (
-    <div className="rounded-3xl border border-[#F2B544]/55 bg-linear-to-br from-[#FBF0D9] via-[#FCEECC]/75 to-[#E2F1EE]/65 p-4.5 sm:p-5">
+    <div className="rounded-3xl border border-[#ECE6DA] bg-[#FDF3D8] p-4.5 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-extrabold tracking-wider text-[#1C1F26]/75 uppercase">
+          <p className="text-[11px] font-extrabold tracking-wider text-[#23272D]/75 uppercase">
             {t('wd_withdrawable_balance_label')}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
             <CoinBadge
               amount={props.rate.withdrawableCoinBalance}
               size="lg"
-              className="border-[#1C1F26]/15 bg-white/90 px-3.5 py-1.5 text-xl font-black"
+              className="border-[#23272D]/15 bg-white/90 px-3.5 py-1.5 text-xl font-black"
             />
-            <span className="text-sm font-extrabold text-[#0E7C6B] sm:text-base">
+            <span className="text-sm font-extrabold text-[#EF6B5B] sm:text-base">
               ≈ {formatCurrencyVnd(maxGrossEstimate)}
             </span>
           </div>
@@ -207,26 +207,26 @@ const ConversionBalancesCard = (props: { rate: ConversionRateResponseDto }) => {
 
       <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <div className="rounded-2xl bg-white/80 px-3 py-2">
-          <p className="text-[11px] font-semibold text-[#5B6170]">{t('wd_stat_available')}</p>
-          <p className="mt-0.5 text-sm font-extrabold text-[#1C1F26]">
+          <p className="text-[11px] font-semibold text-[#7D828A]">{t('wd_stat_available')}</p>
+          <p className="mt-0.5 text-sm font-extrabold text-[#23272D]">
             {t('wd_coin_unit_value', { coins: formatCoinAmount(props.rate.availableCoin) })}
           </p>
         </div>
 
         <div className="rounded-2xl bg-white/80 px-3 py-2">
-          <p className="text-[11px] font-semibold text-[#5B6170]">{t('wd_stat_locked')}</p>
+          <p className="text-[11px] font-semibold text-[#7D828A]">{t('wd_stat_locked')}</p>
           <p className="mt-0.5 text-sm font-extrabold text-[#7A5300]">
             {t('wd_coin_unit_value', { coins: formatCoinAmount(props.rate.lockedCoin) })}
           </p>
         </div>
 
         <div className="col-span-2 rounded-2xl bg-white/80 px-3 py-2 sm:col-span-1">
-          <p className="text-[11px] font-semibold text-[#5B6170]">
+          <p className="text-[11px] font-semibold text-[#7D828A]">
             {props.rate.allowPromoCashout
               ? t('wd_stat_non_withdrawable_other')
               : t('wd_stat_non_cashout_promo')}
           </p>
-          <p className="mt-0.5 text-sm font-extrabold text-[#5B6170]">
+          <p className="mt-0.5 text-sm font-extrabold text-[#7D828A]">
             {t('wd_coin_unit_value', { coins: formatCoinAmount(nonCashoutCoins) })}
           </p>
         </div>
@@ -382,10 +382,10 @@ const ConversionCalculatorLoadedBody = (props: {
         onClose={props.onDismissError}
       />
 
-      <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 text-xs sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 text-xs sm:grid-cols-4">
         <div>
-          <p className="font-semibold text-[#5B6170]">{t('wd_rule_rate_label')}</p>
-          <p className="mt-0.5 font-extrabold text-[#1C1F26]">
+          <p className="font-semibold text-[#7D828A]">{t('wd_rule_rate_label')}</p>
+          <p className="mt-0.5 font-extrabold text-[#23272D]">
             {t('wd_rate_formula', {
               coins: formatCoinAmount(props.rate.coinUnit),
               vnd: formatCurrencyVnd(props.rate.vndUnit),
@@ -394,13 +394,13 @@ const ConversionCalculatorLoadedBody = (props: {
         </div>
 
         <div>
-          <p className="font-semibold text-[#5B6170]">{t('wd_rule_fee_label')}</p>
-          <p className="mt-0.5 font-extrabold text-[#1C1F26]">{resolveFeePolicyText()}</p>
+          <p className="font-semibold text-[#7D828A]">{t('wd_rule_fee_label')}</p>
+          <p className="mt-0.5 font-extrabold text-[#23272D]">{resolveFeePolicyText()}</p>
         </div>
 
         <div>
-          <p className="font-semibold text-[#5B6170]">{t('wd_rule_limits_label')}</p>
-          <p className="mt-0.5 font-extrabold text-[#1C1F26]">
+          <p className="font-semibold text-[#7D828A]">{t('wd_rule_limits_label')}</p>
+          <p className="mt-0.5 font-extrabold text-[#23272D]">
             {t('wd_rule_limits_value', {
               min: formatCoinAmount(props.rate.minCoinAmount),
               max: formatCoinAmount(props.rate.maxCoinAmount),
@@ -409,16 +409,16 @@ const ConversionCalculatorLoadedBody = (props: {
         </div>
 
         <div>
-          <p className="font-semibold text-[#5B6170]">{t('wd_rule_min_net_label')}</p>
-          <p className="mt-0.5 font-extrabold text-[#0E7C6B]">
+          <p className="font-semibold text-[#7D828A]">{t('wd_rule_min_net_label')}</p>
+          <p className="mt-0.5 font-extrabold text-[#EF6B5B]">
             {formatCurrencyVnd(props.rate.minNetVnd)}
           </p>
         </div>
       </div>
 
-      <div className="rounded-3xl border border-[#E2DED6] bg-white p-4.5 sm:p-5">
+      <div className="rounded-3xl border border-[#ECE6DA] bg-white p-4.5 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="wd-coin-amount-input" className="text-sm font-extrabold text-[#1C1F26]">
+          <label htmlFor="wd-coin-amount-input" className="text-sm font-extrabold text-[#23272D]">
             {t('wd_amount_input_label')}
           </label>
 
@@ -429,7 +429,7 @@ const ConversionCalculatorLoadedBody = (props: {
               onClick={() => {
                 props.onChangeDraft(String(props.rate.minCoinAmount));
               }}
-              className="cursor-pointer rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-2.5 py-1 text-xs font-bold text-[#1C1F26] hover:bg-[#EFECE6] disabled:opacity-50"
+              className="cursor-pointer rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-2.5 py-1 text-xs font-bold text-[#23272D] hover:bg-[#F3EFE6] disabled:opacity-50"
             >
               {t('wd_preset_min')}
             </button>
@@ -441,7 +441,7 @@ const ConversionCalculatorLoadedBody = (props: {
                 onClick={() => {
                   props.onChangeDraft(String(halfCoins));
                 }}
-                className="cursor-pointer rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-2.5 py-1 text-xs font-bold text-[#1C1F26] hover:bg-[#EFECE6] disabled:opacity-50"
+                className="cursor-pointer rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-2.5 py-1 text-xs font-bold text-[#23272D] hover:bg-[#F3EFE6] disabled:opacity-50"
               >
                 50%
               </button>
@@ -454,7 +454,7 @@ const ConversionCalculatorLoadedBody = (props: {
                 onClick={() => {
                   props.onChangeDraft(String(maxAllowedCoins));
                 }}
-                className="cursor-pointer rounded-full bg-[#E2F1EE] px-2.5 py-1 text-xs font-extrabold text-[#0E7C6B] hover:bg-[#CFE8D8] disabled:opacity-50"
+                className="cursor-pointer rounded-full bg-[#FDE8E1] px-2.5 py-1 text-xs font-extrabold text-[#EF6B5B] hover:bg-[#ECFDF5] disabled:opacity-50"
               >
                 {t('wd_preset_max')}
               </button>
@@ -462,7 +462,7 @@ const ConversionCalculatorLoadedBody = (props: {
           </div>
         </div>
 
-        <div className="mt-2.5 flex items-center gap-2 rounded-2xl border border-[#C9C5BD] bg-[#FAF8F4] px-3.5 py-2 focus-within:border-[#0E7C6B] focus-within:bg-white">
+        <div className="mt-2.5 flex items-center gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus-within:border-[#EF6B5B] focus-within:bg-white">
           <FeatureIcon name="coin" size={22} />
           <input
             id="wd-coin-amount-input"
@@ -476,31 +476,31 @@ const ConversionCalculatorLoadedBody = (props: {
             onChange={(event) => {
               props.onChangeDraft(event.target.value);
             }}
-            className="w-full bg-transparent text-lg font-extrabold text-[#1C1F26] placeholder-[#9A9FA8] outline-none"
+            className="w-full bg-transparent text-lg font-extrabold text-[#23272D] placeholder-[#7D828A] outline-none"
           />
-          <span className="shrink-0 text-xs font-extrabold text-[#5B6170] uppercase">
+          <span className="shrink-0 text-xs font-extrabold text-[#7D828A] uppercase">
             {t('wd_coin_input_suffix')}
           </span>
         </div>
 
         {inputErrorHint && (
-          <p className="mt-1.5 text-xs font-semibold text-[#C2321F]" role="alert">
+          <p className="mt-1.5 text-xs font-semibold text-[#C83E3B]" role="alert">
             {inputErrorHint}
           </p>
         )}
 
-        <div className="mt-4 space-y-2 rounded-2xl border border-[#EFECE6] bg-[#FAF8F4] p-3.5 text-xs sm:text-sm">
+        <div className="mt-4 space-y-2 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-3.5 text-xs sm:text-sm">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-[#5B6170]">{t('wd_preview_gross_label')}</span>
-            <span className="font-bold text-[#1C1F26]">{formatCurrencyVnd(preview.grossVnd)}</span>
+            <span className="font-medium text-[#7D828A]">{t('wd_preview_gross_label')}</span>
+            <span className="font-bold text-[#23272D]">{formatCurrencyVnd(preview.grossVnd)}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-[#5B6170]">{t('wd_preview_fee_label')}</span>
-            <span className="font-bold text-[#C2321F]">−{formatCurrencyVnd(preview.feeVnd)}</span>
+            <span className="font-medium text-[#7D828A]">{t('wd_preview_fee_label')}</span>
+            <span className="font-bold text-[#C83E3B]">−{formatCurrencyVnd(preview.feeVnd)}</span>
           </div>
-          <div className="flex items-center justify-between gap-2 border-t border-[#E2DED6] pt-2">
-            <span className="font-extrabold text-[#1C1F26]">{t('wd_preview_net_label')}</span>
-            <span className="text-base font-black text-[#0E7C6B]">
+          <div className="flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-2">
+            <span className="font-extrabold text-[#23272D]">{t('wd_preview_net_label')}</span>
+            <span className="text-base font-black text-[#EF6B5B]">
               {formatCurrencyVnd(preview.netVnd)}
             </span>
           </div>
@@ -553,9 +553,9 @@ const ConversionCalculatorTabPanel = (props: {
   if (props.isLoadingRate && !props.rate) {
     return (
       <div className="flex flex-col gap-3.5" aria-busy="true">
-        <div className="h-36 animate-pulse rounded-3xl bg-[#FBF0D9]/70" />
-        <div className="h-20 animate-pulse rounded-2xl bg-[#EFECE6]" />
-        <div className="h-44 animate-pulse rounded-3xl bg-[#EFECE6]" />
+        <div className="h-36 animate-pulse rounded-3xl bg-[#FDF3D8]/70" />
+        <div className="h-20 animate-pulse rounded-2xl bg-[#F3EFE6]" />
+        <div className="h-44 animate-pulse rounded-3xl bg-[#F3EFE6]" />
       </div>
     );
   }
@@ -607,7 +607,7 @@ const WithdrawalHistoryListContent = (props: {
         {[1, 2, 3].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-24 animate-pulse rounded-3xl border border-[#E2DED6] bg-[#EFECE6]"
+            className="h-24 animate-pulse rounded-3xl border border-[#ECE6DA] bg-[#F3EFE6]"
           />
         ))}
       </div>
@@ -637,26 +637,26 @@ const WithdrawalHistoryListContent = (props: {
         return (
           <div
             key={orderId}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E2DED6] bg-white p-4 transition-shadow hover:shadow-[0_8px_22px_rgba(28,31,38,0.07)]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#ECE6DA] bg-white p-4 transition-shadow hover:shadow-[0_8px_22px_rgba(28,31,38,0.07)]"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={resolveWithdrawalStatusBadgeVariant(item.status)}>
                   {props.resolveStatusLabel(item.status)}
                 </Badge>
-                <span className="font-mono text-xs font-bold text-[#5B6170]">#{orderId}</span>
+                <span className="font-mono text-xs font-bold text-[#7D828A]">#{orderId}</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-black text-[#0E7C6B]">
+                <span className="text-base font-black text-[#EF6B5B]">
                   {formatCurrencyVnd(item.netVnd)}
                 </span>
-                <span className="text-xs font-semibold text-[#5B6170]">
+                <span className="text-xs font-semibold text-[#7D828A]">
                   ({t('wd_coin_unit_value', { coins: formatCoinAmount(item.coinAmount) })})
                 </span>
               </div>
 
-              <p className="truncate text-xs font-medium text-[#5B6170]">
+              <p className="truncate text-xs font-medium text-[#7D828A]">
                 {bankLabel} {maskedAccount && `· ${maskedAccount}`} ·{' '}
                 {formatDateTimeVi(item.createdAt)}
               </p>
@@ -743,8 +743,8 @@ const WithdrawalHistoryTabPanel = (props: {
               }}
               className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
                 isActive
-                  ? 'bg-[#1D5E43] text-white'
-                  : 'border border-[#E2DED6] bg-[#F7F5F0] text-[#5B6170] hover:bg-[#EFECE6]'
+                  ? 'bg-[#15803D] text-white'
+                  : 'border border-[#ECE6DA] bg-[#FCF9F2] text-[#7D828A] hover:bg-[#F3EFE6]'
               }`}
             >
               {resolveFilterLabel(option)}
@@ -791,7 +791,7 @@ const WithdrawalPaginationFooter = (props: {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-semibold text-[#5B6170]">
+      <span className="text-xs font-semibold text-[#7D828A]">
         {t('wd_history_page_summary', {
           page: props.meta.page,
           totalPages: safeTotalPages,
@@ -1052,7 +1052,7 @@ export const CoinWithdrawalModal = (props: {
       subtitle={headerCopy.subtitle}
       headerExtra={
         <div className="hidden items-center gap-1.5 sm:flex">
-          <span className="text-xs font-semibold text-[#5B6170]">
+          <span className="text-xs font-semibold text-[#7D828A]">
             {t('wd_header_withdrawable')}
           </span>
           <CoinBadge amount={displayedWithdrawableCoin} size="sm" />

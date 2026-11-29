@@ -278,19 +278,19 @@ export const AdminWithdrawalsReviewView = () => {
                   <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {wdState.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={item.id} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-extrabold text-[#1C1F26]">
+                      <div className="font-mono text-xs font-extrabold text-[#23272D]">
                         {item.withdrawalId}
                       </div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="text-[11px] text-[#7D828A]">
                         {formatDateTimeVi(item.createdAt)}
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
                     >
                       #{item.userId}
                     </td>
@@ -306,18 +306,18 @@ export const AdminWithdrawalsReviewView = () => {
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#0E7C6B]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B]`}
                     >
                       {formatCurrencyVnd(item.netVnd)}
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
-                      <div className="font-bold text-[#1C1F26]">
+                      <div className="font-bold text-[#23272D]">
                         {item.bankAccountSnapshot?.bankName ??
                           item.bankAccountSnapshot?.bankBIN ??
                           item.bankAccountSnapshot?.bankBin ??
                           '—'}
                       </div>
-                      <div className="font-mono text-[11px] text-[#5B6170]">
+                      <div className="font-mono text-[11px] text-[#7D828A]">
                         {item.bankAccountSnapshot?.maskedAccount ?? '—'}
                       </div>
                     </td>
@@ -326,7 +326,7 @@ export const AdminWithdrawalsReviewView = () => {
                         {labels.formatWithdrawalStatus(item.status)}
                       </Badge>
                       {item.payoutTransaction?.bankTransferReference && (
-                        <div className="mt-1 font-mono text-[10px] text-[#5B6170]">
+                        <div className="mt-1 font-mono text-[10px] text-[#7D828A]">
                           {t('wd_payout_ref_prefix')}:{' '}
                           {item.payoutTransaction.bankTransferReference}
                         </div>

@@ -86,8 +86,8 @@ export const BankMonogramBadge = (props: { bankName: string; isDisabled?: boolea
     <span
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-[11px] font-extrabold ${
         props.isDisabled
-          ? 'border-[#E2DED6] bg-[#EFECE6] text-[#5B6170]'
-          : 'border-[#B5DAC3] bg-[#E2F1EE] text-[#0E7C6B]'
+          ? 'border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A]'
+          : 'border-[#ECE6DA] bg-[#FDE8E1] text-[#EF6B5B]'
       }`}
     >
       {letters}
@@ -136,7 +136,7 @@ const BankAccountListCard = (props: {
   return (
     <div
       className={`rounded-3xl border p-4 transition-all ${
-        isDisabled ? 'border-[#E2DED6] bg-[#FAF8F4] opacity-75' : 'border-[#E2DED6] bg-white'
+        isDisabled ? 'border-[#ECE6DA] bg-[#FCF9F2] opacity-75' : 'border-[#ECE6DA] bg-white'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -145,7 +145,7 @@ const BankAccountListCard = (props: {
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h4 className="text-sm font-extrabold text-[#1C1F26] sm:text-base">
+              <h4 className="text-sm font-extrabold text-[#23272D] sm:text-base">
                 {props.item.bankName}
               </h4>
               <Badge variant={resolveBankVerificationBadgeVariant(props.item.verificationStatus)}>
@@ -154,10 +154,10 @@ const BankAccountListCard = (props: {
               {isDisabled && <Badge variant="neutral">{t('wd_bank_status_disabled')}</Badge>}
             </div>
 
-            <p className="mt-1 font-mono text-sm font-bold tracking-wider text-[#1C1F26]">
+            <p className="mt-1 font-mono text-sm font-bold tracking-wider text-[#23272D]">
               {props.item.maskedAccount}
             </p>
-            <p className="mt-0.5 text-xs font-semibold text-[#5B6170]">
+            <p className="mt-0.5 text-xs font-semibold text-[#7D828A]">
               {props.item.accountName} · {t('wd_bank_bin_badge', { bin: binText })}
             </p>
           </div>
@@ -197,8 +197,8 @@ const BankAccountListCard = (props: {
       </div>
 
       {props.isConfirmingDelete && (
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/65 px-3.5 py-2.5">
-          <span className="text-xs font-semibold text-[#C2321F]">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/65 px-3.5 py-2.5">
+          <span className="text-xs font-semibold text-[#C83E3B]">
             {isDisabled
               ? t('wd_bank_confirm_permanent_delete_prompt')
               : t('wd_bank_confirm_remove_prompt')}
@@ -306,7 +306,7 @@ const BankPresetPickerSection = (props: {
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold text-[#1C1F26]">{t('wd_bank_preset_label')}</p>
+        <p className="text-xs font-bold text-[#23272D]">{t('wd_bank_preset_label')}</p>
         {props.bankOptions.length > 10 && (
           <input
             type="text"
@@ -316,11 +316,11 @@ const BankPresetPickerSection = (props: {
             }}
             placeholder={t('wd_bank_search_placeholder')}
             aria-label={t('wd_bank_search_placeholder')}
-            className="h-8 w-48 rounded-full border border-[#DAD6CE] bg-white px-3 text-xs font-medium text-[#1C1F26] placeholder-[#9A9FA8] outline-none focus:border-[#0E7C6B]"
+            className="h-8 w-48 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
           />
         )}
       </div>
-      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-2.5">
+      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
         {filteredBankOptions.map((bank) => {
           const isSelected = !props.customBankMode && props.watchedBankBin === bank.bankBin;
           return (
@@ -333,8 +333,8 @@ const BankPresetPickerSection = (props: {
               }}
               className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
                 isSelected
-                  ? 'bg-[#0E7C6B] text-white'
-                  : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#EFECE6]'
+                  ? 'bg-[#EF6B5B] text-white'
+                  : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#F3EFE6]'
               }`}
             >
               {bank.shortName}
@@ -348,8 +348,8 @@ const BankPresetPickerSection = (props: {
           onClick={props.onEnableCustomBank}
           className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
             props.customBankMode
-              ? 'bg-[#1C1F26] text-white'
-              : 'border border-dashed border-[#9A958C] bg-white text-[#5B6170] hover:bg-[#EFECE6]'
+              ? 'bg-[#23272D] text-white'
+              : 'border border-dashed border-[#7D828A] bg-white text-[#7D828A] hover:bg-[#F3EFE6]'
           }`}
         >
           {t('wd_bank_other_option')}
@@ -374,7 +374,7 @@ const BankLookupFeedback = (props: {
   return (
     <>
       {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
-        <p className="mt-1.5 text-xs font-semibold text-[#0E7C6B]">
+        <p className="mt-1.5 text-xs font-semibold text-[#EF6B5B]">
           {t('wd_bank_lookup_found', { name: props.bankLookupResult.accountName })}
         </p>
       )}
@@ -384,7 +384,7 @@ const BankLookupFeedback = (props: {
         </output>
       )}
       {props.bankLookupError && (
-        <p className="mt-1.5 text-xs font-semibold text-[#C2321F]" role="alert">
+        <p className="mt-1.5 text-xs font-semibold text-[#C83E3B]" role="alert">
           {props.bankLookupError}
         </p>
       )}
@@ -526,8 +526,8 @@ const BankAccountCreateForm = (props: {
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <div>
-          <label htmlFor="wd-bank-bin" className="mb-1.5 block text-xs font-bold text-[#1C1F26]">
-            {t('wd_bank_bin_input_label')} <span className="text-[#C2321F]">*</span>
+          <label htmlFor="wd-bank-bin" className="mb-1.5 block text-xs font-bold text-[#23272D]">
+            {t('wd_bank_bin_input_label')} <span className="text-[#C83E3B]">*</span>
           </label>
           <input
             id="wd-bank-bin"
@@ -540,18 +540,18 @@ const BankAccountCreateForm = (props: {
               void bankBinField.onChange(event);
               props.onClearBankLookup?.();
             }}
-            className="h-11 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 font-mono text-sm font-semibold text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+            className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 font-mono text-sm font-semibold text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
           />
           {form.formState.errors.bankBin?.message && (
-            <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
+            <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
               {form.formState.errors.bankBin.message}
             </p>
           )}
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="wd-bank-name" className="mb-1.5 block text-xs font-bold text-[#1C1F26]">
-            {t('wd_bank_name_input_label')} <span className="text-[#C2321F]">*</span>
+          <label htmlFor="wd-bank-name" className="mb-1.5 block text-xs font-bold text-[#23272D]">
+            {t('wd_bank_name_input_label')} <span className="text-[#C83E3B]">*</span>
           </label>
           <input
             id="wd-bank-name"
@@ -559,10 +559,10 @@ const BankAccountCreateForm = (props: {
             placeholder={t('wd_bank_name_placeholder')}
             disabled={props.isMutating}
             {...form.register('bankName')}
-            className="h-11 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 text-sm font-medium text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+            className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 text-sm font-medium text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
           />
           {form.formState.errors.bankName?.message && (
-            <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
+            <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
               {form.formState.errors.bankName.message}
             </p>
           )}
@@ -572,9 +572,9 @@ const BankAccountCreateForm = (props: {
       <div>
         <label
           htmlFor="wd-account-number"
-          className="mb-1.5 block text-xs font-bold text-[#1C1F26]"
+          className="mb-1.5 block text-xs font-bold text-[#23272D]"
         >
-          {t('wd_bank_account_number_label')} <span className="text-[#C2321F]">*</span>
+          {t('wd_bank_account_number_label')} <span className="text-[#C83E3B]">*</span>
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -589,7 +589,7 @@ const BankAccountCreateForm = (props: {
               void accountNumberField.onChange(event);
               props.onClearBankLookup?.();
             }}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-[#C9C5BD] bg-white px-3.5 font-mono text-sm font-semibold tracking-wider text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-[#ECE6DA] bg-white px-3.5 font-mono text-sm font-semibold tracking-wider text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
           />
           {props.onLookupBankAccount && (
             <Button
@@ -608,7 +608,7 @@ const BankAccountCreateForm = (props: {
           )}
         </div>
         {form.formState.errors.accountNumber?.message && (
-          <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
+          <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
             {form.formState.errors.accountNumber.message}
           </p>
         )}
@@ -621,9 +621,9 @@ const BankAccountCreateForm = (props: {
       <div>
         <label
           htmlFor="wd-account-holder"
-          className="mb-1.5 block text-xs font-bold text-[#1C1F26]"
+          className="mb-1.5 block text-xs font-bold text-[#23272D]"
         >
-          {t('wd_bank_account_holder_label')} <span className="text-[#C2321F]">*</span>
+          {t('wd_bank_account_holder_label')} <span className="text-[#C83E3B]">*</span>
         </label>
         <input
           id="wd-account-holder"
@@ -639,17 +639,17 @@ const BankAccountCreateForm = (props: {
               form.setValue('accountName', normalized, { shouldValidate: true });
             }
           }}
-          className="h-11 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 text-sm font-bold text-[#1C1F26] uppercase placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+          className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 text-sm font-bold text-[#23272D] uppercase placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
         />
-        <p className="mt-1 text-xs font-medium text-[#5B6170]">{t('wd_bank_holder_hint')}</p>
+        <p className="mt-1 text-xs font-medium text-[#7D828A]">{t('wd_bank_holder_hint')}</p>
         {form.formState.errors.accountName?.message && (
-          <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
+          <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
             {form.formState.errors.accountName.message}
           </p>
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2.5 border-t border-[#EFECE6] pt-3">
+      <div className="flex items-center justify-end gap-2.5 border-t border-[#F3EFE6] pt-3">
         <Button
           type="submit"
           variant="primary"
@@ -737,7 +737,7 @@ const BankAccountsListContent = (props: {
         {[1, 2].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-24 animate-pulse rounded-3xl border border-[#E2DED6] bg-[#EFECE6]"
+            className="h-24 animate-pulse rounded-3xl border border-[#ECE6DA] bg-[#F3EFE6]"
           />
         ))}
       </div>
@@ -866,7 +866,7 @@ export const WithdrawalBankAccountsStep = (props: {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="primary">
             {t('wd_bank_quota_summary', {
@@ -882,8 +882,8 @@ export const WithdrawalBankAccountsStep = (props: {
             }}
             className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
               props.includeDisabled
-                ? 'bg-[#1C1F26] text-white'
-                : 'border border-[#DAD6CE] bg-white text-[#5B6170] hover:bg-[#EFECE6]'
+                ? 'bg-[#23272D] text-white'
+                : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6]'
             }`}
           >
             {t('wd_bank_show_disabled')}

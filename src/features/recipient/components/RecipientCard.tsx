@@ -104,8 +104,8 @@ export const RecipientCard = (props: RecipientCardProps) => {
       className={[
         'rounded-xl border p-4 transition-all duration-200',
         props.isSelected
-          ? 'border-blue-500 bg-blue-50 shadow-sm'
-          : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-md',
+          ? 'border-[#EF6B5B] bg-[#FDE8E1]/50 shadow-sm'
+          : 'border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/40 hover:shadow-md',
       ].join(' ')}
     >
       {/* Header: emoji + tên + badge mối quan hệ */}
@@ -121,8 +121,8 @@ export const RecipientCard = (props: RecipientCardProps) => {
             {emoji}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-semibold text-gray-900">{props.recipient.name}</p>
-            <span className="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+            <p className="truncate font-semibold text-[#23272D]">{props.recipient.name}</p>
+            <span className="inline-block rounded-full bg-[#F3EFE6] px-2 py-0.5 text-xs text-[#7D828A]">
               {props.recipient.customRelationship ?? relationshipLabel}
             </span>
           </div>
@@ -137,7 +137,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
             props.onDelete(props.recipient.id);
           }}
           aria-label={t('delete_label', { name: props.recipient.name })}
-          className="shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 focus:ring-2 focus:ring-red-400 focus:outline-none"
+          className="shrink-0 rounded-lg p-1.5 text-[#7D828A] transition-colors hover:bg-[#FEF2F2] hover:text-[#C83E3B] focus:ring-2 focus:ring-[#EF6B5B]/30 focus:outline-none"
         >
           {/* Icon thùng rác đơn giản bằng SVG */}
           <svg
@@ -160,14 +160,14 @@ export const RecipientCard = (props: RecipientCardProps) => {
 
       {/* Ngày sinh (nếu có) */}
       {props.recipient.birthday && (
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-[#7D828A]">
           🎂 {t('birthday_label')}: {props.recipient.birthday}
         </p>
       )}
 
       {/* Ghi chú (nếu có) */}
       {props.recipient.notes && (
-        <p className="mt-1 line-clamp-2 text-sm text-gray-500">📝 {props.recipient.notes}</p>
+        <p className="mt-1 line-clamp-2 text-sm text-[#7D828A]">📝 {props.recipient.notes}</p>
       )}
     </div>
   );

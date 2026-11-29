@@ -93,23 +93,23 @@ const LuckySpinSlotRow = (props: {
     );
   } else if (props.slot.rewardType === 'VOUCHER') {
     rewardSummary = (
-      <span className="font-mono text-xs font-bold text-[#1C1F26]">
+      <span className="font-mono text-xs font-bold text-[#23272D]">
         {props.slot.voucherId ?? '—'}
       </span>
     );
   }
 
   return (
-    <tr className="hover:bg-[#F7F5F0]/60">
+    <tr className="hover:bg-[#FCF9F2]/60">
       <td
-        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#5B6170]`}
+        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
       >
         {props.slot.sortOrder}
       </td>
       <td className={ADMIN_TABLE_TD_CLASS}>
-        <div className="font-extrabold text-[#1C1F26]">{props.slot.name}</div>
+        <div className="font-extrabold text-[#23272D]">{props.slot.name}</div>
         {props.slot.label && (
-          <div className="text-xs font-medium text-[#5B6170]">{props.slot.label}</div>
+          <div className="text-xs font-medium text-[#7D828A]">{props.slot.label}</div>
         )}
       </td>
       <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
@@ -119,12 +119,12 @@ const LuckySpinSlotRow = (props: {
       </td>
       <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>{rewardSummary}</td>
       <td
-        className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+        className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
       >
         {props.slot.probabilityWeight}%
       </td>
       <td
-        className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap text-[#0E7C6B]`}
+        className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap text-[#EF6B5B]`}
       >
         {props.livePct}%
       </td>
@@ -185,8 +185,8 @@ const SelectedWheelHeader = (props: {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-base font-extrabold text-[#1C1F26]">{props.wheel.name}</h2>
-            <span className="font-mono text-xs font-bold text-[#5B6170]">
+            <h2 className="truncate text-base font-extrabold text-[#23272D]">{props.wheel.name}</h2>
+            <span className="font-mono text-xs font-bold text-[#7D828A]">
               {t('spin_wheels_version', { version: props.wheel.configVersion })}
             </span>
             <LuckySpinWheelStatusBadge status={props.wheel.status} />
@@ -245,7 +245,7 @@ const SelectedWheelHeader = (props: {
         <p className="text-xs font-semibold text-[#7A5300]">{publishHint}</p>
       )}
       {!isDraft && (
-        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_wheels_selected_readonly')}</p>
+        <p className="text-xs font-semibold text-[#7D828A]">{t('spin_wheels_selected_readonly')}</p>
       )}
     </div>
   );
@@ -305,7 +305,7 @@ const LuckySpinRewardsTableCard = (props: {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DED6]">
+            <tbody className="divide-y divide-[#ECE6DA]">
               {props.rewards.map((slot) => (
                 <LuckySpinSlotRow
                   key={slot.id}

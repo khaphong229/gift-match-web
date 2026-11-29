@@ -124,17 +124,17 @@ export const PaymentSuccessModal = (props: {
           <GigiMascot variant="happy" size={132} className="shrink-0" />
 
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-extrabold tracking-[0.12em] text-[#0E7C6B] uppercase">
+            <span className="text-xs font-extrabold tracking-[0.12em] text-[#EF6B5B] uppercase">
               {t('success_eyebrow')}
             </span>
             <Badge variant="success">{props.summary.tier}</Badge>
           </div>
 
-          <h2 className="text-2xl font-extrabold tracking-tight text-[#1C1F26] sm:text-[28px] sm:leading-9">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-[28px] sm:leading-9">
             {t('success_heading', { planName: props.summary.planName })}
           </h2>
 
-          <p className="text-sm font-medium text-[#5B6170]">
+          <p className="text-sm font-medium text-[#7D828A]">
             {props.summary.expiresAt
               ? t('success_meta_with_expiry', {
                   cycle: cycleLabel,
@@ -156,19 +156,19 @@ export const PaymentSuccessModal = (props: {
           />
         )}
 
-        <ul className="flex flex-col gap-2.5 rounded-2xl bg-[#F7F5F0] p-4">
+        <ul className="flex flex-col gap-2.5 rounded-2xl bg-[#FCF9F2] p-4">
           {perkItems.map((perk) => (
             <li
               key={perk}
-              className="flex items-center gap-2.5 text-sm font-semibold text-[#1C1F26]"
+              className="flex items-center gap-2.5 text-sm font-semibold text-[#23272D]"
             >
-              <CheckIcon size={18} className="shrink-0 text-[#0E7C6B]" />
+              <CheckIcon size={18} className="shrink-0 text-[#EF6B5B]" />
               <span>{perk}</span>
             </li>
           ))}
         </ul>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#5B6170] sm:text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#7D828A] sm:text-sm">
           <span>
             {t('success_order_summary', {
               code: props.summary.orderCode,
@@ -183,7 +183,7 @@ export const PaymentSuccessModal = (props: {
             <button
               type="button"
               onClick={props.onManageSubscription}
-              className="inline-flex h-11.5 cursor-pointer items-center justify-center rounded-full border border-[#C9C5BD] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+              className="inline-flex h-11.5 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
             >
               {t('success_cta_manage')}
             </button>
@@ -191,7 +191,7 @@ export const PaymentSuccessModal = (props: {
             <Link
               href="/quan-ly-goi"
               onClick={props.onClose}
-              className="inline-flex h-11.5 items-center justify-center rounded-full border border-[#C9C5BD] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+              className="inline-flex h-11.5 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
             >
               {t('success_cta_manage')}
             </Link>
@@ -200,7 +200,7 @@ export const PaymentSuccessModal = (props: {
           <Link
             href="/trang-chu"
             onClick={props.onClose}
-            className="inline-flex h-11.5 items-center justify-center rounded-full bg-[#0E7C6B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+            className="inline-flex h-11.5 items-center justify-center rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
           >
             {t('success_cta_start')}
           </Link>

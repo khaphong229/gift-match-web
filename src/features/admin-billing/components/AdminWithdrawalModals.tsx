@@ -123,20 +123,20 @@ export const AdminApproveWithdrawalModal = (props: {
           }}
         />
 
-        <div className="space-y-2 rounded-2xl border border-[#0E7C6B]/30 bg-[#E8F6F3]/60 p-4 text-xs">
+        <div className="space-y-2 rounded-2xl border border-[#EF6B5B]/30 bg-[#FDE8E1]/60 p-4 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#5B6170]">{t('wd_col_coins')}</span>
+            <span className="font-semibold text-[#7D828A]">{t('wd_col_coins')}</span>
             <CoinBadge amount={props.order.coinAmount} size="sm" />
           </div>
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#5B6170]">{t('conv_sim_net')}</span>
-            <span className="text-sm font-black text-[#0E7C6B]">
+            <span className="font-semibold text-[#7D828A]">{t('conv_sim_net')}</span>
+            <span className="text-sm font-black text-[#EF6B5B]">
               {formatCurrencyVnd(props.order.netVnd)}
             </span>
           </div>
-          <div className="flex items-center justify-between border-t border-[#DAD6CE] pt-2">
-            <span className="font-semibold text-[#5B6170]">{t('wd_col_beneficiary')}</span>
-            <span className="font-bold text-[#1C1F26]">
+          <div className="flex items-center justify-between border-t border-[#ECE6DA] pt-2">
+            <span className="font-semibold text-[#7D828A]">{t('wd_col_beneficiary')}</span>
+            <span className="font-bold text-[#23272D]">
               {formatBeneficiaryLine(props.order.bankAccountSnapshot)}
             </span>
           </div>
@@ -149,7 +149,7 @@ export const AdminApproveWithdrawalModal = (props: {
         />
 
         <div>
-          <label htmlFor="wd-app-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="wd-app-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -159,12 +159,12 @@ export const AdminApproveWithdrawalModal = (props: {
             onChange={(e) => {
               setReason(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
         <div>
-          <label htmlFor="wd-app-note" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="wd-app-note" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('banks_field_note')}
           </label>
           <input
@@ -174,11 +174,11 @@ export const AdminApproveWithdrawalModal = (props: {
             onChange={(e) => {
               setNote(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -278,7 +278,7 @@ export const AdminRejectWithdrawalModal = (props: {
         />
 
         <div>
-          <label htmlFor="wd-rej-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="wd-rej-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('wd_reject_reason_label')} *
           </label>
           <textarea
@@ -289,12 +289,12 @@ export const AdminRejectWithdrawalModal = (props: {
               setReason(e.target.value);
             }}
             placeholder={t('wd_reject_reason_placeholder')}
-            className="w-full rounded-xl border border-[#C9C5BD] bg-white p-3 text-xs font-medium text-[#1C1F26]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-3 text-xs font-medium text-[#23272D]"
           />
         </div>
 
         <div>
-          <label htmlFor="wd-rej-note" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="wd-rej-note" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('banks_field_note')}
           </label>
           <input
@@ -304,11 +304,11 @@ export const AdminRejectWithdrawalModal = (props: {
             onChange={(e) => {
               setNote(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -348,54 +348,54 @@ export const AdminWithdrawalDetailModal = (props: {
     >
       {props.order && (
         <div className="flex flex-col gap-4 text-xs">
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-4">
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('wd_col_coins')}</p>
+              <p className="font-semibold text-[#7D828A]">{t('wd_col_coins')}</p>
               <div className="mt-1">
                 <CoinBadge amount={props.order.coinAmount} size="sm" />
               </div>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('conv_sim_gross')}</p>
-              <p className="mt-1 font-bold text-[#1C1F26]">
+              <p className="font-semibold text-[#7D828A]">{t('conv_sim_gross')}</p>
+              <p className="mt-1 font-bold text-[#23272D]">
                 {formatCurrencyVnd(props.order.grossVnd)}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('conv_sim_fee')}</p>
-              <p className="mt-1 font-bold text-[#C2321F]">
+              <p className="font-semibold text-[#7D828A]">{t('conv_sim_fee')}</p>
+              <p className="mt-1 font-bold text-[#C83E3B]">
                 {formatCurrencyVnd(props.order.feeVnd)}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('conv_sim_net')}</p>
-              <p className="mt-1 text-sm font-black text-[#0E7C6B]">
+              <p className="font-semibold text-[#7D828A]">{t('conv_sim_net')}</p>
+              <p className="mt-1 text-sm font-black text-[#EF6B5B]">
                 {formatCurrencyVnd(props.order.netVnd)}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2DED6] p-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ECE6DA] p-4 sm:grid-cols-2">
             <div>
-              <p className="font-extrabold text-[#1C1F26]">{t('wd_col_beneficiary')}</p>
-              <p className="mt-1 font-semibold text-[#5B6170]">
+              <p className="font-extrabold text-[#23272D]">{t('wd_col_beneficiary')}</p>
+              <p className="mt-1 font-semibold text-[#7D828A]">
                 {props.order.bankAccountSnapshot?.bankName ?? '—'} (BIN:{' '}
                 {props.order.bankAccountSnapshot?.bankBIN ??
                   props.order.bankAccountSnapshot?.bankBin ??
                   '—'}
                 )
               </p>
-              <p className="font-mono font-bold text-[#1C1F26]">
+              <p className="font-mono font-bold text-[#23272D]">
                 {props.order.bankAccountSnapshot?.maskedAccount ?? '—'} ·{' '}
                 {props.order.bankAccountSnapshot?.accountName ?? '—'}
               </p>
             </div>
 
             <div>
-              <p className="font-extrabold text-[#1C1F26]">{t('wd_col_payout_tx')}</p>
+              <p className="font-extrabold text-[#23272D]">{t('wd_col_payout_tx')}</p>
               {props.order.payoutTransaction ? (
-                <div className="mt-1 space-y-0.5 text-[#5B6170]">
-                  <p className="font-bold text-[#1C1F26]">
+                <div className="mt-1 space-y-0.5 text-[#7D828A]">
+                  <p className="font-bold text-[#23272D]">
                     {props.order.payoutTransaction.provider} ·{' '}
                     {labels.formatWithdrawalStatus(props.order.payoutTransaction.status)}
                   </p>
@@ -406,11 +406,11 @@ export const AdminWithdrawalDetailModal = (props: {
                       '—'}
                   </p>
                   {props.order.payoutTransaction.errorMessage && (
-                    <p className="text-[#C2321F]">{props.order.payoutTransaction.errorMessage}</p>
+                    <p className="text-[#C83E3B]">{props.order.payoutTransaction.errorMessage}</p>
                   )}
                 </div>
               ) : (
-                <p className="mt-1 text-[#5B6170]">—</p>
+                <p className="mt-1 text-[#7D828A]">—</p>
               )}
             </div>
           </div>
@@ -425,19 +425,19 @@ export const AdminWithdrawalDetailModal = (props: {
 
           {props.order.timeline.length > 0 && (
             <div>
-              <p className="mb-2 font-extrabold text-[#1C1F26]">{t('wd_timeline_heading')}</p>
-              <div className="space-y-2 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
+              <p className="mb-2 font-extrabold text-[#23272D]">{t('wd_timeline_heading')}</p>
+              <div className="space-y-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
                 {props.order.timeline.map((entry, idx) => (
                   <div
                     key={`${entry.status}-${entry.at}-${idx}`}
-                    className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DED6] pb-2 last:border-b-0 last:pb-0"
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE6DA] pb-2 last:border-b-0 last:pb-0"
                   >
                     <div>
                       <Badge variant="neutral">{labels.formatWithdrawalStatus(entry.status)}</Badge>
-                      <span className="ml-2 font-bold text-[#1C1F26]">{entry.action}</span>
-                      {entry.note && <p className="mt-0.5 text-[#5B6170]">{entry.note}</p>}
+                      <span className="ml-2 font-bold text-[#23272D]">{entry.action}</span>
+                      {entry.note && <p className="mt-0.5 text-[#7D828A]">{entry.note}</p>}
                     </div>
-                    <span className="text-[11px] font-medium text-[#5B6170]">
+                    <span className="text-[11px] font-medium text-[#7D828A]">
                       {formatDateTimeVi(entry.at)}
                     </span>
                   </div>

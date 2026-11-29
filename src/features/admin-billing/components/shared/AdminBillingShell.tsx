@@ -56,7 +56,7 @@ export const AdminBillingShell = (props: {
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1C1F26] sm:text-3xl">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
           {props.title}
         </h1>
 

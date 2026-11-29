@@ -318,36 +318,36 @@ export const AdminPaymentsReadOnlyView = () => {
                   <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {paymentsState.items.map((item) => (
-                  <tr key={item.paymentId} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={item.paymentId} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-extrabold text-[#1C1F26]">
+                      <div className="font-mono text-xs font-extrabold text-[#23272D]">
                         {item.orderCode}
                       </div>
-                      <div className="text-[11px] font-medium text-[#5B6170]">
+                      <div className="text-[11px] font-medium text-[#7D828A]">
                         {formatDateTimeVi(item.createdAt)}
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
                     >
                       #{item.userId}
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="text-xs font-extrabold text-[#1C1F26]">{item.planCode}</div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="text-xs font-extrabold text-[#23272D]">{item.planCode}</div>
+                      <div className="text-[11px] text-[#7D828A]">
                         {labels.formatPaymentTxType(item.transactionType)}
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#7D828A]`}
                     >
                       <div>{labels.formatPaymentMethod(item.paymentMethod)}</div>
                       <div className="text-[11px]">{item.provider}</div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#0E7C6B]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B]`}
                     >
                       {formatCurrencyVnd(item.amountPaid > 0 ? item.amountPaid : item.amount)}
                     </td>
@@ -395,36 +395,36 @@ export const AdminPaymentsReadOnlyView = () => {
       >
         {detail && (
           <div className="flex flex-col gap-4 text-xs">
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-3">
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('common_user')}</p>
-                <p className="mt-0.5 font-mono font-extrabold text-[#1C1F26]">#{detail.userId}</p>
+                <p className="font-semibold text-[#7D828A]">{t('common_user')}</p>
+                <p className="mt-0.5 font-mono font-extrabold text-[#23272D]">#{detail.userId}</p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_col_amount')}</p>
-                <p className="mt-0.5 font-extrabold text-[#0E7C6B]">
+                <p className="font-semibold text-[#7D828A]">{t('payments_col_amount')}</p>
+                <p className="mt-0.5 font-extrabold text-[#EF6B5B]">
                   {formatCurrencyVnd(detail.amountPaid > 0 ? detail.amountPaid : detail.amount)}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_field_verified')}</p>
-                <p className="mt-0.5 font-extrabold text-[#1C1F26]">
+                <p className="font-semibold text-[#7D828A]">{t('payments_field_verified')}</p>
+                <p className="mt-0.5 font-extrabold text-[#23272D]">
                   {detail.isVerifiedPaid ? t('payments_verified_yes') : t('payments_verified_no')}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_field_provider_tx')}</p>
-                <p className="mt-0.5 font-mono font-bold text-[#1C1F26]">
+                <p className="font-semibold text-[#7D828A]">{t('payments_field_provider_tx')}</p>
+                <p className="mt-0.5 font-mono font-bold text-[#23272D]">
                   {detail.providerTxId ?? '—'}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_field_paid_at')}</p>
-                <p className="mt-0.5 font-bold text-[#1C1F26]">{formatDateTimeVi(detail.paidAt)}</p>
+                <p className="font-semibold text-[#7D828A]">{t('payments_field_paid_at')}</p>
+                <p className="mt-0.5 font-bold text-[#23272D]">{formatDateTimeVi(detail.paidAt)}</p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_field_expires_at')}</p>
-                <p className="mt-0.5 font-bold text-[#1C1F26]">
+                <p className="font-semibold text-[#7D828A]">{t('payments_field_expires_at')}</p>
+                <p className="mt-0.5 font-bold text-[#23272D]">
                   {formatDateTimeVi(detail.expiresAt)}
                 </p>
               </div>
@@ -432,10 +432,10 @@ export const AdminPaymentsReadOnlyView = () => {
 
             {detail.planSnapshot && (
               <div>
-                <p className="mb-1.5 font-extrabold text-[#1C1F26]">
+                <p className="mb-1.5 font-extrabold text-[#23272D]">
                   {t('payments_snapshot_heading')}
                 </p>
-                <pre className="overflow-x-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3 font-mono text-[11px] text-[#1C1F26]">
+                <pre className="overflow-x-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 font-mono text-[11px] text-[#23272D]">
                   {JSON.stringify(detail.planSnapshot, null, 2)}
                 </pre>
               </div>
@@ -443,10 +443,10 @@ export const AdminPaymentsReadOnlyView = () => {
 
             {detail.paymentMetadataMasked && (
               <div>
-                <p className="mb-1.5 font-extrabold text-[#1C1F26]">
+                <p className="mb-1.5 font-extrabold text-[#23272D]">
                   {t('payments_metadata_heading')}
                 </p>
-                <pre className="overflow-x-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3 font-mono text-[11px] text-[#1C1F26]">
+                <pre className="overflow-x-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 font-mono text-[11px] text-[#23272D]">
                   {JSON.stringify(detail.paymentMetadataMasked, null, 2)}
                 </pre>
               </div>

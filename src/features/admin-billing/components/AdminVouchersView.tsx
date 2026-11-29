@@ -207,22 +207,22 @@ const VoucherRedemptionsTabPanel = () => {
                 <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_redeemed_at')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DED6]">
+            <tbody className="divide-y divide-[#ECE6DA]">
               {vouchersState.redemptions.map((red) => (
-                <tr key={red.id} className="hover:bg-[#F7F5F0]/60">
+                <tr key={red.id} className="hover:bg-[#FCF9F2]/60">
                   <td
-                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#1C1F26]`}
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
                   >
                     {red.maskedCode}
                   </td>
                   <td
-                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
                   >
                     #{red.userId}
                   </td>
                   <td className={`${ADMIN_TABLE_TD_CLASS} min-w-48`}>
-                    <div className="text-xs font-extrabold text-[#1C1F26]">{red.title}</div>
-                    <div className="text-[11px] text-[#5B6170]">
+                    <div className="text-xs font-extrabold text-[#23272D]">{red.title}</div>
+                    <div className="text-[11px] text-[#7D828A]">
                       {labels.formatVoucherSourceType(red.source)}
                     </div>
                   </td>
@@ -235,7 +235,7 @@ const VoucherRedemptionsTabPanel = () => {
                     </Badge>
                   </td>
                   <td
-                    className={`${ADMIN_TABLE_TD_CLASS} text-xs font-medium whitespace-nowrap text-[#5B6170]`}
+                    className={`${ADMIN_TABLE_TD_CLASS} text-xs font-medium whitespace-nowrap text-[#7D828A]`}
                   >
                     {formatDateTimeVi(red.redeemedAt)}
                   </td>
@@ -483,12 +483,12 @@ export const AdminVouchersView = () => {
                     <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2DED6]">
+                <tbody className="divide-y divide-[#ECE6DA]">
                   {vouchersState.items.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#F7F5F0]/60">
+                    <tr key={item.id} className="hover:bg-[#FCF9F2]/60">
                       <td className={`${ADMIN_TABLE_TD_CLASS} min-w-64`}>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-xs font-extrabold text-[#0E7C6B]">
+                          <span className="font-mono text-xs font-extrabold text-[#EF6B5B]">
                             {item.codePrefix}
                           </span>
                           <Badge variant="neutral">
@@ -500,7 +500,7 @@ export const AdminVouchersView = () => {
                               : t('vouchers_badge_multi_code')}
                           </Badge>
                         </div>
-                        <p className="mt-0.5 font-extrabold text-[#1C1F26]">{item.title}</p>
+                        <p className="mt-0.5 font-extrabold text-[#23272D]">{item.title}</p>
                         {item.codeMode === 'SINGLE_CODE' &&
                           Boolean(item.singleCode ?? item.singleCodeMasked) && (
                             <InlineVoucherCodeCopyBadge
@@ -508,7 +508,7 @@ export const AdminVouchersView = () => {
                               maskedCode={item.singleCodeMasked}
                             />
                           )}
-                        <p className="text-[11px] text-[#5B6170]">
+                        <p className="text-[11px] text-[#7D828A]">
                           {formatDateTimeVi(item.validUntil)}
                         </p>
                       </td>
@@ -516,7 +516,7 @@ export const AdminVouchersView = () => {
                         <CoinBadge amount={item.costCoin} size="sm" />
                       </td>
                       <td
-                        className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#1C1F26]`}
+                        className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#23272D]`}
                       >
                         <div>
                           {t('vouchers_stock_summary', {
@@ -524,7 +524,7 @@ export const AdminVouchersView = () => {
                             total: item.totalQuantity,
                           })}
                         </div>
-                        <div className="text-[11px] text-[#5B6170]">
+                        <div className="text-[11px] text-[#7D828A]">
                           {t('vouchers_issued_count', { count: item.issuedCount })}
                         </div>
                       </td>

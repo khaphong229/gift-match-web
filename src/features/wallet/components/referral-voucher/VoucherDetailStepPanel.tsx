@@ -110,13 +110,13 @@ const OwnedCodeSecurityBox = (props: {
   };
 
   return (
-    <div className="rounded-2xl border-[1.5px] border-dashed border-[#DAD6CE] bg-[#F7F5F0] p-4 sm:p-5">
+    <div className="rounded-2xl border-[1.5px] border-dashed border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold tracking-wider text-[#5B6170] uppercase">
+          <p className="text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
             {t('vou_code_box_label')}
           </p>
-          <p className="mt-1.5 font-mono text-lg font-extrabold tracking-widest text-[#1C1F26] sm:text-xl">
+          <p className="mt-1.5 font-mono text-lg font-extrabold tracking-widest text-[#23272D] sm:text-xl">
             {displayedCode}
           </p>
         </div>
@@ -154,7 +154,7 @@ const OwnedCodeSecurityBox = (props: {
       </div>
 
       {!isUnmasked && (
-        <p className="mt-2.5 text-xs font-medium text-[#5B6170]">{t('vou_masked_security_hint')}</p>
+        <p className="mt-2.5 text-xs font-medium text-[#7D828A]">{t('vou_masked_security_hint')}</p>
       )}
 
       <Toast
@@ -195,20 +195,20 @@ const VoucherTermsMetadata = (props: {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {props.benefit && (
-        <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-          <p className="text-xs font-bold text-[#5B6170]">{t('vou_benefit_label')}</p>
-          <p className="mt-1 text-sm font-semibold text-[#1C1F26]">{props.benefit}</p>
+        <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+          <p className="text-xs font-bold text-[#7D828A]">{t('vou_benefit_label')}</p>
+          <p className="mt-1 text-sm font-semibold text-[#23272D]">{props.benefit}</p>
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-        <p className="text-xs font-bold text-[#5B6170]">{t('vou_validity_label')}</p>
-        <p className="mt-1 text-sm font-semibold text-[#1C1F26]">{resolveValidityText()}</p>
+      <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+        <p className="text-xs font-bold text-[#7D828A]">{t('vou_validity_label')}</p>
+        <p className="mt-1 text-sm font-semibold text-[#23272D]">{resolveValidityText()}</p>
       </div>
 
-      <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4 sm:col-span-2">
-        <p className="text-xs font-bold text-[#5B6170]">{t('vou_conditions_label')}</p>
-        <p className="mt-1 text-sm leading-relaxed font-medium text-[#5B6170]">
+      <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:col-span-2">
+        <p className="text-xs font-bold text-[#7D828A]">{t('vou_conditions_label')}</p>
+        <p className="mt-1 text-sm leading-relaxed font-medium text-[#7D828A]">
           {props.conditions ?? t('vou_conditions_default')}
         </p>
       </div>
@@ -303,25 +303,25 @@ const CatalogPreConfirmSection = (props: {
         onClose={props.onDismissError}
       />
 
-      <div className="rounded-2xl border border-[#E2DED6] bg-white p-4 sm:p-5">
+      <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <p className="text-xs font-semibold text-[#5B6170]">{t('vou_confirm_cost_label')}</p>
+            <p className="text-xs font-semibold text-[#7D828A]">{t('vou_confirm_cost_label')}</p>
             <div className="mt-1">
               <CoinBadge amount={voucher.costCoin} size="sm" />
             </div>
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-[#5B6170]">{t('vou_confirm_balance_label')}</p>
+            <p className="text-xs font-semibold text-[#7D828A]">{t('vou_confirm_balance_label')}</p>
             <div className="mt-1">
               <CoinBadge amount={props.availableCoin} size="sm" />
             </div>
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-[#5B6170]">{t('vou_confirm_after_label')}</p>
-            <p className="mt-1.5 text-sm font-extrabold text-[#1C1F26]">
+            <p className="text-xs font-semibold text-[#7D828A]">{t('vou_confirm_after_label')}</p>
+            <p className="mt-1.5 text-sm font-extrabold text-[#23272D]">
               {insufficientCoins
                 ? '—'
                 : `${formatCoinAmount(Math.max(0, props.availableCoin - voucher.costCoin))} Xu`}
@@ -329,7 +329,7 @@ const CatalogPreConfirmSection = (props: {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFECE6] pt-3 text-xs font-semibold text-[#5B6170]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F3EFE6] pt-3 text-xs font-semibold text-[#7D828A]">
           <span>{t('vou_max_per_user_label', { max: voucher.maxPerUser })}</span>
           {typeof voucher.remainingQuotaForMe === 'number' && (
             <span>
@@ -399,10 +399,10 @@ export const CatalogRedeemStepPanel = (props: {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-[24px] border border-[#DAD6CE] bg-[#F7F5F0] p-5">
+      <div className="rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#FBF0D9]">
+            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#FDF3D8]">
               <FeatureIcon name="gift-card" size={32} />
             </div>
 
@@ -418,11 +418,11 @@ export const CatalogRedeemStepPanel = (props: {
                 </Badge>
               </div>
 
-              <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[#1C1F26]">
+              <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[#23272D]">
                 {voucher.title}
               </h3>
               {voucher.description && (
-                <p className="mt-1 text-sm font-medium text-[#5B6170]">{voucher.description}</p>
+                <p className="mt-1 text-sm font-medium text-[#7D828A]">{voucher.description}</p>
               )}
             </div>
           </div>
@@ -525,12 +525,12 @@ export const OwnedVoucherDetailStepPanel = (props: {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-[24px] border border-[#DAD6CE] bg-[#F7F5F0] p-5">
+      <div className="rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2] p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div
               className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl ${
-                isRewardWon ? 'bg-[#ECEEFB]' : 'bg-[#E2F1EE]'
+                isRewardWon ? 'bg-[#FDF3D8]' : 'bg-[#FDE8E1]'
               }`}
             >
               <FeatureIcon name={isRewardWon ? 'lucky-spin' : 'gift-card'} size={32} />
@@ -559,15 +559,15 @@ export const OwnedVoucherDetailStepPanel = (props: {
                 </Badge>
               </div>
 
-              <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[#1C1F26]">
+              <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[#23272D]">
                 {ownedVoucher.title}
               </h3>
               {ownedVoucher.description && (
-                <p className="mt-1 text-sm font-medium text-[#5B6170]">
+                <p className="mt-1 text-sm font-medium text-[#7D828A]">
                   {ownedVoucher.description}
                 </p>
               )}
-              <p className="mt-1 text-xs font-medium text-[#5B6170]">
+              <p className="mt-1 text-xs font-medium text-[#7D828A]">
                 {isRewardWon
                   ? t('vou_won_at', { date: formatDateTimeVi(ownedVoucher.issuedAt) })
                   : t('vou_issued_at', { date: formatDateTimeVi(ownedVoucher.issuedAt) })}

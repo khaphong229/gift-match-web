@@ -86,25 +86,25 @@ const formatDynamicFeatureKey = (rawKey: string): string => {
 const FeatureValueCell = (props: { value: unknown }): React.ReactNode => {
   if (typeof props.value === 'boolean') {
     return props.value ? (
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#E8F4EC] text-[#2E6B45]">
+      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#ECFDF5] text-[#15803D]">
         <AppIcon name="check" size={14} strokeWidth={2.5} />
       </span>
     ) : (
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EFECE6] text-[#A9AEB8]">
+      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F3EFE6] text-[#7D828A]">
         <AppIcon name="minus" size={14} />
       </span>
     );
   }
 
   if (typeof props.value === 'number') {
-    return <span className="font-bold text-[#1C1F26]">{formatCoinAmount(props.value)}</span>;
+    return <span className="font-bold text-[#23272D]">{formatCoinAmount(props.value)}</span>;
   }
 
   if (typeof props.value === 'string' && props.value.trim().length > 0) {
-    return <span className="font-semibold text-[#1C1F26]">{props.value}</span>;
+    return <span className="font-semibold text-[#23272D]">{props.value}</span>;
   }
 
-  return <span className="text-[#A9AEB8]">—</span>;
+  return <span className="text-[#7D828A]">—</span>;
 };
 
 /**
@@ -149,10 +149,10 @@ export const PlanComparisonModal = (props: {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[#E2DED6]">
+            <tr className="border-b border-[#ECE6DA]">
               <th
                 scope="col"
-                className="w-1/4 py-3 pr-4 text-xs font-bold text-[#5B6170] uppercase"
+                className="w-1/4 py-3 pr-4 text-xs font-bold text-[#7D828A] uppercase"
               >
                 {t('compare_col_feature')}
               </th>
@@ -170,8 +170,8 @@ export const PlanComparisonModal = (props: {
                         <Badge variant={resolveTierBadgeVariant(plan.tier)}>{plan.tier}</Badge>
                         {isCurrent && <Badge variant="success">{t('cta_current_plan')}</Badge>}
                       </div>
-                      <span className="text-base font-extrabold text-[#1C1F26]">{plan.name}</span>
-                      <span className="text-lg font-bold text-[#0E7C6B]">
+                      <span className="text-base font-extrabold text-[#23272D]">{plan.name}</span>
+                      <span className="text-lg font-bold text-[#EF6B5B]">
                         {formatCurrencyVnd(plan.price)}
                       </span>
                     </div>
@@ -181,22 +181,22 @@ export const PlanComparisonModal = (props: {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#EFECE6]">
+          <tbody className="divide-y divide-[#ECE6DA]">
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#1C1F26]">{t('compare_row_cycle')}</td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">{t('compare_row_cycle')}</td>
               {props.plans.map((plan) => (
-                <td key={plan.code} className="px-3 py-3.5 font-medium text-[#5B6170]">
+                <td key={plan.code} className="px-3 py-3.5 font-medium text-[#7D828A]">
                   {renderCycleText(plan)}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#1C1F26]">
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
                 {t('compare_row_recipients')}
               </td>
               {props.plans.map((plan) => (
-                <td key={plan.code} className="px-3 py-3.5 font-bold text-[#1C1F26]">
+                <td key={plan.code} className="px-3 py-3.5 font-bold text-[#23272D]">
                   {plan.features.maxRecipients < 0 || plan.features.maxRecipients >= 9999
                     ? t('compare_unlimited')
                     : plan.features.maxRecipients}
@@ -205,29 +205,29 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#1C1F26]">{t('compare_row_spins')}</td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">{t('compare_row_spins')}</td>
               {props.plans.map((plan) => (
-                <td key={plan.code} className="px-3 py-3.5 font-bold text-[#1C1F26]">
+                <td key={plan.code} className="px-3 py-3.5 font-bold text-[#23272D]">
                   {t('entitlement_spins_value', { count: plan.features.dailyFreeSpins })}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#1C1F26]">{t('compare_row_coins')}</td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">{t('compare_row_coins')}</td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5">
                   {plan.features.bonusCoins > 0 ? (
                     <CoinBadge amount={plan.features.bonusCoins} size="sm" showPlus />
                   ) : (
-                    <span className="text-[#A9AEB8]">—</span>
+                    <span className="text-[#7D828A]">—</span>
                   )}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#1C1F26]">
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
                 {t('compare_row_ad_free')}
               </td>
               {props.plans.map((plan) => {
@@ -244,7 +244,7 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#1C1F26]">
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
                 {t('compare_row_ai_deep')}
               </td>
               {props.plans.map((plan) => {
@@ -261,7 +261,7 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#1C1F26]">
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
                 {t('compare_row_priority_support')}
               </td>
               {props.plans.map((plan) => {
@@ -279,7 +279,7 @@ export const PlanComparisonModal = (props: {
 
             {extraKeys.map((extraKey) => (
               <tr key={extraKey}>
-                <td className="py-3.5 pr-4 font-semibold text-[#1C1F26]">
+                <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
                   {formatDynamicFeatureKey(extraKey)}
                 </td>
                 {props.plans.map((plan) => (
@@ -292,7 +292,7 @@ export const PlanComparisonModal = (props: {
 
             {/* Dòng thao tác nhanh từng gói */}
             <tr>
-              <td className="pt-4 pr-4 font-bold text-[#5B6170]">{t('compare_row_action')}</td>
+              <td className="pt-4 pr-4 font-bold text-[#7D828A]">{t('compare_row_action')}</td>
               {props.plans.map((plan) => {
                 const isCurrent = plan.code === props.currentPlanCode;
                 const isFree = plan.tier === 'FREE' || plan.price <= 0;
@@ -308,7 +308,7 @@ export const PlanComparisonModal = (props: {
                 if (isFree) {
                   return (
                     <td key={plan.code} className="px-3 pt-4">
-                      <span className="text-xs font-semibold text-[#5B6170]">
+                      <span className="text-xs font-semibold text-[#7D828A]">
                         {t('plan_free_name')}
                       </span>
                     </td>

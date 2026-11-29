@@ -21,7 +21,7 @@ export const AdminLayout = (props: AdminLayoutProps) => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#F4F2EB] font-sans text-[#1C1F26] antialiased">
+    <div className="flex min-h-screen bg-[#FCF9F2] font-sans text-[#23272D] antialiased">
       <GlobalToastListener />
       {/* 1. Sidebar Navigation (Desktop fixed + Mobile Drawer) */}
       <AdminSidebar

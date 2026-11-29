@@ -29,7 +29,7 @@ export const AuthRememberForgotRow = (props: {
         }}
         className="peer sr-only"
       />
-      <div className="flex h-4.5 w-4.5 items-center justify-center rounded border border-[#dad6ce] bg-white transition-all peer-checked:border-[#0b6b5d] peer-checked:bg-[#0b6b5d] sm:h-5 sm:w-5 sm:rounded-md">
+      <div className="flex h-4.5 w-4.5 items-center justify-center rounded border border-[#ECE6DA] bg-white transition-all peer-checked:border-[#D95D4C] peer-checked:bg-[#D95D4C] sm:h-5 sm:w-5 sm:rounded-md">
         <svg
           className="h-3 w-3 text-white sm:h-3.5 sm:w-3.5"
           viewBox="0 0 24 24"
@@ -43,12 +43,12 @@ export const AuthRememberForgotRow = (props: {
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </div>
-      <span className="font-semibold text-[#1c1f26]">{props.rememberLabel}</span>
+      <span className="font-semibold text-[#23272D]">{props.rememberLabel}</span>
     </label>
 
     <Link
       href="/dang-nhap"
-      className="font-semibold text-[#0b6b5d] transition-colors hover:underline"
+      className="font-semibold text-[#D95D4C] transition-colors hover:underline"
     >
       {props.forgotLabel}
     </Link>

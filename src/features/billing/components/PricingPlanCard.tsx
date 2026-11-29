@@ -4,7 +4,7 @@
  * PricingPlanCard — Thẻ hiển thị từng gói thành viên (FREE / PLUS / PRO) từ SVC-5.
  *
  * Tuân thủ thiết kế V1-Premium.html kết hợp dữ liệu thực tế từ `SubscriptionPlanDto`:
- * - Nổi bật gói đề xuất (PLUS) trên nền tím indigo (#4F5BD5) và nút CTA màu mint (#CFE8D8)
+ * - Nổi bật gói đề xuất (PLUS) trên nền tím indigo (#4F5BD5) và nút CTA màu mint (#ECFDF5)
  * - Hiển thị hạn mức hồ sơ người nhận, lượt quay miễn phí mỗi ngày và Gift Coin thưởng
  * - Hỗ trợ cả 2 thao tác: Nâng cấp gói trả phí (/thanh-toan?planCode=...) và Dùng thử miễn phí (Modal)
  */
@@ -123,12 +123,12 @@ const resolvePrimaryButtonClass = (options: {
   isHighlighted: boolean;
 }): string => {
   if (options.isDisabled) {
-    return 'cursor-not-allowed border-2 border-[#E2DED6] bg-[#EFECE6] text-[#5B6170]';
+    return 'cursor-not-allowed border-2 border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A]';
   }
   if (options.isHighlighted) {
-    return 'cursor-pointer border border-[#DAD6CE] bg-[#CFE8D8] text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] hover:bg-[#BFE0CB] active:scale-[0.98]';
+    return 'cursor-pointer border border-[#EF6B5B] bg-[#EF6B5B] text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(239,107,91,0.2)] hover:bg-[#D95D4C] active:scale-[0.98]';
   }
-  return 'cursor-pointer border border-[#0E7C6B] bg-[#0E7C6B] text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] hover:bg-[#0A5F52] active:scale-[0.98]';
+  return 'cursor-pointer border border-[#EF6B5B] bg-[#EF6B5B] text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] hover:bg-[#D95D4C] active:scale-[0.98]';
 };
 
 /**
@@ -228,18 +228,18 @@ export const PricingPlanCard = (props: {
   }
 
   const cardSurfaceClass = props.isHighlighted
-    ? 'bg-[#4F5BD5] text-white shadow-[0_12px_32px_rgba(28,31,38,0.12)]'
-    : 'bg-white text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]';
-  const primaryTextClass = props.isHighlighted ? 'text-white' : 'text-[#1C1F26]';
-  const mutedTextClass = props.isHighlighted ? 'text-[#DCE2F5]' : 'text-[#5B6170]';
-  const checkIconClass = props.isHighlighted ? 'text-[#CFE8D8]' : 'text-[#2E6B45]';
+    ? 'border-2 border-[#EF6B5B] bg-white text-[#23272D] shadow-[0_14px_34px_rgba(239,107,91,0.12)]'
+    : 'border border-[#ECE6DA] bg-white text-[#23272D] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]';
+  const primaryTextClass = 'text-[#23272D]';
+  const mutedTextClass = 'text-[#7D828A]';
+  const checkIconClass = props.isHighlighted ? 'text-[#EF6B5B]' : 'text-[#15803D]';
   const trialButtonClass = props.isHighlighted
-    ? 'border-white/35 bg-white/12 text-white hover:bg-white/20'
-    : 'border-[#DAD6CE] bg-[#F7F5F0] text-[#0E7C6B] hover:bg-[#E2F1EE]';
+    ? 'border-[#ECE6DA] bg-[#FDE8E1] text-[#D95D4C] hover:bg-[#FAD6CB]'
+    : 'border-[#ECE6DA] bg-[#FCF9F2] text-[#EF6B5B] hover:bg-[#FDE8E1]';
 
   return (
     <div
-      className={`relative flex min-w-0 flex-col gap-4 rounded-[32px] border border-[#DAD6CE] p-7 transition-transform sm:p-8 lg:p-9 ${cardSurfaceClass}`}
+      className={`relative flex min-w-0 flex-col gap-4 rounded-[32px] p-7 transition-transform sm:p-8 lg:p-9 ${cardSurfaceClass}`}
     >
       <PlanRibbonBadge
         isCurrentPlan={props.isCurrentPlan}

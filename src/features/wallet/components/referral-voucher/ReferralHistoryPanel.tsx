@@ -26,10 +26,10 @@ const STATUS_FILTER_OPTIONS: readonly ('ALL' | ReferralRecordStatus)[] = [
 ];
 
 const AVATAR_PALETTE: readonly { bg: string; text: string }[] = [
-  { bg: '#DDEFE5', text: '#1D5E43' },
-  { bg: '#FBF0D9', text: '#9A6B12' },
-  { bg: '#E6EAF8', text: '#3543A8' },
-  { bg: '#FCE6E3', text: '#A63A2B' },
+  { bg: '#ECFDF5', text: '#15803D' },
+  { bg: '#FDF3D8', text: '#7A5300' },
+  { bg: '#FDE8E1', text: '#D95D4C' },
+  { bg: '#FDE8E1', text: '#D95D4C' },
 ];
 
 /**
@@ -40,7 +40,7 @@ const AVATAR_PALETTE: readonly { bg: string; text: string }[] = [
  */
 const pickAvatarColors = (seed: number) => {
   const index = Math.abs(Math.trunc(seed)) % AVATAR_PALETTE.length;
-  return AVATAR_PALETTE[index] ?? { bg: '#DDEFE5', text: '#1D5E43' };
+  return AVATAR_PALETTE[index] ?? { bg: '#ECFDF5', text: '#15803D' };
 };
 
 /**
@@ -111,7 +111,7 @@ const ReferralHistoryRow = (props: { item: ReferralHistoryItemDto }) => {
       : t('ref_role_referee', { code: item.referralCode });
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2DED6] bg-white px-4 py-3.5 transition-colors hover:bg-[#FAF8F4]">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ECE6DA] bg-white px-4 py-3.5 transition-colors hover:bg-[#FCF9F2]">
       <div className="flex min-w-0 items-center gap-3">
         <InitialsAvatar
           initials={initials}
@@ -120,8 +120,8 @@ const ReferralHistoryRow = (props: { item: ReferralHistoryItemDto }) => {
           textColor={palette.text}
         />
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-[#1C1F26]">{roleTitle}</p>
-          <p className="mt-0.5 text-xs font-medium text-[#5B6170]">
+          <p className="truncate text-sm font-bold text-[#23272D]">{roleTitle}</p>
+          <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
             {t('ref_history_item_meta', {
               date: formatDateTimeVi(item.rewardedAt ?? item.createdAt),
               code: item.referralCode,
@@ -158,7 +158,7 @@ const ReferralHistoryListContent = (props: {
         {[1, 2, 3, 4].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-17 animate-pulse rounded-2xl border border-[#E2DED6] bg-[#EFECE6]"
+            className="h-17 animate-pulse rounded-2xl border border-[#ECE6DA] bg-[#F3EFE6]"
           />
         ))}
       </div>
@@ -235,8 +235,8 @@ export const ReferralHistoryPanel = (props: {
               }}
               className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 isActive
-                  ? 'bg-[#1D5E43] text-white'
-                  : 'border border-[#E2DED6] bg-[#F7F5F0] text-[#5B6170] hover:bg-[#EFECE6] hover:text-[#1C1F26]'
+                  ? 'bg-[#15803D] text-white'
+                  : 'border border-[#ECE6DA] bg-[#FCF9F2] text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
               }`}
             >
               {renderFilterLabel(option)}
@@ -276,7 +276,7 @@ export const ReferralHistoryFooter = (props: {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-semibold text-[#5B6170]">
+      <span className="text-xs font-semibold text-[#7D828A]">
         {t('ref_history_page_summary', {
           page: props.meta.page,
           totalPages: safeTotalPages,

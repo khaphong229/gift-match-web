@@ -88,10 +88,10 @@ export const NotificationCenterClient: FC = () => {
       {/* 1. Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-4xl">
+          <h1 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl">
             Thông báo
           </h1>
-          <p className="mt-1 text-sm font-semibold text-[#5B6170]">
+          <p className="mt-1 text-sm font-semibold text-[#7D828A]">
             Theo dõi nhắc hẹn sự kiện, biến động ví xu và thông báo từ GiGi
           </p>
         </div>
@@ -109,13 +109,13 @@ export const NotificationCenterClient: FC = () => {
                 }}
                 className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-all ${
                   isActive
-                    ? 'border border-[#DAD6CE] bg-[#1C1F26] text-[#F7F5F0] shadow-[0_0_0_3px_#8FD3C7]'
-                    : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                    ? 'border border-[#ECE6DA] bg-[#23272D] text-[#FCF9F2] shadow-[0_0_0_3px_#FDE8E1]'
+                    : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                 }`}
               >
                 <span>{tab.label}</span>
                 {tab.id === 'ALL' && unreadCount > 0 && (
-                  <span className="py-0.2 ml-1 rounded-full bg-[#8FD3C7] px-1.5 text-[11px] font-black text-[#0B6B5D]">
+                  <span className="py-0.2 ml-1 rounded-full bg-[#FDE8E1] px-1.5 text-[11px] font-black text-[#EF6B5B]">
                     {unreadCount}
                   </span>
                 )}
@@ -128,7 +128,7 @@ export const NotificationCenterClient: FC = () => {
             <button
               type="button"
               onClick={handleMarkAllAsRead}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border-2 border-transparent px-3 text-sm font-bold text-[#0B6B5D] transition-colors hover:bg-[#E2F1EE]"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border-2 border-transparent px-3 text-sm font-bold text-[#EF6B5B] transition-colors hover:bg-[#FDE8E1]"
             >
               <svg
                 width="16"
@@ -151,7 +151,7 @@ export const NotificationCenterClient: FC = () => {
             type="button"
             onClick={handleOpenSettings}
             title="Cài đặt thông báo"
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3.5 text-sm font-bold text-[#1C1F26] shadow-2xs transition-colors hover:bg-[#F7F5F0]"
+            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3.5 text-sm font-bold text-[#23272D] shadow-2xs transition-colors hover:bg-[#FCF9F2]"
           >
             <svg
               width="16"
@@ -176,7 +176,7 @@ export const NotificationCenterClient: FC = () => {
         {/* Left Column: List of Notifications */}
         <div className="flex flex-col gap-3">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-[24px] border border-[#DAD6CE] bg-white p-12 text-center shadow-2xs">
+            <div className="flex flex-col items-center justify-center rounded-[24px] border border-[#ECE6DA] bg-white p-12 text-center shadow-2xs">
               <div className="relative mb-3 h-20 w-20">
                 <Image
                   src="/assets/gigi-empty.svg"
@@ -185,17 +185,17 @@ export const NotificationCenterClient: FC = () => {
                   className="object-contain"
                 />
               </div>
-              <h3 className="text-lg font-bold text-[#1C1F26]">
+              <h3 className="text-lg font-bold text-[#23272D]">
                 Không có thông báo nào trong mục này
               </h3>
-              <p className="mt-1 max-w-sm text-sm font-semibold text-[#5B6170]">
+              <p className="mt-1 max-w-sm text-sm font-semibold text-[#7D828A]">
                 {selectedCategory === 'ALL'
                   ? 'Khi có sự kiện nhắc hẹn hoặc cập nhật mới từ hệ thống, GiGi sẽ gửi tại đây.'
                   : 'Hãy chọn danh mục "Tất cả" hoặc quay lại sau.'}
               </p>
               <Link
                 href="/lich"
-                className="mt-5 inline-flex h-9 items-center justify-center rounded-full bg-[#0E7C6B] px-5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#0A5F52]"
+                className="mt-5 inline-flex h-9 items-center justify-center rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#D95D4C]"
               >
                 Xem lịch sự kiện
               </Link>
@@ -214,11 +214,11 @@ export const NotificationCenterClient: FC = () => {
 
         {/* Right Column: GiGi Companion Status Card (Matches V1-Notifications.html) */}
         <aside className="sticky top-24 flex flex-col gap-4">
-          <div className="text-xs font-black tracking-widest text-[#5B6170] uppercase">
+          <div className="text-xs font-black tracking-widest text-[#7D828A] uppercase">
             TRẠNG THÁI & HỖ TRỢ
           </div>
 
-          <div className="flex flex-col items-center rounded-[24px] border border-[#DAD6CE] bg-white p-7 text-center shadow-2xs">
+          <div className="flex flex-col items-center rounded-[24px] border border-[#ECE6DA] bg-white p-7 text-center shadow-2xs">
             <div className="relative mb-3 h-22 w-22">
               <Image
                 src={unreadCount === 0 ? '/assets/gigi-happy.svg' : '/assets/gigi-reminder.svg'}
@@ -228,10 +228,10 @@ export const NotificationCenterClient: FC = () => {
                 className="object-contain"
               />
             </div>
-            <h2 className="font-sans text-xl font-bold tracking-tight text-[#1C1F26]">
+            <h2 className="font-sans text-xl font-bold tracking-tight text-[#23272D]">
               {unreadCount === 0 ? 'Hết thông báo mới rồi!' : 'GiGi luôn đồng hành'}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed font-semibold text-[#5B6170]">
+            <p className="mt-2 text-sm leading-relaxed font-semibold text-[#7D828A]">
               {unreadCount === 0
                 ? 'Bạn đã đọc hết mọi thông báo! GiGi báo bạn hoàn toàn yên tâm, không bỏ lỡ ngày quan trọng nào.'
                 : 'GiGi tự động phân tích người nhận và gửi nhắc nhở kèm 3–5 món quà hợp gu trước 7, 3, 1 ngày.'}
@@ -241,13 +241,13 @@ export const NotificationCenterClient: FC = () => {
               <button
                 type="button"
                 onClick={handleOpenSettings}
-                className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[#DAD6CE] bg-[#F7F5F0] text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#EFECE6]"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full border border-[#ECE6DA] bg-[#FCF9F2] text-sm font-bold text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
               >
                 Cấu hình bật/tắt nhắc nhở
               </button>
               <Link
                 href="/lich"
-                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#0E7C6B] text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#0A5F52]"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#EF6B5B] text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
               >
                 Mở Lịch nhắc quà
               </Link>

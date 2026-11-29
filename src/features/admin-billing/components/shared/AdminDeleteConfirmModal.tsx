@@ -43,9 +43,9 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'BANK') {
     return (
-      <div className="rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/55 p-4">
+      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#1C1F26]">
+          <span className="text-sm font-extrabold text-[#23272D]">
             {props.target.bankCode} — {props.target.bankName}
           </span>
           <Badge variant="error">BIN: {props.target.bankBin}</Badge>
@@ -56,12 +56,12 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'REWARD_VIDEO') {
     return (
-      <div className="rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/55 p-4">
+      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#1C1F26]">{props.target.title}</span>
+          <span className="text-sm font-extrabold text-[#23272D]">{props.target.title}</span>
           <Badge variant="neutral">#{props.target.videoId}</Badge>
         </div>
-        <p className="mt-1.5 text-xs font-semibold text-[#5B6170]">
+        <p className="mt-1.5 text-xs font-semibold text-[#7D828A]">
           {t('del_video_meta', {
             seconds: props.target.durationSeconds,
             status: labels.formatVideoStatus(props.target.status),
@@ -73,9 +73,9 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'LUCKY_SPIN_REWARD') {
     return (
-      <div className="rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/55 p-4">
+      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#1C1F26]">{props.target.name}</span>
+          <span className="text-sm font-extrabold text-[#23272D]">{props.target.name}</span>
           <Badge variant="warning">
             {labels.formatSpinRewardType(props.target.rewardType)} ·{' '}
             {props.target.normalizedProbabilityPct}%
@@ -87,14 +87,14 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'VOUCHER') {
     return (
-      <div className="rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/55 p-4">
+      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#1C1F26]">
+          <span className="text-sm font-extrabold text-[#23272D]">
             {props.target.codePrefix} — {props.target.title}
           </span>
           <Badge variant="neutral">#{props.target.id}</Badge>
         </div>
-        <p className="mt-1.5 text-xs font-semibold text-[#5B6170]">
+        <p className="mt-1.5 text-xs font-semibold text-[#7D828A]">
           {t('del_voucher_meta', {
             issued: props.target.issuedCount,
             available: props.target.availableQuantity,
@@ -106,16 +106,16 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'BULK_BANK_ROW') {
     return (
-      <div className="rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/55 p-4">
-        <p className="text-sm font-extrabold text-[#1C1F26]">{props.target.label}</p>
+      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
+        <p className="text-sm font-extrabold text-[#23272D]">{props.target.label}</p>
       </div>
     );
   }
 
   if (props.target.kind === 'BULK_BANK_CLEAR') {
     return (
-      <div className="rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/55 p-4">
-        <p className="text-sm font-extrabold text-[#1C1F26]">
+      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
+        <p className="text-sm font-extrabold text-[#23272D]">
           {t('del_bulk_bank_clear_summary', { count: props.target.rowCount })}
         </p>
       </div>
@@ -123,8 +123,8 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
   }
 
   return (
-    <div className="rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/55 p-4">
-      <p className="text-sm font-extrabold text-[#1C1F26]">
+    <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
+      <p className="text-sm font-extrabold text-[#23272D]">
         {t('del_voucher_import_clear_summary', { count: props.target.codeCount })}
       </p>
     </div>
@@ -235,7 +235,7 @@ export const AdminDeleteConfirmModal = (props: {
         )}
 
         {supportsPermanentVoucherDelete && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#F2C6BD] bg-[#FFF7F5] px-3.5 py-3 text-xs text-[#1C1F26]">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#FDE8E1] bg-[#FEF2F2] px-3.5 py-3 text-xs text-[#23272D]">
             <input
               type="checkbox"
               disabled={isDeleting}
@@ -243,9 +243,9 @@ export const AdminDeleteConfirmModal = (props: {
               onChange={(event) => {
                 setPermanentVoucherDelete(event.target.checked);
               }}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[#C2321F]"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#C83E3B]"
             />
-            <span className="font-bold text-[#9A2517]">
+            <span className="font-bold text-[#C83E3B]">
               {t('del_voucher_permanent_checkbox_label')}
             </span>
           </label>
@@ -265,7 +265,7 @@ export const AdminDeleteConfirmModal = (props: {
           <div>
             <label
               htmlFor="admin-delete-reason"
-              className="mb-1.5 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1.5 block text-xs font-bold text-[#23272D]"
             >
               {t('del_reason_label')}
             </label>
@@ -278,7 +278,7 @@ export const AdminDeleteConfirmModal = (props: {
                 setReason(event.target.value);
               }}
               placeholder={t('del_reason_placeholder')}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 text-sm font-medium text-[#1C1F26] placeholder-[#9A9FA8] outline-none focus:border-[#0E7C6B]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 text-sm font-medium text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
             />
           </div>
         )}

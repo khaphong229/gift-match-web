@@ -31,18 +31,17 @@ export const MatchingProgress = (props: MatchingProgressProps) => {
       {steps.map((step, index) => {
         const isCompleted = props.currentStep > step.number;
         const isCurrent = props.currentStep === step.number;
-        let circleClass = 'border border-[#E7E3DA] bg-white text-[#8C92A0]';
+        let circleClass = 'border border-[#ECE6DA] bg-white text-[#7D828A]';
         if (isCompleted) {
-          circleClass = 'bg-[#E2F1EE] text-[#0E7C6B] ring-2 ring-[#0E7C6B]/30';
+          circleClass = 'bg-[#FDE8E1] text-[#EF6B5B] ring-2 ring-[#EF6B5B]/30';
         } else if (isCurrent) {
-          circleClass =
-            'bg-gradient-to-br from-[#0E7C6B] to-[#129A85] text-white shadow-md ring-4 ring-[#E2F1EE]';
+          circleClass = 'bg-[#EF6B5B] text-white shadow-md ring-4 ring-[#FDE8E1]';
         }
-        let textClass = 'text-[#8C92A0]';
+        let textClass = 'text-[#7D828A]';
         if (isCurrent) {
-          textClass = 'text-[#0E7C6B]';
+          textClass = 'text-[#EF6B5B]';
         } else if (isCompleted) {
-          textClass = 'text-[#1C1F26]';
+          textClass = 'text-[#23272D]';
         }
 
         return (
@@ -59,12 +58,10 @@ export const MatchingProgress = (props: MatchingProgressProps) => {
             </div>
 
             {index < steps.length - 1 && (
-              <div className="h-[2px] w-5 overflow-hidden rounded-full bg-[#E7E3DA] sm:w-8">
+              <div className="h-[2px] w-5 overflow-hidden rounded-full bg-[#F3EFE6] sm:w-8">
                 <div
                   className={`h-full transition-all duration-500 ${
-                    props.currentStep > step.number
-                      ? 'w-full bg-gradient-to-r from-[#0E7C6B] to-[#129A85]'
-                      : 'w-0'
+                    props.currentStep > step.number ? 'w-full bg-[#EF6B5B]' : 'w-0'
                   }`}
                 />
               </div>

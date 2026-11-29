@@ -30,8 +30,8 @@ export default async function WalletPage() {
   const fallbackView = (
     <UserLayout activeNav="coin">
       <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
-        <p className="text-base font-semibold text-[#5B6170]">{t('loading_hint')}</p>
-        <div className="h-52 animate-pulse rounded-[32px] bg-[#FBF0D9]/70" />
+        <p className="text-base font-semibold text-[#7D828A]">{t('loading_hint')}</p>
+        <div className="h-52 animate-pulse rounded-[32px] bg-[#FDF3D8]/70" />
         <div className="h-72 animate-pulse rounded-[28px] bg-white" />
       </div>
     </UserLayout>

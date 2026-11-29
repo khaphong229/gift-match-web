@@ -24,8 +24,8 @@ export const AdminPaginationBar = (props: {
   const safeTotalPages = Math.max(1, props.meta.totalPages);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2DED6] bg-[#FAF8F4]/60 px-4 py-3 sm:px-5">
-      <span className="text-xs font-semibold text-[#5B6170]">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE6DA] bg-[#FCF9F2]/60 px-4 py-3 sm:px-5">
+      <span className="text-xs font-semibold text-[#7D828A]">
         {t('pagination_summary', {
           page: props.meta.page,
           totalPages: safeTotalPages,

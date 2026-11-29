@@ -532,7 +532,7 @@ const EventTypeSearch = (props: {
 
   return (
     <div ref={rootRef} className="relative">
-      <div className="flex h-[44px] min-w-0 items-center gap-2 rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white px-3.5 focus-within:border-[#0E7C6B]">
+      <div className="flex h-[44px] min-w-0 items-center gap-2 rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white px-3.5 focus-within:border-[#EF6B5B]">
         <input
           id={props.inputId}
           type="text"
@@ -546,18 +546,18 @@ const EventTypeSearch = (props: {
             setIsOpen(true);
             props.onSearch(e.target.value);
           }}
-          className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#1C1F26] outline-none"
+          className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
         />
         {props.selectedType === 'OTHER' && (
-          <span className="shrink-0 text-[11px] text-[#5B6170]">
+          <span className="shrink-0 text-[11px] text-[#7D828A]">
             {props.selectedCustomType.length}/{maxCustomEventTypeLength}
           </span>
         )}
-        <ChevronDownIcon size={16} className="shrink-0 text-[#5B6170]" strokeWidth={2} />
+        <ChevronDownIcon size={16} className="shrink-0 text-[#7D828A]" strokeWidth={2} />
       </div>
 
       {isOpen && (
-        <div className="absolute top-[50px] right-0 left-0 z-30 flex max-h-[220px] flex-col overflow-y-auto rounded-[14px] border border-[#DAD6CE] bg-white shadow-xl">
+        <div className="absolute top-[50px] right-0 left-0 z-30 flex max-h-[220px] flex-col overflow-y-auto rounded-[14px] border border-[#ECE6DA] bg-white shadow-xl">
           {filteredTypes.map((type) => (
             <button
               key={type.id}
@@ -565,7 +565,7 @@ const EventTypeSearch = (props: {
               onClick={() => {
                 handleSelect(type.id);
               }}
-              className="border-b border-[#EFECE6] px-4 py-2.5 text-left text-[14px] font-medium text-[#1C1F26] last:border-0 hover:bg-[#E2F1EE]"
+              className="border-b border-[#F3EFE6] px-4 py-2.5 text-left text-[14px] font-medium text-[#23272D] last:border-0 hover:bg-[#FDE8E1]"
             >
               {type.label}
             </button>
@@ -573,7 +573,7 @@ const EventTypeSearch = (props: {
 
           {filteredTypes.length === 0 && customType && (
             <div className="px-4 py-2.5">
-              <p className="mb-2 text-[13px] text-[#5B6170]">
+              <p className="mb-2 text-[13px] text-[#7D828A]">
                 Không tìm thấy loại sự kiện phù hợp.
               </p>
               <button
@@ -582,7 +582,7 @@ const EventTypeSearch = (props: {
                   setIsOpen(false);
                   props.onAddCustom(customType);
                 }}
-                className="flex items-center gap-2 text-left text-[13px] font-bold text-[#0E7C6B] hover:text-[#0A5F52]"
+                className="flex items-center gap-2 text-left text-[13px] font-bold text-[#EF6B5B] hover:text-[#D95D4C]"
               >
                 <PlusIcon size={14} strokeWidth={2.4} />
                 <span>Thêm sự kiện mới: “{customType}”</span>
@@ -608,16 +608,16 @@ const NewRecipientInlineForm = (props: {
   onCustomRelationChange: (value: string) => void;
   onConfirm: () => void;
 }) => (
-  <div className="flex flex-col gap-2.5 rounded-[12px] border-[1.5px] border-[#0E7C6B] bg-white p-3 shadow-xs">
+  <div className="flex flex-col gap-2.5 rounded-[12px] border-[1.5px] border-[#EF6B5B] bg-white p-3 shadow-xs">
     <div className="flex items-center justify-between">
-      <span className="text-[13px] font-bold text-[#1C1F26]">
+      <span className="text-[13px] font-bold text-[#23272D]">
         Thêm người nhận mới:{' '}
-        <span className="font-bold text-[#0E7C6B]">{props.newRecipientName}</span>
+        <span className="font-bold text-[#EF6B5B]">{props.newRecipientName}</span>
       </span>
       <button
         type="button"
         onClick={props.onCancel}
-        className="text-[12px] font-semibold text-[#5B6170] hover:text-[#1C1F26]"
+        className="text-[12px] font-semibold text-[#7D828A] hover:text-[#23272D]"
       >
         Huỷ
       </button>
@@ -625,14 +625,14 @@ const NewRecipientInlineForm = (props: {
 
     <div className="flex flex-wrap items-center gap-2.5">
       <div className="flex flex-1 items-center gap-2">
-        <span className="shrink-0 text-[13px] font-medium text-[#1C1F26]">Mối quan hệ:</span>
+        <span className="shrink-0 text-[13px] font-medium text-[#23272D]">Mối quan hệ:</span>
         <div className="relative min-w-0 flex-1">
           <select
             value={props.newRecipientRelation}
             onChange={(e) => {
               props.onRelationChange(e.target.value);
             }}
-            className="h-[38px] w-full appearance-none rounded-[10px] border border-[#C9C5BD] bg-white py-2 pr-10 pl-3 text-[13px] font-semibold text-[#1C1F26] outline-none focus:border-[#0E7C6B]"
+            className="h-[38px] w-full appearance-none rounded-[10px] border border-[#ECE6DA] bg-white py-2 pr-10 pl-3 text-[13px] font-semibold text-[#23272D] outline-none focus:border-[#EF6B5B]"
           >
             {props.relationshipOptions.map((rel) => (
               <option key={rel} value={rel}>
@@ -642,7 +642,7 @@ const NewRecipientInlineForm = (props: {
           </select>
           <ChevronDownIcon
             size={15}
-            className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[#5B6170]"
+            className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[#7D828A]"
             strokeWidth={2}
           />
         </div>
@@ -650,8 +650,8 @@ const NewRecipientInlineForm = (props: {
 
       {props.newRecipientRelation === 'Khác' && (
         <label className="flex w-full flex-col gap-1">
-          <span className="text-[12px] font-medium text-[#5B6170]">Nhập mối quan hệ</span>
-          <div className="flex h-[38px] items-center justify-between rounded-[10px] border border-[#C9C5BD] bg-white px-3 focus-within:border-[#0E7C6B]">
+          <span className="text-[12px] font-medium text-[#7D828A]">Nhập mối quan hệ</span>
+          <div className="flex h-[38px] items-center justify-between rounded-[10px] border border-[#ECE6DA] bg-white px-3 focus-within:border-[#EF6B5B]">
             <input
               type="text"
               value={props.customRecipientRelation}
@@ -660,9 +660,9 @@ const NewRecipientInlineForm = (props: {
                 props.onCustomRelationChange(e.target.value);
               }}
               placeholder="Ví dụ: Hàng xóm"
-              className="w-full bg-transparent text-[13px] font-medium text-[#1C1F26] outline-none"
+              className="w-full bg-transparent text-[13px] font-medium text-[#23272D] outline-none"
             />
-            <span className="shrink-0 text-[11px] text-[#5B6170]">
+            <span className="shrink-0 text-[11px] text-[#7D828A]">
               {props.customRecipientRelation.length}/{maxRelationshipLength}
             </span>
           </div>
@@ -673,7 +673,7 @@ const NewRecipientInlineForm = (props: {
         type="button"
         disabled={props.isCreatingRecipient || props.recipientStatus === 'loading'}
         onClick={props.onConfirm}
-        className="inline-flex h-[38px] items-center justify-center rounded-[10px] bg-[#0E7C6B] px-4 text-[13px] font-bold text-white shadow-2xs transition-colors hover:bg-[#0A5F52] disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-[38px] items-center justify-center rounded-[10px] bg-[#EF6B5B] px-4 text-[13px] font-bold text-white shadow-2xs transition-colors hover:bg-[#D95D4C] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {props.recipientSubmitLabel}
       </button>
@@ -731,22 +731,22 @@ const EventRecipientSection = (props: {
     <div
       ref={containerRef}
       data-validation-target="recipient"
-      className="flex flex-col gap-2 rounded-[16px] border border-[#EFECE6] bg-[#FAF9F5] p-3.5"
+      className="flex flex-col gap-2 rounded-[16px] border border-[#F3EFE6] bg-[#FCF9F2] p-3.5"
     >
-      <span className="text-[13px] font-bold text-[#1C1F26]">
-        Người nhận <span className="text-[#C2321F]">*</span>
+      <span className="text-[13px] font-bold text-[#23272D]">
+        Người nhận <span className="text-[#C83E3B]">*</span>
       </span>
 
       {props.selectedRecipient && !props.isAddingNew && (
-        <div className="flex h-[46px] items-center justify-between rounded-[12px] border-[1.5px] border-[#0E7C6B] bg-[#E2F1EE] px-3.5">
+        <div className="flex h-[46px] items-center justify-between rounded-[12px] border-[1.5px] border-[#EF6B5B] bg-[#FDE8E1] px-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0E7C6B] text-[12px] font-bold text-white">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EF6B5B] text-[12px] font-bold text-white">
               {props.selectedRecipient.name.charAt(0).toUpperCase()}
             </div>
-            <span className="text-[14px] font-bold text-[#1C1F26]">
+            <span className="text-[14px] font-bold text-[#23272D]">
               {props.selectedRecipient.name}
             </span>
-            <span className="text-[12px] font-semibold text-[#0A5F52]">
+            <span className="text-[12px] font-semibold text-[#D95D4C]">
               · {props.selectedRecipient.role}
               {props.selectedRecipient.isNew ? ' (Mới)' : ''}
             </span>
@@ -754,7 +754,7 @@ const EventRecipientSection = (props: {
           <button
             type="button"
             onClick={props.onChangeRecipient}
-            className="rounded-full bg-white px-3 py-1 text-[12px] font-bold text-[#5B6170] shadow-2xs transition-colors hover:text-[#0E7C6B]"
+            className="rounded-full bg-white px-3 py-1 text-[12px] font-bold text-[#7D828A] shadow-2xs transition-colors hover:text-[#EF6B5B]"
           >
             Đổi
           </button>
@@ -779,13 +779,13 @@ const EventRecipientSection = (props: {
 
       {!props.selectedRecipient && !props.isAddingNew && (
         <div className="relative">
-          <div className="flex h-[46px] items-center gap-2 rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white px-3.5 focus-within:border-[#0E7C6B]">
+          <div className="flex h-[46px] items-center gap-2 rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white px-3.5 focus-within:border-[#EF6B5B]">
             <svg
               width="17"
               height="17"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#5B6170"
+              stroke="#7D828A"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -802,12 +802,12 @@ const EventRecipientSection = (props: {
               onChange={(e) => {
                 props.onSearchChange(e.target.value);
               }}
-              className="w-full bg-transparent text-[14px] font-medium text-[#1C1F26] outline-none"
+              className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
             />
           </div>
 
           {props.isSearchOpen && (
-            <div className="absolute top-[50px] right-0 left-0 z-30 flex max-h-[220px] flex-col divide-y divide-[#EFECE6] overflow-y-auto rounded-[14px] border border-[#DAD6CE] bg-white shadow-xl">
+            <div className="absolute top-[50px] right-0 left-0 z-30 flex max-h-[220px] flex-col divide-y divide-[#F3EFE6] overflow-y-auto rounded-[14px] border border-[#ECE6DA] bg-white shadow-xl">
               {props.filteredRecipients.map((r) => (
                 <button
                   key={r.id}
@@ -815,16 +815,16 @@ const EventRecipientSection = (props: {
                   onClick={() => {
                     props.onSelectRecipient(r);
                   }}
-                  className="flex items-center justify-between px-4 py-2.5 text-left text-[14px] transition-colors hover:bg-[#E2F1EE]"
+                  className="flex items-center justify-between px-4 py-2.5 text-left text-[14px] transition-colors hover:bg-[#FDE8E1]"
                 >
-                  <span className="font-bold text-[#1C1F26]">{r.name}</span>
-                  <span className="text-[12px] font-semibold text-[#5B6170]">{r.role}</span>
+                  <span className="font-bold text-[#23272D]">{r.name}</span>
+                  <span className="text-[12px] font-semibold text-[#7D828A]">{r.role}</span>
                 </button>
               ))}
 
               {props.filteredRecipients.length === 0 && props.recipientSearchText.trim() && (
                 <div className="px-4 py-2.5">
-                  <p className="mb-2 text-[13px] text-[#5B6170]">
+                  <p className="mb-2 text-[13px] text-[#7D828A]">
                     Không tìm thấy người nhận phù hợp.
                   </p>
                   <button
@@ -832,7 +832,7 @@ const EventRecipientSection = (props: {
                     onClick={() => {
                       props.onStartAddNew(props.recipientSearchText.trim());
                     }}
-                    className="flex items-center gap-2 text-left text-[13px] font-bold text-[#0E7C6B] hover:text-[#0A5F52]"
+                    className="flex items-center gap-2 text-left text-[13px] font-bold text-[#EF6B5B] hover:text-[#D95D4C]"
                   >
                     <PlusIcon size={14} strokeWidth={2.4} />
                     <span>Thêm người nhận mới</span>
@@ -840,10 +840,10 @@ const EventRecipientSection = (props: {
                 </div>
               )}
               {showRelationshipError && (
-                <span className="text-[11px] text-[#B5432C]">{props.formError}</span>
+                <span className="text-[11px] text-[#D95D4C]">{props.formError}</span>
               )}
               {showRecipientError && (
-                <span className="text-[11px] text-[#B5432C]">{props.formError}</span>
+                <span className="text-[11px] text-[#D95D4C]">{props.formError}</span>
               )}
             </div>
           )}
@@ -873,12 +873,12 @@ const EventDateSection = (props: {
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-end gap-3">
         <label data-validation-target="date" className="flex w-[150px] flex-col gap-1">
-          <span className="text-[13px] font-semibold text-[#1C1F26]">
-            Ngày <span className="text-[#C2321F]">*</span>
+          <span className="text-[13px] font-semibold text-[#23272D]">
+            Ngày <span className="text-[#C83E3B]">*</span>
           </span>
           <div
-            className={`flex h-[44px] items-center gap-2 rounded-[12px] border-[1.5px] bg-white px-3 focus-within:border-[#0E7C6B] ${
-              props.dateError ? 'border-[#D9573D]' : 'border-[#C9C5BD]'
+            className={`flex h-[44px] items-center gap-2 rounded-[12px] border-[1.5px] bg-white px-3 focus-within:border-[#EF6B5B] ${
+              props.dateError ? 'border-[#D95D4C]' : 'border-[#ECE6DA]'
             }`}
           >
             <input
@@ -890,7 +890,7 @@ const EventDateSection = (props: {
               onChange={(e) => {
                 props.onDateChange(formatDateInput(e.target.value));
               }}
-              className="w-full bg-transparent text-[14px] font-medium text-[#1C1F26] outline-none"
+              className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
             />
             <input
               ref={datePickerRef}
@@ -912,21 +912,21 @@ const EventDateSection = (props: {
                   datePickerRef.current?.click();
                 }
               }}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#5B6170] transition-colors hover:bg-[#F7F5F0] hover:text-[#0E7C6B]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#7D828A] transition-colors hover:bg-[#FCF9F2] hover:text-[#EF6B5B]"
             >
               <CalendarIcon size={16} strokeWidth={2} />
             </button>
           </div>
-          {props.dateError && <span className="text-[11px] text-[#B5432C]">{props.dateError}</span>}
+          {props.dateError && <span className="text-[11px] text-[#D95D4C]">{props.dateError}</span>}
         </label>
 
         <label data-validation-target="year" className="flex w-[120px] flex-col gap-1">
-          <span className="text-[13px] font-semibold text-[#1C1F26]">
+          <span className="text-[13px] font-semibold text-[#23272D]">
             {props.selectedEventType === 'BIRTHDAY' ? 'Năm sinh (tuỳ chọn)' : 'Năm (tuỳ chọn)'}
           </span>
           <div
-            className={`flex h-[44px] items-center rounded-[12px] border-[1.5px] bg-white px-3.5 focus-within:border-[#0E7C6B] ${
-              props.yearError ? 'border-[#D9573D]' : 'border-[#C9C5BD]'
+            className={`flex h-[44px] items-center rounded-[12px] border-[1.5px] bg-white px-3.5 focus-within:border-[#EF6B5B] ${
+              props.yearError ? 'border-[#D95D4C]' : 'border-[#ECE6DA]'
             }`}
           >
             <input
@@ -938,10 +938,10 @@ const EventDateSection = (props: {
               onChange={(e) => {
                 props.onYearChange(e.target.value.replaceAll(/\D/gu, '').slice(0, 4));
               }}
-              className="w-full bg-transparent text-[14px] font-medium text-[#1C1F26] outline-none"
+              className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
             />
           </div>
-          {props.yearError && <span className="text-[11px] text-[#B5432C]">{props.yearError}</span>}
+          {props.yearError && <span className="text-[11px] text-[#D95D4C]">{props.yearError}</span>}
         </label>
 
         <div className="flex min-h-[44px] flex-1 items-end justify-center gap-1.5 pb-0.5">
@@ -952,8 +952,8 @@ const EventDateSection = (props: {
             }}
             className={`h-[42px] rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
               props.calendarType === 'SOLAR'
-                ? 'border-[1.5px] border-[#0E7C6B] bg-[#E2F1EE] text-[#0A5F52]'
-                : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                ? 'border-[1.5px] border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]'
+                : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
             }`}
           >
             Dương lịch
@@ -965,8 +965,8 @@ const EventDateSection = (props: {
             }}
             className={`h-[42px] rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
               props.calendarType === 'LUNAR'
-                ? 'border-[1.5px] border-[#0E7C6B] bg-[#E2F1EE] text-[#0A5F52]'
-                : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                ? 'border-[1.5px] border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]'
+                : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
             }`}
           >
             Âm lịch
@@ -975,7 +975,7 @@ const EventDateSection = (props: {
       </div>
 
       {props.lunarPreview && (
-        <div className="mt-1 flex items-center gap-2 rounded-lg bg-[#F7F5F0] px-3 py-1.5 text-[12px] font-medium text-[#0A5F52]">
+        <div className="mt-1 flex items-center gap-2 rounded-lg bg-[#FCF9F2] px-3 py-1.5 text-[12px] font-medium text-[#D95D4C]">
           <span>{props.lunarPreview}</span>
         </div>
       )}
@@ -994,10 +994,10 @@ const EventReminderChannelsSection = (props: {
   onToggleChannel: (channel: string) => void;
 }) => (
   <>
-    <div className="flex items-center justify-between rounded-[14px] bg-[#F7F5F0] px-3.5 py-2.5">
+    <div className="flex items-center justify-between rounded-[14px] bg-[#FCF9F2] px-3.5 py-2.5">
       <div>
-        <span className="text-[14px] font-semibold text-[#1C1F26]">Lặp lại hằng năm</span>
-        <p className="text-[11px] text-[#5B6170]">
+        <span className="text-[14px] font-semibold text-[#23272D]">Lặp lại hằng năm</span>
+        <p className="text-[11px] text-[#7D828A]">
           Tự động lên lịch nhắc lại mỗi năm theo đúng ngày Âm/Dương lịch
         </p>
       </div>
@@ -1008,7 +1008,7 @@ const EventReminderChannelsSection = (props: {
         aria-checked={props.repeatYearly}
         onClick={props.onToggleRepeat}
         className={`relative inline-flex h-[24px] w-[42px] shrink-0 cursor-pointer rounded-full transition-colors ${
-          props.repeatYearly ? 'bg-[#0E7C6B]' : 'bg-[#C9C5BD]'
+          props.repeatYearly ? 'bg-[#EF6B5B]' : 'bg-[#ECE6DA]'
         }`}
       >
         <span
@@ -1020,8 +1020,8 @@ const EventReminderChannelsSection = (props: {
     </div>
 
     <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-semibold text-[#1C1F26]">
-        Nhắc trước <span className="text-[#C2321F]">*</span>
+      <span className="text-[13px] font-semibold text-[#23272D]">
+        Nhắc trước <span className="text-[#C83E3B]">*</span>
       </span>
       <div className="relative w-full min-w-0">
         <select
@@ -1030,7 +1030,7 @@ const EventReminderChannelsSection = (props: {
           onChange={(e) => {
             props.onRemindOffsetChange(Number(e.target.value));
           }}
-          className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#1C1F26] outline-none focus:border-[#0E7C6B] disabled:cursor-not-allowed disabled:bg-[#F7F5F0] disabled:text-[#8C919C]"
+          className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#23272D] outline-none focus:border-[#EF6B5B] disabled:cursor-not-allowed disabled:bg-[#FCF9F2] disabled:text-[#7D828A]"
         >
           {reminderOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -1040,20 +1040,20 @@ const EventReminderChannelsSection = (props: {
         </select>
         <ChevronDownIcon
           size={16}
-          className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#5B6170]"
+          className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#7D828A]"
           strokeWidth={2}
         />
       </div>
       {props.isPastNonRecurringDate && (
-        <p className="text-[11px] font-medium text-[#5B6170]">
+        <p className="text-[11px] font-medium text-[#7D828A]">
           Ngày đã qua và không lặp hằng năm; nhắc trước không khả dụng.
         </p>
       )}
     </div>
 
     <div data-validation-target="channels" className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-semibold text-[#1C1F26]">
-        Kênh nhận nhắc nhở <span className="text-[#C2321F]">*</span>
+      <span className="text-[13px] font-semibold text-[#23272D]">
+        Kênh nhận nhắc nhở <span className="text-[#C83E3B]">*</span>
       </span>
       <div className="flex gap-2">
         {notificationChannels.map((ch) => {
@@ -1068,8 +1068,8 @@ const EventReminderChannelsSection = (props: {
               }}
               className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${
                 active
-                  ? 'border-[1.5px] border-[#0E7C6B] bg-[#E2F1EE] text-[#0A5F52]'
-                  : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                  ? 'border-[1.5px] border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]'
+                  : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
               } disabled:cursor-not-allowed disabled:opacity-60`}
             >
               {active && <CheckIcon size={13} strokeWidth={2.4} />}
@@ -1079,10 +1079,10 @@ const EventReminderChannelsSection = (props: {
         })}
       </div>
       {props.channelsError && (
-        <span className="text-[11px] text-[#B5432C]">{props.channelsError}</span>
+        <span className="text-[11px] text-[#D95D4C]">{props.channelsError}</span>
       )}
       {props.isPastNonRecurringDate && (
-        <p className="text-[11px] font-medium text-[#5B6170]">
+        <p className="text-[11px] font-medium text-[#7D828A]">
           Ngày đã qua và không lặp hằng năm; kênh nhắc nhở không khả dụng.
         </p>
       )}
@@ -1122,27 +1122,27 @@ const EventModalFooter = (props: {
   const isBusy = props.isSaving || props.isCreatingRecipient || props.status === 'loading';
 
   return (
-    <div className="sticky bottom-0 z-10 -mx-6 mt-2 flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[#EFECE6] bg-white px-6 pt-3.5 pb-1 sm:-mx-7 sm:px-7">
+    <div className="sticky bottom-0 z-10 -mx-6 mt-2 flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[#F3EFE6] bg-white px-6 pt-3.5 pb-1 sm:-mx-7 sm:px-7">
       {props.editingEvent && (
         <div ref={deleteConfirmRef} className="relative mr-auto">
           <button
             type="button"
             disabled={isBusy}
             onClick={props.onOpenDeleteConfirm}
-            className="inline-flex h-[44px] items-center justify-center rounded-full border border-[#F0D5D0] bg-white px-5 text-[14px] font-semibold text-[#B5432C] transition-colors hover:bg-[#FCE8E2] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-[44px] items-center justify-center rounded-full border border-[#FDE8E1] bg-white px-5 text-[14px] font-semibold text-[#D95D4C] transition-colors hover:bg-[#FDE8E1] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Xóa sự kiện
           </button>
           {props.isDeleteConfirmOpen && (
-            <fieldset className="absolute bottom-full left-0 z-30 mb-2 flex w-[240px] flex-col gap-2 rounded-2xl border border-[#F0D5D0] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)]">
+            <fieldset className="absolute bottom-full left-0 z-30 mb-2 flex w-[240px] flex-col gap-2 rounded-2xl border border-[#FDE8E1] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)]">
               <legend className="sr-only">Xác nhận xóa {props.editingEvent.title}</legend>
-              <span className="text-[13px] font-semibold text-[#7C3022]">Xóa sự kiện này?</span>
+              <span className="text-[13px] font-semibold text-[#D95D4C]">Xóa sự kiện này?</span>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   disabled={props.isSaving}
                   onClick={props.onCloseDeleteConfirm}
-                  className="rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1C1F26] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#23272D] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Hủy
                 </button>
@@ -1150,7 +1150,7 @@ const EventModalFooter = (props: {
                   type="button"
                   disabled={props.isSaving}
                   onClick={props.onDelete}
-                  className="rounded-full bg-[#B5432C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-full bg-[#D95D4C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {props.isSaving ? 'Đang xóa...' : 'Xác nhận xóa'}
                 </button>
@@ -1163,7 +1163,7 @@ const EventModalFooter = (props: {
         type="button"
         onClick={props.onClose}
         disabled={props.isSaving || props.isCreatingRecipient}
-        className="inline-flex h-[44px] items-center justify-center rounded-full border border-[#C9C5BD] bg-white px-5 text-[14px] font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+        className="inline-flex h-[44px] items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-[14px] font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
       >
         Huỷ
       </button>
@@ -1171,7 +1171,7 @@ const EventModalFooter = (props: {
       <button
         type="submit"
         disabled={isBusy}
-        className="inline-flex h-[44px] items-center justify-center gap-2 rounded-full bg-[#0E7C6B] px-5.5 text-[14px] font-bold text-white shadow-xs transition-colors hover:bg-[#0A5F52] disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-[44px] items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-5.5 text-[14px] font-bold text-white shadow-xs transition-colors hover:bg-[#D95D4C] disabled:cursor-not-allowed disabled:opacity-60"
       >
         <CheckIcon size={16} strokeWidth={2.4} />
         <span>{props.eventSubmitLabel}</span>
@@ -1526,26 +1526,26 @@ const EventFormModalContent = (props: {
             dispatch(closeModal());
           }
         }}
-        className="fixed inset-0 bg-[#1C1F26]/50 backdrop-blur-xs"
+        className="fixed inset-0 bg-[#23272D]/50 backdrop-blur-xs"
       />
       <dialog
         open
         aria-modal="true"
         className="relative z-10 m-0 flex max-h-[92vh] min-h-0 w-full max-w-[620px] flex-col gap-4 overflow-hidden rounded-[24px] bg-white p-6 text-left shadow-[0_30px_80px_rgba(0,0,0,0.3)] sm:p-7"
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-[#EFECE6] pb-3.5">
+        <div className="flex shrink-0 items-center justify-between border-b border-[#F3EFE6] pb-3.5">
           <div>
-            <h2 className="text-[22px] leading-7 font-bold tracking-[-0.02em] text-[#1C1F26]">
+            <h2 className="text-[22px] leading-7 font-bold tracking-[-0.02em] text-[#23272D]">
               {modalTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-[#5B6170]">{modalSubtitle}</p>
+            <p className="mt-0.5 text-xs text-[#7D828A]">{modalSubtitle}</p>
           </div>
           <button
             type="button"
             aria-label="Đóng popup"
             onClick={() => dispatch(closeModal())}
             disabled={isSaving || isCreatingRecipient}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F7F5F0] text-[#1C1F26] transition-colors hover:bg-[#E2DED6]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCF9F2] text-[#23272D] transition-colors hover:bg-[#ECE6DA]"
           >
             <CloseIcon size={17} strokeWidth={2.4} />
           </button>
@@ -1554,7 +1554,7 @@ const EventFormModalContent = (props: {
         {activeError && (
           <div
             role="alert"
-            className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D9573D] bg-[#FCE8E2] px-4 py-2.5 text-sm font-semibold text-[#B5432C]"
+            className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D95D4C] bg-[#FDE8E1] px-4 py-2.5 text-sm font-semibold text-[#D95D4C]"
           >
             <span>{activeError}</span>
             {validationField !== null && (
@@ -1627,10 +1627,10 @@ const EventFormModalContent = (props: {
 
           <div className="flex flex-col gap-3.5">
             <label data-validation-target="eventTitle" className="flex w-full flex-col gap-1">
-              <span className="text-[13px] font-semibold text-[#1C1F26]">
-                Tên sự kiện <span className="text-[#C2321F]">*</span>
+              <span className="text-[13px] font-semibold text-[#23272D]">
+                Tên sự kiện <span className="text-[#C83E3B]">*</span>
               </span>
-              <div className="flex h-[44px] min-w-0 items-center justify-between rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white px-3.5 focus-within:border-[#0E7C6B]">
+              <div className="flex h-[44px] min-w-0 items-center justify-between rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white px-3.5 focus-within:border-[#EF6B5B]">
                 <input
                   type="text"
                   placeholder="Ví dụ: Sinh nhật mẹ, Kỷ niệm ngày cưới..."
@@ -1640,23 +1640,23 @@ const EventFormModalContent = (props: {
                     setTitleValue(e.target.value);
                     clearValidationError();
                   }}
-                  className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#1C1F26] outline-none"
+                  className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
                 />
-                <span className="shrink-0 pl-2 text-[11px] text-[#5B6170]">
+                <span className="shrink-0 pl-2 text-[11px] text-[#7D828A]">
                   {titleValue.length}/60
                 </span>
               </div>
               {validationField === 'eventTitle' && formError && (
-                <span className="text-[11px] text-[#B5432C]">{formError}</span>
+                <span className="text-[11px] text-[#D95D4C]">{formError}</span>
               )}
             </label>
 
             <div data-validation-target="eventType" className="flex w-full flex-col gap-1">
               <label
                 htmlFor="event-type-search"
-                className="text-[13px] font-semibold text-[#1C1F26]"
+                className="text-[13px] font-semibold text-[#23272D]"
               >
-                Loại sự kiện <span className="text-[#C2321F]">*</span>
+                Loại sự kiện <span className="text-[#C83E3B]">*</span>
               </label>
               <EventTypeSearch
                 inputId="event-type-search"
@@ -1669,7 +1669,7 @@ const EventFormModalContent = (props: {
                 onSearch={handleSearchEventType}
               />
               {eventTypeError && (
-                <span className="text-[11px] text-[#B5432C]">{eventTypeError}</span>
+                <span className="text-[11px] text-[#D95D4C]">{eventTypeError}</span>
               )}
             </div>
           </div>
@@ -1709,10 +1709,10 @@ const EventFormModalContent = (props: {
           />
 
           <label className="flex flex-col gap-1">
-            <span className="text-[13px] font-semibold text-[#1C1F26]">
+            <span className="text-[13px] font-semibold text-[#23272D]">
               Ghi chú thêm (tuỳ chọn)
             </span>
-            <div className="flex h-[44px] items-center justify-between rounded-[12px] border-[1.5px] border-[#C9C5BD] bg-white px-3.5 focus-within:border-[#0E7C6B]">
+            <div className="flex h-[44px] items-center justify-between rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white px-3.5 focus-within:border-[#EF6B5B]">
               <input
                 type="text"
                 placeholder="Ghi chú sở thích, quà đã tặng các năm trước..."
@@ -1721,9 +1721,9 @@ const EventFormModalContent = (props: {
                 onChange={(e) => {
                   setNotesValue(e.target.value);
                 }}
-                className="w-full bg-transparent text-[14px] font-medium text-[#1C1F26] outline-none"
+                className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
               />
-              <span className="shrink-0 text-[11px] text-[#5B6170]">{notesValue.length}/200</span>
+              <span className="shrink-0 text-[11px] text-[#7D828A]">{notesValue.length}/200</span>
             </div>
           </label>
 

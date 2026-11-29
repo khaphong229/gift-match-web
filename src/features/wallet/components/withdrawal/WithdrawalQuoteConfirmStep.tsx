@@ -62,13 +62,13 @@ const QuoteBreakdownSummaryCard = (props: {
   const t = useTranslations('Wallet');
 
   return (
-    <div className="rounded-3xl border border-[#F2B544]/60 bg-linear-to-br from-[#FBF0D9]/75 via-white to-[#F5F9F7] p-4.5 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E8E2D5] pb-3.5">
+    <div className="rounded-3xl border border-[#ECE6DA] bg-[#FCF9F2] p-4.5 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ECE6DA] pb-3.5">
         <div>
-          <p className="text-[11px] font-extrabold tracking-wider text-[#5B6170] uppercase">
+          <p className="text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
             {t('wd_quote_id_label')}
           </p>
-          <p className="mt-0.5 font-mono text-xs font-bold text-[#1C1F26]">{props.quote.quoteId}</p>
+          <p className="mt-0.5 font-mono text-xs font-bold text-[#23272D]">{props.quote.quoteId}</p>
         </div>
 
         <Badge
@@ -85,13 +85,13 @@ const QuoteBreakdownSummaryCard = (props: {
 
       <div className="mt-3.5 space-y-2.5 text-sm">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_coins_label')}</span>
+          <span className="font-medium text-[#7D828A]">{t('wd_quote_coins_label')}</span>
           <CoinBadge amount={props.quote.coinAmount} size="sm" />
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_rate_label')}</span>
-          <span className="font-semibold text-[#1C1F26]">
+          <span className="font-medium text-[#7D828A]">{t('wd_quote_rate_label')}</span>
+          <span className="font-semibold text-[#23272D]">
             {t('wd_rate_formula', {
               coins: formatCoinAmount(props.quote.coinUnit),
               vnd: formatCurrencyVnd(props.quote.vndUnit),
@@ -100,29 +100,29 @@ const QuoteBreakdownSummaryCard = (props: {
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_gross_label')}</span>
-          <span className="font-semibold text-[#1C1F26]">
+          <span className="font-medium text-[#7D828A]">{t('wd_quote_gross_label')}</span>
+          <span className="font-semibold text-[#23272D]">
             {formatCurrencyVnd(props.quote.grossVnd)}
           </span>
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_fee_label')}</span>
-          <span className="font-semibold text-[#C2321F]">
+          <span className="font-medium text-[#7D828A]">{t('wd_quote_fee_label')}</span>
+          <span className="font-semibold text-[#C83E3B]">
             −{formatCurrencyVnd(props.quote.feeVnd)}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#B5DAC3] bg-[#E2F1EE]/75 px-3.5 py-3">
-          <span className="text-sm font-extrabold text-[#153F2D]">{t('wd_quote_net_label')}</span>
-          <span className="text-xl font-black tracking-tight text-[#0E7C6B]">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FDE8E1]/75 px-3.5 py-3">
+          <span className="text-sm font-extrabold text-[#15803D]">{t('wd_quote_net_label')}</span>
+          <span className="text-xl font-black tracking-tight text-[#EF6B5B]">
             {formatCurrencyVnd(props.quote.netVnd)}
           </span>
         </div>
       </div>
 
-      <div className="mt-3 flex items-start gap-2 rounded-2xl bg-white/85 px-3 py-2 text-xs font-medium text-[#5B6170]">
-        <AppIcon name="info" size={15} className="mt-0.5 shrink-0 text-[#0E7C6B]" />
+      <div className="mt-3 flex items-start gap-2 rounded-2xl bg-white/85 px-3 py-2 text-xs font-medium text-[#7D828A]">
+        <AppIcon name="info" size={15} className="mt-0.5 shrink-0 text-[#EF6B5B]" />
         <span>{t('wd_quote_unlock_notice')}</span>
       </div>
     </div>
@@ -160,7 +160,7 @@ const BeneficiaryBankSelector = (props: {
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold text-[#1C1F26]">{t('wd_select_bank_heading')}</h3>
+        <h3 className="text-sm font-extrabold text-[#23272D]">{t('wd_select_bank_heading')}</h3>
 
         {props.canAddMoreBanks && (
           <Button
@@ -175,9 +175,9 @@ const BeneficiaryBankSelector = (props: {
       </div>
 
       {props.activeBanks.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#C9C5BD] bg-[#FAF8F4] p-5 text-center">
-          <p className="text-sm font-bold text-[#1C1F26]">{t('wd_quote_no_bank_title')}</p>
-          <p className="max-w-md text-xs font-medium text-[#5B6170]">
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#ECE6DA] bg-[#FCF9F2] p-5 text-center">
+          <p className="text-sm font-bold text-[#23272D]">{t('wd_quote_no_bank_title')}</p>
+          <p className="max-w-md text-xs font-medium text-[#7D828A]">
             {t('wd_quote_no_bank_desc')}
           </p>
           <Button
@@ -204,23 +204,23 @@ const BeneficiaryBankSelector = (props: {
                 }}
                 className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
                   isSelected
-                    ? 'border-[#0E7C6B] bg-[#E2F1EE]/65 ring-1 ring-[#0E7C6B]'
-                    : 'border-[#E2DED6] bg-white hover:bg-[#FAF8F4]'
+                    ? 'border-[#EF6B5B] bg-[#FDE8E1]/65 ring-1 ring-[#EF6B5B]'
+                    : 'border-[#ECE6DA] bg-white hover:bg-[#FCF9F2]'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <BankMonogramBadge bankName={bank.bankName} />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-sm font-extrabold text-[#1C1F26]">{bank.bankName}</span>
+                      <span className="text-sm font-extrabold text-[#23272D]">{bank.bankName}</span>
                       <Badge variant={resolveBankVerificationBadgeVariant(bank.verificationStatus)}>
                         {resolveVerifyLabel(bank.verificationStatus)}
                       </Badge>
                     </div>
-                    <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#1C1F26]">
+                    <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#23272D]">
                       {bank.maskedAccount}
                     </p>
-                    <p className="truncate text-xs font-medium text-[#5B6170]">
+                    <p className="truncate text-xs font-medium text-[#7D828A]">
                       {bank.accountName} · {t('wd_bank_bin_badge', { bin: binText })}
                     </p>
                   </div>
@@ -229,8 +229,8 @@ const BeneficiaryBankSelector = (props: {
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                     isSelected
-                      ? 'border-[#0E7C6B] bg-[#0E7C6B] text-white'
-                      : 'border-[#C9C5BD] bg-white'
+                      ? 'border-[#EF6B5B] bg-[#EF6B5B] text-white'
+                      : 'border-[#ECE6DA] bg-white'
                   }`}
                 >
                   {isSelected && <AppIcon name="check" size={12} />}
@@ -393,7 +393,7 @@ export const WithdrawalQuoteConfirmStep = (props: {
         onOpenAddBank={props.onOpenAddBank}
       />
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#EFECE6] pt-3.5">
+      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#F3EFE6] pt-3.5">
         {isExpired ? (
           <Button
             variant="primary"

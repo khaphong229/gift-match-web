@@ -15,7 +15,7 @@ export const ConfirmPasswordIndicator = (props: { isEntered: boolean; isMatch: b
 
   if (props.isMatch) {
     return (
-      <div className="flex items-center gap-1.5 pl-3 text-[11px] font-medium text-emerald-600">
+      <div className="flex items-center gap-1.5 pl-3 text-[11px] font-medium text-[#15803D]">
         <svg
           className="h-3 w-3 shrink-0"
           viewBox="0 0 24 24"
@@ -34,7 +34,7 @@ export const ConfirmPasswordIndicator = (props: { isEntered: boolean; isMatch: b
   }
 
   return (
-    <div className="flex items-center gap-1.5 pl-3 text-[11px] font-medium text-red-500">
+    <div className="flex items-center gap-1.5 pl-3 text-[11px] font-medium text-[#C83E3B]">
       <svg
         className="h-3 w-3 shrink-0"
         viewBox="0 0 24 24"

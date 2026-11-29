@@ -26,7 +26,7 @@ import { RecipientCard } from './RecipientCard';
 const RecipientSkeleton = () => (
   <div className="animate-pulse space-y-3">
     {[1, 2, 3].map((i) => (
-      <div key={i} className="h-24 rounded-xl bg-gray-100" />
+      <div key={i} className="h-24 rounded-xl bg-[#F3EFE6]" />
     ))}
   </div>
 );
@@ -84,13 +84,13 @@ export const RecipientList = () => {
   };
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
+    <div className="rounded-xl border border-[#ECE6DA] bg-white p-6 shadow-xs">
       {toastMessage && <SuccessToast message={toastMessage} onClose={closeToast} />}
       {/* Header: tiêu đề + số lượng */}
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">{t('list_title')}</h2>
+        <h2 className="text-lg font-semibold text-[#23272D]">{t('list_title')}</h2>
         {items.length > 0 && (
-          <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+          <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-medium text-[#D95D4C]">
             {t('count', { count: items.length })}
           </span>
         )}
@@ -101,16 +101,16 @@ export const RecipientList = () => {
 
       {/* ── Trạng thái Lỗi ── */}
       {status === 'failed' && errorMessage && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3" role="alert">
-          <p className="text-sm font-medium text-red-700">{t('error_title')}</p>
-          <p className="mt-1 text-sm text-red-600">{errorMessage}</p>
+        <div className="rounded-lg border border-[#C83E3B]/30 bg-[#FEF2F2] px-4 py-3" role="alert">
+          <p className="text-sm font-medium text-[#C83E3B]">{t('error_title')}</p>
+          <p className="mt-1 text-sm text-[#C83E3B]">{errorMessage}</p>
           {/* Nút retry */}
           <button
             type="button"
             onClick={() => {
               void dispatch(fetchRecipients());
             }}
-            className="mt-2 text-sm font-medium text-red-700 underline hover:text-red-900"
+            className="mt-2 text-sm font-medium text-[#C83E3B] underline hover:text-[#23272D]"
           >
             {t('retry_button')}
           </button>
@@ -123,8 +123,8 @@ export const RecipientList = () => {
           <span className="text-4xl" aria-hidden="true">
             🎁
           </span>
-          <p className="mt-3 text-sm font-medium text-gray-700">{t('empty_title')}</p>
-          <p className="mt-1 text-xs text-gray-400">{t('empty_description')}</p>
+          <p className="mt-3 text-sm font-medium text-[#23272D]">{t('empty_title')}</p>
+          <p className="mt-1 text-xs text-[#7D828A]">{t('empty_description')}</p>
         </div>
       )}
 

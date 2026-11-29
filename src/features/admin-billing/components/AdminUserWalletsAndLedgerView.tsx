@@ -160,14 +160,14 @@ const UserWalletsTabPanel = (props: {
                   <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {props.wallets.map((w) => (
-                  <tr key={w.userId} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={w.userId} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-extrabold text-[#1C1F26]">
+                      <div className="font-mono text-xs font-extrabold text-[#23272D]">
                         #{w.userId}
                       </div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="text-[11px] text-[#7D828A]">
                         {formatDateTimeVi(w.updatedAt)}
                       </div>
                     </td>
@@ -175,17 +175,17 @@ const UserWalletsTabPanel = (props: {
                       <CoinBadge amount={w.coinBalance} size="sm" />
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#0E7C6B]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#EF6B5B]`}
                     >
                       {w.availableCoin}
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#B36B00]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7A5300]`}
                     >
                       {w.lockedCoin}
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs whitespace-nowrap text-[#7D828A]`}
                     >
                       +{w.totalEarned} / -{w.totalSpent}
                     </td>
@@ -404,17 +404,17 @@ const WalletLedgerTabPanel = (props: {
                   <th className={ADMIN_TABLE_TH_CLASS}>{t('ledger_col_reason_ref')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {props.ledger.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={row.id} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-bold text-[#1C1F26]">#{row.id}</div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="font-mono text-xs font-bold text-[#23272D]">#{row.id}</div>
+                      <div className="text-[11px] text-[#7D828A]">
                         {formatDateTimeVi(row.createdAt)}
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
                     >
                       #{row.userId}
                     </td>
@@ -425,19 +425,19 @@ const WalletLedgerTabPanel = (props: {
                     </td>
                     <td
                       className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap ${
-                        row.type === 'CREDIT' ? 'text-[#0E7C6B]' : 'text-[#C2321F]'
+                        row.type === 'CREDIT' ? 'text-[#EF6B5B]' : 'text-[#C83E3B]'
                       }`}
                     >
                       {row.type === 'CREDIT' ? `+${row.amount}` : `-${row.amount}`}
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
                     >
                       {row.balanceAfter}
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} text-xs`}>
-                      <div className="font-mono font-bold text-[#1C1F26]">{row.reasonCode}</div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="font-mono font-bold text-[#23272D]">{row.reasonCode}</div>
+                      <div className="text-[11px] text-[#7D828A]">
                         {row.refType ?? '—'}: {row.refId ?? '—'}
                       </div>
                     </td>

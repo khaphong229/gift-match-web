@@ -51,10 +51,10 @@ type ReferralStatusFilter = 'ALL' | NonNullable<AdminReferralsQueryParams['statu
  */
 const EnrichedUserCell = (props: { userId: number; user: AdminReferralEnrichedUserDto }) => (
   <div>
-    <div className="font-bold text-[#1C1F26]">
+    <div className="font-bold text-[#23272D]">
       {trimToNull(props.user?.fullName) ?? `#${props.userId}`}
     </div>
-    <div className="font-mono text-[11px] text-[#5B6170]">
+    <div className="font-mono text-[11px] text-[#7D828A]">
       {`#${props.userId}${props.user?.email ? ` · ${props.user.email}` : ''}`}
     </div>
   </div>
@@ -238,9 +238,9 @@ export const AdminReferralsView = () => {
                   <th className={ADMIN_TABLE_TH_CLASS}>{t('common_updated_at')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {refState.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={item.id} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
                       <EnrichedUserCell userId={item.referrerUserId} user={item.referrerUser} />
                     </td>
@@ -248,15 +248,15 @@ export const AdminReferralsView = () => {
                       <EnrichedUserCell userId={item.referredUserId} user={item.referredUser} />
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-extrabold text-[#0E7C6B]">
+                      <div className="font-mono text-xs font-extrabold text-[#EF6B5B]">
                         {item.referralCode}
                       </div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="text-[11px] text-[#7D828A]">
                         {labels.formatReferralStage(item.rewardStage)}
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
                     >
                       +{item.referrerCoinsRewarded} / +{item.refereeCoinsRewarded}
                     </td>
@@ -266,7 +266,7 @@ export const AdminReferralsView = () => {
                       </Badge>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs whitespace-nowrap text-[#7D828A]`}
                     >
                       {formatDateTimeVi(item.rewardedAt ?? item.createdAt)}
                     </td>

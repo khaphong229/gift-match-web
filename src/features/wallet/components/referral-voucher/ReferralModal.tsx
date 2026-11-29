@@ -2,7 +2,7 @@
 
 /**
  * Popup Giới thiệu Bạn bè Nhận Xu (`ReferralModal`) mở trực tiếp trên `/vi-xu?modal=referral`
- * trong `Modal` (`size="lg"`), tích hợp thẻ mã mời màu mint `#CFE8D8`, sao chép mã & link mời,
+ * trong `Modal` (`size="lg"`), tích hợp thẻ mã mời màu mint `#ECFDF5`, sao chép mã & link mời,
  * form áp mã giới thiệu chống gian lận (nếu `appliedReferralCode === null`) và màn Lịch sử (`onBack`).
  */
 
@@ -79,7 +79,7 @@ const buildReferralHistoryQuery = (filters: ReferralHistoryFiltersState) => {
 };
 
 /**
- * Renders the mint-green (`#CFE8D8`) referral hero banner inspired by `Coin-Wallet-yndy-ln09.html`
+ * Renders the mint-green (`#ECFDF5`) referral hero banner inspired by `Coin-Wallet-yndy-ln09.html`
  * with dashed code pill, copy code, copy invite link, and native quick-share triggers.
  *
  * @param props - Referral overview DTO, active copy feedback target, and copy/share callbacks.
@@ -106,7 +106,7 @@ const ReferralMintHeroCard = (props: {
   };
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-[#B5DAC3] bg-[#CFE8D8] p-5 sm:p-6">
+    <div className="relative overflow-hidden rounded-3xl border border-[#ECE6DA] bg-[#ECFDF5] p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-lg space-y-2">
           <div className="inline-flex items-center gap-2">
@@ -116,14 +116,14 @@ const ReferralMintHeroCard = (props: {
             <Badge variant="success">{t('ref_hero_badge')}</Badge>
           </div>
 
-          <h3 className="font-serif text-lg leading-snug font-bold text-[#153F2D] sm:text-xl">
+          <h3 className="font-serif text-lg leading-snug font-bold text-[#15803D] sm:text-xl">
             {t('ref_hero_headline', {
               referrerCoins: formatCoinAmount(policy.referrerRewardCoin),
               refereeCoins: formatCoinAmount(policy.refereeRewardCoin),
             })}
           </h3>
 
-          <p className="text-xs leading-relaxed font-medium text-[#275641] sm:text-sm">
+          <p className="text-xs leading-relaxed font-medium text-[#15803D] sm:text-sm">
             {resolveStageNote(policy.eligibleStage)}
           </p>
         </div>
@@ -133,13 +133,13 @@ const ReferralMintHeroCard = (props: {
         </div>
       </div>
 
-      <div className="mt-4 rounded-2xl border-[1.5px] border-dashed border-[#99BFA8] bg-white p-3.5 sm:p-4">
-        <p className="text-[11px] font-bold tracking-wider text-[#5B6170] uppercase">
+      <div className="mt-4 rounded-2xl border-[1.5px] border-dashed border-[#ECE6DA] bg-white p-3.5 sm:p-4">
+        <p className="text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
           {t('ref_your_code_label')}
         </p>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <span className="font-mono text-lg font-extrabold tracking-wider text-[#1C1F26] sm:text-xl">
+          <span className="font-mono text-lg font-extrabold tracking-wider text-[#23272D] sm:text-xl">
             {props.overview.referralCode}
           </span>
 
@@ -192,29 +192,29 @@ const ReferralStatsGrid = (props: { overview: MyReferralOverviewResponseDto }) =
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('ref_stat_invited')}</p>
-        <p className="mt-1 text-xl font-extrabold text-[#1C1F26]">
+      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+        <p className="text-xs font-semibold text-[#7D828A]">{t('ref_stat_invited')}</p>
+        <p className="mt-1 text-xl font-extrabold text-[#23272D]">
           {props.overview.totalInvitedCount}
         </p>
       </div>
 
-      <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('ref_stat_rewarded')}</p>
-        <p className="mt-1 text-xl font-extrabold text-[#1D5E43]">
+      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+        <p className="text-xs font-semibold text-[#7D828A]">{t('ref_stat_rewarded')}</p>
+        <p className="mt-1 text-xl font-extrabold text-[#15803D]">
           {props.overview.rewardedInvitedCount}
         </p>
       </div>
 
-      <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('ref_stat_pending')}</p>
-        <p className="mt-1 text-xl font-extrabold text-[#9A6B12]">
+      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+        <p className="text-xs font-semibold text-[#7D828A]">{t('ref_stat_pending')}</p>
+        <p className="mt-1 text-xl font-extrabold text-[#7A5300]">
           {props.overview.pendingInvitedCount}
         </p>
       </div>
 
-      <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
-        <p className="text-xs font-semibold text-[#5B6170]">{t('ref_stat_coins_earned')}</p>
+      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+        <p className="text-xs font-semibold text-[#7D828A]">{t('ref_stat_coins_earned')}</p>
         <div className="mt-1.5">
           <CoinBadge amount={props.overview.totalCoinsEarnedFromReferrals} size="sm" showPlus />
         </div>
@@ -284,7 +284,7 @@ const ReferralApplySection = (props: {
     }
 
     return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#CFE8D8] bg-[#F3FAF6] p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#ECFDF5] bg-[#ECFDF5] p-4">
         <Toast
           isOpen={Boolean(props.lastApplyResult)}
           variant="success"
@@ -295,8 +295,8 @@ const ReferralApplySection = (props: {
 
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-bold text-[#153F2D]">{t('ref_applied_card_title')}</p>
-            <p className="mt-0.5 text-xs font-medium text-[#275641]">
+            <p className="text-sm font-bold text-[#15803D]">{t('ref_applied_card_title')}</p>
+            <p className="mt-0.5 text-xs font-medium text-[#15803D]">
               {t('ref_applied_card_desc', { code: props.overview.appliedReferralCode })}
             </p>
           </div>
@@ -307,9 +307,9 @@ const ReferralApplySection = (props: {
   }
 
   return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-white p-4 sm:p-5">
-      <h4 className="text-sm font-bold text-[#1C1F26]">{t('ref_apply_section_title')}</h4>
-      <p className="mt-1 text-xs font-medium text-[#5B6170]">{t('ref_apply_section_desc')}</p>
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:p-5">
+      <h4 className="text-sm font-bold text-[#23272D]">{t('ref_apply_section_title')}</h4>
+      <p className="mt-1 text-xs font-medium text-[#7D828A]">{t('ref_apply_section_desc')}</p>
 
       <Toast
         isOpen={Boolean(domainErrorText)}
@@ -336,14 +336,14 @@ const ReferralApplySection = (props: {
             }}
             placeholder={t('ref_apply_placeholder')}
             maxLength={32}
-            className={`h-11 w-full rounded-full bg-[#F7F5F0] px-4 font-mono text-sm font-semibold text-[#1C1F26] transition-colors outline-none placeholder:font-sans placeholder:font-normal placeholder:text-[#5B6170] ${
+            className={`h-11 w-full rounded-full bg-[#FCF9F2] px-4 font-mono text-sm font-semibold text-[#23272D] transition-colors outline-none placeholder:font-sans placeholder:font-normal placeholder:text-[#7D828A] ${
               props.validationError
-                ? 'border-2 border-[#C2321F] bg-white'
-                : 'border border-[#E2DED6] focus:border-[#1D5E43] focus:bg-white'
+                ? 'border-2 border-[#C83E3B] bg-white'
+                : 'border border-[#ECE6DA] focus:border-[#15803D] focus:bg-white'
             }`}
           />
           {props.validationError && (
-            <p className="mt-1.5 px-2 text-xs font-semibold text-[#C2321F]">
+            <p className="mt-1.5 px-2 text-xs font-semibold text-[#C83E3B]">
               {props.validationError}
             </p>
           )}
@@ -392,13 +392,13 @@ const ReferralOverviewContent = (props: {
   if (props.isLoading && !props.overview) {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
-        <div className="h-44 animate-pulse rounded-3xl bg-[#EFECE6]" />
+        <div className="h-44 animate-pulse rounded-3xl bg-[#F3EFE6]" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[1, 2, 3, 4].map((skeletonId) => (
-            <div key={skeletonId} className="h-20 animate-pulse rounded-2xl bg-[#EFECE6]" />
+            <div key={skeletonId} className="h-20 animate-pulse rounded-2xl bg-[#F3EFE6]" />
           ))}
         </div>
-        <div className="h-28 animate-pulse rounded-2xl bg-[#EFECE6]" />
+        <div className="h-28 animate-pulse rounded-2xl bg-[#F3EFE6]" />
       </div>
     );
   }

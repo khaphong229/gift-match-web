@@ -35,15 +35,15 @@ const LedgerEntriesList = (props: {
   const t = useTranslations('Wallet');
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E2DED6] bg-white">
-      <div className="hidden grid-cols-12 gap-3 border-b border-[#E2DED6] bg-[#F7F5F0] px-4 py-3 text-[11px] font-extrabold tracking-wider text-[#5B6170] uppercase sm:grid">
+    <div className="overflow-hidden rounded-2xl border border-[#ECE6DA] bg-white">
+      <div className="hidden grid-cols-12 gap-3 border-b border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3 text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase sm:grid">
         <span className="col-span-5">{t('ledger_col_reason')}</span>
         <span className="col-span-3">{t('ledger_col_time')}</span>
         <span className="col-span-2 text-right">{t('ledger_col_amount')}</span>
         <span className="col-span-2 text-right">{t('ledger_col_balance_after')}</span>
       </div>
 
-      <div className="divide-y divide-[#EFECE6]">
+      <div className="divide-y divide-[#F3EFE6]">
         {props.rows.map((row) => {
           const title =
             row.description && row.description.trim().length > 0
@@ -54,29 +54,29 @@ const LedgerEntriesList = (props: {
           return (
             <div
               key={row.id}
-              className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-[#F7F5F0]/55 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3"
+              className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-[#FCF9F2]/55 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3"
             >
               <div className="min-w-0 sm:col-span-5">
-                <p className="truncate text-sm font-bold text-[#1C1F26]">{title}</p>
-                <span className="mt-0.5 inline-block rounded-md bg-[#F7F5F0] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#5B6170]">
+                <p className="truncate text-sm font-bold text-[#23272D]">{title}</p>
+                <span className="mt-0.5 inline-block rounded-md bg-[#FCF9F2] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#7D828A]">
                   {row.reasonCode}
                 </span>
               </div>
 
-              <div className="text-xs font-medium text-[#5B6170] sm:col-span-3">
+              <div className="text-xs font-medium text-[#7D828A] sm:col-span-3">
                 {formatDateTimeVi(row.createdAt)}
               </div>
 
               <div className="flex items-center justify-between sm:col-span-4 sm:grid sm:grid-cols-2 sm:items-center">
                 <span
                   className={`text-sm font-extrabold sm:text-right ${
-                    row.isCredit ? 'text-[#0A5F52]' : 'text-[#B5432C]'
+                    row.isCredit ? 'text-[#D95D4C]' : 'text-[#D95D4C]'
                   }`}
                 >
                   {signedAmount}
                 </span>
 
-                <span className="text-xs font-bold text-[#1C1F26] sm:text-right">
+                <span className="text-xs font-bold text-[#23272D] sm:text-right">
                   {formatCoinAmount(row.balanceAfter)}
                 </span>
               </div>
@@ -110,7 +110,7 @@ const LedgerContentState = (props: {
         {Array.from({ length: props.skeletonCount }, (_, idx) => (
           <div
             key={`ledger-skeleton-${idx}`}
-            className="h-14 animate-pulse rounded-2xl bg-[#F7F5F0]"
+            className="h-14 animate-pulse rounded-2xl bg-[#FCF9F2]"
           />
         ))}
       </div>
@@ -207,7 +207,7 @@ const LedgerFilterToolbar = (props: {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-[#F7F5F0] p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-1.5">
         {filterTabs.map((tab) => {
           const isActive = props.filters.type === tab.value;
@@ -220,8 +220,8 @@ const LedgerFilterToolbar = (props: {
               }}
               className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                 isActive
-                  ? 'bg-[#0E7C6B] text-white shadow-xs'
-                  : 'bg-white text-[#5B6170] hover:bg-[#EFECE6] hover:text-[#1C1F26]'
+                  ? 'bg-[#EF6B5B] text-white shadow-xs'
+                  : 'bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
               }`}
             >
               {tab.label}
@@ -231,9 +231,9 @@ const LedgerFilterToolbar = (props: {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 py-1 text-xs font-semibold text-[#1C1F26]">
-          <AppIcon name="calendar" size={14} className="text-[#5B6170]" />
-          <span className="text-[#5B6170]">{t('ledger_month_label')}:</span>
+        <label className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 py-1 text-xs font-semibold text-[#23272D]">
+          <AppIcon name="calendar" size={14} className="text-[#7D828A]" />
+          <span className="text-[#7D828A]">{t('ledger_month_label')}:</span>
           <input
             type="month"
             min="2020-01"
@@ -242,7 +242,7 @@ const LedgerFilterToolbar = (props: {
             onChange={(event) => {
               handleMonthChange(event.target.value);
             }}
-            className="bg-transparent text-xs font-bold text-[#1C1F26] focus:outline-none"
+            className="bg-transparent text-xs font-bold text-[#23272D] focus:outline-none"
           />
         </label>
 
@@ -266,7 +266,7 @@ const LedgerFilterToolbar = (props: {
           onChange={(event) => {
             handleSortChange(event.target.value);
           }}
-          className="h-8 cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3 text-xs font-bold text-[#1C1F26] focus:outline-none"
+          className="h-8 cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] focus:outline-none"
         >
           <option value="createdAt:desc">{t('ledger_sort_newest')}</option>
           <option value="createdAt:asc">{t('ledger_sort_oldest')}</option>
@@ -317,7 +317,7 @@ export const WalletLedgerModal = (props: {
 
   const modalFooter = (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-xs font-bold text-[#5B6170]">
+      <span className="text-xs font-bold text-[#7D828A]">
         {t('ledger_pagination_summary', {
           page: props.page,
           totalPages: props.totalPages,

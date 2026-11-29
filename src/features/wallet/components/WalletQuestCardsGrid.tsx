@@ -44,7 +44,7 @@ export const WalletQuestCardsGrid = (props: {
     {
       slug: 'lucky-spin',
       icon: 'lucky-spin',
-      iconBgClass: 'bg-[#ECEEFB]',
+      iconBgClass: 'bg-[#FDF3D8]',
       title: t('quest_spin_title'),
       description: t('quest_spin_desc'),
       badgeText: t('quest_spin_badge', { count: props.todaySpinsLeft }),
@@ -55,7 +55,7 @@ export const WalletQuestCardsGrid = (props: {
     {
       slug: 'swipe',
       icon: 'swipe',
-      iconBgClass: 'bg-[#FCE8E2]',
+      iconBgClass: 'bg-[#FDE8E1]',
       title: t('quest_swipe_title'),
       description: t('quest_swipe_desc'),
       badgeText: t('quest_swipe_badge'),
@@ -66,7 +66,7 @@ export const WalletQuestCardsGrid = (props: {
     {
       slug: 'video',
       icon: 'video',
-      iconBgClass: 'bg-[#FBF0D9]',
+      iconBgClass: 'bg-[#FDF3D8]',
       title: t('quest_video_title'),
       description: t('quest_video_desc'),
       badgeText: t('quest_video_badge'),
@@ -77,7 +77,7 @@ export const WalletQuestCardsGrid = (props: {
     {
       slug: 'referral',
       icon: 'people',
-      iconBgClass: 'bg-[#E8F4EC]',
+      iconBgClass: 'bg-[#ECFDF5]',
       title: t('quest_referral_title'),
       description: t('quest_referral_desc'),
       badgeText: t('quest_referral_badge'),
@@ -90,10 +90,10 @@ export const WalletQuestCardsGrid = (props: {
   return (
     <section className="flex flex-col gap-5">
       <div>
-        <h2 className="text-xl font-extrabold text-[#1C1F26] sm:text-2xl">
+        <h2 className="text-xl font-extrabold text-[#23272D] sm:text-2xl">
           {t('quests_section_title')}
         </h2>
-        <p className="mt-1 text-sm font-medium text-[#5B6170] sm:text-base">
+        <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-base">
           {t('quests_section_subtitle')}
         </p>
       </div>
@@ -117,7 +117,7 @@ export const WalletQuestCardsGrid = (props: {
         {secondaryQuests.map((quest) => (
           <div
             key={quest.slug}
-            className="flex min-w-0 flex-col justify-between gap-6 rounded-[28px] border border-[#DAD6CE] bg-white p-6 shadow-[0_8px_24px_rgba(28,31,38,0.05)] transition-shadow hover:shadow-[0_12px_30px_rgba(28,31,38,0.09)] sm:p-7"
+            className="flex min-w-0 flex-col justify-between gap-6 rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-[0_8px_24px_rgba(28,31,38,0.05)] transition-shadow hover:shadow-[0_12px_30px_rgba(28,31,38,0.09)] sm:p-7"
           >
             <div className="flex flex-col gap-4">
               <div className="flex items-start justify-between gap-3">
@@ -132,8 +132,8 @@ export const WalletQuestCardsGrid = (props: {
               </div>
 
               <div className="min-w-0">
-                <h3 className="text-lg font-extrabold text-[#1C1F26] sm:text-xl">{quest.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed font-medium text-[#5B6170] sm:text-[15px]">
+                <h3 className="text-lg font-extrabold text-[#23272D] sm:text-xl">{quest.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed font-medium text-[#7D828A] sm:text-[15px]">
                   {quest.description}
                 </p>
               </div>

@@ -235,8 +235,8 @@ export const AdminRewardVideosView = () => {
     >
       {settings && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-            <p className="text-xs font-semibold text-[#5B6170]">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+            <p className="text-xs font-semibold text-[#7D828A]">
               {t('videos_settings_enabled_label')}
             </p>
             <div className="mt-1">
@@ -245,17 +245,17 @@ export const AdminRewardVideosView = () => {
               </Badge>
             </div>
           </div>
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-            <p className="text-xs font-semibold text-[#5B6170]">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+            <p className="text-xs font-semibold text-[#7D828A]">
               {t('videos_settings_max_free_views')}
             </p>
-            <p className="mt-1 text-sm font-extrabold text-[#0E7C6B]">
+            <p className="mt-1 text-sm font-extrabold text-[#EF6B5B]">
               {t('videos_kpi_free_views_value', { count: settings.maxViewsPerDay })}
             </p>
           </div>
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-            <p className="text-xs font-semibold text-[#5B6170]">{t('videos_kpi_lifetime_rule')}</p>
-            <p className="mt-1 text-sm font-extrabold text-[#0E7C6B]">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+            <p className="text-xs font-semibold text-[#7D828A]">{t('videos_kpi_lifetime_rule')}</p>
+            <p className="mt-1 text-sm font-extrabold text-[#EF6B5B]">
               {t('videos_kpi_lifetime_value')}
             </p>
           </div>
@@ -377,12 +377,12 @@ export const AdminRewardVideosView = () => {
                   <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {videosState.items.map((video) => {
                   const effectiveCoin = video.rewardCoin ?? 0;
 
                   return (
-                    <tr key={video.videoId} className="hover:bg-[#F7F5F0]/60">
+                    <tr key={video.videoId} className="hover:bg-[#FCF9F2]/60">
                       <td className={`${ADMIN_TABLE_TD_CLASS} min-w-60`}>
                         <div className="flex items-center gap-3">
                           <button
@@ -390,7 +390,7 @@ export const AdminRewardVideosView = () => {
                             onClick={() => {
                               setPreviewVideo(video);
                             }}
-                            className="relative flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#DAD6CE] bg-[#1C1F26] text-white"
+                            className="relative flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#ECE6DA] bg-[#23272D] text-white"
                             aria-label={t('videos_preview_btn')}
                           >
                             {video.thumbnailUrl ? (
@@ -412,18 +412,18 @@ export const AdminRewardVideosView = () => {
                             )}
                           </button>
                           <div className="min-w-0">
-                            <p className="font-extrabold text-[#1C1F26]">{video.title}</p>
-                            <p className="font-mono text-[11px] text-[#5B6170]">
+                            <p className="font-extrabold text-[#23272D]">{video.title}</p>
+                            <p className="font-mono text-[11px] text-[#7D828A]">
                               #{video.videoId} · {video.aspectRatio} · #{video.displayOrder}
                             </p>
-                            <p className="text-[11px] text-[#5B6170]">
+                            <p className="text-[11px] text-[#7D828A]">
                               {formatDateTimeVi(video.updatedAt)}
                             </p>
                           </div>
                         </div>
                       </td>
                       <td
-                        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#1C1F26]`}
+                        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
                       >
                         100% ({video.durationSeconds}s)
                       </td>
@@ -436,7 +436,7 @@ export const AdminRewardVideosView = () => {
                         </Badge>
                       </td>
                       <td
-                        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#5B6170]`}
+                        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
                       >
                         v{video.version}
                       </td>

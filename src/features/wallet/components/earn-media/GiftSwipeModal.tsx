@@ -516,7 +516,7 @@ const GiftSwipeFeedTrack = (props: {
         const isNearby = Math.abs(index - props.activeIndex) <= 1;
 
         if (!isNearby) {
-          return <div key={product.productId} className="h-full w-full shrink-0 bg-[#0D0F14]" />;
+          return <div key={product.productId} className="h-full w-full shrink-0 bg-[#23272D]" />;
         }
 
         const isRewarded = props.rewardedProductIds.includes(product.productId);
@@ -956,7 +956,7 @@ const OpenGiftSwipeModal = (props: {
         open
         aria-modal="true"
         aria-label={t('swipe_modal_title')}
-        className="relative z-10 m-0 h-dvh w-screen overflow-hidden border-0 bg-[#0D0F14] p-0 text-white select-none sm:aspect-9/16 sm:h-[min(92dvh,860px)] sm:w-auto sm:rounded-[28px] sm:border sm:border-white/15 sm:shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
+        className="relative z-10 m-0 h-dvh w-screen overflow-hidden border-0 bg-[#23272D] p-0 text-white select-none sm:aspect-9/16 sm:h-[min(92dvh,860px)] sm:w-auto sm:rounded-[28px] sm:border sm:border-white/15 sm:shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
       >
         <button
           type="button"

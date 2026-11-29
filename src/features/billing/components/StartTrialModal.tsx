@@ -52,24 +52,24 @@ const TrialActivatedContent = (props: {
       </div>
 
       <div>
-        <h3 className="text-xl font-extrabold tracking-tight text-[#1C1F26]">
+        <h3 className="text-xl font-extrabold tracking-tight text-[#23272D]">
           {t('trial_success_heading', { planName: props.trialResult.entitlement.planName })}
         </h3>
-        <p className="mt-1 text-sm font-medium text-[#5B6170]">
+        <p className="mt-1 text-sm font-medium text-[#7D828A]">
           {t('trial_success_expires', {
             date: formatDateTimeVi(props.trialResult.expiresAt),
           })}
         </p>
       </div>
 
-      <div className="grid w-full grid-cols-1 gap-2.5 rounded-2xl border border-[#DAD6CE] bg-[#F7F5F0] p-4 text-left sm:grid-cols-3">
+      <div className="grid w-full grid-cols-1 gap-2.5 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 text-left sm:grid-cols-3">
         <div className="flex items-center gap-2.5">
           <FeatureIcon name="people" size={34} className="shrink-0" />
           <div>
-            <p className="text-[11px] font-bold text-[#5B6170] uppercase">
+            <p className="text-[11px] font-bold text-[#7D828A] uppercase">
               {t('entitlement_recipients_label')}
             </p>
-            <p className="text-sm font-extrabold text-[#1C1F26]">
+            <p className="text-sm font-extrabold text-[#23272D]">
               {props.trialResult.entitlement.maxRecipients >= 9999
                 ? t('compare_unlimited')
                 : props.trialResult.entitlement.maxRecipients}
@@ -80,10 +80,10 @@ const TrialActivatedContent = (props: {
         <div className="flex items-center gap-2.5">
           <FeatureIcon name="lucky-spin" size={34} className="shrink-0" />
           <div>
-            <p className="text-[11px] font-bold text-[#5B6170] uppercase">
+            <p className="text-[11px] font-bold text-[#7D828A] uppercase">
               {t('entitlement_spins_label')}
             </p>
-            <p className="text-sm font-extrabold text-[#1C1F26]">
+            <p className="text-sm font-extrabold text-[#23272D]">
               {t('entitlement_spins_value', {
                 count: props.trialResult.entitlement.dailyFreeSpins,
               })}
@@ -94,7 +94,7 @@ const TrialActivatedContent = (props: {
         <div className="flex items-center gap-2.5">
           <FeatureIcon name="coin" size={34} className="shrink-0" />
           <div>
-            <p className="text-[11px] font-bold text-[#5B6170] uppercase">
+            <p className="text-[11px] font-bold text-[#7D828A] uppercase">
               {t('entitlement_coins_label')}
             </p>
             <CoinBadge amount={props.trialResult.entitlement.bonusCoins} size="sm" showPlus />
@@ -116,14 +116,14 @@ const TrialActivatedContent = (props: {
           <button
             type="button"
             onClick={props.onManageSubscription}
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-[#DAD6CE] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
           >
             {t('manage_subscription_link')}
           </button>
         ) : (
           <Link
             href="/quan-ly-goi"
-            className="inline-flex h-11 items-center justify-center rounded-full border border-[#DAD6CE] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
           >
             {t('manage_subscription_link')}
           </Link>
@@ -241,7 +241,7 @@ const StartTrialFormBody = (props: {
       />
 
       <div className="flex flex-col gap-2">
-        <span className="text-xs font-bold tracking-[0.08em] text-[#0B6B5D] uppercase">
+        <span className="text-xs font-bold tracking-[0.08em] text-[#EF6B5B] uppercase">
           {t('trial_select_plan_label')}
         </span>
 
@@ -258,8 +258,8 @@ const StartTrialFormBody = (props: {
                 }}
                 className={`flex cursor-pointer flex-col items-start gap-1.5 rounded-2xl border p-3.5 text-left transition-all ${
                   isSelected
-                    ? 'border-[#0E7C6B] bg-[#E2F1EE] ring-1 ring-[#0E7C6B]'
-                    : 'border-[#DAD6CE] bg-white hover:bg-[#F7F5F0]'
+                    ? 'border-[#EF6B5B] bg-[#FDE8E1] ring-1 ring-[#EF6B5B]'
+                    : 'border-[#ECE6DA] bg-white hover:bg-[#FCF9F2]'
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-2">
@@ -268,8 +268,8 @@ const StartTrialFormBody = (props: {
                     <CoinBadge amount={plan.features.bonusCoins} size="sm" showPlus />
                   )}
                 </div>
-                <span className="text-base font-bold text-[#1C1F26]">{plan.name}</span>
-                <span className="text-xs font-semibold text-[#5B6170]">
+                <span className="text-base font-bold text-[#23272D]">{plan.name}</span>
+                <span className="text-xs font-semibold text-[#7D828A]">
                   {t('trial_after_price_note', { price: formatCurrencyVnd(plan.price) })}
                 </span>
               </button>
@@ -278,17 +278,17 @@ const StartTrialFormBody = (props: {
         </div>
 
         {form.formState.errors.planCode?.message && (
-          <p className="text-xs font-semibold text-[#C2321F]" role="alert">
+          <p className="text-xs font-semibold text-[#C83E3B]" role="alert">
             {form.formState.errors.planCode.message}
           </p>
         )}
       </div>
 
       {selectedPlan && (
-        <div className="flex items-center gap-3 rounded-2xl border border-[#DAD6CE] bg-[#F7F5F0] p-3.5">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
           <FeatureIcon name="gift-card" size={42} className="shrink-0" />
-          <div className="min-w-0 flex-1 text-xs leading-relaxed font-semibold text-[#5B6170]">
-            <p className="text-sm font-bold text-[#1C1F26]">
+          <div className="min-w-0 flex-1 text-xs leading-relaxed font-semibold text-[#7D828A]">
+            <p className="text-sm font-bold text-[#23272D]">
               {t('trial_preview_heading', { planName: selectedPlan.name })}
             </p>
             <p>
@@ -301,8 +301,8 @@ const StartTrialFormBody = (props: {
         </div>
       )}
 
-      <div className="flex items-start gap-2 rounded-2xl bg-[#F7F5F0] p-3 text-xs leading-relaxed font-medium text-[#5B6170]">
-        <AppIcon name="clock" size={15} className="mt-0.5 shrink-0 text-[#0E7C6B]" />
+      <div className="flex items-start gap-2 rounded-2xl bg-[#FCF9F2] p-3 text-xs leading-relaxed font-medium text-[#7D828A]">
+        <AppIcon name="clock" size={15} className="mt-0.5 shrink-0 text-[#EF6B5B]" />
         <span>{t('trial_policy_note')}</span>
       </div>
     </form>

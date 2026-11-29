@@ -387,7 +387,7 @@ export const WalletHubView = () => {
         <div>
           <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('hub_eyebrow')}</span>
           <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>{t('hub_title')}</h1>
-          <p className="mt-1.5 text-base font-medium text-[#5B6170] sm:text-lg">
+          <p className="mt-1.5 text-base font-medium text-[#7D828A] sm:text-lg">
             {t('hub_subtitle')}
           </p>
         </div>
