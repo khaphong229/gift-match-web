@@ -5,9 +5,11 @@
 import { assert, describe, expect, it } from 'vitest';
 import {
   evaluatePasswordStrength,
+  ForgotPasswordValidation,
   LoginValidation,
   OtpValidation,
   PASSWORD_REQUIREMENTS,
+  PasswordChangeValidation,
   RegisterValidation,
 } from './AuthValidation';
 
@@ -194,5 +196,62 @@ describe('OtpValidation schema', () => {
   it('rejects OTP code with length different from 6', () => {
     const result = OtpValidation.safeParse({ otp: '123' });
     expect(result.success).toBeFalsy();
+  });
+});
+
+describe('PasswordChangeValidation schema', () => {
+  it('accepts valid password with at least 6 characters and matching confirmation', () => {
+    const result = PasswordChangeValidation.safeParse({
+      password: 'newPassword123',
+      confirmPassword: 'newPassword123',
+    });
+    expect(result.success).toBeTruthy();
+  });
+
+  it('rejects password shorter than 6 characters', () => {
+    const result = PasswordChangeValidation.safeParse({
+      password: '12345',
+      confirmPassword: '12345',
+    });
+    expect(result.success).toBeFalsy();
+    assert(!result.success);
+    expect(result.error.issues[0]?.message).toBe('Mật khẩu phải có tối thiểu 6 ký tự');
+  });
+
+  it('rejects non-matching confirmation password', () => {
+    const result = PasswordChangeValidation.safeParse({
+      password: 'newPassword123',
+      confirmPassword: 'differentPassword123',
+    });
+    expect(result.success).toBeFalsy();
+    assert(!result.success);
+    expect(result.error.issues[0]?.message).toBe('Mật khẩu xác nhận không khớp');
+  });
+});
+
+describe('ForgotPasswordValidation schema', () => {
+  it('accepts valid email address', () => {
+    const result = ForgotPasswordValidation.safeParse({
+      email: 'user@example.com',
+    });
+    expect(result.success).toBeTruthy();
+  });
+
+  it('rejects empty email', () => {
+    const result = ForgotPasswordValidation.safeParse({
+      email: '',
+    });
+    expect(result.success).toBeFalsy();
+    assert(!result.success);
+    expect(result.error.issues[0]?.message).toBe('Vui lòng nhập email');
+  });
+
+  it('rejects invalid email format', () => {
+    const result = ForgotPasswordValidation.safeParse({
+      email: 'not-an-email',
+    });
+    expect(result.success).toBeFalsy();
+    assert(!result.success);
+    expect(result.error.issues[0]?.message).toBe('Email không đúng định dạng');
   });
 });

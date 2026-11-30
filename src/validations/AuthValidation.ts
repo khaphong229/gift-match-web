@@ -111,3 +111,21 @@ export const RegisterValidation = z
 export const OtpValidation = z.object({
   otp: z.string().trim().length(6, { message: 'Mã OTP gồm 6 chữ số' }),
 });
+
+export const PasswordChangeValidation = z
+  .object({
+    password: z.string().min(6, { message: 'Mật khẩu phải có tối thiểu 6 ký tự' }),
+    confirmPassword: z.string().min(1, { message: 'Vui lòng xác nhận mật khẩu' }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['confirmPassword'],
+  });
+
+export const ForgotPasswordValidation = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, { message: 'Vui lòng nhập email' })
+    .pipe(z.email({ message: 'Email không đúng định dạng' })),
+});

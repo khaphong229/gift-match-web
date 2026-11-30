@@ -132,3 +132,14 @@ export type VerifyOtpPayload = {
 export type ResendOtpPayload = {
   email: string;
 };
+
+/** Dữ liệu gửi lên khi yêu cầu liên kết đặt lại mật khẩu */
+export type ForgotPasswordPayload = {
+  email: string;
+};
+
+/** Dữ liệu gửi lên khi đặt lại mật khẩu mới */
+export type ResetPasswordPayload = {
+  password: string;
+  hash: string;
+};

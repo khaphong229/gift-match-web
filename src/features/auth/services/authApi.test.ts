@@ -94,4 +94,29 @@ describe('authApi service', () => {
 
     expect(postSpy).toHaveBeenCalledWith('/auth/email/resend-otp', payload);
   });
+
+  it('posts new password and hash to /auth/reset/password', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
+
+    const payload = {
+      password: 'newPassword123',
+      hash: 'valid-reset-hash-abc',
+    };
+
+    await authApi.resetPassword(payload);
+
+    expect(postSpy).toHaveBeenCalledWith('/auth/reset/password', payload);
+  });
+
+  it('posts email to /auth/forgot/password', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
+
+    const payload = {
+      email: 'user@example.com',
+    };
+
+    await authApi.forgotPassword(payload);
+
+    expect(postSpy).toHaveBeenCalledWith('/auth/forgot/password', payload);
+  });
 });
