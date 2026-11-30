@@ -127,6 +127,49 @@ const SwitchToggle = (props: {
   </div>
 );
 
+const buildReminderFormDefaults = (
+  settings: NotificationSettings | null,
+): Partial<NotificationSettings> => ({
+  remindEvent7Days: settings?.remindEvent7Days ?? true,
+  remindEvent3Days: settings?.remindEvent3Days ?? true,
+  remindEvent1Day: settings?.remindEvent1Day ?? true,
+  remindEventSameDay: settings?.remindEventSameDay ?? false,
+  giftRecommendations: settings?.giftRecommendations ?? true,
+  priceDropAlerts: settings?.priceDropAlerts ?? false,
+});
+
+const buildChannelFormDefaults = (
+  settings: NotificationSettings | null,
+): Partial<NotificationSettings> => ({
+  promotionsAndVouchers: settings?.promotionsAndVouchers ?? false,
+  dailyCheckinReminder: settings?.dailyCheckinReminder ?? true,
+  luckySpinReminder: settings?.luckySpinReminder ?? false,
+  channelInApp: settings?.channelInApp ?? true,
+  channelWebPush: settings?.channelWebPush ?? true,
+  channelEmail: settings?.channelEmail ?? true,
+});
+
+const buildInitialNotificationFormData = (
+  settings: NotificationSettings | null,
+): Partial<NotificationSettings> => ({
+  ...buildReminderFormDefaults(settings),
+  ...buildChannelFormDefaults(settings),
+});
+
+const syncWebPushPreference = async (enabled: boolean) => {
+  if (enabled) {
+    const res = await subscribeToPushNotifications();
+    if (!res.success && res.permission === 'denied') {
+      console.warn(
+        'Trình duyệt đang chặn thông báo. Vui lòng bật lại quyền Thông báo trên thanh địa chỉ trình duyệt để kích hoạt.',
+      );
+    }
+    return;
+  }
+
+  await unsubscribeFromPushNotifications();
+};
+
 export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   isOpen,
   settings,
@@ -198,15 +241,15 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
       {/* Modal Dialog Content */}
       <div className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[28px] border border-[#DAD6CE] bg-[#F7F5F0] p-6 shadow-2xl sm:p-8">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#DAD6CE] pb-4">
+        <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-4">
           <div>
             <h2
               id="notification-settings-title"
-              className="text-xl font-bold tracking-tight text-[#1C1F26]"
+              className="text-xl font-bold tracking-tight text-[#23272D]"
             >
               Cấu hình thông báo
             </h2>
-            <p className="mt-1 text-xs font-semibold text-[#5B6170]">
+            <p className="mt-1 text-xs font-semibold text-[#7D828A]">
               Tùy chỉnh các thông báo GiGi gửi đến bạn và các kênh nhận tin.
             </p>
           </div>
@@ -214,7 +257,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng popup"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#5B6170] transition-colors hover:bg-[#EFECE6] hover:text-[#1C1F26]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#7D828A] transition-colors hover:bg-[#F3EFE6] hover:text-[#23272D]"
           >
             <svg
               width="18"
@@ -235,17 +278,17 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
         {/* Content Body */}
         <div className="mt-6 flex flex-col gap-6">
           {/* Section 1: Thông báo bảo mật (BẮT BUỘC) */}
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-5 shadow-2xs">
-            <div className="flex items-center justify-between border-b border-[#E2DED6] pb-2.5">
-              <span className="text-xs font-black tracking-wider text-[#1C1F26] uppercase">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-2.5">
+              <span className="text-xs font-black tracking-wider text-[#23272D] uppercase">
                 1. Thông báo an toàn & bảo mật
               </span>
-              <span className="rounded-full bg-[#E2F1EE] px-2.5 py-0.5 text-[11px] font-bold text-[#0E7C6B]">
+              <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-[11px] font-bold text-[#EF6B5B]">
                 Bắt buộc
               </span>
             </div>
 
-            <div className="divide-y divide-[#F0ECE1]">
+            <div className="divide-y divide-[#F3EFE6]">
               <SwitchToggle
                 id="sec-account"
                 label="Bảo mật tài khoản & OTP"
@@ -270,14 +313,14 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
           </div>
 
           {/* Section 2: Nhắc hẹn & Gợi ý quà (TÙY CHỌN) */}
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-5 shadow-2xs">
-            <div className="border-b border-[#E2DED6] pb-2.5">
-              <span className="text-xs font-black tracking-wider text-[#1C1F26] uppercase">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-2xs">
+            <div className="border-b border-[#ECE6DA] pb-2.5">
+              <span className="text-xs font-black tracking-wider text-[#23272D] uppercase">
                 2. Nhắc nhở sự kiện & Gợi ý quà
               </span>
             </div>
 
-            <div className="divide-y divide-[#F0ECE1]">
+            <div className="divide-y divide-[#F3EFE6]">
               <SwitchToggle
                 id="remind-7"
                 label="Nhắc trước 7 ngày"
@@ -453,14 +496,14 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
           </div>
 
           {/* Section 3: Kênh nhận thông báo */}
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-5 shadow-2xs">
-            <div className="border-b border-[#E2DED6] pb-2.5">
-              <span className="text-xs font-black tracking-wider text-[#1C1F26] uppercase">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-2xs">
+            <div className="border-b border-[#ECE6DA] pb-2.5">
+              <span className="text-xs font-black tracking-wider text-[#23272D] uppercase">
                 3. Kênh nhận tin
               </span>
             </div>
 
-            <div className="divide-y divide-[#F0ECE1]">
+            <div className="divide-y divide-[#F3EFE6]">
               <SwitchToggle
                 id="channel-inapp"
                 label="Thông báo trong ứng dụng (In-app)"
@@ -493,7 +536,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-8 flex items-center justify-end gap-3 border-t border-[#DAD6CE] pt-5">
+        <div className="mt-8 flex items-center justify-end gap-3 border-t border-[#ECE6DA] pt-5">
           {saveSuccess && (
             <span className="text-xs font-bold text-[#0E7C6B]">✓ Đã lưu cài đặt thành công!</span>
           )}
@@ -501,7 +544,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={saving || isLoading}
-            className="inline-flex h-10 items-center justify-center rounded-full border border-[#DAD6CE] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#EFECE6]"
+            className="inline-flex h-10 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
           >
             Hủy
           </button>
@@ -509,7 +552,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
             type="button"
             onClick={handleSave}
             disabled={saving || isLoading}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white shadow-md transition-all hover:bg-[#0A5F52] active:scale-98 disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white shadow-md transition-all hover:bg-[#D95D4C] active:scale-98 disabled:opacity-50"
           >
             {saving ? 'Đang lưu...' : 'Lưu cấu hình'}
           </button>

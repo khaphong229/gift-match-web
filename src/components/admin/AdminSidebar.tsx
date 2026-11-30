@@ -74,12 +74,12 @@ const WalletNavIcon = (props: IconComponentProps) => (
  */
 const getBadgeClasses = (active: boolean, variant?: 'primary' | 'warning' | 'neutral'): string => {
   if (active) {
-    return 'bg-white/20 text-white';
+    return 'bg-[#EF6B5B] text-white';
   }
   if (variant === 'warning') {
-    return 'bg-[#F2B544]/20 text-[#F2B544]';
+    return 'bg-[#FDF3D8] text-[#7A5300]';
   }
-  return 'bg-[#202530] text-[#A6ABB8]';
+  return 'bg-[#F3EFE6] text-[#7D828A]';
 };
 
 /**
@@ -132,9 +132,7 @@ const SidebarLeafLink = (props: { item: LeafNavItem; active: boolean; onClose?: 
       href={props.item.href}
       onClick={props.onClose}
       className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all ${
-        props.active
-          ? 'bg-[#0E7C6B] text-white shadow-[0_4px_16px_rgba(14,124,107,0.35)]'
-          : 'text-[#A6ABB8] hover:bg-[#202530] hover:text-white'
+        props.active ? 'bg-[#FDE8E1] text-[#D95D4C]' : 'text-[#23272D] hover:bg-[#FCF9F2]'
       }`}
     >
       <div className="flex items-center gap-3">
@@ -142,7 +140,7 @@ const SidebarLeafLink = (props: { item: LeafNavItem; active: boolean; onClose?: 
           size={20}
           strokeWidth={props.active ? 2.4 : 2}
           className={`shrink-0 transition-colors ${
-            props.active ? 'text-white' : 'text-[#878D9F] group-hover:text-white'
+            props.active ? 'text-[#D95D4C]' : 'text-[#7D828A] group-hover:text-[#23272D]'
           }`}
         />
         <span>{props.item.label}</span>
@@ -186,8 +184,8 @@ const SidebarExpandableGroup = (props: {
         onClick={props.onToggle}
         className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
           props.hasActiveChild
-            ? 'bg-[#1C222D] text-white ring-1 ring-[#0E7C6B]/40'
-            : 'text-[#A6ABB8] hover:bg-[#202530] hover:text-white'
+            ? 'bg-[#FDE8E1]/60 text-[#D95D4C] ring-1 ring-[#EF6B5B]/30'
+            : 'text-[#23272D] hover:bg-[#FCF9F2]'
         }`}
       >
         <div className="flex items-center gap-3">
@@ -195,7 +193,7 @@ const SidebarExpandableGroup = (props: {
             size={20}
             strokeWidth={props.hasActiveChild ? 2.3 : 2}
             className={`shrink-0 transition-colors ${
-              props.hasActiveChild ? 'text-[#34D399]' : 'text-[#878D9F] group-hover:text-white'
+              props.hasActiveChild ? 'text-[#EF6B5B]' : 'text-[#7D828A] group-hover:text-[#23272D]'
             }`}
           />
           <span>{props.group.label}</span>
@@ -204,13 +202,15 @@ const SidebarExpandableGroup = (props: {
         <ChevronDownIcon
           size={16}
           className={`shrink-0 transition-transform duration-200 ${
-            props.expanded ? 'rotate-180 text-white' : 'text-[#6F768A] group-hover:text-white'
+            props.expanded
+              ? 'rotate-180 text-[#23272D]'
+              : 'text-[#7D828A] group-hover:text-[#23272D]'
           }`}
         />
       </button>
 
       {props.expanded && (
-        <div className="mt-1 ml-5 flex flex-col gap-1 border-l border-[#2A2E39] pl-3">
+        <div className="mt-1 ml-5 flex flex-col gap-1 border-l border-[#ECE6DA] pl-3">
           {props.group.children.map((sub) => {
             const subActive = isNavHrefActive(props.pathname, sub.href);
 
@@ -221,8 +221,8 @@ const SidebarExpandableGroup = (props: {
                 onClick={props.onClose}
                 className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-all ${
                   subActive
-                    ? 'bg-[#0E7C6B] text-white shadow-[0_4px_14px_rgba(14,124,107,0.32)]'
-                    : 'text-[#A6ABB8] hover:bg-[#202530] hover:text-white'
+                    ? 'bg-[#FDE8E1] text-[#D95D4C]'
+                    : 'text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D]'
                 }`}
               >
                 <AppIcon
@@ -230,7 +230,7 @@ const SidebarExpandableGroup = (props: {
                   size={16}
                   strokeWidth={subActive ? 2.3 : 1.9}
                   className={`shrink-0 transition-colors ${
-                    subActive ? 'text-white' : 'text-[#878D9F] group-hover:text-white'
+                    subActive ? 'text-[#D95D4C]' : 'text-[#7D828A] group-hover:text-[#23272D]'
                   }`}
                 />
                 <span>{sub.label}</span>
@@ -356,18 +356,18 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-5 text-white">
+    <div className="flex h-full flex-col justify-between p-5 text-[#23272D]">
       <div
         className="min-h-0 flex-1 overflow-y-auto pr-1"
-        style={{ scrollbarWidth: 'thin', scrollbarColor: '#2A2E39 transparent' }}
+        style={{ scrollbarWidth: 'thin', scrollbarColor: '#ECE6DA transparent' }}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between border-b border-[#2A2E39] pb-5">
+        <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-5">
           <Link href="/admin" className="flex items-center gap-3">
             <GigiMark size={38} />
             <div className="flex flex-col">
-              <span className="text-lg font-black tracking-tight text-white">GiftMatch</span>
-              <span className="text-[10px] font-extrabold tracking-widest text-[#F2B544] uppercase">
+              <span className="text-lg font-black tracking-tight text-[#23272D]">GiftMatch</span>
+              <span className="text-[10px] font-extrabold tracking-widest text-[#EF6B5B] uppercase">
                 Admin Portal
               </span>
             </div>
@@ -378,7 +378,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
             <button
               type="button"
               onClick={props.onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A6ABB8] hover:bg-[#202530] hover:text-white lg:hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D] lg:hidden"
               aria-label={t('close_sidebar_aria')}
             >
               <CloseIcon size={18} />
@@ -387,7 +387,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
         </div>
 
         {/* Section Label */}
-        <div className="mt-5 px-3 text-[11px] font-bold tracking-wider text-[#6F768A] uppercase">
+        <div className="mt-5 px-3 text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
           {t('section_main')}
         </div>
 
@@ -423,16 +423,16 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       </div>
 
       {/* Footer link: Return to public client */}
-      <div className="border-t border-[#2A2E39] pt-4">
+      <div className="border-t border-[#ECE6DA] pt-4">
         <Link
           href="/"
-          className="flex items-center justify-between rounded-xl border border-[#2A2E39] bg-[#1A1E26] px-3.5 py-2.5 text-xs font-semibold text-[#A6ABB8] transition-all hover:border-[#0E7C6B]/40 hover:bg-[#202530] hover:text-white"
+          className="flex items-center justify-between rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2.5 text-xs font-semibold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1]/50 hover:text-[#EF6B5B]"
         >
           <div className="flex items-center gap-2">
             <ArrowLeftIcon size={16} />
             <span>{t('back_to_client')}</span>
           </div>
-          <span className="rounded bg-[#2A2E39] px-1.5 py-0.5 text-[10px] text-[#A6ABB8]">
+          <span className="rounded bg-[#F3EFE6] px-1.5 py-0.5 text-[10px] text-[#7D828A]">
             Client
           </span>
         </Link>
@@ -443,7 +443,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
   return (
     <>
       {/* Desktop Sidebar (Fixed width) */}
-      <aside className="hidden w-68 shrink-0 border-r border-[#2A2E39] bg-[#13161C] lg:block">
+      <aside className="hidden w-68 shrink-0 border-r border-[#ECE6DA] bg-white lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -452,14 +452,14 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
         <button
           type="button"
           onClick={props.onClose}
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-opacity lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs transition-opacity lg:hidden"
           aria-label={t('close_menu_aria')}
         />
       )}
 
       {/* Mobile Drawer Panel */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 transform bg-[#13161C] shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 transform border-r border-[#ECE6DA] bg-white shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
           props.isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

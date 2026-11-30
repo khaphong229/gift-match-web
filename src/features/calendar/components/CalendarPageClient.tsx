@@ -55,16 +55,16 @@ export const CalendarPageClient = () => {
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-[#1C1F26] sm:text-[28px]">
+          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-[#23272D] sm:text-[28px]">
             {t('title')}
           </h1>
-          <p className="mt-0.5 text-xs font-medium text-[#5B6170] sm:text-sm">{t('subtitle')}</p>
+          <p className="mt-0.5 text-xs font-medium text-[#7D828A] sm:text-sm">{t('subtitle')}</p>
         </div>
 
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="inline-flex h-[42px] items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#0E7C6B] px-5 text-[14px] font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#0A5F52]"
+          className="inline-flex h-[42px] items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#EF6B5B] px-5 text-[14px] font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#D95D4C]"
         >
           <PlusIcon size={16} strokeWidth={2.4} />
           <span>{t('add_event_button')}</span>
@@ -74,7 +74,7 @@ export const CalendarPageClient = () => {
       {errors.length > 0 && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D9573D] bg-[#FCE8E2] px-4 py-2.5 text-sm font-semibold text-[#B5432C]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D95D4C] bg-[#FDE8E1] px-4 py-2.5 text-sm font-semibold text-[#D95D4C]"
         >
           <span>{errors.join(' · ')}</span>
           <button

@@ -35,24 +35,24 @@ export const HomeHeroBanner = (props: { className?: string }) => {
     {
       id: 'pill-1',
       avatar: 'LN',
-      avatarBg: '#4F5BD5',
-      textColor: '#FFFFFF',
+      avatarBg: '#FDE8E1',
+      textColor: '#D95D4C',
       label: 'Chị Lan · còn 3 ngày',
       href: '/goi-y-qua?q=Chị+Lan+sinh+nhật',
     },
     {
       id: 'pill-2',
       avatar: 'MI',
-      avatarBg: '#8FD3C7',
-      textColor: '#1C1F26',
+      avatarBg: '#FDE8E1',
+      textColor: '#D95D4C',
       label: 'Minh · kỷ niệm 25/10',
       href: '/goi-y-qua?q=Minh+kỷ+niệm',
     },
     {
       id: 'pill-3',
       avatar: 'MẸ',
-      avatarBg: '#F2B544',
-      textColor: '#1C1F26',
+      avatarBg: '#FDF3D8',
+      textColor: '#7A5300',
       label: 'Mẹ · 20/10',
       href: '/goi-y-qua?q=Mẹ+20/10',
     },
@@ -60,46 +60,27 @@ export const HomeHeroBanner = (props: { className?: string }) => {
 
   return (
     <section
-      className={`relative overflow-hidden rounded-[36px] bg-[#0E7C6B] px-6 py-8 text-white shadow-lg sm:px-10 sm:py-10 lg:px-12 ${
+      className={`relative overflow-hidden rounded-[28px] border border-[#ECE6DA] bg-white px-6 py-8 text-[#23272D] shadow-xs sm:px-10 sm:py-10 lg:px-12 ${
         props.className ?? ''
       }`}
     >
-      {/* Nền đồ họa SVG uốn lượn trang trí */}
-      <svg
-        width="1200"
-        height="300"
-        viewBox="0 0 1200 300"
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-0 h-full w-full opacity-80"
-      >
-        <circle cx="1030" cy="150" r="190" fill="#0A5F52" />
-        <circle cx="1150" cy="40" r="44" fill="#F2B544" />
-        <path
-          d="M560 280 C 700 200 820 300 960 230"
-          fill="none"
-          stroke="#8FD3C7"
-          strokeWidth="2"
-          opacity=".5"
-        />
-      </svg>
-
       <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
         {/* Cột trái: Lời chào, Tìm kiếm và Phím tắt sự kiện */}
         <div className="flex max-w-2xl flex-1 flex-col gap-4 sm:gap-5">
-          <span className="text-xs font-bold tracking-[0.14em] text-[#F2B544] uppercase sm:text-sm">
+          <span className="inline-flex w-fit rounded-full bg-[#FDE8E1] px-3 py-1 text-xs font-bold text-[#D95D4C]">
             Gợi ý quà tặng chuẩn ý
           </span>
 
-          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl lg:leading-[1.12]">
+          <h1 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl lg:text-5xl lg:leading-[1.12]">
             Chào {displayName}! Hôm nay tặng quà cho ai?
           </h1>
 
           {/* Thanh tìm kiếm trực quan kết nối trực tiếp với GiGi AI Matching */}
           <form
             onSubmit={handleSearchSubmit}
-            className="relative flex h-14 w-full max-w-[560px] items-center rounded-full bg-white pr-1.5 pl-4 shadow-xl"
+            className="relative flex h-14 w-full max-w-[560px] items-center rounded-full border border-[#ECE6DA] bg-[#FCF9F2] pr-1.5 pl-4 transition-colors focus-within:border-[#EF6B5B] focus-within:bg-white"
           >
-            <SearchIcon size={20} className="shrink-0 text-[#5B6170]" />
+            <SearchIcon size={20} className="shrink-0 text-[#7D828A]" />
             <input
               type="text"
               value={searchQuery}
@@ -107,11 +88,11 @@ export const HomeHeroBanner = (props: { className?: string }) => {
                 setSearchQuery(e.target.value);
               }}
               placeholder="Tặng ai, dịp gì? VD: “Người yêu, 20/11, 500K”"
-              className="w-full bg-transparent px-3 text-sm font-semibold text-[#1C1F26] placeholder-[#5B6170] outline-none"
+              className="w-full bg-transparent px-3 text-sm font-medium text-[#23272D] placeholder-[#7D828A] outline-none"
             />
             <button
               type="submit"
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#1C1F26] transition-transform hover:scale-105 active:scale-95"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#EF6B5B] px-5 text-sm font-medium text-white transition-colors hover:bg-[#D95D4C]"
             >
               <span>Tìm quà</span>
               <ArrowRightIcon size={16} />
@@ -124,11 +105,11 @@ export const HomeHeroBanner = (props: { className?: string }) => {
               <Link
                 key={pill.id}
                 href={pill.href}
-                className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-xs transition-colors hover:bg-white/25 sm:text-sm"
+                className="inline-flex items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1.5 text-xs font-semibold text-[#23272D] transition-colors hover:border-[#EF6B5B] hover:bg-[#FDE8E1] sm:text-sm"
               >
                 <span
                   style={{ backgroundColor: pill.avatarBg, color: pill.textColor }}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-black"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
                 >
                   {pill.avatar}
                 </span>

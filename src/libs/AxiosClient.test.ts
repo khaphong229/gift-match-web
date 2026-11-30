@@ -3,6 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { AxiosResponseWithMeta } from './AxiosClient';
 import {
   ApiError,
   axiosClient,
@@ -127,6 +128,72 @@ describe('AxiosClient', () => {
     it('provides a default singleton instance configured with API Gateway URL ending in /api/v1', () => {
       expect(axiosClient.defaults.baseURL).toMatch(/\/api\/v1$/u);
       expect(axiosClient.defaults.headers['Content-Type']).toBe('application/json');
+    });
+
+    it('preserves /v1 in baseURL and avoids duplicating /v1 or /api/v1 prefixes', async () => {
+      const client = createAxiosClient({
+        baseURL: 'http://localhost:8080/api/v1/',
+      });
+      const requestedUrls: string[] = [];
+
+      client.defaults.adapter = async (config) => {
+        requestedUrls.push(`${config.baseURL ?? ''}${config.url ?? ''}`);
+        await Promise.all([]);
+        return {
+          data: { ok: true },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        };
+      };
+
+      expect(client.defaults.baseURL).toBe('http://localhost:8080/api/v1');
+
+      await client.post('/auth/email/login', {});
+      await client.get('/v1/events');
+      await client.get('/api/v1/products');
+
+      expect(requestedUrls).toStrictEqual([
+        'http://localhost:8080/api/v1/auth/email/login',
+        'http://localhost:8080/api/v1/events',
+        'http://localhost:8080/api/v1/products',
+      ]);
+    });
+
+    it('preserves top-level pagination meta on axios response when unwrapping paginated envelopes', async () => {
+      const client = createAxiosClient({
+        baseURL: 'http://localhost:8080/api/v1',
+      });
+      const expectedMeta = {
+        page: 1,
+        limit: 8,
+        total: 12,
+        totalPages: 2,
+        hasNext: true,
+        hasPrev: false,
+      };
+      client.defaults.adapter = async (config) => {
+        await Promise.all([]);
+        return {
+          data: {
+            success: true,
+            statusCode: 200,
+            message: 'Thành công',
+            data: [{ id: 'wd-1' }],
+            meta: expectedMeta,
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        };
+      };
+
+      const response: AxiosResponseWithMeta = await client.get('/wallet/withdrawals');
+
+      expect(response.data).toStrictEqual([{ id: 'wd-1' }]);
+      expect(response.meta).toStrictEqual(expectedMeta);
     });
   });
 

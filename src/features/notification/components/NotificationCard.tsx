@@ -109,8 +109,8 @@ export const NotificationCard: FC<NotificationCardProps> = ({
       onClick={handleCardClick}
       className={`group relative flex cursor-pointer items-center gap-4 rounded-[20px] p-4 transition-all sm:p-5 ${
         isUnread
-          ? 'border border-[#DAD6CE] bg-[#E2F1EE] shadow-xs'
-          : 'border-2 border-[#E2DED6] bg-white hover:border-[#DAD6CE]'
+          ? 'border border-[#ECE6DA] bg-[#FDE8E1] shadow-xs'
+          : 'border-2 border-[#ECE6DA] bg-white hover:border-[#ECE6DA]'
       }`}
     >
       {/* GiGi Mascot Icon */}
@@ -167,7 +167,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
           <span
             aria-label="Chưa đọc"
             title="Chưa đọc"
-            className="h-3 w-3 shrink-0 rounded-full border border-[#DAD6CE] bg-[#8FD3C7]"
+            className="h-3 w-3 shrink-0 rounded-full border border-[#ECE6DA] bg-[#FDE8E1]"
           />
         )}
 

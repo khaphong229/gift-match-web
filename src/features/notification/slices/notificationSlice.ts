@@ -147,7 +147,8 @@ export const fetchNotificationSettings = createAsyncThunk<NotificationSettings>(
 
 export const updateNotificationSettingsThunk = createAsyncThunk<
   NotificationSettings,
-  Partial<NotificationSettings>
+  Partial<NotificationSettings>,
+  { rejectValue: string }
 >('notification/updateSettings', async (payload, { rejectWithValue }) => {
   try {
     const res = await notificationApi.updateSettings(payload);

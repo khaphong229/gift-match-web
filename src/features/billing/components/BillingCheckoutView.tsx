@@ -1,69 +1,68 @@
 'use client';
 
 /**
- * BillingCheckoutView — Màn hình thanh toán Gói Cao Cấp (`/thanh-toan`) qua cổng Tingee (`SVC-5`).
+ * BillingCheckoutView — Màn hình thanh toán QR payOS 2 cột (`/thanh-toan`, `SVC-5`).
  *
- * Luồng chạy gọn ngay trên `/thanh-toan` (không tạo trang mới):
- * - Cột 1: Chọn phương thức `BANK_TRANSFER` (VietQR Tingee) hoặc `DIRECT_DEBIT` (Trích nợ tự động Tingee).
- * - Cột 2: Chi tiết VietQR hoặc thẻ Mandate Direct Debit (mở `DirectDebitAuthorizeModal`, hỗ trợ hủy liên kết).
- * - Cột 3: Tóm tắt gói trả phí (`PLUS` / `PRO`), mã ưu đãi và công tắc `autoRenewConsent`.
- * - Màn chờ đối soát tại chỗ (`PaymentPendingPanel`): hiển thị QR thực từ Tingee, đếm ngược `expiresAt`,
- *   tự động gọi đối soát `reconcile=true` mỗi 5 giây và dọn sạch `clearInterval` khi kết thúc.
- * - Chỉ hiển thị `PaymentSuccessModal` khi backend xác thực `isVerifiedPaid === true`.
+ * Bố cục thống nhất:
+ * - Cột trái: Mã QR payOS thực, thông tin chuyển khoản kèm sao chép nhanh, đếm ngược `expiresAt`,
+ *   trạng thái đối soát tự động mỗi 5 giây (`reconcile=true`) và nút kiểm tra ngay.
+ * - Cột phải: Bảng tính tiền chi tiết gồm Tiền gốc, Mã giảm giá, Thuế VAT và Giá cuối cùng,
+ *   kèm nút mở hộp thoại nhập/đổi mã giảm giá để tạo lại mã QR theo giá mới.
+ * - Chỉ mở `PaymentSuccessModal` khi backend xác thực `isVerifiedPaid === true`.
  */
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import type { UseFormRegisterReturn } from 'react-hook-form';
-import { useForm, useWatch } from 'react-hook-form';
-import { AppIcon, CheckIcon, FeatureIcon, GigiMascot } from '@/components/icons';
-import { BackButton, Badge, Button, InlineAlert } from '@/components/ui';
+import { AppIcon, CheckIcon, FeatureIcon } from '@/components/icons';
+import { BackButton, Badge, Button, InlineAlert, Toast } from '@/components/ui';
 import { DEFAULT_SUBSCRIPTION_PLANS } from '@/features/billing/constants/billingPlans';
 import {
-  authorizeDirectDebitMandate,
+  CLIENT_BILLING_CARD_CLASS,
+  CLIENT_BILLING_CONTAINER_CLASS,
+  CLIENT_BILLING_EYEBROW_CLASS,
+  CLIENT_BILLING_PAGE_TITLE_CLASS,
+} from '@/features/billing/constants/clientLayout';
+import {
   clearBillingError,
-  clearDirectDebitError,
+  clearCheckoutVoucher,
   createSubscriptionCheckout,
-  fetchDirectDebitBanks,
-  fetchDirectDebitMandateStatus,
   fetchMySubscription,
   fetchSubscriptionPlans,
+  previewCheckoutVoucher,
   reconcileCheckoutOrder,
   reconcilePaymentStatus,
-  resetActiveCheckout,
-  resetDirectDebitAuthResult,
   selectBillingPlan,
   selectSubscriptionPlanCode,
-  unlinkDirectDebitMandate,
 } from '@/features/billing/slices/billingSlice';
 import type {
-  AuthorizeDirectDebitMandateRequestDto,
+  AppliedCheckoutVoucherDto,
   CheckoutOrderDetailResponseDto,
   CheckoutOrderStatus,
-  CheckoutPaymentMethod,
   CheckoutSubscriptionResponseDto,
-  DirectDebitMandateStatusQueryDto,
-  DirectDebitMandateStatusResponseDto,
   PaidBillingPlanId,
+  PreviewCheckoutVoucherResponseDto,
+  SubscriptionMeResponseDto,
   SubscriptionPlanDto,
+  SubscriptionTier,
 } from '@/features/billing/types';
 import {
   calculateRemainingSeconds,
+  calculateSubscriptionVatPricing,
   createIdempotencyKey,
+  DEFAULT_SUBSCRIPTION_VAT_RATE,
   formatCountdownMmSs,
+  formatDateTimeVi,
   isTerminalFailureStatus,
   resolveVerifiedPaymentSummary,
 } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
-import type { BillingCheckoutFormValues } from '@/validations/BillingValidation';
-import { BillingCheckoutValidation } from '@/validations/BillingValidation';
-import { DirectDebitAuthorizeModal } from './DirectDebitAuthorizeModal';
 import { PaymentSuccessModal } from './PaymentSuccessModal';
+import { SubscriptionManageModal } from './SubscriptionManageModal';
+import { UpgradeVoucherModal } from './UpgradeVoucherModal';
 
 const RECONCILE_POLL_INTERVAL_MS = 5000;
 const COUNTDOWN_TICK_MS = 1000;
@@ -98,29 +97,121 @@ const QR_CELL_COORDS: readonly (readonly [number, number])[] = [
   [160, 160],
 ];
 
-const FALLBACK_PLUS_PLAN: SubscriptionPlanDto = {
+const FALLBACK_PAID_PLAN: SubscriptionPlanDto = {
   id: 2,
-  code: 'PLUS_MONTHLY',
-  tier: 'PLUS',
-  name: 'GiftMatch Plus',
-  description: 'Không quảng cáo, mở rộng hồ sơ người nhận và nhận xu thưởng hàng tháng.',
-  price: 79_000,
+  code: 'PRO_MONTHLY',
+  tier: 'PRO',
+  name: 'GiftMatch Pro',
+  description: 'Trải nghiệm trọn vẹn với hạn mức cao, không quảng cáo và xu thưởng mỗi chu kỳ.',
+  price: 149_000,
   currency: 'VND',
   billingCycleDays: 30,
   features: {
-    maxRecipients: 30,
-    dailyFreeSpins: 3,
-    bonusCoins: 300,
+    maxRecipients: 100,
+    dailyFreeSpins: 5,
+    bonusCoins: 800,
     adFree: true,
     aiDeepInsights: true,
-    prioritySupport: false,
+    prioritySupport: true,
   },
 };
 
+const VIETQR_BANK_DISPLAY_NAMES: Readonly<Record<string, string>> = {
+  MBB: 'MBBank (MB)',
+  MB: 'MBBank (MB)',
+  '970422': 'MBBank (MB)',
+  VCB: 'Vietcombank (VCB)',
+  '970436': 'Vietcombank (VCB)',
+  BIDV: 'BIDV',
+  '970418': 'BIDV',
+  TCB: 'Techcombank (TCB)',
+  '970407': 'Techcombank (TCB)',
+  ACB: 'ACB',
+  '970416': 'ACB',
+  VPB: 'VPBank (VPB)',
+  '970432': 'VPBank (VPB)',
+  TPB: 'TPBank (TPB)',
+  '970423': 'TPBank (TPB)',
+  OCB: 'OCB',
+  '970448': 'OCB',
+  HDB: 'HDBank (HDB)',
+  '970437': 'HDBank (HDB)',
+  CTG: 'VietinBank (CTG)',
+  '970415': 'VietinBank (CTG)',
+  STB: 'Sacombank (STB)',
+  '970403': 'Sacombank (STB)',
+  VIB: 'VIB',
+  '970441': 'VIB',
+  SHB: 'SHB',
+  '970443': 'SHB',
+  VBA: 'Agribank',
+  AGRIBANK: 'Agribank',
+  '970405': 'Agribank',
+};
+
+type CheckoutOrderSource = CheckoutOrderDetailResponseDto | CheckoutSubscriptionResponseDto;
+
+type ResolvedOrderQrData = {
+  orderId: string;
+  orderCode: string;
+  amountVnd: number;
+  qrCodeUrl: string | null;
+  bankName: string | null;
+  accountName: string | null;
+  qrAccount: string | null;
+  transferContent: string;
+  expiresAt: string | null;
+  orderStatus: CheckoutOrderStatus;
+};
+
+type ResolvedCheckoutPricing = {
+  planName: string;
+  planTier: SubscriptionTier;
+  billingCycleDays: number;
+  originalAmount: number;
+  discountAmount: number;
+  vatRate: number;
+  taxAmount: number;
+  finalAmount: number;
+  originalTotalWithVat: number;
+  appliedVoucher: AppliedCheckoutVoucherDto | null;
+};
+
 /**
- * Resolves the initial paid `planCode` from URL parameters, Redux selection, or legacy cycle hint.
+ * Returns the first non-empty string in an ordered candidate list.
  *
- * @param options - Query planCode, stored Redux planCode, legacy cycle ID, and paid catalog plans.
+ * @param values - Candidate nullable strings in priority order.
+ * @returns First non-empty string, or `null`.
+ */
+const pickFirstString = (values: (string | null | undefined)[]): string | null => {
+  for (const value of values) {
+    if (typeof value === 'string' && value.length > 0) {
+      return value;
+    }
+  }
+  return null;
+};
+
+/**
+ * Returns the first finite number in an ordered candidate list.
+ *
+ * @param values - Candidate numbers in priority order.
+ * @param fallback - Default numeric value when all candidates are undefined.
+ * @returns First defined finite number, or `fallback`.
+ */
+const pickFirstNumber = (values: (number | undefined)[], fallback: number): number => {
+  for (const value of values) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return value;
+    }
+  }
+  return fallback;
+};
+
+/**
+ * Resolves the initial paid `planCode` from URL params, Redux selection, or legacy cycle hint.
+ *
+ * @param options - Route planCode, stored planCode, legacy cycle ID, and paid catalog plans.
  * @returns Non-free subscription `planCode`.
  */
 const resolveInitialPlanCode = (options: {
@@ -146,7 +237,316 @@ const resolveInitialPlanCode = (options: {
     }
   }
 
-  return options.paidPlans[0]?.code ?? 'PLUS_MONTHLY';
+  return options.paidPlans[0]?.code ?? 'PRO_MONTHLY';
+};
+
+/**
+ * Formats a bank code, BIN, or name returned by payOS into a readable bank display name.
+ *
+ * @param bankName - Raw bank code, BIN, or name from backend payload.
+ * @returns Readable bank name or `'payOS VietQR'` fallback.
+ */
+const formatPayosBankName = (bankName: string | null): string => {
+  const trimmed = bankName?.trim();
+  if (!trimmed) {
+    return 'payOS VietQR';
+  }
+  const upper = trimmed.toUpperCase();
+  return VIETQR_BANK_DISPLAY_NAMES[upper] ?? trimmed;
+};
+
+/**
+ * Returns the paid subscription catalog from Redux state or the default fallback list.
+ *
+ * @param plans - Public catalog plans loaded from the backend.
+ * @returns Array of paid subscription plans.
+ */
+const resolvePaidCatalogPlans = (plans: SubscriptionPlanDto[]): SubscriptionPlanDto[] => {
+  const catalogPaidPlans = plans.filter((plan) => plan.tier !== 'FREE' && plan.price > 0);
+  if (catalogPaidPlans.length > 0) {
+    return catalogPaidPlans;
+  }
+  return DEFAULT_SUBSCRIPTION_PLANS.filter((plan) => plan.tier !== 'FREE');
+};
+
+/**
+ * Finds the selected paid plan matching `planCode` with a safe fallback.
+ *
+ * @param paidPlans - Paid subscription plans.
+ * @param planCode - Target plan code.
+ * @returns Matching `SubscriptionPlanDto`.
+ */
+const resolveSelectedPaidPlan = (
+  paidPlans: SubscriptionPlanDto[],
+  planCode: string,
+): SubscriptionPlanDto =>
+  paidPlans.find((plan) => plan.code.toUpperCase() === planCode.toUpperCase()) ??
+  paidPlans[0] ??
+  FALLBACK_PAID_PLAN;
+
+/**
+ * Checks whether an order object matches the current route's `orderId` or selected `planCode`.
+ *
+ * @param options - Candidate order, route `orderId`, and target `planCode`.
+ * @returns Matching order when valid for the route, otherwise `null`.
+ */
+const matchRouteOrder = <T extends CheckoutOrderSource>(options: {
+  order: T | null;
+  routeOrderId: string | undefined;
+  planCode: string;
+}): T | null => {
+  if (!options.order) {
+    return null;
+  }
+  if (options.routeOrderId) {
+    const isIdMatch =
+      options.order.orderId === options.routeOrderId ||
+      options.order.orderCode === options.routeOrderId;
+    return isIdMatch ? options.order : null;
+  }
+  return options.order.planCode.toUpperCase() === options.planCode.toUpperCase()
+    ? options.order
+    : null;
+};
+
+/**
+ * Extracts normalized transfer and QR fields from a single checkout order record.
+ *
+ * @param order - Single checkout response or detail object.
+ * @returns Extracted nullable payment link metadata.
+ */
+const extractSingleOrderTransferFields = (order: CheckoutOrderSource | null) => {
+  if (!order) {
+    return null;
+  }
+  const link = order.paymentLink;
+  return {
+    qrCodeUrl: pickFirstString([
+      link?.qrCodeImage,
+      order.qrCodeImage,
+      link?.qrCodeUrl,
+      order.qrCodeUrl,
+    ]),
+    bankName: pickFirstString([link?.bankName, order.bankName, link?.bankBin, order.bankBin]),
+    accountName: pickFirstString([link?.accountName, order.accountName]),
+    qrAccount: pickFirstString([link?.qrAccount, order.qrAccount]),
+    transferContent: pickFirstString([link?.transferContent, order.transferContent]),
+    expiresAt: pickFirstString([link?.expiresAt, order.expiresAt]),
+  };
+};
+
+/**
+ * Resolves live QR and bank transfer metadata from matched order detail or active checkout.
+ *
+ * @param options - Matched order detail and active checkout objects.
+ * @returns Structured QR transfer payload, or `null` when no order is loaded yet.
+ */
+const resolveOrderQrData = (options: {
+  orderDetail: CheckoutOrderDetailResponseDto | null;
+  activeCheckout: CheckoutSubscriptionResponseDto | null;
+}): ResolvedOrderQrData | null => {
+  const primary = options.orderDetail ?? options.activeCheckout;
+  if (!primary) {
+    return null;
+  }
+
+  const detailFields = extractSingleOrderTransferFields(options.orderDetail);
+  const activeFields = extractSingleOrderTransferFields(options.activeCheckout);
+
+  return {
+    orderId: primary.orderId,
+    orderCode: primary.orderCode,
+    amountVnd: primary.amount,
+    qrCodeUrl: pickFirstString([detailFields?.qrCodeUrl, activeFields?.qrCodeUrl]),
+    bankName: pickFirstString([detailFields?.bankName, activeFields?.bankName]),
+    accountName: pickFirstString([detailFields?.accountName, activeFields?.accountName]),
+    qrAccount: pickFirstString([detailFields?.qrAccount, activeFields?.qrAccount]),
+    transferContent:
+      pickFirstString([detailFields?.transferContent, activeFields?.transferContent]) ??
+      primary.orderCode,
+    expiresAt: pickFirstString([detailFields?.expiresAt, activeFields?.expiresAt]),
+    orderStatus: primary.status,
+  };
+};
+
+/**
+ * Computes pricing breakdown from an active or reconciled backend checkout order.
+ *
+ * @param order - Active checkout or reconciled order detail DTO.
+ * @param selectedPlan - Selected fallback subscription plan.
+ * @returns Pricing breakdown aligned with the order's actual payable amount.
+ */
+const resolveOrderPricing = (
+  order: CheckoutOrderSource,
+  selectedPlan: SubscriptionPlanDto,
+): ResolvedCheckoutPricing => {
+  const appliedVoucher = order.appliedVoucher ?? null;
+  const snapshot = order.planSnapshot;
+  const originalAmount = pickFirstNumber(
+    [order.originalAmount, appliedVoucher?.originalAmount, snapshot.price],
+    selectedPlan.price,
+  );
+  const finalAmount = order.amount;
+  const resolvedVatRate = pickFirstNumber(
+    [order.vatRate, appliedVoucher?.vatRate],
+    typeof order.vatAmount === 'number'
+      ? 0
+      : (selectedPlan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE),
+  );
+  const discountAmount = pickFirstNumber([order.discountAmount, appliedVoucher?.discountAmount], 0);
+  const computed = calculateSubscriptionVatPricing({
+    originalAmount,
+    discountAmount,
+    vatRate: resolvedVatRate,
+  });
+  const taxAmount = pickFirstNumber(
+    [order.vatAmount, appliedVoucher?.vatAmount],
+    Math.max(0, finalAmount - Math.max(0, originalAmount - discountAmount)),
+  );
+
+  return {
+    planName: snapshot.planName,
+    planTier: snapshot.tier,
+    billingCycleDays: snapshot.billingCycleDays,
+    originalAmount,
+    discountAmount,
+    vatRate: resolvedVatRate,
+    taxAmount,
+    finalAmount,
+    originalTotalWithVat: computed.originalTotalWithVat,
+    appliedVoucher,
+  };
+};
+
+/**
+ * Computes itemized pricing breakdown (original price, discount, tax, final price) for the right panel.
+ *
+ * @param options - Matched order detail, active checkout, optional voucher preview, and selected plan.
+ * @returns Consistent pricing breakdown synchronized with the live QR amount.
+ */
+const resolveCheckoutPricing = (options: {
+  orderDetail: CheckoutOrderDetailResponseDto | null;
+  activeCheckout: CheckoutSubscriptionResponseDto | null;
+  voucherPreview: PreviewCheckoutVoucherResponseDto | null;
+  selectedPlan: SubscriptionPlanDto;
+}): ResolvedCheckoutPricing => {
+  const orderSource = options.orderDetail ?? options.activeCheckout;
+  if (orderSource) {
+    return resolveOrderPricing(orderSource, options.selectedPlan);
+  }
+
+  const isPreviewForPlan =
+    options.voucherPreview?.planCode.toUpperCase() === options.selectedPlan.code.toUpperCase();
+  const preview = isPreviewForPlan ? options.voucherPreview : null;
+  const originalAmount = preview?.originalAmount ?? options.selectedPlan.price;
+  const discountAmount = preview?.discountAmount ?? 0;
+  const vatRate = preview?.vatRate ?? options.selectedPlan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE;
+  const computed = calculateSubscriptionVatPricing({
+    originalAmount,
+    discountAmount,
+    vatRate,
+  });
+  const taxAmount = preview?.vatAmount ?? computed.vatAmount;
+  const finalAmount =
+    preview && preview.vatAmount !== undefined ? preview.finalAmount : computed.finalAmount;
+
+  return {
+    planName: options.selectedPlan.name,
+    planTier: options.selectedPlan.tier,
+    billingCycleDays: options.selectedPlan.billingCycleDays,
+    originalAmount,
+    discountAmount,
+    vatRate: computed.vatRate,
+    taxAmount,
+    finalAmount,
+    originalTotalWithVat: computed.originalTotalWithVat,
+    appliedVoucher: preview?.voucher ?? null,
+  };
+};
+
+/**
+ * Checks whether the user currently has an active paid entitlement on the selected plan.
+ *
+ * @param mySubscription - Current user subscription status from `/subscriptions/me`.
+ * @param planCode - Selected target plan code.
+ * @returns `true` when the user already holds this plan actively and cannot repurchase it yet.
+ */
+const checkIsPlanCurrentlyActive = (
+  mySubscription: SubscriptionMeResponseDto | null,
+  planCode: string,
+): boolean => {
+  if (!mySubscription || !mySubscription.isPaidEntitlement) {
+    return false;
+  }
+  if (mySubscription.canRenew === true || mySubscription.status === 'EXPIRED') {
+    return false;
+  }
+  return mySubscription.planCode.toUpperCase() === planCode.toUpperCase();
+};
+
+/**
+ * Resolves whether the current checkout session should be marked as a renewal order.
+ *
+ * @param options - Subscription snapshot, route renewal hint, and active-plan guard flag.
+ * @returns `true` when checkout represents a subscription renewal.
+ */
+const resolveIsEffectiveRenewal = (options: {
+  mySubscription: SubscriptionMeResponseDto | null;
+  isRenewalFlow: boolean;
+  isPlanCurrentlyActive: boolean;
+}): boolean => {
+  if (options.isPlanCurrentlyActive) {
+    return false;
+  }
+  if (options.isRenewalFlow) {
+    return true;
+  }
+  return (
+    (options.mySubscription?.canRenew ?? false) || options.mySubscription?.status === 'EXPIRED'
+  );
+};
+
+/**
+ * Builds the `/thanh-toan` return/replace URL with `planCode`, optional `orderId`, and `renew` flags.
+ *
+ * @param options - URL parts for checkout navigation.
+ * @returns Relative or absolute checkout URL string.
+ */
+const buildCheckoutRouteUrl = (options: {
+  origin?: string;
+  orderId?: string;
+  planCode: string;
+  isRenewal: boolean;
+}): string => {
+  const params = new URLSearchParams();
+  if (options.orderId) {
+    params.set('orderId', options.orderId);
+  }
+  params.set('planCode', options.planCode);
+  if (options.isRenewal) {
+    params.set('renew', '1');
+  }
+  return `${options.origin ?? ''}/thanh-toan?${params.toString()}`;
+};
+
+/**
+ * Resolves the localized billing cycle label for the pricing summary card.
+ *
+ * @param billingCycleDays - Number of days in the billing cycle.
+ * @param labels - Localized cycle label strings.
+ * @returns Human-readable billing cycle text.
+ */
+const resolveCycleLabel = (
+  billingCycleDays: number,
+  labels: { yearly: string; monthly: string; customDays: string },
+): string => {
+  if (billingCycleDays >= 365) {
+    return labels.yearly;
+  }
+  if (billingCycleDays === 30) {
+    return labels.monthly;
+  }
+  return labels.customDays;
 };
 
 /**
@@ -158,9 +558,15 @@ const resolveInitialPlanCode = (options: {
 const VietQrGraphic = (props: { ariaLabel: string }) => (
   <div
     aria-label={props.ariaLabel}
-    className="shrink-0 rounded-2xl border border-[#DAD6CE] bg-white p-3"
+    className="shrink-0 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-xs"
   >
-    <svg width="176" height="176" viewBox="0 0 184 184" aria-hidden="true" className="block">
+    <svg
+      width="256"
+      height="256"
+      viewBox="0 0 184 184"
+      aria-hidden="true"
+      className="block h-56 w-56 sm:h-64 sm:w-64"
+    >
       <rect width="184" height="184" fill="#FFFFFF" />
       <rect
         x="4"
@@ -169,10 +575,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="18" y="18" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="18" y="18" width="16" height="16" rx="2" fill="#23272D" />
       <rect
         x="136"
         y="4"
@@ -180,10 +586,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="150" y="18" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="150" y="18" width="16" height="16" rx="2" fill="#23272D" />
       <rect
         x="4"
         y="136"
@@ -191,10 +597,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="18" y="150" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="18" y="150" width="16" height="16" rx="2" fill="#23272D" />
       {QR_CELL_COORDS.map((coord) => (
         <rect
           key={`${coord[0]}-${coord[1]}`}
@@ -203,17 +609,17 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
           width="10"
           height="10"
           rx="2"
-          fill="#1C1F26"
+          fill="#23272D"
         />
       ))}
-      <rect x="76" y="76" width="32" height="32" rx="8" fill="#0E7C6B" />
+      <rect x="76" y="76" width="32" height="32" rx="8" fill="#EF6B5B" />
       <circle cx="92" cy="92" r="7" fill="#F2B544" />
     </svg>
   </div>
 );
 
 /**
- * Renders the live Tingee VietQR image (`unoptimized`) or falls back to `VietQrGraphic`.
+ * Renders the live payOS QR image (`unoptimized`) or falls back to `VietQrGraphic`.
  *
  * @param props - Optional external QR image URL and accessible label.
  * @returns QR image container element.
@@ -223,17 +629,17 @@ const DynamicOrderQrBox = (props: { qrCodeUrl: string | null; ariaLabel: string 
 
   if (props.qrCodeUrl && failedUrl !== props.qrCodeUrl) {
     return (
-      <div className="shrink-0 rounded-2xl border border-[#DAD6CE] bg-white p-3">
+      <div className="shrink-0 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-xs">
         <Image
           src={props.qrCodeUrl}
           alt={props.ariaLabel}
-          width={176}
-          height={176}
+          width={256}
+          height={256}
           unoptimized
           onError={() => {
             setFailedUrl(props.qrCodeUrl);
           }}
-          className="h-44 w-44 rounded-lg object-contain"
+          className="h-56 w-56 rounded-lg object-contain sm:h-64 sm:w-64"
         />
       </div>
     );
@@ -328,18 +734,16 @@ const OrderExpiryCountdown = (props: {
 };
 
 /**
- * Maps `SVC-5` checkout & mandate error codes into actionable localized banners.
+ * Maps `SVC-5` checkout error codes into actionable localized toast banners.
  *
  * @param props - Error code, fallback message, and recovery callbacks.
- * @returns `InlineAlert` banner when an error is present, otherwise `null`.
+ * @returns `Toast` when an error is present, otherwise `null`.
  */
 const CheckoutErrorBanner = (props: {
   errorCode: string | null;
   errorMessage: string | null;
   onDismiss: () => void;
   onGoManageSubscription: () => void;
-  onOpenDirectDebitModal: () => void;
-  onRefreshMandate: () => void;
 }) => {
   const t = useTranslations('Billing');
 
@@ -355,26 +759,13 @@ const CheckoutErrorBanner = (props: {
     message = t('err_plan_already_active');
     actionLabel = t('err_plan_already_active_cta');
     actionHandler = props.onGoManageSubscription;
-  } else if (props.errorCode === 'INACTIVE_MANDATE') {
-    message = t('err_inactive_mandate');
-    actionLabel = t('dd_open_modal_btn');
-    actionHandler = props.onOpenDirectDebitModal;
-  } else if (props.errorCode === 'MANDATE_ALREADY_ACTIVE') {
-    message = t('err_mandate_already_active');
-    actionLabel = t('dd_refresh_status_btn');
-    actionHandler = props.onRefreshMandate;
-  } else if (props.errorCode === 'UNSUPPORTED_DIRECT_DEBIT_BANK') {
-    message = t('err_unsupported_dd_bank');
-  } else if (props.errorCode === 'INVALID_BANK_BIN') {
-    message = t('err_invalid_bank_bin');
-  } else if (props.errorCode === 'INVALID_PHONE_NUMBER') {
-    message = t('err_invalid_phone_number');
   } else if (props.errorCode === 'IDEMPOTENCY_KEY_REUSED') {
     message = t('err_idempotency_reused');
   }
 
   return (
-    <InlineAlert
+    <Toast
+      isOpen
       variant="error"
       title={t('error_banner_title')}
       message={message}
@@ -385,1247 +776,767 @@ const CheckoutErrorBanner = (props: {
   );
 };
 
-const VIETQR_BANK_DISPLAY_NAMES: Readonly<Record<string, string>> = {
-  MBB: 'MBBank (MB)',
-  MB: 'MBBank (MB)',
-  VCB: 'Vietcombank (VCB)',
-  BIDV: 'BIDV',
-  TCB: 'Techcombank (TCB)',
-  ACB: 'ACB',
-  VPB: 'VPBank (VPB)',
-  TPB: 'TPBank (TPB)',
-  OCB: 'OCB',
-  HDB: 'HDBank (HDB)',
-  CTG: 'VietinBank (CTG)',
-  STB: 'Sacombank (STB)',
-  VIB: 'VIB',
-  SHB: 'SHB',
-  VBA: 'Agribank',
-  AGRIBANK: 'Agribank',
-};
-
 /**
- * Formats a bank code/name returned by Tingee VietQR into a human-friendly bank display name.
+ * Renders bank transfer account rows next to the live payOS QR code with copy buttons.
  *
- * @param bankName - Raw bank code or name from backend VietQR payload.
- * @returns Readable bank name or `'Tingee VietQR'` fallback.
+ * @param props - Active QR order data, copy state, and copy callback.
+ * @returns Divided list of bank transfer details.
  */
-const formatVietQrBankName = (bankName: string | null): string => {
-  const trimmed = bankName?.trim();
-  if (!trimmed) {
-    return 'Tingee VietQR';
-  }
-  const upper = trimmed.toUpperCase();
-  return VIETQR_BANK_DISPLAY_NAMES[upper] ?? trimmed;
-};
-
-/**
- * Renders the in-place pending payment & reconciliation panel (`V1-Payment-Pending.html`).
- *
- * @param props - Active checkout/reconciled order details, polling controls, and navigation callbacks.
- * @returns Pending verification view with live QR, countdown, and manual/auto reconciliation.
- */
-const PaymentPendingPanel = (props: {
-  orderCode: string;
-  paymentMethod: CheckoutPaymentMethod;
-  amountVnd: number;
-  qrCodeUrl: string | null;
-  bankName: string | null;
-  qrAccount: string | null;
-  transferContent: string;
-  checkoutUrl: string | null;
-  expiresAt: string | null;
-  orderStatus: CheckoutOrderStatus;
-  shouldAutoPoll: boolean;
-  isReconciling: boolean;
-  errorCode: string | null;
-  errorMessage: string | null;
+const QrTransferDetailsList = (props: {
+  orderData: ResolvedOrderQrData;
   copiedField: string | null;
   onCopyText: (fieldKey: string, value: string) => void;
-  onDismissError: () => void;
-  onBack: () => void;
-  onReconcileNow: () => void;
-  onGoManageSubscription: () => void;
-  onOpenDirectDebitModal: () => void;
-  onRefreshMandate: () => void;
 }) => {
   const t = useTranslations('Billing');
-  const isTerminalFailed = isTerminalFailureStatus(props.orderStatus);
-  const displayBankName = formatVietQrBankName(props.bankName);
-  const hasExternalCheckoutUrl = Boolean(props.checkoutUrl?.startsWith('https://'));
+  const displayBankName = formatPayosBankName(props.orderData.bankName);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:py-10">
-      <BackButton
-        fallbackHref="/goi-cao-cap"
-        label={t('pending_btn_change_method')}
-        onClick={props.onBack}
-      />
+    <div className="w-full min-w-0 flex-1 divide-y divide-[#ECE6DA] text-[15px] sm:text-base">
+      <div className="flex items-center justify-between gap-3 py-3">
+        <span className="text-[#7D828A]">{t('bank_label')}</span>
+        <span className="text-right font-bold text-[#23272D]">{displayBankName}</span>
+      </div>
 
-      {props.shouldAutoPoll && <OrderReconcilePoller onPoll={props.onReconcileNow} />}
-
-      <CheckoutErrorBanner
-        errorCode={props.errorCode}
-        errorMessage={props.errorMessage}
-        onDismiss={props.onDismissError}
-        onGoManageSubscription={props.onGoManageSubscription}
-        onOpenDirectDebitModal={props.onOpenDirectDebitModal}
-        onRefreshMandate={props.onRefreshMandate}
-      />
-
-      {isTerminalFailed && (
-        <InlineAlert
-          variant="error"
-          title={t('pending_terminal_failed_title', { status: props.orderStatus })}
-          message={t('pending_terminal_failed_desc')}
-          actionLabel={t('pending_btn_change_method')}
-          onActionClick={props.onBack}
-        />
+      {props.orderData.accountName && (
+        <div className="flex items-center justify-between gap-3 py-3">
+          <span className="text-[#7D828A]">{t('account_holder_label')}</span>
+          <span className="text-right font-bold text-[#23272D]">{props.orderData.accountName}</span>
+        </div>
       )}
 
-      <section className="flex flex-col gap-5 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-[0_8px_24px_rgba(28,31,38,0.05)] sm:p-9">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-            <GigiMascot variant="thinking" size={104} className="shrink-0" />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold tracking-[0.12em] text-[#7A5300] uppercase">
-                  {t('pending_code_prefix', { code: props.orderCode })}
-                </span>
-                <OrderExpiryCountdown
-                  expiresAt={props.expiresAt}
-                  formatLabel={(mmSs) => t('pending_countdown_badge', { time: mmSs })}
-                  expiredLabel={t('sub_status_expired')}
-                />
-              </div>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#1C1F26] sm:text-[28px]">
-                {props.paymentMethod === 'DIRECT_DEBIT'
-                  ? t('pending_dd_title')
-                  : t('pending_title')}
-              </h1>
-              <p className="mt-1.5 text-sm leading-relaxed font-medium text-[#5B6170] sm:text-[15px]">
-                {t('pending_subtitle')}
-              </p>
-            </div>
-          </div>
+      {props.orderData.qrAccount && (
+        <div className="flex items-center justify-between gap-3 py-3">
+          <span className="text-[#7D828A]">{t('account_number_label')}</span>
+          <button
+            type="button"
+            aria-label={t('copy_aria')}
+            onClick={() => {
+              props.onCopyText('qr-account', props.orderData.qrAccount ?? '');
+            }}
+            className="inline-flex cursor-pointer items-center gap-2 font-mono font-bold text-[#23272D] hover:text-[#EF6B5B]"
+          >
+            <span>{props.orderData.qrAccount}</span>
+            <AppIcon name="copy" size={16} className="text-[#7D828A]" />
+            {props.copiedField === 'qr-account' && (
+              <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
+                {t('copied_badge')}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-3 py-3">
+        <span className="text-[#7D828A]">{t('amount_label')}</span>
+        <button
+          type="button"
+          aria-label={t('copy_aria')}
+          onClick={() => {
+            props.onCopyText('qr-amount', String(props.orderData.amountVnd));
+          }}
+          className="inline-flex cursor-pointer items-center gap-2 font-bold text-[#23272D] hover:text-[#EF6B5B]"
+        >
+          <span>{formatCurrencyVnd(props.orderData.amountVnd)}</span>
+          <AppIcon name="copy" size={16} className="text-[#7D828A]" />
+          {props.copiedField === 'qr-amount' && (
+            <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
+              {t('copied_badge')}
+            </span>
+          )}
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 py-3">
+        <span className="text-[#7D828A]">{t('transfer_content_label')}</span>
+        <button
+          type="button"
+          aria-label={t('copy_aria')}
+          onClick={() => {
+            props.onCopyText('qr-content', props.orderData.transferContent);
+          }}
+          className="inline-flex cursor-pointer items-center gap-2 text-right font-bold text-[#EF6B5B] hover:underline"
+        >
+          <span className="break-all">{props.orderData.transferContent}</span>
+          <AppIcon name="copy" size={16} className="shrink-0 text-[#7D828A]" />
+          {props.copiedField === 'qr-content' && (
+            <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
+              {t('copied_badge')}
+            </span>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Renders the 3-step live payment reconciliation indicator below the QR box.
+ *
+ * @returns Compact reconciliation progress steps.
+ */
+const ReconciliationStepsList = () => {
+  const t = useTranslations('Billing');
+
+  return (
+    <div className="flex flex-col gap-3 border-y border-[#F3EFE6] py-4">
+      <div className="flex items-center gap-3.5">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] text-white">
+          <CheckIcon size={14} />
+        </span>
+        <span className="flex-1 text-[15px] font-medium text-[#23272D] sm:text-base">
+          {t('pending_step_1')}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-3.5">
+        <span className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-[#F2B544]" />
+        <span className="flex-1 text-[15px] font-bold text-[#23272D] sm:text-base">
+          {t('pending_step_2')}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-3.5">
+        <span className="h-7 w-7 shrink-0 rounded-full bg-[#ECE6DA]" />
+        <span className="flex-1 text-[15px] font-medium text-[#7D828A] sm:text-base">
+          {t('pending_step_3')}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Renders the dynamic body of the QR payment card according to loading, failure, or active order state.
+ *
+ * @param props - Active QR order data, loading/error states, copy state, and action callbacks.
+ * @returns Body content inside the QR payment section.
+ */
+const CheckoutQrCardBody = (props: {
+  orderData: ResolvedOrderQrData | null;
+  isLoadingQr: boolean;
+  isReconciling: boolean;
+  isPlanAlreadyActive: boolean;
+  copiedField: string | null;
+  onCopyText: (fieldKey: string, value: string) => void;
+  onReconcileNow: () => void;
+  onRegenerateQr: () => void;
+  onGoManageSubscription: () => void;
+}) => {
+  const t = useTranslations('Billing');
+
+  if (props.isLoadingQr && !props.orderData) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] px-6 py-12 text-center">
+        <div className="h-56 w-56 animate-pulse rounded-2xl bg-[#ECE6DA] sm:h-64 sm:w-64" />
+        <p className="text-base font-semibold text-[#7D828A]">{t('checkout_generating_qr')}</p>
+      </div>
+    );
+  }
+
+  if (props.orderData && isTerminalFailureStatus(props.orderData.orderStatus)) {
+    return (
+      <InlineAlert
+        variant="error"
+        title={t('pending_terminal_failed_title', { status: props.orderData.orderStatus })}
+        message={t('pending_terminal_failed_desc')}
+        actionLabel={t('checkout_retry_qr_btn')}
+        onActionClick={props.onRegenerateQr}
+      />
+    );
+  }
+
+  if (props.orderData) {
+    return (
+      <>
+        <div className="flex flex-col items-center gap-6 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-5 sm:p-6 md:flex-row md:items-center lg:gap-7">
+          <DynamicOrderQrBox qrCodeUrl={props.orderData.qrCodeUrl} ariaLabel={t('qr_code_aria')} />
+          <QrTransferDetailsList
+            orderData={props.orderData}
+            copiedField={props.copiedField}
+            onCopyText={props.onCopyText}
+          />
         </div>
 
-        {props.paymentMethod === 'BANK_TRANSFER' && !isTerminalFailed && (
-          <div className="flex flex-col items-center gap-5 rounded-2xl border border-[#EFECE6] bg-[#F7F5F0]/70 p-4 sm:flex-row sm:items-start">
-            <DynamicOrderQrBox qrCodeUrl={props.qrCodeUrl} ariaLabel={t('qr_code_aria')} />
+        <ReconciliationStepsList />
 
-            <div className="w-full flex-1 divide-y divide-[#E2DED6] text-sm">
-              <div className="flex items-center justify-between gap-2 py-2">
-                <span className="text-[#5B6170]">{t('bank_label')}</span>
-                <span className="font-bold text-[#1C1F26]">{displayBankName}</span>
-              </div>
-
-              {props.qrAccount && (
-                <div className="flex items-center justify-between gap-2 py-2">
-                  <span className="text-[#5B6170]">{t('account_number_label')}</span>
-                  <button
-                    type="button"
-                    aria-label={t('copy_aria')}
-                    onClick={() => {
-                      props.onCopyText('pending-account', props.qrAccount ?? '');
-                    }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 font-mono font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
-                  >
-                    <span>{props.qrAccount}</span>
-                    <AppIcon name="copy" size={14} className="text-[#5B6170]" />
-                    {props.copiedField === 'pending-account' && (
-                      <span className="rounded bg-[#E2F1EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
-                        {t('copied_badge')}
-                      </span>
-                    )}
-                  </button>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-2 py-2">
-                <span className="text-[#5B6170]">{t('amount_label')}</span>
-                <button
-                  type="button"
-                  aria-label={t('copy_aria')}
-                  onClick={() => {
-                    props.onCopyText('pending-amount', String(props.amountVnd));
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
-                >
-                  <span>{formatCurrencyVnd(props.amountVnd)}</span>
-                  <AppIcon name="copy" size={14} className="text-[#5B6170]" />
-                  {props.copiedField === 'pending-amount' && (
-                    <span className="rounded bg-[#E2F1EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
-                      {t('copied_badge')}
-                    </span>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 py-2">
-                <span className="text-[#5B6170]">{t('transfer_content_label')}</span>
-                <button
-                  type="button"
-                  aria-label={t('copy_aria')}
-                  onClick={() => {
-                    props.onCopyText('pending-code', props.transferContent);
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-right font-bold text-[#0E7C6B] hover:underline"
-                >
-                  <span>{props.transferContent}</span>
-                  <AppIcon name="copy" size={14} className="shrink-0 text-[#5B6170]" />
-                  {props.copiedField === 'pending-code' && (
-                    <span className="rounded bg-[#E2F1EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
-                      {t('copied_badge')}
-                    </span>
-                  )}
-                </button>
-              </div>
-
-              {hasExternalCheckoutUrl && props.checkoutUrl && (
-                <div className="pt-2.5">
-                  <a
-                    href={props.checkoutUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline"
-                  >
-                    <AppIcon name="link" size={14} />
-                    <span>{t('pending_open_checkout_link')}</span>
-                  </a>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3 border-y border-[#EFECE6] py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full bg-[#0E7C6B] text-white">
-              <CheckIcon size={13} />
-            </span>
-            <span className="flex-1 text-sm font-medium text-[#1C1F26] sm:text-[15px]">
-              {t('pending_step_1')}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="h-6.5 w-6.5 shrink-0 animate-pulse rounded-full bg-[#F2B544]" />
-            <span className="flex-1 text-sm font-bold text-[#1C1F26] sm:text-[15px]">
-              {t('pending_step_2')}
-            </span>
-            <span className="text-xs font-medium text-[#5B6170]">{t('pending_step_2_eta')}</span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="h-6.5 w-6.5 shrink-0 rounded-full bg-[#DAD6CE]" />
-            <span className="flex-1 text-sm font-medium text-[#5B6170] sm:text-[15px]">
-              {t('pending_step_3')}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-2.5 rounded-2xl bg-[#F7F5F0] p-3.5 text-[13px] leading-relaxed font-medium text-[#5B6170]">
-          <AppIcon name="info" size={16} className="mt-0.5 shrink-0 text-[#5B6170]" />
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-[#C83E3B]/40 bg-[#FDE8E1] p-4 text-sm leading-relaxed font-semibold text-[#C83E3B] sm:text-[15px]"
+        >
+          <AppIcon name="alert" size={18} className="mt-0.5 shrink-0 text-[#C83E3B]" />
           <span>{t('pending_help_note')}</span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button variant="secondary" size="md" onClick={props.onBack}>
-              {t('pending_btn_change_method')}
-            </Button>
-            <Button
-              variant="ghost"
-              size="md"
-              isLoading={props.isReconciling}
-              leftIcon={<AppIcon name="refresh" size={17} />}
-              onClick={props.onReconcileNow}
-            >
-              {t('pending_btn_check_now')}
-            </Button>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Button
+            variant="secondary"
+            size="md"
+            className="h-12 px-6 text-[15px]"
+            isLoading={props.isReconciling}
+            leftIcon={<AppIcon name="refresh" size={18} />}
+            onClick={props.onReconcileNow}
+          >
+            {t('pending_btn_check_now')}
+          </Button>
 
           <Link
             href="/trang-chu"
-            className="inline-flex h-11 items-center justify-center rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+            className="inline-flex h-12 items-center justify-center rounded-full bg-[#EF6B5B] px-7 text-[15px] font-bold text-white transition-colors hover:bg-[#D95D4C]"
           >
             {t('pending_btn_home')}
           </Link>
         </div>
-      </section>
+      </>
+    );
+  }
+
+  if (props.isPlanAlreadyActive) {
+    return (
+      <div className="flex justify-start">
+        <Button variant="primary" size="md" onClick={props.onGoManageSubscription}>
+          {t('err_plan_already_active_cta')}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-3 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-5">
+      <Button
+        variant="primary"
+        size="md"
+        leftIcon={<AppIcon name="refresh" size={17} />}
+        onClick={props.onRegenerateQr}
+      >
+        {t('checkout_retry_qr_btn')}
+      </Button>
     </div>
   );
 };
 
 /**
- * Renders honest VietQR Tingee pre-checkout summary inside Column 2 before creating a live `BANK_TRANSFER` order.
+ * Renders the left-hand payOS QR code and live reconciliation card.
  *
- * @param props - Selected plan amount, expiry window, copied state, and copy callback.
- * @returns VietQR live-generation explanation and accurate summary rows.
+ * @param props - Active QR order data, loading/error states, copy state, and action callbacks.
+ * @returns Left column QR payment section.
  */
-const VietQrTransferDetails = (props: {
-  amountVnd: number;
-  qrExpiresInMinutes: number;
+const CheckoutQrCard = (props: {
+  orderData: ResolvedOrderQrData | null;
+  isLoadingQr: boolean;
+  isReconciling: boolean;
+  isPlanAlreadyActive: boolean;
   copiedField: string | null;
   onCopyText: (fieldKey: string, value: string) => void;
+  onReconcileNow: () => void;
+  onRegenerateQr: () => void;
+  onGoManageSubscription: () => void;
 }) => {
   const t = useTranslations('Billing');
 
   return (
-    <>
-      <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3.5 rounded-2xl border border-[#0E7C6B]/25 bg-[#E2F1EE]/45 p-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0E7C6B] text-white">
-            <AppIcon name="wallet" size={20} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-extrabold text-[#1C1F26]">{t('vietqr_ready_title')}</p>
-            <p className="mt-1 text-xs leading-relaxed font-medium text-[#5B6170]">
-              {t('vietqr_ready_desc')}
-            </p>
-          </div>
-        </div>
+    <section className={`flex min-w-0 flex-col gap-6 lg:col-span-7 ${CLIENT_BILLING_CARD_CLASS}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl">
+          {t('scan_qr_title')}
+        </h2>
 
-        <div className="w-full divide-y divide-[#EFECE6] rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] px-4 text-sm">
-          <div className="flex items-center justify-between gap-2 py-2.5">
-            <span className="text-[#5B6170]">{t('bank_label')}</span>
-            <span className="text-right text-xs font-semibold text-[#1C1F26]">
-              {t('vietqr_account_on_create_note')}
+        {props.orderData && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-xs font-bold tracking-[0.1em] text-[#7A5300] uppercase sm:text-[13px]">
+              {t('pending_code_prefix', { code: props.orderData.orderCode })}
             </span>
+            <OrderExpiryCountdown
+              expiresAt={props.orderData.expiresAt}
+              formatLabel={(mmSs) => t('pending_countdown_badge', { time: mmSs })}
+              expiredLabel={t('sub_status_expired')}
+            />
           </div>
-
-          <div className="flex items-center justify-between gap-2 py-2.5">
-            <span className="text-[#5B6170]">{t('amount_label')}</span>
-            <button
-              type="button"
-              aria-label={t('copy_aria')}
-              onClick={() => {
-                props.onCopyText('amount', String(props.amountVnd));
-              }}
-              className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
-            >
-              <span>{formatCurrencyVnd(props.amountVnd)}</span>
-              <AppIcon name="copy" size={14} className="text-[#5B6170]" />
-              {props.copiedField === 'amount' && (
-                <span className="rounded bg-[#E2F1EE] px-1.5 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
-                  {t('copied_badge')}
-                </span>
-              )}
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 py-2.5">
-            <span className="text-[#5B6170]">{t('transfer_content_label')}</span>
-            <span className="text-right text-xs font-semibold text-[#0E7C6B]">
-              {t('vietqr_dynamic_note')}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-start gap-2.5 rounded-2xl bg-[#FBF0D9] p-3.5 text-[13px] leading-relaxed text-[#7A5300]">
-        <AppIcon name="clock" size={16} className="mt-0.5 shrink-0 text-[#7A5300]" />
-        <span>
-          {t.rich('qr_expiry_warning', {
-            minutes: props.qrExpiresInMinutes,
-            duration: (chunks) => <b>{chunks}</b>,
-            exact: (chunks) => <b>{chunks}</b>,
-          })}
-        </span>
-      </div>
-    </>
-  );
-};
-
-/**
- * Renders the Direct Debit Tingee mandate card and actions inside Column 2.
- *
- * @param props - Current mandate state, loading flags, mandate field error, and mandate actions.
- * @returns Connected mandate summary or bank-link onboarding callout.
- */
-const DirectDebitMethodPanel = (props: {
-  mandate: DirectDebitMandateStatusResponseDto | null;
-  isDirectDebitLoading: boolean;
-  mandateFieldError: string | undefined;
-  onOpenAuthorizeModal: () => void;
-  onRefreshMandate: () => void;
-  onUnlinkMandate: () => void;
-}) => {
-  const t = useTranslations('Billing');
-  const isActive = Boolean(props.mandate?.hasMandate && props.mandate.status === 'ACTIVE');
-  const isPending = Boolean(props.mandate?.hasMandate && props.mandate.status === 'PENDING');
-
-  if (isActive && props.mandate) {
-    return (
-      <div className="flex flex-col gap-3.5">
-        <div className="flex flex-col gap-2.5 rounded-2xl border border-[#0E7C6B]/45 bg-[#E2F1EE]/55 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Badge variant="success">{t('dd_active_badge')}</Badge>
-              <span className="text-sm font-extrabold text-[#1C1F26]">
-                {props.mandate.bankName ?? props.mandate.bankCode ?? 'Tingee'}
-              </span>
-            </div>
-            {props.mandate.bankBin && (
-              <span className="font-mono text-xs font-semibold text-[#0E7C6B]">
-                {t('dd_bank_bin_label', { bin: props.mandate.bankBin })}
-              </span>
-            )}
-          </div>
-
-          <p className="text-xs font-semibold text-[#5B6170]">
-            {t('dd_linked_account_line', {
-              account: props.mandate.maskedAccount ?? props.mandate.maskedPhone ?? '—',
-            })}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={props.isDirectDebitLoading}
-              onClick={props.onOpenAuthorizeModal}
-            >
-              {t('dd_change_bank_btn')}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              isLoading={props.isDirectDebitLoading}
-              onClick={props.onUnlinkMandate}
-            >
-              {t('dd_unlink_btn')}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (isPending && props.mandate) {
-    return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#F2B544] bg-[#FBF0D9]/65 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#1C1F26]">
-            {props.mandate.bankName ?? 'Tingee Direct Debit'}
-          </span>
-          <Badge variant="warning">{t('dd_pending_badge')}</Badge>
-        </div>
-        <p className="text-xs leading-relaxed font-medium text-[#7A5300]">
-          {t('dd_pending_panel_desc')}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {props.mandate.authorizationUrl && (
-            <a
-              href={props.mandate.authorizationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0E7C6B] px-4 text-xs font-bold text-white hover:bg-[#0A5F52]"
-            >
-              <AppIcon name="link" size={14} />
-              <span>{t('dd_open_auth_url_btn')}</span>
-            </a>
-          )}
-          <Button
-            variant="secondary"
-            size="sm"
-            isLoading={props.isDirectDebitLoading}
-            onClick={props.onRefreshMandate}
-          >
-            {t('dd_refresh_status_btn')}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={props.onOpenAuthorizeModal}>
-            {t('dd_change_bank_btn')}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-3 rounded-2xl bg-[#F7F5F0] p-4 text-sm leading-relaxed font-medium text-[#5B6170]">
-        <AppIcon name="lock" size={18} className="mt-0.5 shrink-0 text-[#0E7C6B]" />
-        <span>{t('dd_onboarding_desc')}</span>
-      </div>
-
-      {props.mandateFieldError && (
-        <p className="text-xs font-semibold text-[#C2321F]" role="alert">
-          {props.mandateFieldError}
-        </p>
-      )}
-    </div>
-  );
-};
-
-/**
- * Resolves Tailwind styling for the auto-renew switch track without nested ternaries.
- *
- * @param isDirectDebit - Whether Direct Debit payment method is currently selected.
- * @param isAutoRenew - Whether `autoRenewConsent` is checked.
- * @returns Switch track background and cursor utility classes.
- */
-const resolveAutoRenewSwitchClass = (isDirectDebit: boolean, isAutoRenew: boolean): string => {
-  if (!isDirectDebit) {
-    return 'cursor-not-allowed bg-[#E2DED6] opacity-60';
-  }
-  if (isAutoRenew) {
-    return 'cursor-pointer bg-[#0E7C6B]';
-  }
-  return 'cursor-pointer bg-[#C9C5BD]';
-};
-
-/**
- * Renders Column 3: Plan switcher (`PLUS` / `PRO`), pricing breakdown, promo input, and `autoRenewConsent` toggle.
- *
- * @param props - Paid plans, selected plan, coupon controls, and auto-renew bindings.
- * @returns Right-hand checkout summary section.
- */
-const CheckoutOrderSummary = (props: {
-  paidPlans: SubscriptionPlanDto[];
-  selectedPlan: SubscriptionPlanDto;
-  paymentMethod: CheckoutPaymentMethod;
-  isLoading: boolean;
-  couponInputProps: UseFormRegisterReturn;
-  couponErrorMessage?: string;
-  appliedCoupon: string | null;
-  autoRenewEnabled: boolean;
-  autoRenewErrorMessage?: string;
-  onSelectPlanCode: (planCode: string) => void;
-  onApplyCoupon: () => void;
-  onToggleAutoRenew: () => void;
-}) => {
-  const t = useTranslations('Billing');
-  const isDirectDebit = props.paymentMethod === 'DIRECT_DEBIT';
-  const switchTrackClass = resolveAutoRenewSwitchClass(isDirectDebit, props.autoRenewEnabled);
-
-  return (
-    <section className="flex flex-col gap-3.5 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-[0_8px_24px_rgba(28,31,38,0.05)] lg:col-span-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold tracking-[0.12em] text-[#0E7C6B] uppercase">
-          {t('order_eyebrow')}
-        </span>
-        <Badge variant={props.selectedPlan.tier === 'PRO' ? 'warning' : 'discount'}>
-          {props.selectedPlan.tier}
-        </Badge>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <FeatureIcon name="gift-card" size={44} className="shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-bold text-[#1C1F26]">{props.selectedPlan.name}</p>
-          <p className="text-xs font-medium text-[#5B6170]">
-            {props.selectedPlan.billingCycleDays >= 365
-              ? t('compare_cycle_365_days')
-              : t('compare_cycle_30_days')}
-          </p>
-        </div>
-      </div>
-
-      {props.paidPlans.length > 1 && (
-        <div className="flex flex-wrap gap-1.5">
-          {props.paidPlans.map((plan) => {
-            const isCurrent = plan.code === props.selectedPlan.code;
-            return (
-              <button
-                key={plan.code}
-                type="button"
-                disabled={props.isLoading}
-                onClick={() => {
-                  props.onSelectPlanCode(plan.code);
-                }}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                  isCurrent
-                    ? 'bg-[#0E7C6B] text-white'
-                    : 'border border-[#DAD6CE] bg-[#F7F5F0] text-[#1C1F26] hover:bg-[#E2F1EE]'
-                }`}
-              >
-                {plan.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-2 text-sm">
-        <div className="flex items-center justify-between">
-          <span className="text-[#5B6170]">{t('order_price_label')}</span>
-          <span className="font-bold text-[#1C1F26]">
-            {formatCurrencyVnd(props.selectedPlan.price)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-[#5B6170]">{t('order_discount_label')}</span>
-          <span className="font-bold text-[#1C1F26]">{formatCurrencyVnd(0)}</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-[#5B6170]">{t('order_vat_label')}</span>
-          <span className="font-bold text-[#1C1F26]">—</span>
-        </div>
-      </div>
-
-      <div className="h-px bg-[#EFECE6]" />
-
-      <div className="flex items-baseline justify-between">
-        <span className="text-sm font-bold text-[#1C1F26]">{t('order_total_label')}</span>
-        <span className="text-2xl font-extrabold text-[#1C1F26]">
-          {formatCurrencyVnd(props.selectedPlan.price)}
-        </span>
-      </div>
-
-      <div>
-        <label
-          htmlFor="billing-coupon-code"
-          className="mb-1.5 block text-[13px] font-bold text-[#1C1F26]"
-        >
-          {t('coupon_label')}
-        </label>
-        <div className="flex h-11.5 items-center gap-2 rounded-xl border border-[#C9C5BD] bg-white px-3 focus-within:border-[#0E7C6B]">
-          <input
-            id="billing-coupon-code"
-            type="text"
-            placeholder={t('coupon_placeholder')}
-            disabled={props.isLoading}
-            {...props.couponInputProps}
-            className="min-w-0 flex-1 bg-transparent text-sm font-medium text-[#1C1F26] placeholder-[#A9AEB8] outline-none"
-          />
-          <button
-            type="button"
-            onClick={props.onApplyCoupon}
-            className="cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold text-[#0E7C6B] hover:bg-[#E2F1EE]"
-          >
-            {t('coupon_apply')}
-          </button>
-        </div>
-        {props.couponErrorMessage && (
-          <p className="mt-1 text-xs font-medium text-[#C2321F]" role="alert">
-            {props.couponErrorMessage}
-          </p>
-        )}
-        {props.appliedCoupon && !props.couponErrorMessage && (
-          <p className="mt-1 text-xs font-semibold text-[#0E7C6B]">
-            {t('coupon_applied_note', { code: props.appliedCoupon })}
-          </p>
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F7F5F0] p-3.5">
-        <div className="flex-1">
-          <p className="text-sm font-bold text-[#1C1F26]">{t('autorenew_title')}</p>
-          <p className="mt-0.5 text-xs leading-relaxed font-medium text-[#5B6170]">
-            {isDirectDebit ? t('autorenew_dd_desc') : t('autorenew_vietqr_disabled_desc')}
-          </p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          disabled={!isDirectDebit || props.isLoading}
-          aria-checked={isDirectDebit && props.autoRenewEnabled}
-          aria-label={t('autorenew_title')}
-          onClick={props.onToggleAutoRenew}
-          className={`relative inline-flex h-6.5 w-11 shrink-0 rounded-full transition-colors ${switchTrackClass}`}
-        >
-          <span
-            className={`mt-[3px] inline-block h-5 w-5 rounded-full bg-white transition-transform ${
-              isDirectDebit && props.autoRenewEnabled ? 'translate-x-[21px]' : 'translate-x-[3px]'
-            }`}
-          />
-        </button>
-      </div>
-      {props.autoRenewErrorMessage && (
-        <p className="text-xs font-semibold text-[#C2321F]" role="alert">
-          {props.autoRenewErrorMessage}
-        </p>
-      )}
-
-      <p className="text-xs leading-relaxed font-medium text-[#5B6170]">
-        {t.rich('checkout_terms_note', {
-          manage: (chunks) => (
-            <Link
-              href="/quan-ly-goi"
-              className="font-bold text-[#0E7C6B] underline hover:text-[#0A5F52]"
-            >
-              {chunks}
-            </Link>
-          ),
-        })}
-      </p>
+      <CheckoutQrCardBody
+        orderData={props.orderData}
+        isLoadingQr={props.isLoadingQr}
+        isReconciling={props.isReconciling}
+        isPlanAlreadyActive={props.isPlanAlreadyActive}
+        copiedField={props.copiedField}
+        onCopyText={props.onCopyText}
+        onReconcileNow={props.onReconcileNow}
+        onRegenerateQr={props.onRegenerateQr}
+        onGoManageSubscription={props.onGoManageSubscription}
+      />
     </section>
   );
 };
 
 /**
- * Resolves the display order code across reconciled detail, active checkout, and query parameters.
+ * Renders the right-hand itemized price breakdown panel (original price, discount, tax, final price).
  *
- * @param options - Order sources in priority order.
- * @returns Non-empty order code string.
+ * @param props - Resolved pricing breakdown, renewal flag, editability, and voucher modal trigger.
+ * @returns Right column order calculation section.
  */
-const resolvePendingOrderCode = (options: {
-  orderDetail: CheckoutOrderDetailResponseDto | null;
-  activeCheckout: CheckoutSubscriptionResponseDto | null;
-  initialOrderId: string | undefined;
-  initialPaymentId: string | undefined;
-}): string => {
-  if (options.orderDetail) {
-    return options.orderDetail.orderCode;
-  }
-  if (options.activeCheckout) {
-    return options.activeCheckout.orderCode;
-  }
-  return options.initialOrderId ?? options.initialPaymentId ?? 'GM-ORDER';
-};
-
-/**
- * Extracts the best available QR image URL or base64 data URI from a single checkout order record.
- *
- * @param source - Order detail or active checkout payload.
- * @returns QR image URL/data URI or `null`.
- */
-const pickQrFromOrderSource = (
-  source: CheckoutOrderDetailResponseDto | CheckoutSubscriptionResponseDto | null,
-): string | null => {
-  if (!source) {
-    return null;
-  }
-  return (
-    source.paymentLink?.qrCodeImage ??
-    source.qrCodeImage ??
-    source.paymentLink?.qrCodeUrl ??
-    source.qrCodeUrl ??
-    null
-  );
-};
-
-/**
- * Resolves the live QR image URL/data URI from reconciled order detail or active checkout response.
- *
- * @param orderDetail - Reconciled order detail, if available.
- * @param activeCheckout - Newly created checkout order response, if available.
- * @returns Dynamic QR image URL/data URI or `null`.
- */
-const resolvePendingQrCodeUrl = (
-  orderDetail: CheckoutOrderDetailResponseDto | null,
-  activeCheckout: CheckoutSubscriptionResponseDto | null,
-): string | null => pickQrFromOrderSource(orderDetail) ?? pickQrFromOrderSource(activeCheckout);
-
-/**
- * Resolves the receiving bank name returned by Tingee VietQR.
- *
- * @param orderDetail - Reconciled order detail, if available.
- * @param activeCheckout - Newly created checkout order response, if available.
- * @returns Bank code/name or `null`.
- */
-const resolvePendingBankName = (
-  orderDetail: CheckoutOrderDetailResponseDto | null,
-  activeCheckout: CheckoutSubscriptionResponseDto | null,
-): string | null =>
-  orderDetail?.paymentLink?.bankName ??
-  orderDetail?.bankName ??
-  activeCheckout?.paymentLink?.bankName ??
-  activeCheckout?.bankName ??
-  null;
-
-/**
- * Resolves the receiving account number returned by Tingee VietQR.
- *
- * @param orderDetail - Reconciled order detail, if available.
- * @param activeCheckout - Newly created checkout order response, if available.
- * @returns Account number string or `null`.
- */
-const resolvePendingQrAccount = (
-  orderDetail: CheckoutOrderDetailResponseDto | null,
-  activeCheckout: CheckoutSubscriptionResponseDto | null,
-): string | null =>
-  orderDetail?.paymentLink?.qrAccount ??
-  orderDetail?.qrAccount ??
-  activeCheckout?.paymentLink?.qrAccount ??
-  activeCheckout?.qrAccount ??
-  null;
-
-/**
- * Resolves the exact NAPAS transfer content returned by backend, falling back to `orderCode`.
- *
- * @param orderDetail - Reconciled order detail, if available.
- * @param activeCheckout - Newly created checkout order response, if available.
- * @param fallbackOrderCode - Resolved order code fallback.
- * @returns Transfer content string for manual bank transfer.
- */
-const resolvePendingTransferContent = (
-  orderDetail: CheckoutOrderDetailResponseDto | null,
-  activeCheckout: CheckoutSubscriptionResponseDto | null,
-  fallbackOrderCode: string,
-): string =>
-  orderDetail?.paymentLink?.transferContent ??
-  orderDetail?.transferContent ??
-  activeCheckout?.paymentLink?.transferContent ??
-  activeCheckout?.transferContent ??
-  fallbackOrderCode;
-
-/**
- * Resolves the external Tingee hosted checkout URL (only valid `https://` links).
- *
- * @param orderDetail - Reconciled order detail, if available.
- * @param activeCheckout - Newly created checkout order response, if available.
- * @returns Hosted checkout URL or `null`.
- */
-const resolvePendingCheckoutUrl = (
-  orderDetail: CheckoutOrderDetailResponseDto | null,
-  activeCheckout: CheckoutSubscriptionResponseDto | null,
-): string | null => {
-  const candidate =
-    orderDetail?.paymentLink?.checkoutUrl ??
-    orderDetail?.checkoutUrl ??
-    activeCheckout?.paymentLink?.checkoutUrl ??
-    activeCheckout?.checkoutUrl ??
-    null;
-  return candidate?.startsWith('https://') ? candidate : null;
-};
-
-/**
- * Resolves the ISO expiration timestamp from order detail or active checkout response.
- *
- * @param orderDetail - Reconciled order detail, if available.
- * @param activeCheckout - Newly created checkout order response, if available.
- * @returns ISO expiration string or `null`.
- */
-const resolvePendingExpiresAt = (
-  orderDetail: CheckoutOrderDetailResponseDto | null,
-  activeCheckout: CheckoutSubscriptionResponseDto | null,
-): string | null => {
-  if (orderDetail) {
-    return orderDetail.paymentLink?.expiresAt ?? orderDetail.expiresAt;
-  }
-  if (activeCheckout) {
-    return activeCheckout.paymentLink?.expiresAt ?? activeCheckout.expiresAt;
-  }
-  return null;
-};
-
-/**
- * Resolves consolidated display properties for the pending reconciliation view.
- *
- * @param options - Active checkout response, reconciled order detail, and URL fallback identifiers.
- * @returns Unified order display state for `PaymentPendingPanel`.
- */
-const resolvePendingViewData = (options: {
-  activeCheckout: CheckoutSubscriptionResponseDto | null;
-  orderDetail: CheckoutOrderDetailResponseDto | null;
-  fallbackPlanPrice: number;
-  initialOrderId: string | undefined;
-  initialPaymentId: string | undefined;
-}): {
-  orderCode: string;
-  paymentMethod: CheckoutPaymentMethod;
-  amountVnd: number;
-  qrCodeUrl: string | null;
-  bankName: string | null;
-  qrAccount: string | null;
-  transferContent: string;
-  checkoutUrl: string | null;
-  expiresAt: string | null;
-  orderStatus: CheckoutOrderStatus;
-} => {
-  const detail = options.orderDetail;
-  const active = options.activeCheckout;
-  const orderCode = resolvePendingOrderCode(options);
-
-  return {
-    orderCode,
-    paymentMethod: detail?.paymentMethod ?? active?.paymentMethod ?? 'BANK_TRANSFER',
-    amountVnd: detail?.amount ?? active?.amount ?? options.fallbackPlanPrice,
-    qrCodeUrl: resolvePendingQrCodeUrl(detail, active),
-    bankName: resolvePendingBankName(detail, active),
-    qrAccount: resolvePendingQrAccount(detail, active),
-    transferContent: resolvePendingTransferContent(detail, active, orderCode),
-    checkoutUrl: resolvePendingCheckoutUrl(detail, active),
-    expiresAt: resolvePendingExpiresAt(detail, active),
-    orderStatus: detail?.status ?? active?.status ?? 'PENDING',
-  };
-};
-
-/**
- * Renders the main 3-column checkout form (`V1-Checkout.html`) when not in pending reconciliation mode.
- *
- * @param props - Checkout state, form bindings, Mandate state, and user interaction handlers.
- * @returns Responsive 3-column checkout view.
- */
-const CheckoutThreeColumnStep = (props: {
-  selectedMethod: CheckoutPaymentMethod;
-  activeMandateId: string;
-  paidPlans: SubscriptionPlanDto[];
-  selectedPlan: SubscriptionPlanDto;
-  directDebitMandate: DirectDebitMandateStatusResponseDto | null;
-  isLoading: boolean;
-  isDirectDebitLoading: boolean;
-  errorCode: string | null;
-  errorMessage: string | null;
-  copiedField: string | null;
-  couponInputProps: UseFormRegisterReturn;
-  couponErrorMessage?: string;
-  appliedCoupon: string | null;
-  autoRenewEnabled: boolean;
-  autoRenewErrorMessage?: string;
-  mandateFieldError?: string;
-  onFormSubmit: (event?: React.BaseSyntheticEvent) => void;
-  onSelectMethod: (method: CheckoutPaymentMethod) => void;
-  onPrimaryCheckoutClick: () => void;
-  onCopyText: (fieldKey: string, value: string) => void;
-  onDismissError: () => void;
-  onGoManageSubscription: () => void;
-  onOpenDirectDebitModal: () => void;
-  onRefreshMandate: () => void;
-  onUnlinkMandate: () => void;
-  onSelectPlanCode: (planCode: string) => void;
-  onApplyCoupon: () => void;
-  onToggleAutoRenew: () => void;
+const CheckoutPriceSummaryCard = (props: {
+  pricing: ResolvedCheckoutPricing;
+  isRenewal: boolean;
+  canEditVoucher: boolean;
+  onOpenVoucherModal: () => void;
 }) => {
   const t = useTranslations('Billing');
-  const isVietQrSelected = props.selectedMethod === 'BANK_TRANSFER';
-
-  let primaryCtaText = t('btn_create_vietqr_order');
-  if (!isVietQrSelected) {
-    primaryCtaText = props.activeMandateId
-      ? t('btn_pay_with_direct_debit')
-      : t('dd_open_modal_btn');
-  }
-
-  const methodOptions: {
-    id: CheckoutPaymentMethod;
-    title: string;
-    description: string;
-  }[] = [
-    {
-      id: 'BANK_TRANSFER',
-      title: t('method_vietqr_title'),
-      description: t('method_vietqr_desc'),
-    },
-    {
-      id: 'DIRECT_DEBIT',
-      title: t('method_direct_debit_title'),
-      description: t('method_direct_debit_desc'),
-    },
-  ];
+  const hasDiscount = props.pricing.discountAmount > 0;
+  const cycleLabel = resolveCycleLabel(props.pricing.billingCycleDays, {
+    yearly: t('compare_cycle_365_days'),
+    monthly: t('compare_cycle_30_days'),
+    customDays: t('compare_cycle_days', { days: props.pricing.billingCycleDays }),
+  });
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-8">
-      <BackButton fallbackHref="/goi-cao-cap" label={t('back_to_plans')} />
-
-      <div>
-        <span className="text-xs font-bold tracking-[0.12em] text-[#0E7C6B] uppercase">
-          {t('checkout_eyebrow')}
-        </span>
-        <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#1C1F26] sm:text-[34px] sm:leading-10">
-          {t('checkout_title')}
-        </h1>
+    <section
+      className={`flex min-w-0 flex-col gap-5 lg:sticky lg:top-24 lg:col-span-5 ${CLIENT_BILLING_CARD_CLASS}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('order_eyebrow')}</span>
+        <div className="flex items-center gap-1.5">
+          {props.isRenewal && <Badge variant="primary">{t('checkout_renewal_badge')}</Badge>}
+          <Badge variant={props.pricing.planTier === 'PRO' ? 'warning' : 'discount'}>
+            {props.pricing.planTier}
+          </Badge>
+        </div>
       </div>
 
-      <CheckoutErrorBanner
-        errorCode={props.errorCode}
-        errorMessage={props.errorMessage}
-        onDismiss={props.onDismissError}
-        onGoManageSubscription={props.onGoManageSubscription}
-        onOpenDirectDebitModal={props.onOpenDirectDebitModal}
-        onRefreshMandate={props.onRefreshMandate}
-      />
+      <div className="flex items-center gap-4">
+        <FeatureIcon name="gift-card" size={54} className="shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-lg font-extrabold text-[#23272D] sm:text-xl">
+            {props.pricing.planName}
+          </p>
+          <p className="mt-0.5 text-sm font-medium text-[#7D828A]">{cycleLabel}</p>
+        </div>
+      </div>
 
-      <form
-        onSubmit={props.onFormSubmit}
-        noValidate
-        className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12"
-      >
-        <section className="flex flex-col gap-3.5 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-[0_8px_24px_rgba(28,31,38,0.05)] lg:col-span-3">
-          <h2 className="text-xl font-bold tracking-tight text-[#1C1F26]">
-            {t('method_section_title')}
-          </h2>
+      <div className="h-px bg-[#F3EFE6]" />
 
-          {methodOptions.map((methodOption) => {
-            const isSelected = props.selectedMethod === methodOption.id;
-            const radioId = `payment-method-${methodOption.id}`;
-            return (
-              <label
-                key={methodOption.id}
-                htmlFor={radioId}
-                aria-label={methodOption.title}
-                className={`flex cursor-pointer items-start gap-3 rounded-2xl p-3.5 transition-all ${
-                  isSelected
-                    ? 'bg-[#E2F1EE] ring-2 ring-[#0E7C6B]'
-                    : 'bg-white ring-1 ring-[#DAD6CE] hover:bg-[#F7F5F0]'
-                }`}
-              >
-                <input
-                  id={radioId}
-                  type="radio"
-                  name="payment-method-choice"
-                  checked={isSelected}
-                  onChange={() => {
-                    props.onSelectMethod(methodOption.id);
-                  }}
-                  className="mt-1 h-4 w-4 shrink-0 accent-[#0E7C6B]"
-                />
-                <span className="flex-1">
-                  <span className="block text-sm font-bold text-[#1C1F26]">
-                    {methodOption.title}
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed font-medium text-[#5B6170]">
-                    {methodOption.description}
-                  </span>
-                </span>
-              </label>
-            );
-          })}
-        </section>
+      {/* Bảng tính tiền: Tiền gốc -> Mã giảm giá -> Thuế -> Giá cuối cùng */}
+      <div className="flex flex-col gap-3.5 text-[15px] sm:text-base">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[#7D828A]">{t('order_price_label')}</span>
+          <span className="font-bold text-[#23272D]">
+            {formatCurrencyVnd(props.pricing.originalAmount)}
+          </span>
+        </div>
 
-        <section className="flex flex-col gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-[0_8px_24px_rgba(28,31,38,0.05)] lg:col-span-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold tracking-tight text-[#1C1F26]">
-              {isVietQrSelected ? t('scan_qr_title') : t('method_direct_debit_title')}
-            </h2>
-            <Badge variant="primary">TINGEE</Badge>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="text-[#7D828A]">{t('order_discount_label')}</span>
+            {props.pricing.appliedVoucher && (
+              <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-bold text-[#EF6B5B]">
+                {props.pricing.appliedVoucher.code}
+              </span>
+            )}
           </div>
-
-          {isVietQrSelected ? (
-            <VietQrTransferDetails
-              amountVnd={props.selectedPlan.price}
-              qrExpiresInMinutes={15}
-              copiedField={props.copiedField}
-              onCopyText={props.onCopyText}
-            />
-          ) : (
-            <DirectDebitMethodPanel
-              mandate={props.directDebitMandate}
-              isDirectDebitLoading={props.isDirectDebitLoading}
-              mandateFieldError={props.mandateFieldError}
-              onOpenAuthorizeModal={props.onOpenDirectDebitModal}
-              onRefreshMandate={props.onRefreshMandate}
-              onUnlinkMandate={props.onUnlinkMandate}
-            />
-          )}
-
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            fullWidth
-            isLoading={props.isLoading}
-            loadingText={t('btn_processing')}
-            onClick={props.onPrimaryCheckoutClick}
+          <span
+            className={`shrink-0 font-bold ${hasDiscount ? 'text-[#EF6B5B]' : 'text-[#23272D]'}`}
           >
-            {primaryCtaText}
-          </Button>
-        </section>
+            {hasDiscount
+              ? `-${formatCurrencyVnd(props.pricing.discountAmount)}`
+              : formatCurrencyVnd(0)}
+          </span>
+        </div>
 
-        <CheckoutOrderSummary
-          paidPlans={props.paidPlans}
-          selectedPlan={props.selectedPlan}
-          paymentMethod={props.selectedMethod}
-          isLoading={props.isLoading}
-          couponInputProps={props.couponInputProps}
-          couponErrorMessage={props.couponErrorMessage}
-          appliedCoupon={props.appliedCoupon}
-          autoRenewEnabled={props.autoRenewEnabled}
-          autoRenewErrorMessage={props.autoRenewErrorMessage}
-          onSelectPlanCode={props.onSelectPlanCode}
-          onApplyCoupon={props.onApplyCoupon}
-          onToggleAutoRenew={props.onToggleAutoRenew}
-        />
-      </form>
-    </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[#7D828A]">
+            {t('order_vat_label', { percent: Math.round(props.pricing.vatRate * 100) })}
+          </span>
+          <span className="font-bold text-[#23272D]">
+            {formatCurrencyVnd(props.pricing.taxAmount)}
+          </span>
+        </div>
+      </div>
+
+      <div className="h-px bg-[#F3EFE6]" />
+
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-lg font-bold text-[#23272D]">{t('order_total_label')}</span>
+        <div className="flex items-baseline gap-2.5">
+          {hasDiscount && (
+            <span className="text-base font-semibold text-[#7D828A] line-through">
+              {formatCurrencyVnd(props.pricing.originalTotalWithVat)}
+            </span>
+          )}
+          <span className="text-3xl font-extrabold text-[#EF6B5B] sm:text-[32px]">
+            {formatCurrencyVnd(props.pricing.finalAmount)}
+          </span>
+        </div>
+      </div>
+
+      {props.canEditVoucher && (
+        <Button
+          variant="secondary"
+          size="md"
+          fullWidth
+          className="h-12 text-[15px]"
+          onClick={props.onOpenVoucherModal}
+        >
+          {t('voucher_modal_change_btn')}
+        </Button>
+      )}
+    </section>
   );
 };
 
 /**
- * Resolves paid subscription plans from Redux catalog or falls back to `DEFAULT_SUBSCRIPTION_PLANS`.
+ * Automatically creates a payOS QR checkout order once when `/thanh-toan?planCode=...` is opened directly without an `orderId`.
  *
- * @param plans - Catalog plans currently loaded in Redux.
- * @returns Non-empty list of paid plans (`PLUS` / `PRO`).
+ * @param options - Readiness flags, selected plan details, and dispatch/navigation hooks.
  */
-const resolvePaidCatalogPlans = (plans: SubscriptionPlanDto[]): SubscriptionPlanDto[] => {
-  const catalogPaidPlans = plans.filter((plan) => plan.tier !== 'FREE' && plan.price > 0);
-  if (catalogPaidPlans.length > 0) {
-    return catalogPaidPlans;
-  }
-  return DEFAULT_SUBSCRIPTION_PLANS.filter((plan) => plan.tier !== 'FREE');
+const useAutoCreateCheckoutOrder = (options: {
+  shouldCreate: boolean;
+  planCode: string;
+  isRenewal: boolean;
+  couponCode: string | undefined;
+  idempotencyKey: string;
+}) => {
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const attemptedKeyRef = useRef<string | null>(null);
+  const autoKey = `${options.planCode}:${options.isRenewal ? 'renew' : 'new'}`;
+
+  useEffect(() => {
+    if (!options.shouldCreate || attemptedKeyRef.current === autoKey) {
+      return;
+    }
+
+    attemptedKeyRef.current = autoKey;
+    const runAutoCreate = async () => {
+      const origin = typeof window === 'undefined' ? '' : window.location.origin;
+      const baseReturnUrl = buildCheckoutRouteUrl({
+        origin,
+        planCode: options.planCode,
+        isRenewal: options.isRenewal,
+      });
+      const result = await dispatch(
+        createSubscriptionCheckout({
+          planCode: options.planCode,
+          provider: 'PAYOS',
+          paymentMethod: 'BANK_TRANSFER',
+          isRenewal: options.isRenewal,
+          couponCode: options.couponCode,
+          returnUrl: baseReturnUrl,
+          cancelUrl: baseReturnUrl,
+          idempotencyKey: options.idempotencyKey,
+        }),
+      );
+
+      if (result.payload && 'orderId' in result.payload) {
+        const order = result.payload;
+        const isPaidImmediately = order.status === 'PAID' || order.status === 'PAID_PENDING_SYNC';
+        router.replace(
+          buildCheckoutRouteUrl({
+            orderId: order.orderId,
+            planCode: options.planCode,
+            isRenewal: options.isRenewal,
+          }),
+        );
+        void dispatch(
+          reconcileCheckoutOrder({
+            orderId: order.orderId,
+            reconcile: !isPaidImmediately,
+          }),
+        );
+      }
+    };
+
+    void runAutoCreate();
+  }, [
+    autoKey,
+    dispatch,
+    options.couponCode,
+    options.idempotencyKey,
+    options.isRenewal,
+    options.planCode,
+    options.shouldCreate,
+    router,
+  ]);
 };
 
 /**
- * Resolves the active `mandateId` string when the user already holds an `ACTIVE` Direct Debit mandate.
+ * Loads plans, current subscription status, and any order/payment specified in the route query.
  *
- * @param mandate - Reconciled Direct Debit mandate status from Redux.
- * @returns Active `mandateId` string, or empty string when not active.
+ * @param options - Optional initial `orderId` and `paymentId` query parameters.
+ * @returns `true` once the initial `/subscriptions/me` fetch has settled.
  */
-const resolveActiveMandateId = (mandate: DirectDebitMandateStatusResponseDto | null): string => {
-  if (mandate?.hasMandate && mandate.status === 'ACTIVE' && mandate.mandateId) {
-    return mandate.mandateId;
-  }
-  return '';
-};
-
-/**
- * Resolves the currently selected paid plan from `paidPlans` with a safe non-null fallback.
- *
- * @param paidPlans - Available paid subscription plans.
- * @param selectedPlanCode - Selected plan code from form state.
- * @returns Matched paid plan or default Plus plan fallback.
- */
-const resolveSelectedPaidPlan = (
-  paidPlans: SubscriptionPlanDto[],
-  selectedPlanCode: string,
-): SubscriptionPlanDto =>
-  paidPlans.find((plan) => plan.code === selectedPlanCode) ?? paidPlans[0] ?? FALLBACK_PLUS_PLAN;
-
-/**
- * Determines whether the 5-second background reconciliation poller should remain active.
- *
- * @param options - Pending step state, order identifiers, verified payment status, and order status.
- * @returns `true` while waiting for backend verification on an active non-terminal order.
- */
-const resolveShouldAutoPollOrder = (options: {
-  isPendingStepOpen: boolean;
-  orderDetailId: string | undefined;
-  activeCheckoutId: string | undefined;
+const useCheckoutInitialLoad = (options: {
   initialOrderId: string | undefined;
   initialPaymentId: string | undefined;
-  isVerified: boolean;
-  orderStatus: CheckoutOrderStatus;
 }): boolean => {
-  if (!options.isPendingStepOpen || options.isVerified) {
-    return false;
-  }
-  if (isTerminalFailureStatus(options.orderStatus)) {
-    return false;
-  }
-  const trackableId =
-    options.orderDetailId ??
-    options.activeCheckoutId ??
-    options.initialOrderId ??
-    options.initialPaymentId;
-  return Boolean(trackableId);
+  const dispatch = useAppDispatch();
+  const [hasLoadedSubscription, setHasLoadedSubscription] = useState(false);
+
+  useEffect(() => {
+    const loadInitialState = async () => {
+      void dispatch(fetchSubscriptionPlans());
+      try {
+        await dispatch(fetchMySubscription());
+      } finally {
+        setHasLoadedSubscription(true);
+      }
+    };
+
+    void loadInitialState();
+
+    if (options.initialOrderId) {
+      void dispatch(reconcileCheckoutOrder({ orderId: options.initialOrderId, reconcile: true }));
+    } else if (options.initialPaymentId) {
+      void dispatch(
+        reconcilePaymentStatus({ paymentId: options.initialPaymentId, reconcile: true }),
+      );
+    }
+  }, [dispatch, options.initialOrderId, options.initialPaymentId]);
+
+  return hasLoadedSubscription;
 };
 
 /**
- * Builds the optional Direct Debit status refresh query when URL search params contain mandate identifiers.
+ * Renders top-level active plan warning, renewal info banner, and checkout error toast.
  *
- * @param initialMandateId - Optional `mandateId` from returnUrl.
- * @param initialProviderRequestId - Optional `providerRequestId` from returnUrl.
- * @returns Status query object when either identifier is present, otherwise `null`.
+ * @param props - Active-plan guard flags, renewal state, subscription expiry, and error handlers.
+ * @returns Status alert stack above the 2-column checkout grid.
  */
-const buildInitialMandateQuery = (
-  initialMandateId: string | undefined,
-  initialProviderRequestId: string | undefined,
-): DirectDebitMandateStatusQueryDto | null => {
-  if (!initialMandateId && !initialProviderRequestId) {
-    return null;
-  }
-  return {
-    mandateId: initialMandateId,
-    providerRequestId: initialProviderRequestId,
-    refreshFromProvider: 'true',
-  };
+const CheckoutStatusAlerts = (props: {
+  showActivePlanWarning: boolean;
+  expiresAt: string | null | undefined;
+  isEffectiveRenewal: boolean;
+  showErrorToast: boolean;
+  errorCode: string | null;
+  errorMessage: string | null;
+  onDismissError: () => void;
+  onGoManageSubscription: () => void;
+}) => {
+  const t = useTranslations('Billing');
+
+  return (
+    <>
+      {props.showActivePlanWarning && (
+        <InlineAlert
+          variant="warning"
+          title={t('checkout_plan_active_no_renew_title')}
+          message={t('checkout_plan_active_no_renew_desc', {
+            date: props.expiresAt ? formatDateTimeVi(props.expiresAt) : '',
+          })}
+        />
+      )}
+
+      {props.isEffectiveRenewal && (
+        <InlineAlert
+          variant="info"
+          title={t('checkout_renewal_badge')}
+          message={t('checkout_renewal_notice')}
+        />
+      )}
+
+      {props.showErrorToast && (
+        <CheckoutErrorBanner
+          errorCode={props.errorCode}
+          errorMessage={props.errorMessage}
+          onDismiss={props.onDismissError}
+          onGoManageSubscription={props.onGoManageSubscription}
+        />
+      )}
+    </>
+  );
 };
 
 /**
- * Renders the 3-column Premium checkout screen, in-place pending reconciliation panel,
- * Tingee Direct Debit authorization modal, and verified payment celebration modal.
+ * Computes checkout modal visibility, polling, loading, and auto-order creation flags.
  *
- * @param props - Initial query parameters (`planCode`, legacy `plan`, `orderId`, `paymentId`, `mandateId`, `providerRequestId`).
- * @returns Complete `/thanh-toan` client experience without creating extra pages.
+ * @param options - Current billing slice status, route params, active order data, and verified summary.
+ * @returns Normalized boolean flags driving `BillingCheckoutView` lifecycle effects.
+ */
+const resolveCheckoutLifecycleFlags = (options: {
+  billingStatus: string;
+  reconcileStatus: string;
+  hasLoadedSubscription: boolean;
+  initialOrderId?: string;
+  initialPaymentId?: string;
+  orderData: ResolvedOrderQrData | null;
+  isPlanCurrentlyActive: boolean;
+  verifiedSummary: ReturnType<typeof resolveVerifiedPaymentSummary>;
+  dismissedSuccessOrderCode: string | null;
+}) => {
+  const hasRouteOrderParam = Boolean(options.initialOrderId ?? options.initialPaymentId);
+  const isSuccessModalOpen =
+    options.verifiedSummary !== null &&
+    options.dismissedSuccessOrderCode !== options.verifiedSummary.orderCode;
+  const shouldAutoPoll = Boolean(
+    options.orderData &&
+    !options.verifiedSummary &&
+    !isTerminalFailureStatus(options.orderData.orderStatus),
+  );
+  const isLoadingQr =
+    options.billingStatus === 'loading' ||
+    (hasRouteOrderParam && !options.orderData && options.reconcileStatus === 'loading');
+  const shouldAutoCreateOrder =
+    options.hasLoadedSubscription &&
+    !hasRouteOrderParam &&
+    !options.orderData &&
+    !options.isPlanCurrentlyActive &&
+    options.billingStatus !== 'loading';
+
+  return { isSuccessModalOpen, shouldAutoPoll, isLoadingQr, shouldAutoCreateOrder };
+};
+
+/**
+ * Renders the 2-column Premium payOS QR checkout screen on `/thanh-toan`
+ * with live QR & transfer details on the left and itemized pricing breakdown on the right.
+ *
+ * @param props - Initial query parameters (`planCode`, legacy `plan`, `orderId`, `paymentId`, `renew`).
+ * @returns Unified QR checkout experience with verified payment celebration modal.
  */
 export const BillingCheckoutView = (props: {
   initialPlanCode?: string;
   initialLegacyPlan: PaidBillingPlanId;
   initialOrderId?: string;
   initialPaymentId?: string;
-  initialMandateId?: string;
-  initialProviderRequestId?: string;
+  initialIsRenewal?: boolean;
 }) => {
+  const t = useTranslations('Billing');
   const router = useRouter();
   const dispatch = useAppDispatch();
 
   const billing = useAppSelector((state) => state.billing);
   const paidPlans = resolvePaidCatalogPlans(billing.plans);
 
-  const resolvedDefaultPlanCode = resolveInitialPlanCode({
+  const targetPlanCode = resolveInitialPlanCode({
     initialPlanCode: props.initialPlanCode,
     selectedPlanCode: billing.selectedPlanCode,
     initialLegacyPlan: props.initialLegacyPlan,
     paidPlans,
   });
+  const selectedPlan = resolveSelectedPaidPlan(paidPlans, targetPlanCode);
 
-  const hasInitialOrderQuery = Boolean(props.initialOrderId ?? props.initialPaymentId);
-  const initialMandateQuery = buildInitialMandateQuery(
-    props.initialMandateId,
-    props.initialProviderRequestId,
-  );
-  const hasInitialMandateQuery = initialMandateQuery !== null;
-
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const hasLoadedSubscription = useCheckoutInitialLoad({
+    initialOrderId: props.initialOrderId,
+    initialPaymentId: props.initialPaymentId,
+  });
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [isPendingStepOpen, setIsPendingStepOpen] = useState(hasInitialOrderQuery);
-  const [isDirectDebitModalOpen, setIsDirectDebitModalOpen] = useState(hasInitialMandateQuery);
-  const [isMandateRedirectVerifyMode, setIsMandateRedirectVerifyMode] =
-    useState(hasInitialMandateQuery);
+  const [dismissedSuccessOrderCode, setDismissedSuccessOrderCode] = useState<string | null>(null);
+  const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
+  const [isManageModalOpen, setIsManageModalOpen] = useState(false);
+  const [voucherModalSubmittingAction, setVoucherModalSubmittingAction] = useState<
+    'skip' | 'continue' | null
+  >(null);
   const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState(() =>
     createIdempotencyKey('chk'),
   );
-  const [directDebitIdempotencyKey, setDirectDebitIdempotencyKey] = useState(() =>
-    createIdempotencyKey('dd'),
-  );
-  const [dismissedSuccessOrderCode, setDismissedSuccessOrderCode] = useState<string | null>(null);
 
-  const form = useForm<BillingCheckoutFormValues>({
-    resolver: zodResolver(BillingCheckoutValidation),
-    defaultValues: {
-      planCode: resolvedDefaultPlanCode,
-      paymentMethod: hasInitialMandateQuery ? 'DIRECT_DEBIT' : 'BANK_TRANSFER',
-      provider: 'TINGEE',
-      mandateId: '',
-      autoRenewConsent: false,
-      couponCode: '',
-    },
+  const matchedOrderDetail = matchRouteOrder({
+    order: billing.checkoutOrderDetail,
+    routeOrderId: props.initialOrderId,
+    planCode: selectedPlan.code,
+  });
+  const matchedActiveCheckout = matchRouteOrder({
+    order: billing.activeCheckout,
+    routeOrderId: props.initialOrderId,
+    planCode: selectedPlan.code,
+  });
+  const orderData = resolveOrderQrData({
+    orderDetail: matchedOrderDetail,
+    activeCheckout: matchedActiveCheckout,
+  });
+  const pricing = resolveCheckoutPricing({
+    orderDetail: matchedOrderDetail,
+    activeCheckout: matchedActiveCheckout,
+    voucherPreview: billing.voucherPreview,
+    selectedPlan,
   });
 
-  useEffect(() => {
-    const mandateQuery = buildInitialMandateQuery(
-      props.initialMandateId,
-      props.initialProviderRequestId,
-    );
-
-    void dispatch(fetchSubscriptionPlans());
-    void dispatch(fetchMySubscription());
-    void dispatch(fetchDirectDebitBanks());
-    void dispatch(fetchDirectDebitMandateStatus(mandateQuery ?? undefined));
-
-    if (props.initialOrderId) {
-      void dispatch(reconcileCheckoutOrder({ orderId: props.initialOrderId, reconcile: true }));
-    } else if (props.initialPaymentId) {
-      void dispatch(reconcilePaymentStatus({ paymentId: props.initialPaymentId, reconcile: true }));
-    }
-  }, [
-    dispatch,
-    props.initialMandateId,
-    props.initialOrderId,
-    props.initialPaymentId,
-    props.initialProviderRequestId,
-  ]);
-
-  const selectedPlanCode = useWatch({ control: form.control, name: 'planCode' });
-  const selectedMethod = useWatch({ control: form.control, name: 'paymentMethod' });
-  const autoRenewConsent = useWatch({ control: form.control, name: 'autoRenewConsent' });
-  const couponInput = useWatch({ control: form.control, name: 'couponCode' });
-
-  const activeMandateId = resolveActiveMandateId(billing.directDebitMandate);
-  const selectedPlan = resolveSelectedPaidPlan(paidPlans, selectedPlanCode);
-
+  const isSelectedPlanCurrentlyActive = checkIsPlanCurrentlyActive(
+    billing.mySubscription,
+    selectedPlan.code,
+  );
+  const isEffectiveRenewal = resolveIsEffectiveRenewal({
+    mySubscription: billing.mySubscription,
+    isRenewalFlow: Boolean(props.initialIsRenewal),
+    isPlanCurrentlyActive: isSelectedPlanCurrentlyActive,
+  });
   const verifiedSummary = resolveVerifiedPaymentSummary({
-    orderDetail: billing.checkoutOrderDetail,
+    orderDetail: matchedOrderDetail,
     paymentStatus: billing.paymentStatusDetail,
     fallbackPlan: selectedPlan,
     subscriptionExpiresAt: billing.mySubscription?.expiresAt,
   });
+  const { isSuccessModalOpen, shouldAutoPoll, isLoadingQr, shouldAutoCreateOrder } =
+    resolveCheckoutLifecycleFlags({
+      billingStatus: billing.status,
+      reconcileStatus: billing.reconcileStatus,
+      hasLoadedSubscription,
+      initialOrderId: props.initialOrderId,
+      initialPaymentId: props.initialPaymentId,
+      orderData,
+      isPlanCurrentlyActive: isSelectedPlanCurrentlyActive,
+      verifiedSummary,
+      dismissedSuccessOrderCode,
+    });
 
-  const isSuccessModalOpen =
-    verifiedSummary !== null && dismissedSuccessOrderCode !== verifiedSummary.orderCode;
+  useAutoCreateCheckoutOrder({
+    shouldCreate: shouldAutoCreateOrder,
+    planCode: selectedPlan.code,
+    isRenewal: isEffectiveRenewal,
+    couponCode: pricing.appliedVoucher?.code,
+    idempotencyKey: checkoutIdempotencyKey,
+  });
+
+  const createOrderForPlan = async (options: {
+    couponCode?: string;
+    idempotencyKey: string;
+  }): Promise<boolean> => {
+    const origin = typeof window === 'undefined' ? '' : window.location.origin;
+    const baseReturnUrl = buildCheckoutRouteUrl({
+      origin,
+      planCode: selectedPlan.code,
+      isRenewal: isEffectiveRenewal,
+    });
+    const result = await dispatch(
+      createSubscriptionCheckout({
+        planCode: selectedPlan.code,
+        provider: 'PAYOS',
+        paymentMethod: 'BANK_TRANSFER',
+        isRenewal: isEffectiveRenewal,
+        couponCode: options.couponCode,
+        returnUrl: baseReturnUrl,
+        cancelUrl: baseReturnUrl,
+        idempotencyKey: options.idempotencyKey,
+      }),
+    );
+
+    if (result.payload && 'orderId' in result.payload) {
+      const order = result.payload;
+      const isPaidImmediately = order.status === 'PAID' || order.status === 'PAID_PENDING_SYNC';
+      router.replace(
+        buildCheckoutRouteUrl({
+          orderId: order.orderId,
+          planCode: selectedPlan.code,
+          isRenewal: isEffectiveRenewal,
+        }),
+      );
+      void dispatch(
+        reconcileCheckoutOrder({
+          orderId: order.orderId,
+          reconcile: !isPaidImmediately,
+        }),
+      );
+      return true;
+    }
+
+    if (
+      result.payload &&
+      'errorCode' in result.payload &&
+      result.payload.errorCode === 'IDEMPOTENCY_KEY_REUSED'
+    ) {
+      setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
+    }
+
+    return false;
+  };
 
   const handleCopyText = (fieldKey: string, value: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -1634,47 +1545,8 @@ export const BillingCheckoutView = (props: {
     setCopiedField(fieldKey);
   };
 
-  const handleSelectPlanCode = (nextPlanCode: string) => {
-    form.setValue('planCode', nextPlanCode, { shouldValidate: true });
-    dispatch(selectSubscriptionPlanCode(nextPlanCode));
-    const matched = paidPlans.find((plan) => plan.code === nextPlanCode);
-    if (matched) {
-      dispatch(selectBillingPlan(matched.billingCycleDays >= 365 ? 'yearly' : 'monthly'));
-    }
-    setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
-  };
-
-  const handleSelectMethod = (method: CheckoutPaymentMethod) => {
-    dispatch(clearBillingError());
-    form.setValue('paymentMethod', method, { shouldValidate: false });
-    if (method === 'BANK_TRANSFER') {
-      form.setValue('autoRenewConsent', false, { shouldValidate: false });
-      form.clearErrors(['mandateId', 'autoRenewConsent']);
-    } else if (activeMandateId) {
-      form.setValue('mandateId', activeMandateId, { shouldValidate: true });
-      form.setValue('autoRenewConsent', true, { shouldValidate: false });
-    }
-    setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
-  };
-
-  const handleOpenDirectDebitModal = () => {
-    dispatch(resetDirectDebitAuthResult());
-    setIsMandateRedirectVerifyMode(false);
-    setDirectDebitIdempotencyKey(createIdempotencyKey('dd'));
-    setIsDirectDebitModalOpen(true);
-  };
-
-  const handleApplyCoupon = async () => {
-    const isValid = await form.trigger('couponCode');
-    const trimmed = (couponInput ?? '').trim();
-    setAppliedCoupon(isValid && trimmed.length > 0 ? trimmed.toUpperCase() : null);
-  };
-
   const handleReconcileCurrentOrder = () => {
-    const targetOrderId =
-      billing.checkoutOrderDetail?.orderId ??
-      billing.activeCheckout?.orderId ??
-      props.initialOrderId;
+    const targetOrderId = orderData?.orderId ?? props.initialOrderId;
     if (targetOrderId) {
       void dispatch(reconcileCheckoutOrder({ orderId: targetOrderId, reconcile: true }));
       return;
@@ -1685,100 +1557,51 @@ export const BillingCheckoutView = (props: {
     }
   };
 
-  const handleCheckoutSubmit = async (values: BillingCheckoutFormValues) => {
-    const origin = typeof window === 'undefined' ? '' : window.location.origin;
-    const baseReturnUrl = `${origin}/thanh-toan?planCode=${encodeURIComponent(values.planCode)}`;
+  const handleRegenerateQr = () => {
+    const freshKey = createIdempotencyKey('chk');
+    setCheckoutIdempotencyKey(freshKey);
+    dispatch(clearBillingError());
+    void createOrderForPlan({
+      couponCode: pricing.appliedVoucher?.code,
+      idempotencyKey: freshKey,
+    });
+  };
+
+  const handleOpenVoucherModal = () => {
+    dispatch(clearBillingError());
+    dispatch(selectSubscriptionPlanCode(selectedPlan.code));
+    dispatch(selectBillingPlan(selectedPlan.billingCycleDays >= 365 ? 'yearly' : 'monthly'));
+    setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
+    setVoucherModalSubmittingAction(null);
+    setIsVoucherModalOpen(true);
+  };
+
+  const handlePreviewModalVoucher = async (couponCode: string): Promise<boolean> => {
     const result = await dispatch(
-      createSubscriptionCheckout({
-        planCode: values.planCode,
-        provider: 'TINGEE',
-        paymentMethod: values.paymentMethod,
-        mandateId: values.paymentMethod === 'DIRECT_DEBIT' ? values.mandateId : undefined,
-        autoRenewConsent: values.paymentMethod === 'DIRECT_DEBIT' ? values.autoRenewConsent : false,
-        returnUrl: baseReturnUrl,
-        cancelUrl: baseReturnUrl,
-        idempotencyKey: checkoutIdempotencyKey,
+      previewCheckoutVoucher({
+        planCode: selectedPlan.code,
+        couponCode,
       }),
     );
-
-    if (result.payload && 'orderId' in result.payload) {
-      setIsPendingStepOpen(true);
-      void dispatch(reconcileCheckoutOrder({ orderId: result.payload.orderId, reconcile: true }));
-      return;
-    }
-
-    if (
-      result.payload &&
-      'errorCode' in result.payload &&
-      result.payload.errorCode === 'IDEMPOTENCY_KEY_REUSED'
-    ) {
-      setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
-    }
+    setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
+    return result.meta.requestStatus === 'fulfilled';
   };
 
-  const handlePrimaryCheckoutClick = () => {
-    if (selectedMethod === 'DIRECT_DEBIT') {
-      if (!activeMandateId) {
-        handleOpenDirectDebitModal();
-        return;
-      }
-      form.setValue('mandateId', activeMandateId, { shouldValidate: true });
-    } else {
-      form.setValue('autoRenewConsent', false, { shouldValidate: false });
+  const handleSubmitModalVoucher = async (options: {
+    action: 'skip' | 'continue';
+    couponCode?: string;
+  }) => {
+    setVoucherModalSubmittingAction(options.action);
+    const freshKey = createIdempotencyKey('chk');
+    setCheckoutIdempotencyKey(freshKey);
+    const created = await createOrderForPlan({
+      couponCode: options.couponCode,
+      idempotencyKey: freshKey,
+    });
+    setVoucherModalSubmittingAction(null);
+    if (created) {
+      setIsVoucherModalOpen(false);
     }
-
-    void form.handleSubmit(handleCheckoutSubmit)();
-  };
-
-  const handleAuthorizeSubmit = async (payload: AuthorizeDirectDebitMandateRequestDto) => {
-    const result = await dispatch(authorizeDirectDebitMandate(payload));
-    if (
-      result.payload &&
-      'errorCode' in result.payload &&
-      result.payload.errorCode === 'IDEMPOTENCY_KEY_REUSED'
-    ) {
-      setDirectDebitIdempotencyKey(createIdempotencyKey('dd'));
-    }
-  };
-
-  const handleUnlinkMandate = async () => {
-    const result = await dispatch(
-      unlinkDirectDebitMandate({
-        mandateId: billing.directDebitMandate?.mandateId ?? undefined,
-      }),
-    );
-    if (result.meta.requestStatus === 'fulfilled') {
-      form.setValue('mandateId', '', { shouldValidate: false });
-      form.setValue('autoRenewConsent', false, { shouldValidate: false });
-    }
-  };
-
-  const pendingViewData = resolvePendingViewData({
-    activeCheckout: billing.activeCheckout,
-    orderDetail: billing.checkoutOrderDetail,
-    fallbackPlanPrice: selectedPlan.price,
-    initialOrderId: props.initialOrderId,
-    initialPaymentId: props.initialPaymentId,
-  });
-
-  const shouldAutoPoll = resolveShouldAutoPollOrder({
-    isPendingStepOpen,
-    orderDetailId: billing.checkoutOrderDetail?.orderId,
-    activeCheckoutId: billing.activeCheckout?.orderId,
-    initialOrderId: props.initialOrderId,
-    initialPaymentId: props.initialPaymentId,
-    isVerified: verifiedSummary !== null,
-    orderStatus: pendingViewData.orderStatus,
-  });
-
-  const refreshMandateFromProvider = () => {
-    void dispatch(
-      fetchDirectDebitMandateStatus({
-        mandateId: billing.directDebitMandate?.mandateId ?? undefined,
-        providerRequestId: billing.directDebitMandate?.providerRequestId ?? undefined,
-        refreshFromProvider: 'true',
-      }),
-    );
   };
 
   return (
@@ -1791,114 +1614,88 @@ export const BillingCheckoutView = (props: {
         />
       )}
 
-      {isPendingStepOpen ? (
-        <PaymentPendingPanel
-          orderCode={pendingViewData.orderCode}
-          paymentMethod={pendingViewData.paymentMethod}
-          amountVnd={pendingViewData.amountVnd}
-          qrCodeUrl={pendingViewData.qrCodeUrl}
-          bankName={pendingViewData.bankName}
-          qrAccount={pendingViewData.qrAccount}
-          transferContent={pendingViewData.transferContent}
-          checkoutUrl={pendingViewData.checkoutUrl}
-          expiresAt={pendingViewData.expiresAt}
-          orderStatus={pendingViewData.orderStatus}
-          shouldAutoPoll={shouldAutoPoll}
-          isReconciling={billing.reconcileStatus === 'loading'}
-          errorCode={billing.errorCode}
-          errorMessage={billing.errorMessage}
-          copiedField={copiedField}
-          onCopyText={handleCopyText}
-          onDismissError={() => {
-            dispatch(clearBillingError());
-          }}
-          onBack={() => {
-            dispatch(resetActiveCheckout());
-            dispatch(clearBillingError());
-            setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
-            setIsPendingStepOpen(false);
-          }}
-          onReconcileNow={handleReconcileCurrentOrder}
-          onGoManageSubscription={() => {
-            router.push('/quan-ly-goi');
-          }}
-          onOpenDirectDebitModal={handleOpenDirectDebitModal}
-          onRefreshMandate={refreshMandateFromProvider}
-        />
-      ) : (
-        <CheckoutThreeColumnStep
-          selectedMethod={selectedMethod}
-          activeMandateId={activeMandateId}
-          paidPlans={paidPlans}
-          selectedPlan={selectedPlan}
-          directDebitMandate={billing.directDebitMandate}
-          isLoading={billing.status === 'loading'}
-          isDirectDebitLoading={billing.directDebitStatus === 'loading'}
-          errorCode={billing.errorCode}
-          errorMessage={billing.errorMessage}
-          copiedField={copiedField}
-          couponInputProps={form.register('couponCode')}
-          couponErrorMessage={form.formState.errors.couponCode?.message}
-          appliedCoupon={appliedCoupon}
-          autoRenewEnabled={autoRenewConsent}
-          autoRenewErrorMessage={form.formState.errors.autoRenewConsent?.message}
-          mandateFieldError={form.formState.errors.mandateId?.message}
-          onFormSubmit={(event) => {
-            void form.handleSubmit(handleCheckoutSubmit)(event);
-          }}
-          onSelectMethod={handleSelectMethod}
-          onPrimaryCheckoutClick={handlePrimaryCheckoutClick}
-          onCopyText={handleCopyText}
-          onDismissError={() => {
-            dispatch(clearBillingError());
-          }}
-          onGoManageSubscription={() => {
-            router.push('/quan-ly-goi');
-          }}
-          onOpenDirectDebitModal={handleOpenDirectDebitModal}
-          onRefreshMandate={refreshMandateFromProvider}
-          onUnlinkMandate={() => {
-            void handleUnlinkMandate();
-          }}
-          onSelectPlanCode={handleSelectPlanCode}
-          onApplyCoupon={() => {
-            void handleApplyCoupon();
-          }}
-          onToggleAutoRenew={() => {
-            if (selectedMethod === 'DIRECT_DEBIT') {
-              form.setValue('autoRenewConsent', !autoRenewConsent, { shouldValidate: true });
-            }
-          }}
-        />
-      )}
+      {shouldAutoPoll && <OrderReconcilePoller onPoll={handleReconcileCurrentOrder} />}
 
-      <DirectDebitAuthorizeModal
-        isOpen={isDirectDebitModalOpen}
-        planCode={selectedPlan.code}
-        idempotencyKey={directDebitIdempotencyKey}
-        initialVerifyFromMandate={isMandateRedirectVerifyMode}
-        supportedBanks={billing.directDebitBanks}
-        mandateStatus={billing.directDebitMandate}
-        authResult={billing.directDebitAuthResult}
-        directDebitStatus={billing.directDebitStatus}
-        errorCode={billing.directDebitErrorCode}
-        errorMessage={billing.directDebitErrorMessage}
+      <div className={CLIENT_BILLING_CONTAINER_CLASS}>
+        <BackButton fallbackHref="/goi-cao-cap" label={t('back_to_plans')} />
+
+        <div>
+          <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('checkout_eyebrow')}</span>
+          <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>{t('checkout_title')}</h1>
+        </div>
+
+        <CheckoutStatusAlerts
+          showActivePlanWarning={isSelectedPlanCurrentlyActive && !orderData}
+          expiresAt={billing.mySubscription?.expiresAt}
+          isEffectiveRenewal={isEffectiveRenewal}
+          showErrorToast={!isVoucherModalOpen && !isManageModalOpen}
+          errorCode={billing.errorCode}
+          errorMessage={billing.errorMessage}
+          onDismissError={() => {
+            dispatch(clearBillingError());
+          }}
+          onGoManageSubscription={() => {
+            setIsManageModalOpen(true);
+          }}
+        />
+
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          <CheckoutQrCard
+            orderData={orderData}
+            isLoadingQr={isLoadingQr}
+            isReconciling={billing.reconcileStatus === 'loading'}
+            isPlanAlreadyActive={isSelectedPlanCurrentlyActive}
+            copiedField={copiedField}
+            onCopyText={handleCopyText}
+            onReconcileNow={handleReconcileCurrentOrder}
+            onRegenerateQr={handleRegenerateQr}
+            onGoManageSubscription={() => {
+              setIsManageModalOpen(true);
+            }}
+          />
+
+          <CheckoutPriceSummaryCard
+            pricing={pricing}
+            isRenewal={isEffectiveRenewal}
+            canEditVoucher={!verifiedSummary && !isSelectedPlanCurrentlyActive}
+            onOpenVoucherModal={handleOpenVoucherModal}
+          />
+        </div>
+      </div>
+
+      <UpgradeVoucherModal
+        isOpen={isVoucherModalOpen}
+        plan={selectedPlan}
+        initialCode={pricing.appliedVoucher?.code}
+        isSubmitting={voucherModalSubmittingAction !== null}
+        submittingAction={voucherModalSubmittingAction}
+        isVoucherLoading={billing.voucherPreviewStatus === 'loading'}
+        voucherPreview={billing.voucherPreview}
+        voucherErrorMessage={billing.voucherPreviewErrorMessage}
+        checkoutErrorCode={billing.errorCode}
+        checkoutErrorMessage={billing.errorMessage}
         onClose={() => {
-          setIsDirectDebitModalOpen(false);
-          setIsMandateRedirectVerifyMode(false);
-          dispatch(clearDirectDebitError());
+          if (voucherModalSubmittingAction === null) {
+            setIsVoucherModalOpen(false);
+          }
         }}
-        onDismissError={() => {
-          dispatch(clearDirectDebitError());
+        onPreviewVoucher={handlePreviewModalVoucher}
+        onClearVoucher={() => {
+          dispatch(clearCheckoutVoucher());
+          setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
         }}
-        onReloadBanks={() => {
-          void dispatch(fetchDirectDebitBanks());
+        onDismissCheckoutError={() => {
+          dispatch(clearBillingError());
         }}
-        onSubmitAuthorize={(payload) => {
-          void handleAuthorizeSubmit(payload);
+        onSkip={() => {
+          void handleSubmitModalVoucher({ action: 'skip' });
         }}
-        onRefreshStatus={(query) => {
-          void dispatch(fetchDirectDebitMandateStatus(query));
+        onContinue={(couponCode) => {
+          void handleSubmitModalVoucher({ action: 'continue', couponCode });
+        }}
+        onGoManageSubscription={() => {
+          setIsVoucherModalOpen(false);
+          setIsManageModalOpen(true);
         }}
       />
 
@@ -1909,6 +1706,19 @@ export const BillingCheckoutView = (props: {
           if (verifiedSummary) {
             setDismissedSuccessOrderCode(verifiedSummary.orderCode);
           }
+        }}
+        onManageSubscription={() => {
+          if (verifiedSummary) {
+            setDismissedSuccessOrderCode(verifiedSummary.orderCode);
+          }
+          setIsManageModalOpen(true);
+        }}
+      />
+
+      <SubscriptionManageModal
+        isOpen={isManageModalOpen}
+        onClose={() => {
+          setIsManageModalOpen(false);
         }}
       />
     </>

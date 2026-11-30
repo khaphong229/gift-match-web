@@ -56,7 +56,7 @@ export const MatchingNoResults = () => {
         <button
           type="button"
           onClick={() => dispatch(setActiveStep('wizard'))}
-          className="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-[#1C1F26] hover:underline"
+          className="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-[#23272D] hover:underline"
         >
           <ArrowLeftIcon size={16} strokeWidth={2.4} />
           <span>Sửa câu trả lời</span>
@@ -65,25 +65,25 @@ export const MatchingNoResults = () => {
 
       {/* Dải nút bộ lọc hiện tại */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-[#1C1F26] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
+        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
           {criteria.relationship === 'boss' ? 'Sếp' : 'Đối tác'}
         </span>
-        <span className="rounded-full bg-[#1C1F26] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
+        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
           {criteria.occasion}
         </span>
-        <span className="rounded-full bg-[#1C1F26] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
+        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
           Dưới 100K
         </span>
-        <span className="rounded-full bg-[#1C1F26] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
+        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
           Biết ơn
         </span>
-        <span className="rounded-full bg-[#1C1F26] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
+        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
           Giao trong 2h
         </span>
       </div>
 
       {/* Empty State Box với GiGi buồn */}
-      <div className="flex flex-col items-center gap-4 rounded-[32px] border border-[#DAD6CE] bg-white p-8 text-center shadow-sm sm:p-12">
+      <div className="flex flex-col items-center gap-4 rounded-[32px] border border-[#ECE6DA] bg-white p-8 text-center shadow-sm sm:p-12">
         <div className="relative h-28 w-28 sm:h-36 sm:w-36">
           <Image
             src="/assets/gigi-empty.svg"
@@ -94,11 +94,11 @@ export const MatchingNoResults = () => {
           />
         </div>
 
-        <h2 className="text-2xl font-black text-[#1C1F26] sm:text-3xl">
+        <h2 className="text-2xl font-black text-[#23272D] sm:text-3xl">
           Chưa có món nào khớp hết bộ lọc
         </h2>
 
-        <p className="max-w-xl text-sm leading-relaxed font-medium text-[#5B6170]">
+        <p className="max-w-xl text-sm leading-relaxed font-medium text-[#7D828A]">
           Ngân sách <b>dưới 100K</b> kết hợp điều kiện <b>giao trong 2h</b> và <b>gốm mỹ nghệ</b>{' '}
           hơi khó tìm cùng một lúc. Bạn hãy thử nới một điều kiện nhé:
         </p>
@@ -108,21 +108,21 @@ export const MatchingNoResults = () => {
           <button
             type="button"
             onClick={handleRelaxBudget}
-            className="cursor-pointer rounded-full bg-[#0E7C6B] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#0A5F52]"
+            className="cursor-pointer rounded-full bg-[#EF6B5B] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#D95D4C]"
           >
             Nâng ngân sách lên 100K–300K (+36 món)
           </button>
           <button
             type="button"
             onClick={handleRelaxDelivery}
-            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-5 py-2.5 text-sm font-bold text-[#1C1F26] shadow-sm hover:bg-[#F7F5F0]"
+            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-5 py-2.5 text-sm font-bold text-[#23272D] shadow-sm hover:bg-[#FCF9F2]"
           >
             Bỏ “Giao trong 2h” (+9 món)
           </button>
           <button
             type="button"
             onClick={handleResetAll}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-5 py-2.5 text-sm font-bold text-[#0E7C6B] hover:bg-[#E2F1EE]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-5 py-2.5 text-sm font-bold text-[#EF6B5B] hover:bg-[#FDE8E1]"
           >
             <CloseIcon size={16} />
             <span>Xoá tất cả bộ lọc</span>
@@ -133,10 +133,10 @@ export const MatchingNoResults = () => {
       {/* Section: Gần đúng nhất (lệch 1 điều kiện) */}
       <section className="mt-4 flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-xl font-black text-[#1C1F26]">
+          <h3 className="text-xl font-black text-[#23272D]">
             Gần đúng nhất (chỉ lệch 1 điều kiện)
           </h3>
-          <p className="text-xs text-[#5B6170]">
+          <p className="text-xs text-[#7D828A]">
             Các sản phẩm này cực kỳ phù hợp với sở thích và thông điệp bạn mong muốn gửi trao.
           </p>
         </div>

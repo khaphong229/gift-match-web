@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import Script from 'next/script';
+import { ToastViewport } from '@/components/ui/Toast';
 import { Env } from '@/libs/Env';
 import { StoreProvider } from '@/stores/StoreProvider';
 import '@/styles/global.css';
@@ -95,7 +96,10 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           </Script>
         )}
         <StoreProvider>
-          <NextIntlClientProvider messages={messages}>{props.children}</NextIntlClientProvider>
+          <NextIntlClientProvider messages={messages}>
+            {props.children}
+            <ToastViewport />
+          </NextIntlClientProvider>
         </StoreProvider>
       </body>
     </html>

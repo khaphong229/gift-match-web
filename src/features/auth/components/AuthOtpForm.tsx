@@ -140,7 +140,7 @@ export const AuthOtpForm = (props: {
       {displayError && (
         <div
           role="alert"
-          className="flex items-center justify-center gap-2 rounded-xl border border-red-500 bg-[#fce8e2] px-3.5 py-2 text-xs font-bold text-[#c2321f] sm:text-sm"
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#C83E3B] bg-[#FEF2F2] px-3.5 py-2 text-xs font-bold text-[#C83E3B] sm:text-sm"
         >
           <svg
             width="16"
@@ -163,7 +163,7 @@ export const AuthOtpForm = (props: {
 
       {/* Thông báo gửi lại thành công */}
       {successMessage && (
-        <div className="flex items-center justify-center gap-2 rounded-xl border border-[#0e7c6b] bg-[#e8f4ec] px-3.5 py-2 text-xs font-bold text-[#0e7c6b] sm:text-sm">
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-[#ECE6DA] bg-[#ECFDF5] px-3.5 py-2 text-xs font-bold text-[#15803D] sm:text-sm">
           <span>{successMessage}</span>
         </div>
       )}
@@ -189,8 +189,8 @@ export const AuthOtpForm = (props: {
               handleKeyDown(idx, e);
             }}
             onPaste={handlePaste}
-            className={`h-12 w-11 rounded-xl border bg-white text-center text-xl font-bold text-[#1c1f26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all outline-none focus:-translate-y-1 focus:border-[#0e7c6b] focus:ring-3 focus:ring-[#8fd3c7] sm:h-15 sm:w-13 sm:rounded-2xl sm:text-2xl ${
-              displayError ? 'border-red-500 shadow-[0_0_0_2px_#c2321f]' : 'border-[#dad6ce]'
+            className={`h-12 w-11 rounded-xl border bg-white text-center text-xl font-bold text-[#23272D] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all outline-none focus:-translate-y-1 focus:border-[#EF6B5B] focus:ring-3 focus:ring-[#FDE8E1] sm:h-15 sm:w-13 sm:rounded-2xl sm:text-2xl ${
+              displayError ? 'border-[#C83E3B] shadow-[0_0_0_2px_#C83E3B]' : 'border-[#ECE6DA]'
             }`}
           />
         ))}
@@ -199,7 +199,7 @@ export const AuthOtpForm = (props: {
       {/* Hàng đếm ngược gửi lại chuẩn Auth-OTP-lg14.html */}
       <div className="flex items-center justify-center">
         {countdown > 0 ? (
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#dad6ce] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1c1f26] shadow-xs sm:text-sm">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-xs font-bold text-[#23272D] shadow-xs sm:text-sm">
             <svg
               width="15"
               height="15"
@@ -210,7 +210,7 @@ export const AuthOtpForm = (props: {
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
-              className="shrink-0 text-[#5b6170]"
+              className="shrink-0 text-[#7D828A]"
             >
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l3 2" />
@@ -221,7 +221,7 @@ export const AuthOtpForm = (props: {
           <button
             type="button"
             onClick={handleResend}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#0e7c6b] bg-[#eef2f1] px-4 py-1.5 text-xs font-bold text-[#0e7c6b] shadow-xs transition-colors hover:bg-[#0e7c6b] hover:text-white sm:text-sm"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#EF6B5B] bg-[#FDE8E1] px-4 py-1.5 text-xs font-bold text-[#D95D4C] shadow-xs transition-colors hover:bg-[#EF6B5B] hover:text-white sm:text-sm"
           >
             <svg
               width="15"
@@ -248,7 +248,7 @@ export const AuthOtpForm = (props: {
       <button
         type="submit"
         disabled={props.isLoading || !isComplete}
-        className="mt-1 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#dad6ce] bg-[#0e7c6b] text-base font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#085448] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:text-lg"
+        className="mt-1 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#EF6B5B] text-base font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#D95D4C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:text-lg"
       >
         {props.isLoading ? (
           <>
@@ -261,8 +261,8 @@ export const AuthOtpForm = (props: {
       </button>
 
       {/* Hộp ghi chú hướng dẫn chuẩn Auth-OTP-lg14.html */}
-      <div className="rounded-2xl bg-[#efece6] p-3 sm:p-3.5">
-        <ul className="list-disc pl-4 text-[11px] leading-relaxed font-semibold text-[#1c1f26] sm:text-xs">
+      <div className="rounded-2xl bg-[#F3EFE6] p-3 sm:p-3.5">
+        <ul className="list-disc pl-4 text-[11px] leading-relaxed font-semibold text-[#23272D] sm:text-xs">
           <li>Không thấy mã? Kiểm tra hộp thư rác hoặc chờ hết thời gian để gửi lại.</li>
           <li>Sai quá 5 lần, bạn cần đợi 15 phút để nhập lại.</li>
         </ul>

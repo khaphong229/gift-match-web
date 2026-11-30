@@ -2,7 +2,7 @@
  * Redux slice quản lý trạng thái cho toàn bộ 11 màn hình Admin Billing & Gift Coin (`M09` & `M10`),
  * bao gồm cơ chế xác nhận xóa bắt buộc (`deleteConfirmModal`), kiểm soát xung đột phiên bản
  * Optimistic Locking (`409 *_VERSION_CONFLICT` tự động nạp lại bản mới nhất) và bảo toàn
- * các mã lỗi đặc thù (`TINGEE_PAYOUT_NOT_CONFIGURED`, `CLOUDINARY_NOT_CONFIGURED`).
+ * các mã lỗi đặc thù (`PAYOS_PAYOUT_NOT_CONFIGURED`, `CLOUDINARY_NOT_CONFIGURED`).
  */
 
 import type { PayloadAction } from '@reduxjs/toolkit';
@@ -1059,7 +1059,7 @@ export const fetchAdminWithdrawalDetail = createAsyncThunk<
 });
 
 /**
- * Approves a `PENDING` withdrawal (`POST /admin/withdrawals/:id/approve`) and triggers Tingee Direct Link payout.
+ * Approves a `PENDING` withdrawal (`POST /admin/withdrawals/:id/approve`) and triggers automatic payOS Payout.
  */
 export const approveAdminWithdrawal = createAsyncThunk<
   AdminWithdrawalItemDto,
@@ -1245,7 +1245,7 @@ type ExecutedAdminDeletionPayload =
  */
 export const confirmAdminDelete = createAsyncThunk<
   ExecutedAdminDeletionPayload | null,
-  { reason?: string } | undefined,
+  { reason?: string; permanent?: boolean } | undefined,
   AdminSliceThunkConfig
 >('adminBilling/confirmAdminDelete', async (arg, thunkApi) => {
   const { target } = thunkApi.getState().adminBilling.deleteConfirmModal;
@@ -1254,6 +1254,7 @@ export const confirmAdminDelete = createAsyncThunk<
   }
 
   const cleanReason = arg?.reason?.trim();
+  const permanent = Boolean(arg?.permanent);
 
   try {
     if (target.kind === 'BANK') {
@@ -1306,6 +1307,7 @@ export const confirmAdminDelete = createAsyncThunk<
       const res = await adminBillingService.deleteVoucher({
         id: target.id,
         reason: cleanReason,
+        permanent,
       });
       return {
         target,
@@ -1374,6 +1376,74 @@ const adminBillingSlice = createSlice({
      */
     clearAdminVersionConflictNotice: (state) => {
       state.versionConflictNotice = null;
+    },
+
+    /**
+     * Dismisses the global RBAC 403 forbidden toast notice.
+     *
+     * @param state - Current Admin Billing state.
+     */
+    clearAdminForbiddenAccess: (state) => {
+      state.forbiddenAccess = false;
+    },
+
+    /**
+     * Clears the delete confirmation modal failure error message.
+     *
+     * @param state - Current Admin Billing state.
+     */
+    clearAdminDeleteError: (state) => {
+      state.deleteConfirmModal.error = null;
+    },
+
+    /**
+     * Dismisses the bulk banks upsert success feedback count.
+     *
+     * @param state - Current Admin Billing state.
+     */
+    clearAdminBanksBulkFeedback: (state) => {
+      state.banks.lastBulkUpsertedCount = null;
+    },
+
+    /**
+     * Dismisses the voucher code import success feedback count.
+     *
+     * @param state - Current Admin Billing state.
+     */
+    clearAdminVoucherImportFeedback: (state) => {
+      state.vouchers.lastImportedCount = null;
+    },
+
+    /**
+     * Dismisses the last reviewed withdrawal success/info feedback banner.
+     *
+     * @param state - Current Admin Billing state.
+     */
+    clearAdminLastReviewedWithdrawal: (state) => {
+      state.withdrawals.lastReviewedOrder = null;
+    },
+
+    /**
+     * Clears transient list-fetching errors across Admin Billing modules.
+     *
+     * @param state - Current Admin Billing state.
+     */
+    clearAdminListErrors: (state) => {
+      state.banks.error = null;
+      state.plans.error = null;
+      state.payments.error = null;
+      state.rewardVideos.error = null;
+      state.luckySpin.configError = null;
+      state.luckySpin.rewardsError = null;
+      state.vouchers.error = null;
+      state.vouchers.redemptionsError = null;
+      state.conversionAndWithdrawalSettings.rulesError = null;
+      state.conversionAndWithdrawalSettings.settingsError = null;
+      state.withdrawals.error = null;
+      state.walletsAndLedger.walletsError = null;
+      state.walletsAndLedger.ledgerError = null;
+      state.referrals.error = null;
+      state.coinSettings.error = null;
     },
 
     /**
@@ -2191,6 +2261,12 @@ const adminBillingSlice = createSlice({
               : state.vouchers.items.map((item) =>
                   item.id === target.id ? { ...item, status: 'ARCHIVED' } : item,
                 );
+          if (feedback.deletionMode === 'HARD_DELETED') {
+            state.vouchers.meta.total = Math.max(0, state.vouchers.meta.total - 1);
+            if (state.vouchers.selectedDetail?.id === target.id) {
+              state.vouchers.selectedDetail = null;
+            }
+          }
         }
       })
       .addCase(confirmAdminDelete.rejected, (state, action) => {
@@ -2209,6 +2285,12 @@ export const {
   cancelAdminDeleteConfirm,
   clearAdminDeletionFeedback,
   clearAdminVersionConflictNotice,
+  clearAdminForbiddenAccess,
+  clearAdminDeleteError,
+  clearAdminBanksBulkFeedback,
+  clearAdminVoucherImportFeedback,
+  clearAdminLastReviewedWithdrawal,
+  clearAdminListErrors,
   clearAdminModuleErrors,
   clearUploadedRewardVideo,
   clearSelectedAdminPayment,

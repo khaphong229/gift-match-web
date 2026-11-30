@@ -80,7 +80,7 @@ export const MatchingFilterDrawer = () => {
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#1C1F26]/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#23272D]/40 backdrop-blur-xs transition-opacity"
         onClick={() => {
           dispatch(setFilterOpen(false));
         }}
@@ -93,15 +93,15 @@ export const MatchingFilterDrawer = () => {
         className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl transition-transform"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#EFECE6] px-6 py-5">
-          <h2 className="text-xl font-black text-[#1C1F26]">Bộ lọc</h2>
+        <div className="flex items-center justify-between border-b border-[#ECE6DA] px-6 py-5">
+          <h2 className="text-xl font-black text-[#23272D]">Bộ lọc</h2>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => {
                 dispatch(resetFilter());
               }}
-              className="cursor-pointer text-xs font-bold text-[#0E7C6B] hover:underline"
+              className="cursor-pointer text-xs font-bold text-[#EF6B5B] hover:underline"
             >
               Đặt lại
             </button>
@@ -110,7 +110,7 @@ export const MatchingFilterDrawer = () => {
               onClick={() => {
                 dispatch(setFilterOpen(false));
               }}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#F7F5F0] text-[#1C1F26] hover:bg-[#E2DED6]"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#FCF9F2] text-[#23272D] hover:bg-[#F3EFE6]"
               aria-label="Đóng bộ lọc"
             >
               <CloseIcon size={18} />
@@ -119,10 +119,10 @@ export const MatchingFilterDrawer = () => {
         </div>
 
         {/* Scrollable Filters Body */}
-        <div className="flex-1 divide-y divide-[#EFECE6] overflow-y-auto px-6 py-4 text-sm">
+        <div className="flex-1 divide-y divide-[#ECE6DA] overflow-y-auto px-6 py-4 text-sm">
           {/* 1. Sắp xếp */}
           <div className="space-y-2.5 py-4">
-            <b className="text-sm font-bold text-[#1C1F26]">Sắp xếp theo</b>
+            <b className="text-sm font-bold text-[#23272D]">Sắp xếp theo</b>
             <div className="flex flex-wrap gap-2">
               {sortOptions.map((opt) => (
                 <button
@@ -133,8 +133,8 @@ export const MatchingFilterDrawer = () => {
                   }}
                   className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                     filter.sortBy === opt.id
-                      ? 'bg-[#0E7C6B] text-white shadow-xs'
-                      : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                      ? 'bg-[#EF6B5B] text-white shadow-xs'
+                      : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                   }`}
                 >
                   {opt.label}
@@ -145,7 +145,7 @@ export const MatchingFilterDrawer = () => {
 
           {/* 2. Ngân sách */}
           <div className="space-y-2.5 py-4">
-            <b className="text-sm font-bold text-[#1C1F26]">Ngân sách</b>
+            <b className="text-sm font-bold text-[#23272D]">Ngân sách</b>
             <div className="flex flex-wrap gap-2">
               {[
                 { min: 0, max: 200_000, label: 'Dưới 200K' },
@@ -163,8 +163,8 @@ export const MatchingFilterDrawer = () => {
                     }}
                     className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                       isSelected
-                        ? 'bg-[#0E7C6B] text-white shadow-xs'
-                        : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                        ? 'bg-[#EF6B5B] text-white shadow-xs'
+                        : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                     }`}
                   >
                     {b.label}
@@ -176,7 +176,7 @@ export const MatchingFilterDrawer = () => {
 
           {/* 3. Điểm phù hợp tối thiểu */}
           <div className="space-y-2.5 py-4">
-            <b className="text-sm font-bold text-[#1C1F26]">Điểm phù hợp tối thiểu</b>
+            <b className="text-sm font-bold text-[#23272D]">Điểm phù hợp tối thiểu</b>
             <div className="flex flex-wrap gap-2">
               {[
                 { score: 0, label: 'Tất cả' },
@@ -192,8 +192,8 @@ export const MatchingFilterDrawer = () => {
                   }}
                   className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                     filter.minScore === s.score
-                      ? 'bg-[#0E7C6B] text-white shadow-xs'
-                      : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                      ? 'bg-[#EF6B5B] text-white shadow-xs'
+                      : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                   }`}
                 >
                   {s.label}
@@ -204,7 +204,7 @@ export const MatchingFilterDrawer = () => {
 
           {/* 4. Loại quà */}
           <div className="space-y-2.5 py-4">
-            <b className="text-sm font-bold text-[#1C1F26]">Loại quà</b>
+            <b className="text-sm font-bold text-[#23272D]">Loại quà</b>
             <div className="flex flex-wrap gap-2">
               {[
                 { id: 'do-dung', label: 'Đồ dùng' },
@@ -224,8 +224,8 @@ export const MatchingFilterDrawer = () => {
                     }}
                     className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                       isSelected
-                        ? 'bg-[#0E7C6B] text-white shadow-xs'
-                        : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                        ? 'bg-[#EF6B5B] text-white shadow-xs'
+                        : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                     }`}
                   >
                     {c.label}
@@ -237,7 +237,7 @@ export const MatchingFilterDrawer = () => {
 
           {/* 5. Ý nghĩa */}
           <div className="space-y-2.5 py-4">
-            <b className="text-sm font-bold text-[#1C1F26]">Ý nghĩa gửi gắm</b>
+            <b className="text-sm font-bold text-[#23272D]">Ý nghĩa gửi gắm</b>
             <div className="flex flex-wrap gap-2">
               {['Biết ơn', 'Thăng tiến', 'Bình an', 'Sức khoẻ', 'May mắn', 'Yêu thương'].map(
                 (m) => {
@@ -251,8 +251,8 @@ export const MatchingFilterDrawer = () => {
                       }}
                       className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                         isSelected
-                          ? 'bg-[#0E7C6B] text-white shadow-xs'
-                          : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                          ? 'bg-[#EF6B5B] text-white shadow-xs'
+                          : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                       }`}
                     >
                       {m}
@@ -265,7 +265,7 @@ export const MatchingFilterDrawer = () => {
 
           {/* 6. Sàn & Giao hàng */}
           <div className="space-y-2.5 py-4">
-            <b className="text-sm font-bold text-[#1C1F26]">Sàn & giao hàng</b>
+            <b className="text-sm font-bold text-[#23272D]">Sàn & giao hàng</b>
             <div className="flex flex-wrap gap-2">
               {(['Shopee', 'TikTok Shop', 'Lazada'] as MerchantPlatform[]).map((merchant) => {
                 const isSelected = filter.merchants.includes(merchant);
@@ -278,8 +278,8 @@ export const MatchingFilterDrawer = () => {
                     }}
                     className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                       isSelected
-                        ? 'bg-[#0E7C6B] text-white shadow-xs'
-                        : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                        ? 'bg-[#EF6B5B] text-white shadow-xs'
+                        : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                     }`}
                   >
                     {merchant}
@@ -298,8 +298,8 @@ export const MatchingFilterDrawer = () => {
                     }}
                     className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                       isSelected
-                        ? 'bg-[#0E7C6B] text-white shadow-xs'
-                        : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                        ? 'bg-[#EF6B5B] text-white shadow-xs'
+                        : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                     }`}
                   >
                     {badge}
@@ -311,13 +311,13 @@ export const MatchingFilterDrawer = () => {
         </div>
 
         {/* Footer Actions */}
-        <div className="border-t border-[#EFECE6] bg-[#F7F5F0] p-4 px-6">
+        <div className="border-t border-[#ECE6DA] bg-[#FCF9F2] p-4 px-6">
           <button
             type="button"
             onClick={() => {
               dispatch(setFilterOpen(false));
             }}
-            className="w-full cursor-pointer rounded-full bg-[#0E7C6B] py-3 text-sm font-bold text-white shadow-md transition-colors hover:bg-[#0A5F52]"
+            className="w-full cursor-pointer rounded-full bg-[#EF6B5B] py-3 text-sm font-bold text-white shadow-md transition-colors hover:bg-[#D95D4C]"
           >
             Xem {filteredProducts.length} món phù hợp
           </button>

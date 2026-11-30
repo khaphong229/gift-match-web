@@ -12,8 +12,17 @@ import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, InlineAlert, SearchInput } from '@/components/ui';
 import {
+  Badge,
+  Button,
+  CoinBadge,
+  EmptyState,
+  IconButton,
+  SearchInput,
+  Toast,
+} from '@/components/ui';
+import {
+  clearAdminListErrors,
   clearAdminModuleErrors,
   clearUploadedRewardVideo,
   createAdminRewardVideo,
@@ -45,6 +54,19 @@ import {
 } from './AdminRewardVideoModals';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
+import {
+  ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_SEARCH_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_WRAP_CLASS,
+  ADMIN_FILTER_SELECT_CLASS,
+  ADMIN_TABLE_CLASS,
+  ADMIN_TABLE_HEAD_ROW_CLASS,
+  ADMIN_TABLE_TD_CLASS,
+  ADMIN_TABLE_TH_CLASS,
+  AdminDataCard,
+  AdminTableScroll,
+  AdminTableStateBox,
+} from './shared/AdminTableLayout';
 
 /**
  * Maps a reward video status to a `Badge` variant.
@@ -182,7 +204,6 @@ export const AdminRewardVideosView = () => {
   return (
     <AdminBillingShell
       title={t('videos_page_title')}
-      subtitle={t('videos_page_subtitle')}
       actions={
         <>
           <Button
@@ -214,8 +235,8 @@ export const AdminRewardVideosView = () => {
     >
       {settings && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-            <p className="text-xs font-semibold text-[#5B6170]">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+            <p className="text-xs font-semibold text-[#7D828A]">
               {t('videos_settings_enabled_label')}
             </p>
             <div className="mt-1">
@@ -224,136 +245,152 @@ export const AdminRewardVideosView = () => {
               </Badge>
             </div>
           </div>
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-            <p className="text-xs font-semibold text-[#5B6170]">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+            <p className="text-xs font-semibold text-[#7D828A]">
               {t('videos_settings_max_free_views')}
             </p>
-            <p className="mt-1 text-sm font-extrabold text-[#0E7C6B]">
+            <p className="mt-1 text-sm font-extrabold text-[#EF6B5B]">
               {t('videos_kpi_free_views_value', { count: settings.maxViewsPerDay })}
             </p>
           </div>
-          <div className="rounded-2xl border border-[#DAD6CE] bg-white p-4">
-            <p className="text-xs font-semibold text-[#5B6170]">{t('videos_kpi_lifetime_rule')}</p>
-            <p className="mt-1 text-sm font-extrabold text-[#0E7C6B]">
+          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+            <p className="text-xs font-semibold text-[#7D828A]">{t('videos_kpi_lifetime_rule')}</p>
+            <p className="mt-1 text-sm font-extrabold text-[#EF6B5B]">
               {t('videos_kpi_lifetime_value')}
             </p>
           </div>
         </div>
       )}
 
-      {videosState.error && (
-        <InlineAlert
-          variant="error"
-          title={t('common_error_title')}
-          message={videosState.error}
-          actionLabel={t('common_retry')}
-          onActionClick={() => {
-            void dispatch(
-              fetchAdminRewardVideos({
-                page,
-                limit: 20,
-                status: statusFilter === 'ALL' ? undefined : statusFilter,
-                search: trimToUndefined(search),
-              }),
-            );
-          }}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(videosState.error)}
+        variant="error"
+        title={t('common_error_title')}
+        message={videosState.error ?? ''}
+        actionLabel={t('common_retry')}
+        onActionClick={() => {
+          void dispatch(
+            fetchAdminRewardVideos({
+              page,
+              limit: 20,
+              status: statusFilter === 'ALL' ? undefined : statusFilter,
+              search: trimToUndefined(search),
+            }),
+          );
+        }}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
-      <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-60 flex-1">
-            <SearchInput
-              value={search}
-              placeholder={t('videos_search_placeholder')}
+      <AdminDataCard
+        toolbar={
+          <div className={ADMIN_FILTER_BAR_CLASS}>
+            <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
+              <SearchInput
+                value={search}
+                placeholder={t('videos_search_placeholder')}
+                className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                }}
+                onSubmit={() => {
+                  setPage(1);
+                  void dispatch(
+                    fetchAdminRewardVideos({
+                      page: 1,
+                      limit: 20,
+                      status: statusFilter === 'ALL' ? undefined : statusFilter,
+                      search: trimToUndefined(search),
+                    }),
+                  );
+                }}
+              />
+            </div>
+
+            <select
+              value={statusFilter}
+              aria-label={t('common_status')}
               onChange={(e) => {
-                setSearch(e.target.value);
-              }}
-              onSubmit={() => {
+                const v = e.target.value;
                 setPage(1);
-                void dispatch(
-                  fetchAdminRewardVideos({
-                    page: 1,
-                    limit: 20,
-                    status: statusFilter === 'ALL' ? undefined : statusFilter,
-                    search: trimToUndefined(search),
-                  }),
-                );
+                if (
+                  v === 'DRAFT' ||
+                  v === 'PUBLISHED' ||
+                  v === 'PAUSED' ||
+                  v === 'UNPUBLISHED' ||
+                  v === 'ARCHIVED'
+                ) {
+                  setStatusFilter(v);
+                } else {
+                  setStatusFilter('ALL');
+                }
               }}
-            />
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">{t('videos_filter_status_all')}</option>
+              <option value="PUBLISHED">{t('status_published')}</option>
+              <option value="DRAFT">{t('status_draft')}</option>
+              <option value="PAUSED">{t('status_paused')}</option>
+              <option value="UNPUBLISHED">{t('status_unpublished')}</option>
+              <option value="ARCHIVED">{t('status_archived')}</option>
+            </select>
           </div>
-
-          <select
-            value={statusFilter}
-            aria-label={t('common_status')}
-            onChange={(e) => {
-              const v = e.target.value;
-              setPage(1);
-              if (
-                v === 'DRAFT' ||
-                v === 'PUBLISHED' ||
-                v === 'PAUSED' ||
-                v === 'UNPUBLISHED' ||
-                v === 'ARCHIVED'
-              ) {
-                setStatusFilter(v);
-              } else {
-                setStatusFilter('ALL');
-              }
-            }}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="ALL">{t('videos_filter_status_all')}</option>
-            <option value="PUBLISHED">{t('status_published')}</option>
-            <option value="DRAFT">{t('status_draft')}</option>
-            <option value="PAUSED">{t('status_paused')}</option>
-            <option value="UNPUBLISHED">{t('status_unpublished')}</option>
-            <option value="ARCHIVED">{t('status_archived')}</option>
-          </select>
-        </div>
-
-        {videosState.status !== 'loading' && videosState.items.length === 0 && (
-          <EmptyState
-            mascotVariant="empty"
-            mascotSize={92}
-            title={t('videos_empty_title')}
-            description={t('videos_empty_desc')}
-            actionLabel={t('videos_create_btn')}
-            onActionClick={() => {
-              dispatch(clearUploadedRewardVideo());
-              setEditingVideo(null);
-              setFormOpen(true);
+        }
+        footer={
+          <AdminPaginationBar
+            meta={videosState.meta}
+            isLoading={videosState.status === 'loading'}
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
             }}
           />
+        }
+      >
+        {videosState.status !== 'loading' && videosState.items.length === 0 && (
+          <AdminTableStateBox>
+            <EmptyState
+              mascotVariant="empty"
+              mascotSize={92}
+              title={t('videos_empty_title')}
+              description={t('videos_empty_desc')}
+              actionLabel={t('videos_create_btn')}
+              onActionClick={() => {
+                dispatch(clearUploadedRewardVideo());
+                setEditingVideo(null);
+                setFormOpen(true);
+              }}
+            />
+          </AdminTableStateBox>
         )}
 
         {videosState.items.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <AdminTableScroll>
+            <table className={ADMIN_TABLE_CLASS}>
               <thead>
-                <tr className="border-b border-[#E2DED6] text-xs font-bold text-[#5B6170] uppercase">
-                  <th className="px-2.5 py-3">{t('videos_col_video')}</th>
-                  <th className="px-2.5 py-3">{t('videos_field_duration')}</th>
-                  <th className="px-2.5 py-3">{t('videos_field_reward_coin')}</th>
-                  <th className="px-2.5 py-3">{t('common_status')}</th>
-                  <th className="px-2.5 py-3">{t('common_version')}</th>
-                  <th className="px-2.5 py-3 text-right">{t('common_actions')}</th>
+                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('videos_col_video')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('videos_field_duration')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('videos_field_reward_coin')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_version')}</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {videosState.items.map((video) => {
                   const effectiveCoin = video.rewardCoin ?? 0;
 
                   return (
-                    <tr key={video.videoId} className="hover:bg-[#F7F5F0]/60">
-                      <td className="px-2.5 py-3.5">
+                    <tr key={video.videoId} className="hover:bg-[#FCF9F2]/60">
+                      <td className={`${ADMIN_TABLE_TD_CLASS} min-w-60`}>
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
                             onClick={() => {
                               setPreviewVideo(video);
                             }}
-                            className="relative flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#DAD6CE] bg-[#1C1F26] text-white"
+                            className="relative flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#ECE6DA] bg-[#23272D] text-white"
                             aria-label={t('videos_preview_btn')}
                           >
                             {video.thumbnailUrl ? (
@@ -374,73 +411,77 @@ export const AdminRewardVideosView = () => {
                               <AppIcon name="play" size={16} />
                             )}
                           </button>
-                          <div>
-                            <p className="font-extrabold text-[#1C1F26]">{video.title}</p>
-                            <p className="font-mono text-[11px] text-[#5B6170]">
+                          <div className="min-w-0">
+                            <p className="font-extrabold text-[#23272D]">{video.title}</p>
+                            <p className="font-mono text-[11px] text-[#7D828A]">
                               #{video.videoId} · {video.aspectRatio} · #{video.displayOrder}
                             </p>
-                            <p className="text-[11px] text-[#5B6170]">
+                            <p className="text-[11px] text-[#7D828A]">
                               {formatDateTimeVi(video.updatedAt)}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-2.5 py-3.5 font-mono text-xs font-extrabold text-[#1C1F26]">
+                      <td
+                        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
+                      >
                         100% ({video.durationSeconds}s)
                       </td>
-                      <td className="px-2.5 py-3.5">
+                      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                         <CoinBadge amount={effectiveCoin} size="sm" />
                       </td>
-                      <td className="px-2.5 py-3.5">
+                      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                         <Badge variant={resolveVideoBadgeVariant(video.status)}>
                           {labels.formatVideoStatus(video.status)}
                         </Badge>
                       </td>
-                      <td className="px-2.5 py-3.5 font-mono text-xs font-bold text-[#5B6170]">
+                      <td
+                        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
+                      >
                         v{video.version}
                       </td>
-                      <td aria-label={t('common_actions')} className="px-2.5 py-3.5">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            leftIcon={<AppIcon name="play" size={14} />}
+                      <td
+                        aria-label={t('common_actions')}
+                        className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
+                      >
+                        <div className="flex flex-nowrap items-center justify-end gap-1.5">
+                          <IconButton
+                            icon="play"
+                            variant="neutral"
+                            label={t('videos_preview_btn')}
                             onClick={() => {
                               setPreviewVideo(video);
                             }}
-                          >
-                            {t('videos_preview_btn')}
-                          </Button>
+                          />
                           {video.status !== 'ARCHIVED' && (
-                            <Button
-                              variant="outline"
-                              size="sm"
+                            <IconButton
+                              icon={video.status === 'PUBLISHED' ? 'eye-off' : 'globe'}
+                              variant={video.status === 'PUBLISHED' ? 'warning' : 'success'}
+                              label={
+                                video.status === 'PUBLISHED'
+                                  ? t('videos_unpublish_btn')
+                                  : t('videos_publish_btn')
+                              }
                               onClick={() => {
                                 handleQuickPublishToggle(video);
                               }}
-                            >
-                              {video.status === 'PUBLISHED'
-                                ? t('videos_unpublish_btn')
-                                : t('videos_publish_btn')}
-                            </Button>
+                            />
                           )}
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            leftIcon={<AppIcon name="edit" size={14} />}
+                          <IconButton
+                            icon="edit"
+                            variant="primary"
+                            label={t('common_edit')}
                             onClick={() => {
                               dispatch(clearAdminModuleErrors());
                               dispatch(clearUploadedRewardVideo());
                               setEditingVideo(video);
                               setFormOpen(true);
                             }}
-                          >
-                            {t('common_edit')}
-                          </Button>
-                          <Button
+                          />
+                          <IconButton
+                            icon="trash"
                             variant="danger"
-                            size="sm"
-                            leftIcon={<AppIcon name="trash" size={14} />}
+                            label={t('common_delete')}
                             onClick={() => {
                               dispatch(
                                 requestAdminDeleteConfirm({
@@ -452,9 +493,7 @@ export const AdminRewardVideosView = () => {
                                 }),
                               );
                             }}
-                          >
-                            {t('common_delete')}
-                          </Button>
+                          />
                         </div>
                       </td>
                     </tr>
@@ -462,17 +501,9 @@ export const AdminRewardVideosView = () => {
                 })}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
-
-        <AdminPaginationBar
-          meta={videosState.meta}
-          isLoading={videosState.status === 'loading'}
-          onPageChange={(nextPage) => {
-            setPage(nextPage);
-          }}
-        />
-      </div>
+      </AdminDataCard>
 
       {formOpen && (
         <AdminRewardVideoFormModal
@@ -489,6 +520,9 @@ export const AdminRewardVideosView = () => {
           mutationError={videosState.mutationError}
           onClose={() => {
             setFormOpen(false);
+          }}
+          onDismissError={() => {
+            dispatch(clearAdminModuleErrors());
           }}
           onUploadFile={handleUploadFile}
           onUploadThumbnailFile={handleUploadThumbnail}
@@ -510,6 +544,9 @@ export const AdminRewardVideosView = () => {
           error={videosState.settingsError}
           onClose={() => {
             setSettingsOpen(false);
+          }}
+          onDismissError={() => {
+            dispatch(clearAdminModuleErrors());
           }}
           onSubmit={(input) => {
             void handleUpdateSettings(input);

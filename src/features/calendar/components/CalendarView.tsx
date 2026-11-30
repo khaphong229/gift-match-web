@@ -128,11 +128,11 @@ export const CalendarView = () => {
   );
 
   return (
-    <div className="flex flex-col gap-4 rounded-[24px] border border-[#E8E4DC] bg-white p-4 shadow-[0_2px_12px_rgba(28,31,38,0.05)] sm:p-5 lg:h-full lg:min-h-0 lg:overflow-y-auto">
+    <div className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-4 shadow-[0_2px_12px_rgba(28,31,38,0.05)] sm:p-5 lg:h-full lg:min-h-0 lg:overflow-y-auto">
       {/* Month Navigation Row */}
       <div className="flex items-center justify-between pb-0.5">
         <div className="flex flex-wrap items-baseline gap-2.5">
-          <h2 className="text-[22px] leading-7 font-bold tracking-[-0.02em] text-[#1C1F26] sm:text-[24px]">
+          <h2 className="text-[22px] leading-7 font-bold tracking-[-0.02em] text-[#23272D] sm:text-[24px]">
             Tháng {selectedMonth}, {selectedYear}
           </h2>
         </div>
@@ -142,7 +142,7 @@ export const CalendarView = () => {
             type="button"
             aria-label="Tháng trước"
             onClick={handlePrevMonth}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] shadow-2xs transition-colors hover:border-[#8C919C] hover:bg-[#F7F5F0]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] shadow-2xs transition-colors hover:border-[#7D828A] hover:bg-[#FCF9F2]"
           >
             <ArrowLeftIcon size={16} strokeWidth={1.8} />
           </button>
@@ -151,7 +151,7 @@ export const CalendarView = () => {
             type="button"
             aria-label="Tháng sau"
             onClick={handleNextMonth}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] shadow-2xs transition-colors hover:border-[#8C919C] hover:bg-[#F7F5F0]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] shadow-2xs transition-colors hover:border-[#7D828A] hover:bg-[#FCF9F2]"
           >
             <ArrowRightIcon size={16} strokeWidth={1.8} />
           </button>
@@ -165,7 +165,7 @@ export const CalendarView = () => {
           <div
             key={dow}
             className={`py-1 text-center text-[12px] font-bold tracking-wide ${
-              index >= 5 ? 'text-[#0E7C6B]' : 'text-[#5B6170]'
+              index >= 5 ? 'text-[#EF6B5B]' : 'text-[#7D828A]'
             }`}
           >
             {dow}
@@ -178,13 +178,13 @@ export const CalendarView = () => {
             return (
               <div
                 key={`trailing-${cell.month}-${cell.day}-${idx}`}
-                className="flex min-h-[72px] flex-col rounded-[14px] bg-[#FAF9F7] p-2 opacity-40 select-none sm:p-2.5"
+                className="flex min-h-[72px] flex-col rounded-[14px] bg-[#FCF9F2] p-2 opacity-40 select-none sm:p-2.5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-x-1 gap-y-1">
-                  <span className="text-[19px] leading-6 font-semibold text-[#A9AEB8] sm:text-[21px]">
+                  <span className="text-[19px] leading-6 font-semibold text-[#7D828A] sm:text-[21px]">
                     {cell.day}
                   </span>
-                  <span className="shrink-0 rounded-md bg-[#F3F1EC] px-1 py-0.5 text-[10px] leading-4 font-medium whitespace-nowrap text-[#6F7480] sm:text-[11px]">
+                  <span className="shrink-0 rounded-md bg-[#F3EFE6] px-1 py-0.5 text-[10px] leading-4 font-medium whitespace-nowrap text-[#7D828A] sm:text-[11px]">
                     {cell.lunarDisplay}
                   </span>
                 </div>
@@ -215,10 +215,10 @@ export const CalendarView = () => {
           };
           const dayHeader = (
             <div className="flex flex-wrap items-start justify-between gap-x-1 gap-y-1">
-              <span className="text-[19px] leading-6 font-bold text-[#1C1F26] transition-colors group-hover:text-[#0E7C6B] sm:text-[21px]">
+              <span className="text-[19px] leading-6 font-bold text-[#23272D] transition-colors group-hover:text-[#EF6B5B] sm:text-[21px]">
                 {cell.day}
               </span>
-              <span className="shrink-0 rounded-md bg-[#F3F1EC] px-1 py-0.5 text-[10px] leading-4 font-medium whitespace-nowrap text-[#6F7480] sm:text-[11px]">
+              <span className="shrink-0 rounded-md bg-[#F3EFE6] px-1 py-0.5 text-[10px] leading-4 font-medium whitespace-nowrap text-[#7D828A] sm:text-[11px]">
                 {cell.lunarDisplay}
               </span>
             </div>
@@ -245,7 +245,7 @@ export const CalendarView = () => {
                 {specialDate && (
                   <span
                     title={specialDescription}
-                    className="rounded-[6px] border border-[#DAD6CE] bg-[#FFF2D6] px-1.5 py-1 text-[11px] leading-4 font-bold break-words whitespace-normal text-[#704B00]"
+                    className="rounded-[6px] border border-[#ECE6DA] bg-[#FDF3D8] px-1.5 py-1 text-[11px] leading-4 font-bold break-words whitespace-normal text-[#7A5300]"
                   >
                     {specialDate.title}
                   </span>
@@ -291,14 +291,14 @@ export const CalendarView = () => {
             </>
           );
           let cellColorClass =
-            'cursor-pointer border-[#F0EDE7] bg-[#FEFDFC] hover:border-[#9BCFC5] hover:bg-[#F7FBFA]';
+            'cursor-pointer border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]';
           if (hasEvents) {
             cellColorClass =
-              'border-[#E8E4DC] bg-white shadow-[0_1px_3px_rgba(28,31,38,0.04)] hover:border-[#0E7C6B] hover:shadow-[0_4px_12px_rgba(14,124,107,0.1)]';
+              'border-[#ECE6DA] bg-white shadow-[0_1px_3px_rgba(28,31,38,0.04)] hover:border-[#EF6B5B] hover:shadow-[0_4px_12px_rgba(239,107,91,0.12)]';
           }
           if (isToday) {
             cellColorClass =
-              'border-[#8FD3C7] bg-[#E2F1EE] shadow-[0_1px_3px_rgba(28,31,38,0.04)] hover:border-[#0E7C6B] hover:bg-[#D8EEE9]';
+              'border-[#EF6B5B] bg-[#FDE8E1] shadow-[0_1px_3px_rgba(28,31,38,0.04)] hover:border-[#D95D4C] hover:bg-[#FDE8E1]/80';
           }
           const cellClassName = `group flex min-h-[72px] flex-col rounded-[14px] border p-2 text-left transition-all duration-150 sm:p-2.5 ${cellColorClass}`;
 

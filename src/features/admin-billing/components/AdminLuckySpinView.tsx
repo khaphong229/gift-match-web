@@ -15,8 +15,17 @@ import { isFulfilled } from '@reduxjs/toolkit';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, InlineAlert } from '@/components/ui';
 import {
+  Badge,
+  Button,
+  CoinBadge,
+  EmptyState,
+  IconButton,
+  InlineAlert,
+  Toast,
+} from '@/components/ui';
+import {
+  clearAdminListErrors,
   clearAdminModuleErrors,
   createAdminLuckySpinWheel,
   deleteAdminLuckySpinWheel,
@@ -47,6 +56,15 @@ import {
   resolveWheelTotalBadgeVariant,
 } from './AdminLuckySpinWheelsPanel';
 import { AdminBillingShell } from './shared/AdminBillingShell';
+import {
+  ADMIN_TABLE_CLASS,
+  ADMIN_TABLE_HEAD_ROW_CLASS,
+  ADMIN_TABLE_TD_CLASS,
+  ADMIN_TABLE_TH_CLASS,
+  AdminDataCard,
+  AdminTableScroll,
+  AdminTableStateBox,
+} from './shared/AdminTableLayout';
 
 /**
  * Renders a single Lucky Spin reward slot row with live normalized probability.
@@ -75,63 +93,65 @@ const LuckySpinSlotRow = (props: {
     );
   } else if (props.slot.rewardType === 'VOUCHER') {
     rewardSummary = (
-      <span className="font-mono text-xs font-bold text-[#1C1F26]">
+      <span className="font-mono text-xs font-bold text-[#23272D]">
         {props.slot.voucherId ?? '—'}
       </span>
     );
   }
 
   return (
-    <tr className="hover:bg-[#F7F5F0]/60">
-      <td className="px-2.5 py-3.5 font-mono text-xs font-bold text-[#5B6170]">
+    <tr className="hover:bg-[#FCF9F2]/60">
+      <td
+        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
+      >
         {props.slot.sortOrder}
       </td>
-      <td className="px-2.5 py-3.5">
-        <div className="font-extrabold text-[#1C1F26]">{props.slot.name}</div>
+      <td className={ADMIN_TABLE_TD_CLASS}>
+        <div className="font-extrabold text-[#23272D]">{props.slot.name}</div>
         {props.slot.label && (
-          <div className="text-xs font-medium text-[#5B6170]">{props.slot.label}</div>
+          <div className="text-xs font-medium text-[#7D828A]">{props.slot.label}</div>
         )}
       </td>
-      <td className="px-2.5 py-3.5">
+      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
         <Badge variant={props.slot.rewardType === 'COIN' ? 'warning' : 'neutral'}>
           {labels.formatSpinRewardType(props.slot.rewardType)}
         </Badge>
       </td>
-      <td className="px-2.5 py-3.5">{rewardSummary}</td>
-      <td className="px-2.5 py-3.5 text-right font-mono text-xs font-bold text-[#1C1F26]">
+      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>{rewardSummary}</td>
+      <td
+        className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
+      >
         {props.slot.probabilityWeight}%
       </td>
-      <td className="px-2.5 py-3.5 text-right font-mono text-xs font-extrabold text-[#0E7C6B]">
+      <td
+        className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap text-[#EF6B5B]`}
+      >
         {props.livePct}%
       </td>
-      <td className="px-2.5 py-3.5">
+      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
         <Badge variant={props.slot.isActive ? 'success' : 'neutral'}>
           {props.slot.isActive ? t('common_active') : t('common_inactive')}
         </Badge>
       </td>
       {!props.isReadOnly && (
-        <td aria-label={t('common_actions')} className="px-2.5 py-3.5">
-          <div className="flex items-center justify-end gap-1.5">
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<AppIcon name="edit" size={14} />}
+        <td aria-label={t('common_actions')} className={ADMIN_TABLE_TD_CLASS}>
+          <div className="flex flex-nowrap items-center justify-end gap-1.5">
+            <IconButton
+              icon="edit"
+              variant="primary"
+              label={t('common_edit')}
               onClick={() => {
                 props.onEdit(props.slot);
               }}
-            >
-              {t('common_edit')}
-            </Button>
-            <Button
+            />
+            <IconButton
+              icon="trash"
               variant="danger"
-              size="sm"
-              leftIcon={<AppIcon name="trash" size={14} />}
+              label={t('common_delete')}
               onClick={() => {
                 props.onDelete(props.slot, props.livePct);
               }}
-            >
-              {t('common_delete')}
-            </Button>
+            />
           </div>
         </td>
       )}
@@ -161,12 +181,12 @@ const SelectedWheelHeader = (props: {
   const publishHint = t('spin_wheels_publish_requires_100', { pct: props.totalPct });
 
   return (
-    <div className="mb-4 flex flex-col gap-3 border-b border-[#E2DED6] pb-4">
+    <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-base font-extrabold text-[#1C1F26]">{props.wheel.name}</h2>
-            <span className="font-mono text-xs font-bold text-[#5B6170]">
+            <h2 className="truncate text-base font-extrabold text-[#23272D]">{props.wheel.name}</h2>
+            <span className="font-mono text-xs font-bold text-[#7D828A]">
               {t('spin_wheels_version', { version: props.wheel.configVersion })}
             </span>
             <LuckySpinWheelStatusBadge status={props.wheel.status} />
@@ -225,7 +245,7 @@ const SelectedWheelHeader = (props: {
         <p className="text-xs font-semibold text-[#7A5300]">{publishHint}</p>
       )}
       {!isDraft && (
-        <p className="text-xs font-semibold text-[#5B6170]">{t('spin_wheels_selected_readonly')}</p>
+        <p className="text-xs font-semibold text-[#7D828A]">{t('spin_wheels_selected_readonly')}</p>
       )}
     </div>
   );
@@ -250,38 +270,42 @@ const LuckySpinRewardsTableCard = (props: {
   const t = useTranslations('AdminBilling');
 
   return (
-    <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-      {props.header}
-
+    <AdminDataCard toolbar={props.header}>
       {!props.isLoading && props.rewards.length === 0 && (
-        <EmptyState
-          mascotVariant="empty"
-          mascotSize={90}
-          title={t('spin_empty_title')}
-          description={t('spin_empty_desc')}
-          actionLabel={props.isReadOnly ? undefined : t('spin_wheels_add_slot_btn')}
-          onActionClick={props.isReadOnly ? undefined : props.onAddNew}
-        />
+        <AdminTableStateBox>
+          <EmptyState
+            mascotVariant="empty"
+            mascotSize={90}
+            title={t('spin_empty_title')}
+            description={t('spin_empty_desc')}
+            actionLabel={props.isReadOnly ? undefined : t('spin_wheels_add_slot_btn')}
+            onActionClick={props.isReadOnly ? undefined : props.onAddNew}
+          />
+        </AdminTableStateBox>
       )}
 
       {props.rewards.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <AdminTableScroll>
+          <table className={ADMIN_TABLE_CLASS}>
             <thead>
-              <tr className="border-b border-[#E2DED6] text-xs font-bold text-[#5B6170] uppercase">
-                <th className="px-2.5 py-3">#</th>
-                <th className="px-2.5 py-3">{t('spin_slot_field_name')}</th>
-                <th className="px-2.5 py-3">{t('spin_slot_field_type')}</th>
-                <th className="px-2.5 py-3">{t('spin_col_reward_value')}</th>
-                <th className="px-2.5 py-3 text-right">{t('spin_slot_field_weight')}</th>
-                <th className="px-2.5 py-3 text-right">{t('spin_col_normalized_pct')}</th>
-                <th className="px-2.5 py-3">{t('common_status')}</th>
+              <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                <th className={ADMIN_TABLE_TH_CLASS}>#</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('spin_slot_field_name')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('spin_slot_field_type')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('spin_col_reward_value')}</th>
+                <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>
+                  {t('spin_slot_field_weight')}
+                </th>
+                <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>
+                  {t('spin_col_normalized_pct')}
+                </th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
                 {!props.isReadOnly && (
-                  <th className="px-2.5 py-3 text-right">{t('common_actions')}</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DED6]">
+            <tbody className="divide-y divide-[#ECE6DA]">
               {props.rewards.map((slot) => (
                 <LuckySpinSlotRow
                   key={slot.id}
@@ -294,9 +318,9 @@ const LuckySpinRewardsTableCard = (props: {
               ))}
             </tbody>
           </table>
-        </div>
+        </AdminTableScroll>
       )}
-    </div>
+    </AdminDataCard>
   );
 };
 
@@ -427,7 +451,6 @@ export const AdminLuckySpinView = () => {
   return (
     <AdminBillingShell
       title={t('spin_page_title')}
-      subtitle={t('spin_page_subtitle')}
       actions={
         <span title={selection.isDraftLimitReached ? limitMessage : undefined}>
           <Button
@@ -442,17 +465,19 @@ export const AdminLuckySpinView = () => {
         </span>
       }
     >
-      {pageError !== null && (
-        <InlineAlert
-          variant="error"
-          title={t('common_error_title')}
-          message={pageError}
-          actionLabel={t('common_retry')}
-          onActionClick={() => {
-            void dispatch(fetchAdminLuckySpinAll());
-          }}
-        />
-      )}
+      <Toast
+        isOpen={pageError !== null}
+        variant="error"
+        title={t('common_error_title')}
+        message={pageError ?? ''}
+        actionLabel={t('common_retry')}
+        onActionClick={() => {
+          void dispatch(fetchAdminLuckySpinAll());
+        }}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
       {selection.isDraftLimitReached && (
         <InlineAlert
@@ -477,16 +502,18 @@ export const AdminLuckySpinView = () => {
       )}
 
       {!isLoading && selection.allWheels.length === 0 && pageError === null && (
-        <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-          <EmptyState
-            mascotVariant="empty"
-            mascotSize={90}
-            title={t('spin_wheels_empty_title')}
-            description={t('spin_wheels_empty_desc')}
-            actionLabel={t('spin_wheels_add_btn')}
-            onActionClick={openCreateWheel}
-          />
-        </div>
+        <AdminDataCard>
+          <AdminTableStateBox>
+            <EmptyState
+              mascotVariant="empty"
+              mascotSize={90}
+              title={t('spin_wheels_empty_title')}
+              description={t('spin_wheels_empty_desc')}
+              actionLabel={t('spin_wheels_add_btn')}
+              onActionClick={openCreateWheel}
+            />
+          </AdminTableStateBox>
+        </AdminDataCard>
       )}
 
       {selectedWheel && (
@@ -519,6 +546,9 @@ export const AdminLuckySpinView = () => {
           onClose={() => {
             setCreateWheelOpen(false);
           }}
+          onDismissError={() => {
+            dispatch(clearAdminModuleErrors());
+          }}
           onSubmit={(input) => {
             void handleCreateWheel(input);
           }}
@@ -547,6 +577,9 @@ export const AdminLuckySpinView = () => {
           error={spinState.wheelMutationError}
           onClose={() => {
             setDeletingWheel(null);
+          }}
+          onDismissError={() => {
+            dispatch(clearAdminModuleErrors());
           }}
           onConfirm={() => {
             void handleConfirmDeleteWheel();

@@ -40,7 +40,7 @@ import {
 
 describe('admin billing validation schemas and form helpers', () => {
   describe('bank management schemas', () => {
-    it('preserves leading zero in bankBin and enforces Direct Debit certification rules', () => {
+    it('preserves leading zero in bankBin and validates withdrawal bank fields', () => {
       const validWithdrawalOnly = AdminCreateBankValidation.safeParse({
         bankBin: '01201001',
         bankCode: 'sbv',
@@ -49,11 +49,7 @@ describe('admin billing validation schemas and form helpers', () => {
         logoUrl: null,
         enabled: true,
         supportsWithdrawal: true,
-        supportsAutoRenew: false,
-        providerSupported: true,
-        verifiedAt: null,
-        source: 'ADMIN_MANUAL',
-        existingMandatePolicy: 'PAUSE_RENEWAL_NOTIFY_USER',
+        source: 'MANUAL_ADMIN_ENTRY',
         displayOrder: 1,
         note: null,
       });
@@ -61,20 +57,16 @@ describe('admin billing validation schemas and form helpers', () => {
       expect(validWithdrawalOnly.data?.bankBin).toBe('01201001');
       expect(validWithdrawalOnly.data?.bankCode).toBe('SBV');
 
-      const invalidAutoRenew = AdminUpdateBankValidation.safeParse({
-        expectedVersion: 2,
+      const invalidVersion = AdminUpdateBankValidation.safeParse({
+        expectedVersion: 0,
         bankCode: 'VCB',
         bankName: 'Vietcombank',
         enabled: true,
         supportsWithdrawal: true,
-        supportsAutoRenew: true,
-        providerSupported: false,
-        verifiedAt: null,
-        source: 'ADMIN_MANUAL',
-        existingMandatePolicy: 'PAUSE_RENEWAL_NOTIFY_USER',
+        source: 'VIETQR_DIRECTORY',
         displayOrder: 0,
       });
-      expect(invalidAutoRenew.success).toBeFalsy();
+      expect(invalidVersion.success).toBeFalsy();
     });
 
     it('accepts valid bulk bank rows and rejects empty bulk arrays', () => {
@@ -84,7 +76,6 @@ describe('admin billing validation schemas and form helpers', () => {
         bankName: 'Ngân hàng UAT 2',
         enabled: true,
         supportsWithdrawal: true,
-        supportsAutoRenew: false,
       });
       expect(row.success).toBeTruthy();
 

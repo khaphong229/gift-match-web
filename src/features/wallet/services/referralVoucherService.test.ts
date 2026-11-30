@@ -163,6 +163,83 @@ describe('referralVoucher HTTP service', () => {
       });
     });
 
+    it('normalizes unwrapped array payload and response meta on GET /vouchers', async () => {
+      vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: [
+          {
+            id: 'vou-2027',
+            voucherId: 'vou-2027',
+            codePrefix: 'GMV',
+            title: 'Chào mừng 2027',
+            description: null,
+            sourceType: 'INTERNAL',
+            partnerName: null,
+            costCoin: 200,
+            availableQuantity: 100,
+            totalQuantity: 100,
+            maxPerUser: 1,
+            validFrom: '2026-11-27T22:38:00.000Z',
+            validUntil: '2026-12-27T22:38:00.000Z',
+            benefit: { discountType: 'PERCENT', discountValue: 100, maxDiscountVnd: null },
+            conditions: { termsText: null, minOrderVnd: null },
+            status: 'ACTIVE',
+            inStock: true,
+            isRedeemable: true,
+          },
+        ],
+        meta: { page: 1, limit: 8, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+      });
+
+      const result = await referralVoucherService.getPublicVouchers({
+        page: 1,
+        limit: 8,
+        includeOutOfStock: true,
+      });
+
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]?.title).toBe('Chào mừng 2027');
+      expect(result.items[0]?.benefit).toBe('Giảm 100%');
+      expect(result.meta.total).toBe(1);
+    });
+
+    it('normalizes unwrapped array payload and response meta on GET /vouchers/me and GET /referrals/history', async () => {
+      vi.spyOn(axiosClient, 'get')
+        .mockResolvedValueOnce({
+          data: [mockRedeemResponse],
+          meta: { page: 1, limit: 8, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+        })
+        .mockResolvedValueOnce({
+          data: [
+            {
+              recordId: 701,
+              role: 'REFERRER',
+              referrerUserId: 18,
+              referredUserId: 19,
+              referralCode: 'GIGI_PHUC18',
+              rewardStage: 'REGISTERED',
+              status: 'REWARDED',
+              coinsEarned: 50,
+              referrerCoinsRewarded: 50,
+              refereeCoinsRewarded: 50,
+              configVersion: 1,
+              rewardSnapshot: null,
+              qualifiedAt: '2026-11-28T00:00:00.000Z',
+              rewardedAt: '2026-11-28T00:00:00.000Z',
+              createdAt: '2026-11-28T00:00:00.000Z',
+            },
+          ],
+          meta: { page: 1, limit: 10, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+        });
+
+      const myVouchers = await referralVoucherService.getMyVouchers({ page: 1, limit: 8 });
+      const history = await referralVoucherService.getReferralHistory({ page: 1, limit: 10 });
+
+      expect(myVouchers.items).toHaveLength(1);
+      expect(myVouchers.meta.total).toBe(1);
+      expect(history.items).toHaveLength(1);
+      expect(history.meta.total).toBe(1);
+    });
+
     it('omits revealCode by default on GET /vouchers/me to keep codes masked', async () => {
       const mockOwned: MyVouchersResponseDto = {
         userId: 18,

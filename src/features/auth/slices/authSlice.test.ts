@@ -3,6 +3,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
+import type { SubscriptionMeResponseDto } from '@/features/billing/types';
 import type { ApiUserEntity, AuthState, AuthUser, LoginResponse } from '../types';
 import {
   addCoins,
@@ -237,6 +239,65 @@ describe('Auth slice', () => {
 
       expect(state.status).toBe('idle');
       expect(state.errorMessage).toBeNull();
+    });
+
+    it('syncs user tier from fetchMySubscription fulfilled payload', () => {
+      const activeState: AuthState = {
+        ...initialIdleState,
+        isAuthenticated: true,
+        user: mockLoggedInUser,
+      };
+      const proSubscription: SubscriptionMeResponseDto = {
+        userId: 1,
+        subscriptionId: 101,
+        planCode: 'PRO_MONTHLY',
+        planName: 'GiftMatch Pro',
+        tier: 'PRO',
+        status: 'ACTIVE',
+        isDefaultFree: false,
+        hasActiveEntitlement: true,
+        isPaidEntitlement: true,
+        syncStatus: 'SYNCED',
+        period: {
+          startedAt: '2026-11-01T00:00:00.000Z',
+          expiresAt: '2026-12-01T00:00:00.000Z',
+          billingCycleDays: 30,
+        },
+        startedAt: '2026-11-01T00:00:00.000Z',
+        expiresAt: '2026-12-01T00:00:00.000Z',
+        nextBillingAt: null,
+        cancelledAt: null,
+        preferredProvider: 'PAYOS',
+        paymentMethod: null,
+        entitlement: {
+          tier: 'PRO',
+          planCode: 'PRO_MONTHLY',
+          planName: 'GiftMatch Pro',
+          maxRecipients: 50,
+          dailyFreeSpins: 3,
+          bonusCoins: 200,
+          features: {
+            maxRecipients: 50,
+            dailyFreeSpins: 3,
+            bonusCoins: 200,
+            adFree: true,
+            aiDeepInsights: true,
+            prioritySupport: true,
+          },
+          isActive: true,
+          isPaid: true,
+          source: 'SUBSCRIPTION_DB',
+        },
+        pendingPayment: null,
+      };
+
+      const state = authReducer(activeState, {
+        type: fetchMySubscription.fulfilled.type,
+        payload: proSubscription,
+      });
+
+      expect(state.user?.tier).toBe('PRO');
+      expect(state.user?.subscriptionTier).toBe('PRO');
     });
   });
 });

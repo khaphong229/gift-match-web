@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fetchAdminNotificationLogs,
   resendNotification,
@@ -74,7 +74,9 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
 
     const result = await resendNotification(6, 'tranghz@giftmatch.vn');
     const [firstCall] = fetchSpy.mock.calls;
-    const [calledUrl, calledOpts] = firstCall ?? [];
+    const calledUrl = readCalledUrl(firstCall?.[0]);
+    const calledOpts = firstCall?.[1];
+    const bodyText = typeof calledOpts?.body === 'string' ? calledOpts.body : '{}';
 
     expect(toUrlString(calledUrl)).toContain('/api/v1/admin/notification-logs/6/resend');
     expect(calledOpts?.method).toBe('POST');

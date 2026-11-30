@@ -66,20 +66,20 @@ const polarFromTop = (radius: number, clockwiseFromTopDeg: number): Point2D => {
  */
 const resolveWedgePalette = (slot: LuckySpinPublicSlotDto, index: number): WedgePalette => {
   if (slot.rewardType === 'VOUCHER') {
-    return { fill: '#F2B544', textFill: '#1C1F26' };
+    return { fill: '#F2B544', textFill: '#23272D' };
   }
 
   if (slot.rewardType === 'EXTRA_SPIN') {
-    return { fill: '#4F5BD5', textFill: '#FFFFFF' };
+    return { fill: '#EF6B5B', textFill: '#FFFFFF' };
   }
 
   if (slot.rewardType === 'EMPTY' || slot.rewardType === 'NONE') {
-    return { fill: '#FBF0D9', textFill: '#1C1F26' };
+    return { fill: '#FDF3D8', textFill: '#23272D' };
   }
 
   const isEvenIndex = index % 2 === 0;
   return {
-    fill: isEvenIndex ? '#0E7C6B' : '#13886F',
+    fill: isEvenIndex ? '#EF6B5B' : '#13886F',
     textFill: '#FFFFFF',
   };
 };
@@ -344,7 +344,7 @@ export const LuckySpinSvgWheel = (props: {
           style={{
             background: 'radial-gradient(circle at 35% 30%, #FFD979 0%, #F2B544 60%, #C98A12 100%)',
           }}
-          className={`absolute top-1/2 left-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[5px] border-white text-sm font-extrabold tracking-wider text-[#1C1F26] shadow-[0_8px_20px_rgba(0,0,0,0.38)] transition-transform sm:h-24 sm:w-24 sm:text-lg ${
+          className={`absolute top-1/2 left-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[5px] border-white text-sm font-extrabold tracking-wider text-[#23272D] shadow-[0_8px_20px_rgba(0,0,0,0.38)] transition-transform sm:h-24 sm:w-24 sm:text-lg ${
             isCenterDisabled
               ? 'cursor-not-allowed opacity-75'
               : 'cursor-pointer hover:scale-105 active:scale-95'

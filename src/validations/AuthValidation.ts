@@ -60,8 +60,8 @@ export const evaluatePasswordStrength = (password: string) => {
     score,
     status: isAllMet ? ('strong' as const) : ('weak' as const),
     label: isAllMet ? 'Hợp lệ' : 'Chưa đạt',
-    colorClass: isAllMet ? 'text-emerald-600' : 'text-amber-500',
-    barWidthClass: isAllMet ? 'w-full bg-emerald-600' : 'w-1/2 bg-amber-500',
+    colorClass: isAllMet ? 'text-[#15803D]' : 'text-[#D97706]',
+    barWidthClass: isAllMet ? 'w-full bg-[#15803D]' : 'w-1/2 bg-[#D97706]',
     isAllMet,
   };
 };

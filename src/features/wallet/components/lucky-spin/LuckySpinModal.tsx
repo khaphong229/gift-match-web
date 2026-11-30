@@ -10,9 +10,10 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { AppIcon, GigiMascot } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, CoinBadge, EmptyState, Modal, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
+  clearLuckySpinErrors,
   clearLuckySpinFeedback,
   dismissLuckySpinRewardModal,
   executeLuckySpin,
@@ -92,7 +93,7 @@ const WheelTopStatusRow = (props: { availableCoin: number; remainingFreeSpins: n
     <div className="relative z-10 flex flex-wrap items-center justify-center gap-2.5">
       <CoinBadge amount={props.availableCoin} size="md" />
 
-      <span className="inline-flex h-10.5 items-center gap-1.5 rounded-full bg-[#F2B544] px-4 text-sm font-extrabold text-[#1C1F26] shadow-xs">
+      <span className="inline-flex h-10.5 items-center gap-1.5 rounded-full bg-[#F2B544] px-4 text-sm font-extrabold text-[#23272D] shadow-xs">
         <AppIcon name="star" size={15} strokeWidth={2.4} />
         <span>{t('spin_free_pill', { count: props.remainingFreeSpins })}</span>
       </span>
@@ -120,7 +121,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'DAILY_FREE_SPIN_QUOTA_EXCEEDED') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="warning"
         title={t('spin_err_title')}
         message={t('spin_err_free_quota_exceeded')}
@@ -133,7 +135,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'INSUFFICIENT_COIN_BALANCE') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="warning"
         title={t('spin_err_title')}
         message={t('spin_err_insufficient_coins')}
@@ -146,7 +149,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'PAID_SPIN_POLICY_NOT_ENABLED') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="info"
         title={t('spin_err_title')}
         message={t('spin_err_paid_not_enabled')}
@@ -157,7 +161,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'DAILY_PAID_SPIN_LIMIT_EXCEEDED') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="warning"
         title={t('spin_err_title')}
         message={t('spin_err_paid_limit_exceeded')}
@@ -168,7 +173,8 @@ const LuckySpinErrorBanner = (props: {
 
   if (props.errorCode === 'LUCKY_SPIN_CONFIG_INVALID_WEIGHTS') {
     return (
-      <InlineAlert
+      <Toast
+        isOpen
         variant="warning"
         title={t('spin_err_title')}
         message={t('spin_err_invalid_weights')}
@@ -178,7 +184,8 @@ const LuckySpinErrorBanner = (props: {
   }
 
   return (
-    <InlineAlert
+    <Toast
+      isOpen
       variant="error"
       title={t('spin_err_title')}
       message={props.errorMessage ?? t('spin_err_invalid_weights')}
@@ -225,9 +232,9 @@ const SpinResultCelebrationCard = (props: {
             <CoinBadge amount={props.result.coinsWon} size="sm" showPlus />
           )}
         </div>
-        <p className="mt-1 text-xs font-medium text-[#C9D1E8]">{detailLine}</p>
+        <p className="mt-1 text-xs font-medium text-[#ECE6DA]">{detailLine}</p>
         {props.result.voucherReward?.validUntil && (
-          <p className="mt-0.5 text-[11px] font-semibold text-[#8FD3C7]">
+          <p className="mt-0.5 text-[11px] font-semibold text-[#FDE8E1]">
             {t('spin_result_voucher_expiry', {
               date: formatDateTimeVi(props.result.voucherReward.validUntil),
             })}
@@ -308,7 +315,7 @@ const RecentSpinsMiniCard = (props: {
   return (
     <div className="relative z-10 flex w-full flex-col gap-2.5 rounded-[18px] border border-white/10 bg-white/6 p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-extrabold tracking-wider text-[#C9D1E8] uppercase">
+        <span className="text-xs font-extrabold tracking-wider text-[#ECE6DA] uppercase">
           {t('spin_recent_heading')}
         </span>
 
@@ -323,13 +330,13 @@ const RecentSpinsMiniCard = (props: {
       </div>
 
       {recentThree.length === 0 ? (
-        <p className="text-xs font-medium text-[#C9D1E8]/80">{t('spin_recent_empty')}</p>
+        <p className="text-xs font-medium text-[#ECE6DA]/80">{t('spin_recent_empty')}</p>
       ) : (
         <div className="flex flex-col gap-2">
           {recentThree.map((entry) => (
             <div
               key={entry.spinLogId}
-              className="flex items-center justify-between gap-3 text-xs text-[#C9D1E8]"
+              className="flex items-center justify-between gap-3 text-xs text-[#ECE6DA]"
             >
               <div className="flex min-w-0 items-center gap-2">
                 <Badge variant={entry.mode === 'FREE' ? 'primary' : 'warning'}>
@@ -339,7 +346,7 @@ const RecentSpinsMiniCard = (props: {
                 </Badge>
                 <span className="truncate font-bold text-white">{entry.rewardName}</span>
               </div>
-              <span className="shrink-0 text-[11px] text-[#C9D1E8]/80">
+              <span className="shrink-0 text-[11px] text-[#ECE6DA]/80">
                 {formatDateTimeVi(entry.createdAt)}
               </span>
             </div>
@@ -416,7 +423,7 @@ const LuckySpinWheelScreen = (props: {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
         <div className="h-64 w-64 animate-pulse rounded-full border-4 border-[#F2B544]/40 bg-white/8" />
-        <p className="text-sm font-bold text-[#C9D1E8]">{t('spin_config_loading')}</p>
+        <p className="text-sm font-bold text-[#ECE6DA]">{t('spin_config_loading')}</p>
       </div>
     );
   }
@@ -761,6 +768,9 @@ export const LuckySpinModal = (props: {
               if (resolvedUserId !== null) {
                 void dispatch(fetchLuckySpinHistory(buildHistoryQuery(resolvedUserId)));
               }
+            }}
+            onDismissError={() => {
+              dispatch(clearLuckySpinErrors());
             }}
             onBackToWheel={() => {
               dispatch(setLuckySpinModalView('wheel'));

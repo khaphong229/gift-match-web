@@ -1,16 +1,18 @@
 'use client';
 
 /**
- * MỤC 1 — Màn hình Quản lý Ngân hàng hỗ trợ Rút tiền + Tự động gia hạn (`/admin/banks`).
+ * MỤC 1 — Màn hình Quản lý Ngân hàng hỗ trợ Rút tiền (`/admin/banks`).
  * Mọi thao tác xóa ngân hàng hoặc xóa dòng nháp đều bắt buộc đi qua `AdminDeleteConfirmModal`.
  */
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, InlineAlert, SearchInput } from '@/components/ui';
+import { Badge, Button, EmptyState, IconButton, SearchInput, Toast } from '@/components/ui';
 import {
   bulkUpsertAdminBanks,
+  clearAdminBanksBulkFeedback,
+  clearAdminListErrors,
   clearAdminModuleErrors,
   createAdminBank,
   fetchAdminBanks,
@@ -28,6 +30,19 @@ import { trimToNull, trimToUndefined } from '../utils/adminFormParsers';
 import type { BulkBankDraftRow } from './AdminBankModals';
 import { AdminBankFormModal, AdminBulkBanksModal } from './AdminBankModals';
 import { AdminBillingShell } from './shared/AdminBillingShell';
+import {
+  ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_SEARCH_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_WRAP_CLASS,
+  ADMIN_FILTER_SELECT_CLASS,
+  ADMIN_TABLE_CLASS,
+  ADMIN_TABLE_HEAD_ROW_CLASS,
+  ADMIN_TABLE_TD_CLASS,
+  ADMIN_TABLE_TH_CLASS,
+  AdminDataCard,
+  AdminTableScroll,
+  AdminTableStateBox,
+} from './shared/AdminTableLayout';
 
 type TriStateFilter = 'ALL' | 'TRUE' | 'FALSE';
 
@@ -60,7 +75,6 @@ export const AdminBanksView = () => {
   const [search, setSearch] = useState('');
   const [enabledFilter, setEnabledFilter] = useState<TriStateFilter>('ALL');
   const [withdrawalFilter, setWithdrawalFilter] = useState<TriStateFilter>('ALL');
-  const [autoRenewFilter, setAutoRenewFilter] = useState<TriStateFilter>('ALL');
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBank, setEditingBank] = useState<AdminBankItemDto | null>(null);
@@ -71,7 +85,6 @@ export const AdminBanksView = () => {
     search: trimToUndefined(search),
     enabled: parseTriStateBoolean(enabledFilter),
     supportsWithdrawal: parseTriStateBoolean(withdrawalFilter),
-    supportsAutoRenew: parseTriStateBoolean(autoRenewFilter),
   });
 
   useEffect(() => {
@@ -79,10 +92,9 @@ export const AdminBanksView = () => {
       fetchAdminBanks({
         enabled: parseTriStateBoolean(enabledFilter),
         supportsWithdrawal: parseTriStateBoolean(withdrawalFilter),
-        supportsAutoRenew: parseTriStateBoolean(autoRenewFilter),
       }),
     );
-  }, [autoRenewFilter, dispatch, enabledFilter, withdrawalFilter]);
+  }, [dispatch, enabledFilter, withdrawalFilter]);
 
   const handleConfirmLocalDraft = (target: AdminDeleteConfirmTarget) => {
     if (target.kind === 'BULK_BANK_ROW') {
@@ -129,7 +141,6 @@ export const AdminBanksView = () => {
   return (
     <AdminBillingShell
       title={t('banks_page_title')}
-      subtitle={t('banks_page_subtitle')}
       onConfirmLocalDraft={handleConfirmLocalDraft}
       actions={
         <>
@@ -159,181 +170,182 @@ export const AdminBanksView = () => {
         </>
       }
     >
-      {banksState.lastBulkUpsertedCount !== null && (
-        <InlineAlert
-          variant="success"
-          title={t('banks_bulk_success_title')}
-          message={t('banks_bulk_success_desc', { count: banksState.lastBulkUpsertedCount })}
-        />
-      )}
+      <Toast
+        isOpen={banksState.lastBulkUpsertedCount !== null}
+        variant="success"
+        title={t('banks_bulk_success_title')}
+        message={t('banks_bulk_success_desc', { count: banksState.lastBulkUpsertedCount ?? 0 })}
+        onClose={() => {
+          dispatch(clearAdminBanksBulkFeedback());
+        }}
+      />
 
-      {banksState.error && (
-        <InlineAlert
-          variant="error"
-          title={t('common_error_title')}
-          message={banksState.error}
-          actionLabel={t('common_retry')}
-          onActionClick={() => {
-            void dispatch(fetchAdminBanks(buildQuery()));
-          }}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(banksState.error)}
+        variant="error"
+        title={t('common_error_title')}
+        message={banksState.error ?? ''}
+        actionLabel={t('common_retry')}
+        onActionClick={() => {
+          void dispatch(fetchAdminBanks(buildQuery()));
+        }}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
-      <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="sm:col-span-2">
-            <SearchInput
-              value={search}
-              placeholder={t('banks_search_placeholder')}
+      <AdminDataCard
+        toolbar={
+          <div className={ADMIN_FILTER_BAR_CLASS}>
+            <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
+              <SearchInput
+                value={search}
+                placeholder={t('banks_search_placeholder')}
+                className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                }}
+                onSubmit={() => {
+                  void dispatch(fetchAdminBanks(buildQuery()));
+                }}
+              />
+            </div>
+
+            <select
+              value={enabledFilter}
               onChange={(e) => {
-                setSearch(e.target.value);
+                const v = e.target.value;
+                setEnabledFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
               }}
-              onSubmit={() => {
-                void dispatch(fetchAdminBanks(buildQuery()));
+              aria-label={t('banks_flag_enabled')}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">{t('banks_filter_enabled_all')}</option>
+              <option value="TRUE">{t('banks_filter_enabled_true')}</option>
+              <option value="FALSE">{t('banks_filter_enabled_false')}</option>
+            </select>
+
+            <select
+              value={withdrawalFilter}
+              onChange={(e) => {
+                const v = e.target.value;
+                setWithdrawalFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
               }}
-            />
+              aria-label={t('banks_flag_withdrawal')}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">{t('banks_filter_wd_all')}</option>
+              <option value="TRUE">{t('banks_filter_wd_true')}</option>
+              <option value="FALSE">{t('banks_filter_wd_false')}</option>
+            </select>
           </div>
-
-          <select
-            value={enabledFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              setEnabledFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
-            }}
-            aria-label={t('banks_flag_enabled')}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="ALL">{t('banks_filter_enabled_all')}</option>
-            <option value="TRUE">{t('banks_filter_enabled_true')}</option>
-            <option value="FALSE">{t('banks_filter_enabled_false')}</option>
-          </select>
-
-          <select
-            value={withdrawalFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              setWithdrawalFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
-            }}
-            aria-label={t('banks_flag_withdrawal')}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="ALL">{t('banks_filter_wd_all')}</option>
-            <option value="TRUE">{t('banks_filter_wd_true')}</option>
-            <option value="FALSE">{t('banks_filter_wd_false')}</option>
-          </select>
-
-          <select
-            value={autoRenewFilter}
-            onChange={(e) => {
-              const v = e.target.value;
-              setAutoRenewFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
-            }}
-            aria-label={t('banks_flag_auto_renew')}
-            className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-          >
-            <option value="ALL">{t('banks_filter_ar_all')}</option>
-            <option value="TRUE">{t('banks_filter_ar_true')}</option>
-            <option value="FALSE">{t('banks_filter_ar_false')}</option>
-          </select>
-        </div>
-
+        }
+      >
         {banksState.status === 'loading' && banksState.items.length === 0 && (
-          <div className="h-40 animate-pulse rounded-2xl bg-[#EFECE6]" />
+          <AdminTableStateBox>
+            <div className="h-40 animate-pulse rounded-2xl bg-[#F3EFE6]" />
+          </AdminTableStateBox>
         )}
 
         {banksState.status !== 'loading' && banksState.items.length === 0 && (
-          <EmptyState
-            mascotVariant="empty"
-            mascotSize={96}
-            title={t('banks_empty_title')}
-            description={t('banks_empty_desc')}
-            actionLabel={t('banks_add_single_btn')}
-            onActionClick={() => {
-              setEditingBank(null);
-              setFormOpen(true);
-            }}
-          />
+          <AdminTableStateBox>
+            <EmptyState
+              mascotVariant="empty"
+              mascotSize={96}
+              title={t('banks_empty_title')}
+              description={t('banks_empty_desc')}
+              actionLabel={t('banks_add_single_btn')}
+              onActionClick={() => {
+                setEditingBank(null);
+                setFormOpen(true);
+              }}
+            />
+          </AdminTableStateBox>
         )}
 
         {banksState.items.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <AdminTableScroll>
+            <table className={ADMIN_TABLE_CLASS}>
               <thead>
-                <tr className="border-b border-[#E2DED6] text-xs font-bold text-[#5B6170] uppercase">
-                  <th className="px-2.5 py-3">{t('banks_field_bin')}</th>
-                  <th className="px-2.5 py-3">{t('banks_col_bank')}</th>
-                  <th className="px-2.5 py-3">{t('banks_col_capabilities')}</th>
-                  <th className="px-2.5 py-3">{t('banks_col_mandates')}</th>
-                  <th className="px-2.5 py-3">{t('common_version')}</th>
-                  <th className="px-2.5 py-3 text-right">{t('common_actions')}</th>
+                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('banks_field_bin')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('banks_col_bank')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('banks_col_capabilities')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('banks_col_source')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_version')}</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {banksState.items.map((bank) => (
-                  <tr key={bank.id || bank.bankBin} className="hover:bg-[#F7F5F0]/60">
-                    <td className="px-2.5 py-3.5 font-mono text-xs font-extrabold text-[#1C1F26]">
+                  <tr key={bank.id || bank.bankBin} className="hover:bg-[#FCF9F2]/60">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
+                    >
                       {bank.bankBin}
                     </td>
-                    <td className="px-2.5 py-3.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-[#1C1F26]">{bank.bankCode}</span>
+                    <td className={`${ADMIN_TABLE_TD_CLASS} min-w-52`}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-extrabold text-[#23272D]">{bank.bankCode}</span>
                         <Badge variant={bank.enabled ? 'success' : 'neutral'}>
                           {bank.enabled ? t('common_enabled') : t('common_disabled')}
                         </Badge>
                       </div>
-                      <p className="mt-0.5 text-xs font-medium text-[#5B6170]">
+                      <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
                         {bank.bankName}
                         {bank.shortName ? ` (${bank.shortName})` : ''}
                       </p>
                     </td>
-                    <td aria-label={t('banks_col_capabilities')} className="px-2.5 py-3.5">
+                    <td
+                      aria-label={t('banks_col_capabilities')}
+                      className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
+                    >
                       <div className="flex flex-wrap gap-1.5">
                         <Badge variant={bank.supportsWithdrawal ? 'primary' : 'neutral'}>
                           {bank.supportsWithdrawal
                             ? t('banks_badge_wd_on')
                             : t('banks_badge_wd_off')}
                         </Badge>
-                        <Badge variant={bank.supportsAutoRenew ? 'warning' : 'neutral'}>
-                          {bank.supportsAutoRenew
-                            ? t('banks_badge_ar_on')
-                            : t('banks_badge_ar_off')}
-                        </Badge>
                       </div>
                     </td>
-                    <td className="px-2.5 py-3.5 text-xs font-semibold text-[#5B6170]">
-                      <div>{t('banks_mandate_count', { count: bank.activeMandateCount })}</div>
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#7D828A]`}
+                    >
+                      <div>{bank.provider || 'VIETQR'}</div>
                       <div className="text-[11px]">{formatDateTimeVi(bank.updatedAt)}</div>
                     </td>
-                    <td className="px-2.5 py-3.5 font-mono text-xs font-bold text-[#5B6170]">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
+                    >
                       v{bank.version}
                     </td>
-                    <td aria-label={t('common_actions')} className="px-2.5 py-3.5">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
+                    <td
+                      aria-label={t('common_actions')}
+                      className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
+                    >
+                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
+                        <IconButton
+                          icon="power"
+                          variant={bank.enabled ? 'warning' : 'success'}
+                          label={bank.enabled ? t('common_turn_off') : t('common_turn_on')}
                           onClick={() => {
                             handleQuickToggleEnabled(bank);
                           }}
-                        >
-                          {bank.enabled ? t('common_turn_off') : t('common_turn_on')}
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          leftIcon={<AppIcon name="edit" size={14} />}
+                        />
+                        <IconButton
+                          icon="edit"
+                          variant="primary"
+                          label={t('common_edit')}
                           onClick={() => {
                             dispatch(clearAdminModuleErrors());
                             setEditingBank(bank);
                             setFormOpen(true);
                           }}
-                        >
-                          {t('common_edit')}
-                        </Button>
-                        <Button
+                        />
+                        <IconButton
+                          icon="trash"
                           variant="danger"
-                          size="sm"
-                          leftIcon={<AppIcon name="trash" size={14} />}
+                          label={t('common_delete')}
                           onClick={() => {
                             dispatch(
                               requestAdminDeleteConfirm({
@@ -342,22 +354,19 @@ export const AdminBanksView = () => {
                                 bankCode: bank.bankCode,
                                 bankName: bank.bankName,
                                 bankBin: bank.bankBin,
-                                activeMandateCount: bank.activeMandateCount,
                               }),
                             );
                           }}
-                        >
-                          {t('common_delete')}
-                        </Button>
+                        />
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
-      </div>
+      </AdminDataCard>
 
       {formOpen && (
         <AdminBankFormModal
@@ -368,6 +377,9 @@ export const AdminBanksView = () => {
           mutationError={banksState.mutationError}
           onClose={() => {
             setFormOpen(false);
+          }}
+          onDismissError={() => {
+            dispatch(clearAdminModuleErrors());
           }}
           onSubmitCreate={(input) => {
             void handleCreateSubmit(input);
@@ -385,6 +397,9 @@ export const AdminBanksView = () => {
         mutationError={banksState.mutationError}
         onClose={() => {
           setBulkOpen(false);
+        }}
+        onDismissError={() => {
+          dispatch(clearAdminModuleErrors());
         }}
         onChangeDraftRows={setBulkDraftRows}
         onRequestRemoveDraftRow={(row) => {

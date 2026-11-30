@@ -302,6 +302,17 @@ const luckySpinSlice = createSlice({
     },
 
     /**
+     * Clears transient spin and history error banners without dismissing the reward modal.
+     *
+     * @param state - Current Lucky Spin Redux state.
+     */
+    clearLuckySpinErrors: (state) => {
+      state.spinError = null;
+      state.spinErrorCode = null;
+      state.historyError = null;
+    },
+
+    /**
      * Clears transient error banners and last-won celebration card inside `LuckySpinModal`.
      *
      * @param state - Current Lucky Spin Redux state.
@@ -411,6 +422,7 @@ export const {
   revealLuckySpinResult,
   setLuckySpinHistoryFilters,
   dismissLuckySpinRewardModal,
+  clearLuckySpinErrors,
   clearLuckySpinFeedback,
   resetLuckySpinState,
 } = luckySpinSlice.actions;

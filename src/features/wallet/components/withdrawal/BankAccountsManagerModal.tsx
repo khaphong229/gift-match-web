@@ -10,16 +10,19 @@
  * - `DELETE /wallet/bank-accounts/:id`
  */
 
+import { isFulfilled } from '@reduxjs/toolkit';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Button, InlineAlert, Modal } from '@/components/ui';
+import { Button, Modal, Toast } from '@/components/ui';
 import {
   addBankAccount,
+  clearBankLookupResult,
   clearWithdrawalFeedback,
   fetchBankAccounts,
   fetchSupportedUserBanks,
+  lookupBankAccount,
   removeBankAccount,
   setIncludeDisabledBanks,
   verifyBankAccount,
@@ -27,11 +30,13 @@ import {
 import type {
   CreateBankAccountInput,
   DeleteBankAccountInput,
+  LookupBankAccountInput,
+  LookupBankAccountResponseDto,
 } from '@/features/wallet/types/withdrawal.types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { WithdrawalBankAccountsStep } from './WithdrawalBankAccountsStep';
 
-type BankManagerSuccessKind = 'added' | 'removed' | null;
+type BankManagerSuccessKind = 'added' | 'removed' | 'deleted' | null;
 
 /**
  * Standalone Beneficiary Bank Account Manager modal accessible from the user account menu
@@ -61,6 +66,9 @@ export const BankAccountsManagerModal = (props: {
   const deletingBankAccountId = useAppSelector((state) => state.withdrawal.deletingBankAccountId);
   const verifyingBankAccountId = useAppSelector((state) => state.withdrawal.verifyingBankAccountId);
   const bankVerifyResult = useAppSelector((state) => state.withdrawal.bankVerifyResult);
+  const bankLookupStatus = useAppSelector((state) => state.withdrawal.bankLookupStatus);
+  const bankLookupResult = useAppSelector((state) => state.withdrawal.bankLookupResult);
+  const bankLookupError = useAppSelector((state) => state.withdrawal.bankLookupError);
 
   const [viewMode, setViewMode] = useState<'list' | 'form'>(props.initialMode ?? 'list');
   const [successKind, setSuccessKind] = useState<BankManagerSuccessKind>(null);
@@ -89,6 +97,16 @@ export const BankAccountsManagerModal = (props: {
     props.onClose();
   };
 
+  const handleLookupBankAccount = async (
+    input: LookupBankAccountInput,
+  ): Promise<LookupBankAccountResponseDto | null> => {
+    const action = await dispatch(lookupBankAccount(input));
+    if (isFulfilled(lookupBankAccount)(action)) {
+      return action.payload;
+    }
+    return null;
+  };
+
   const handleSubmitAddBank = async (input: CreateBankAccountInput) => {
     const action = await dispatch(addBankAccount(input));
     if (action.meta.requestStatus === 'fulfilled') {
@@ -100,8 +118,12 @@ export const BankAccountsManagerModal = (props: {
 
   const handleDeleteBank = async (input: DeleteBankAccountInput) => {
     const action = await dispatch(removeBankAccount(input));
-    if (action.meta.requestStatus === 'fulfilled') {
-      setSuccessKind('removed');
+    if (isFulfilled(removeBankAccount)(action)) {
+      const isPermanent =
+        action.payload.response.deleted === true ||
+        action.payload.response.deletionMode === 'HARD_DELETED' ||
+        input.permanent === true;
+      setSuccessKind(isPermanent ? 'deleted' : 'removed');
     }
   };
 
@@ -112,7 +134,7 @@ export const BankAccountsManagerModal = (props: {
       <Link
         href="/vi-xu?modal=withdrawal"
         onClick={handleCloseModal}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-transparent px-3.5 text-xs font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-transparent px-3.5 text-xs font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
       >
         <AppIcon name="bag" size={15} />
         <span>{t('wd_bank_go_withdraw_btn')}</span>
@@ -143,27 +165,35 @@ export const BankAccountsManagerModal = (props: {
       footer={modalFooter}
     >
       <div className="flex flex-col gap-4">
-        {!isFormMode && successKind === 'added' && (
-          <InlineAlert
-            variant="success"
-            title={t('wd_bank_added_success_title')}
-            message={t('wd_bank_added_success_desc')}
-            onClose={() => {
-              setSuccessKind(null);
-            }}
-          />
-        )}
+        <Toast
+          isOpen={!isFormMode && successKind === 'added'}
+          variant="success"
+          title={t('wd_bank_added_success_title')}
+          message={t('wd_bank_added_success_desc')}
+          onClose={() => {
+            setSuccessKind(null);
+          }}
+        />
 
-        {!isFormMode && successKind === 'removed' && (
-          <InlineAlert
-            variant="info"
-            title={t('wd_bank_removed_success_title')}
-            message={t('wd_bank_removed_success_desc')}
-            onClose={() => {
-              setSuccessKind(null);
-            }}
-          />
-        )}
+        <Toast
+          isOpen={!isFormMode && successKind === 'removed'}
+          variant="info"
+          title={t('wd_bank_removed_success_title')}
+          message={t('wd_bank_removed_success_desc')}
+          onClose={() => {
+            setSuccessKind(null);
+          }}
+        />
+
+        <Toast
+          isOpen={!isFormMode && successKind === 'deleted'}
+          variant="success"
+          title={t('wd_bank_deleted_success_title')}
+          message={t('wd_bank_deleted_success_desc')}
+          onClose={() => {
+            setSuccessKind(null);
+          }}
+        />
 
         <WithdrawalBankAccountsStep
           mode={viewMode}
@@ -174,6 +204,9 @@ export const BankAccountsManagerModal = (props: {
           includeDisabled={includeDisabledBanks}
           isLoading={banksStatus === 'loading'}
           isMutating={bankMutationStatus === 'loading'}
+          isLookingUpBank={bankLookupStatus === 'loading'}
+          bankLookupResult={bankLookupResult}
+          bankLookupError={bankLookupError}
           deletingBankAccountId={deletingBankAccountId}
           verifyingBankAccountId={verifyingBankAccountId}
           verifyResult={bankVerifyResult}
@@ -190,6 +223,10 @@ export const BankAccountsManagerModal = (props: {
           }}
           onSubmitAddBank={(input) => {
             void handleSubmitAddBank(input);
+          }}
+          onLookupBankAccount={handleLookupBankAccount}
+          onClearBankLookup={() => {
+            dispatch(clearBankLookupResult());
           }}
           onVerifyBank={(id) => {
             setSuccessKind(null);

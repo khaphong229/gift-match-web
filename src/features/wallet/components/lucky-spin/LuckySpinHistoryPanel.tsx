@@ -8,7 +8,7 @@
 import { useTranslations } from 'next-intl';
 import type { FeatureIconName } from '@/components/icons';
 import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, InlineAlert } from '@/components/ui';
+import { Badge, Button, EmptyState, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   LuckySpinHistoryFiltersState,
@@ -87,7 +87,7 @@ const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | nu
       id: 'extra-won',
       label: t('spin_quota_extra_won'),
       value: `+${extraWon}`,
-      accentClass: 'text-[#8FD3C7]',
+      accentClass: 'text-[#FDE8E1]',
     },
   ];
 
@@ -98,7 +98,7 @@ const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | nu
           key={metric.id}
           className="flex flex-col gap-1 rounded-2xl border border-white/12 bg-white/6 px-3.5 py-3"
         >
-          <span className="text-[11px] font-semibold text-[#C9D1E8]">{metric.label}</span>
+          <span className="text-[11px] font-semibold text-[#ECE6DA]">{metric.label}</span>
           <span className={`text-lg font-extrabold tracking-tight ${metric.accentClass}`}>
             {metric.value}
           </span>
@@ -142,8 +142,8 @@ const HistoryFilterBar = (props: {
                 }}
                 className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   isActive
-                    ? 'bg-[#F2B544] text-[#1C1F26]'
-                    : 'bg-white/10 text-[#C9D1E8] hover:bg-white/18 hover:text-white'
+                    ? 'bg-[#F2B544] text-[#23272D]'
+                    : 'bg-white/10 text-[#ECE6DA] hover:bg-white/18 hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -161,7 +161,7 @@ const HistoryFilterBar = (props: {
               props.onUpdateFilters({ rewardType: raw });
             }
           }}
-          className="h-8 cursor-pointer rounded-full border border-white/18 bg-[#0F1A30] px-3 text-xs font-bold text-white focus:outline-none"
+          className="h-8 cursor-pointer rounded-full border border-white/18 bg-[#23272D] px-3 text-xs font-bold text-white focus:outline-none"
         >
           <option value="ALL">{t('spin_filter_reward_all')}</option>
           <option value="COIN">{t('spin_filter_reward_coin')}</option>
@@ -172,9 +172,9 @@ const HistoryFilterBar = (props: {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0F1A30]/80 px-3 py-1 text-xs font-semibold text-white">
+        <label className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#23272D]/80 px-3 py-1 text-xs font-semibold text-white">
           <AppIcon name="calendar" size={13} className="text-[#F2B544]" />
-          <span className="text-[#C9D1E8]">{t('spin_filter_from_date')}:</span>
+          <span className="text-[#ECE6DA]">{t('spin_filter_from_date')}:</span>
           <input
             type="date"
             value={props.filters.fromDate}
@@ -185,9 +185,9 @@ const HistoryFilterBar = (props: {
           />
         </label>
 
-        <label className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0F1A30]/80 px-3 py-1 text-xs font-semibold text-white">
+        <label className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#23272D]/80 px-3 py-1 text-xs font-semibold text-white">
           <AppIcon name="calendar" size={13} className="text-[#F2B544]" />
-          <span className="text-[#C9D1E8]">{t('spin_filter_to_date')}:</span>
+          <span className="text-[#ECE6DA]">{t('spin_filter_to_date')}:</span>
           <input
             type="date"
             value={props.filters.toDate}
@@ -306,7 +306,7 @@ const HistoryItemsList = (props: {
 
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-white">{item.rewardName}</p>
-                <p className="mt-0.5 text-xs font-medium text-[#C9D1E8]">
+                <p className="mt-0.5 text-xs font-medium text-[#ECE6DA]">
                   {formatDateTimeVi(item.createdAt)}
                 </p>
               </div>
@@ -315,7 +315,7 @@ const HistoryItemsList = (props: {
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                  isPaid ? 'bg-[#FCE8E2]/15 text-[#FFB4A2]' : 'bg-[#E2F1EE]/15 text-[#8FD3C7]'
+                  isPaid ? 'bg-[#FDE8E1]/15 text-[#FDE8E1]' : 'bg-[#FDE8E1]/15 text-[#FDE8E1]'
                 }`}
               >
                 {modeLabel}
@@ -349,7 +349,7 @@ export const LuckySpinHistoryFooter = (props: {
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-xs font-bold text-[#C9D1E8]">
+      <span className="text-xs font-bold text-[#ECE6DA]">
         {t('spin_history_pagination', {
           page: props.page,
           totalPages: props.totalPages,
@@ -398,6 +398,7 @@ export const LuckySpinHistoryPanel = (props: {
   errorMessage: string | null;
   onUpdateFilters: (next: Partial<LuckySpinHistoryFiltersState>) => void;
   onRetry: () => void;
+  onDismissError?: () => void;
   onBackToWheel: () => void;
 }) => {
   const t = useTranslations('Wallet');
@@ -408,14 +409,14 @@ export const LuckySpinHistoryPanel = (props: {
 
       <HistoryFilterBar filters={props.filters} onUpdateFilters={props.onUpdateFilters} />
 
-      {props.errorMessage && (
-        <InlineAlert
-          variant="error"
-          title={t('spin_err_title')}
-          message={props.errorMessage}
-          onActionClick={props.onRetry}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.errorMessage)}
+        variant="error"
+        title={t('spin_err_title')}
+        message={props.errorMessage ?? ''}
+        onActionClick={props.onRetry}
+        onClose={props.onDismissError}
+      />
 
       <HistoryItemsList
         isLoading={props.isLoading}

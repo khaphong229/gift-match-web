@@ -18,14 +18,14 @@ export const InitialsAvatar = (props: {
 }) => {
   const size = props.size ?? 'md';
   const conf = sizeMap[size];
-  const bg = props.bgColor ?? '#4F5BD5';
+  const bg = props.bgColor ?? '#EF6B5B';
   const text = props.textColor ?? '#FFFFFF';
 
   return (
     <div
       aria-label={props.alt ?? props.initials}
       style={{ backgroundColor: bg, color: text }}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[#DAD6CE] font-sans font-bold select-none ${
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[#ECE6DA] font-sans font-bold select-none ${
         conf.sizeClasses
       } ${conf.textClasses} ${props.className ?? ''}`}
     >

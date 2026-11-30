@@ -113,7 +113,7 @@ export const defaultMockProducts: GiftProduct[] = [
     reviewCount: 215,
     isWishlisted: false,
     tier: 1,
-    colorTag: '#2E4A3F',
+    colorTag: '#15803D',
   },
   {
     id: 'prod-3',
@@ -132,7 +132,7 @@ export const defaultMockProducts: GiftProduct[] = [
     reviewCount: 149,
     isWishlisted: false,
     tier: 1,
-    colorTag: '#4F5BD5',
+    colorTag: '#EF6B5B',
   },
   {
     id: 'prod-4',
@@ -189,7 +189,7 @@ export const defaultMockProducts: GiftProduct[] = [
     reviewCount: 620,
     isWishlisted: false,
     tier: 2,
-    colorTag: '#E9D8B4',
+    colorTag: '#ECE6DA',
   },
   {
     id: 'prod-7',
@@ -208,7 +208,7 @@ export const defaultMockProducts: GiftProduct[] = [
     reviewCount: 304,
     isWishlisted: false,
     tier: 2,
-    colorTag: '#D9573D',
+    colorTag: '#D95D4C',
   },
   {
     id: 'prod-8',
@@ -227,7 +227,7 @@ export const defaultMockProducts: GiftProduct[] = [
     reviewCount: 420,
     isWishlisted: false,
     tier: 2,
-    colorTag: '#D9573D',
+    colorTag: '#D95D4C',
   },
 ];
 

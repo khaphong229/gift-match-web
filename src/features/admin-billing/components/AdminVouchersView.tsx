@@ -9,9 +9,19 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, InlineAlert, SearchInput } from '@/components/ui';
 import {
+  Badge,
+  Button,
+  CoinBadge,
+  EmptyState,
+  IconButton,
+  SearchInput,
+  Toast,
+} from '@/components/ui';
+import {
+  clearAdminListErrors,
   clearAdminModuleErrors,
+  clearAdminVoucherImportFeedback,
   clearSelectedAdminVoucher,
   createAdminVoucher,
   fetchAdminVoucherDetail,
@@ -42,6 +52,20 @@ import {
 } from './AdminVoucherModals';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
+import {
+  ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_WRAP_CLASS,
+  ADMIN_FILTER_SELECT_CLASS,
+  ADMIN_TABLE_CLASS,
+  ADMIN_TABLE_HEAD_ROW_CLASS,
+  ADMIN_TABLE_TD_CLASS,
+  ADMIN_TABLE_TH_CLASS,
+  AdminDataCard,
+  AdminTableScroll,
+  AdminTableStateBox,
+} from './shared/AdminTableLayout';
 
 /**
  * Renders Tab 2 (`GET /admin/voucher-redemptions` — Read-Only, masked codes only).
@@ -86,130 +110,142 @@ const VoucherRedemptionsTabPanel = () => {
   }, [dispatch, redPage, redStatus, redUserId, redVoucherId]);
 
   return (
-    <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="sm:col-span-2">
-          <SearchInput
-            value={redSearch}
-            placeholder={t('vouchers_red_search_placeholder')}
+    <AdminDataCard
+      toolbar={
+        <div className={ADMIN_FILTER_BAR_CLASS}>
+          <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
+            <SearchInput
+              value={redSearch}
+              placeholder={t('vouchers_red_search_placeholder')}
+              className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
+              onChange={(e) => {
+                setRedSearch(e.target.value);
+              }}
+              onSubmit={() => {
+                setRedPage(1);
+                void dispatch(fetchAdminVoucherRedemptions(buildRedemptionsQuery(1)));
+              }}
+            />
+          </div>
+
+          <input
+            type="text"
+            aria-label={t('vouchers_filter_voucher_id')}
+            value={redVoucherId}
             onChange={(e) => {
-              setRedSearch(e.target.value);
+              setRedVoucherId(e.target.value);
             }}
-            onSubmit={() => {
-              setRedPage(1);
-              void dispatch(fetchAdminVoucherRedemptions(buildRedemptionsQuery(1)));
-            }}
+            placeholder={t('vouchers_filter_voucher_id')}
+            className={ADMIN_FILTER_INPUT_CLASS}
           />
+
+          <input
+            type="number"
+            min={1}
+            aria-label={t('common_filter_user_id')}
+            value={redUserId}
+            onChange={(e) => {
+              setRedUserId(e.target.value);
+            }}
+            placeholder={t('common_filter_user_id')}
+            className={ADMIN_FILTER_INPUT_CLASS}
+          />
+
+          <select
+            value={redStatus}
+            aria-label={t('common_status')}
+            onChange={(e) => {
+              const v = e.target.value;
+              setRedPage(1);
+              if (v === 'ISSUED' || v === 'USED' || v === 'EXPIRED' || v === 'REVOKED') {
+                setRedStatus(v);
+              } else {
+                setRedStatus('ALL');
+              }
+            }}
+            className={ADMIN_FILTER_SELECT_CLASS}
+          >
+            <option value="ALL">{t('vouchers_filter_status_all')}</option>
+            <option value="ISSUED">{t('vouchers_red_status_issued')}</option>
+            <option value="USED">{t('vouchers_red_status_used')}</option>
+            <option value="EXPIRED">{t('status_expired')}</option>
+            <option value="REVOKED">{t('vouchers_red_status_revoked')}</option>
+          </select>
         </div>
-
-        <input
-          type="text"
-          aria-label={t('vouchers_filter_voucher_id')}
-          value={redVoucherId}
-          onChange={(e) => {
-            setRedVoucherId(e.target.value);
+      }
+      footer={
+        <AdminPaginationBar
+          meta={vouchersState.redemptionsMeta}
+          isLoading={vouchersState.redemptionsStatus === 'loading'}
+          onPageChange={(nextPage) => {
+            setRedPage(nextPage);
           }}
-          placeholder={t('vouchers_filter_voucher_id')}
-          className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#1C1F26]"
         />
-
-        <input
-          type="number"
-          min={1}
-          aria-label={t('common_filter_user_id')}
-          value={redUserId}
-          onChange={(e) => {
-            setRedUserId(e.target.value);
-          }}
-          placeholder={t('common_filter_user_id')}
-          className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-4 text-xs font-semibold text-[#1C1F26]"
-        />
-
-        <select
-          value={redStatus}
-          aria-label={t('common_status')}
-          onChange={(e) => {
-            const v = e.target.value;
-            setRedPage(1);
-            if (v === 'ISSUED' || v === 'USED' || v === 'EXPIRED' || v === 'REVOKED') {
-              setRedStatus(v);
-            } else {
-              setRedStatus('ALL');
-            }
-          }}
-          className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-        >
-          <option value="ALL">{t('vouchers_filter_status_all')}</option>
-          <option value="ISSUED">{t('vouchers_red_status_issued')}</option>
-          <option value="USED">{t('vouchers_red_status_used')}</option>
-          <option value="EXPIRED">{t('status_expired')}</option>
-          <option value="REVOKED">{t('vouchers_red_status_revoked')}</option>
-        </select>
-      </div>
-
+      }
+    >
       {vouchersState.redemptionsStatus !== 'loading' && vouchersState.redemptions.length === 0 && (
-        <EmptyState
-          mascotVariant="empty"
-          mascotSize={90}
-          title={t('vouchers_red_empty_title')}
-          description={t('vouchers_red_empty_desc')}
-        />
+        <AdminTableStateBox>
+          <EmptyState
+            mascotVariant="empty"
+            mascotSize={90}
+            title={t('vouchers_red_empty_title')}
+            description={t('vouchers_red_empty_desc')}
+          />
+        </AdminTableStateBox>
       )}
 
       {vouchersState.redemptions.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <AdminTableScroll>
+          <table className={ADMIN_TABLE_CLASS}>
             <thead>
-              <tr className="border-b border-[#E2DED6] text-xs font-bold text-[#5B6170] uppercase">
-                <th className="px-2.5 py-3">{t('vouchers_col_masked_code')}</th>
-                <th className="px-2.5 py-3">{t('common_user')}</th>
-                <th className="px-2.5 py-3">{t('vouchers_col_campaign')}</th>
-                <th className="px-2.5 py-3">{t('vouchers_field_cost_coin')}</th>
-                <th className="px-2.5 py-3">{t('common_status')}</th>
-                <th className="px-2.5 py-3">{t('vouchers_col_redeemed_at')}</th>
+              <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_masked_code')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_user')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_campaign')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_field_cost_coin')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_redeemed_at')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DED6]">
+            <tbody className="divide-y divide-[#ECE6DA]">
               {vouchersState.redemptions.map((red) => (
-                <tr key={red.id} className="hover:bg-[#F7F5F0]/60">
-                  <td className="px-2.5 py-3.5 font-mono text-xs font-extrabold text-[#1C1F26]">
+                <tr key={red.id} className="hover:bg-[#FCF9F2]/60">
+                  <td
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
+                  >
                     {red.maskedCode}
                   </td>
-                  <td className="px-2.5 py-3.5 font-mono text-xs font-bold text-[#1C1F26]">
+                  <td
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
+                  >
                     #{red.userId}
                   </td>
-                  <td className="px-2.5 py-3.5">
-                    <div className="text-xs font-extrabold text-[#1C1F26]">{red.title}</div>
-                    <div className="text-[11px] text-[#5B6170]">
+                  <td className={`${ADMIN_TABLE_TD_CLASS} min-w-48`}>
+                    <div className="text-xs font-extrabold text-[#23272D]">{red.title}</div>
+                    <div className="text-[11px] text-[#7D828A]">
                       {labels.formatVoucherSourceType(red.source)}
                     </div>
                   </td>
-                  <td className="px-2.5 py-3.5">
+                  <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                     <CoinBadge amount={red.costCoin} size="sm" />
                   </td>
-                  <td className="px-2.5 py-3.5">
+                  <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                     <Badge variant={red.status === 'USED' ? 'success' : 'neutral'}>
                       {labels.formatRedemptionStatus(red.status)}
                     </Badge>
                   </td>
-                  <td className="px-2.5 py-3.5 text-xs font-medium text-[#5B6170]">
+                  <td
+                    className={`${ADMIN_TABLE_TD_CLASS} text-xs font-medium whitespace-nowrap text-[#7D828A]`}
+                  >
                     {formatDateTimeVi(red.redeemedAt)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </AdminTableScroll>
       )}
-
-      <AdminPaginationBar
-        meta={vouchersState.redemptionsMeta}
-        isLoading={vouchersState.redemptionsStatus === 'loading'}
-        onPageChange={(nextPage) => {
-          setRedPage(nextPage);
-        }}
-      />
-    </div>
+    </AdminDataCard>
   );
 };
 
@@ -282,7 +318,6 @@ export const AdminVouchersView = () => {
   return (
     <AdminBillingShell
       title={t('vouchers_page_title')}
-      subtitle={t('vouchers_page_subtitle')}
       onConfirmLocalDraft={handleConfirmLocalDraft}
       actions={
         activeTab === 'vouchers' ? (
@@ -301,7 +336,7 @@ export const AdminVouchersView = () => {
         ) : undefined
       }
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           variant={activeTab === 'vouchers' ? 'primary' : 'outline'}
           size="sm"
@@ -322,122 +357,138 @@ export const AdminVouchersView = () => {
         </Button>
       </div>
 
-      {vouchersState.lastImportedCount !== null && activeTab === 'vouchers' && (
-        <InlineAlert
-          variant="success"
-          title={t('vouchers_import_success_title')}
-          message={t('vouchers_import_success_desc', { count: vouchersState.lastImportedCount })}
-        />
-      )}
+      <Toast
+        isOpen={vouchersState.lastImportedCount !== null && activeTab === 'vouchers'}
+        variant="success"
+        title={t('vouchers_import_success_title')}
+        message={t('vouchers_import_success_desc', { count: vouchersState.lastImportedCount ?? 0 })}
+        onClose={() => {
+          dispatch(clearAdminVoucherImportFeedback());
+        }}
+      />
+
+      <Toast
+        isOpen={Boolean(vouchersState.error) && activeTab === 'vouchers'}
+        variant="error"
+        title={t('common_error_title')}
+        message={vouchersState.error ?? ''}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
       {activeTab === 'vouchers' && (
-        <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-          {vouchersState.error && (
-            <div className="mb-4">
-              <InlineAlert
-                variant="error"
-                title={t('common_error_title')}
-                message={vouchersState.error}
-              />
-            </div>
-          )}
+        <AdminDataCard
+          toolbar={
+            <div className={ADMIN_FILTER_BAR_CLASS}>
+              <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
+                <SearchInput
+                  value={search}
+                  placeholder={t('vouchers_search_placeholder')}
+                  className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                  }}
+                  onSubmit={() => {
+                    setPage(1);
+                    void dispatch(
+                      fetchAdminVouchers({
+                        page: 1,
+                        limit: 20,
+                        status: statusFilter === 'ALL' ? undefined : statusFilter,
+                        sourceType: sourceFilter === 'ALL' ? undefined : sourceFilter,
+                        search: trimToUndefined(search),
+                      }),
+                    );
+                  }}
+                />
+              </div>
 
-          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
-            <div className="sm:col-span-2">
-              <SearchInput
-                value={search}
-                placeholder={t('vouchers_search_placeholder')}
+              <select
+                value={statusFilter}
+                aria-label={t('common_status')}
                 onChange={(e) => {
-                  setSearch(e.target.value);
-                }}
-                onSubmit={() => {
+                  const v = e.target.value;
                   setPage(1);
-                  void dispatch(
-                    fetchAdminVouchers({
-                      page: 1,
-                      limit: 20,
-                      status: statusFilter === 'ALL' ? undefined : statusFilter,
-                      sourceType: sourceFilter === 'ALL' ? undefined : sourceFilter,
-                      search: trimToUndefined(search),
-                    }),
-                  );
+                  if (
+                    v === 'DRAFT' ||
+                    v === 'ACTIVE' ||
+                    v === 'PAUSED' ||
+                    v === 'EXPIRED' ||
+                    v === 'DEPLETED' ||
+                    v === 'ARCHIVED'
+                  ) {
+                    setStatusFilter(v);
+                  } else {
+                    setStatusFilter('ALL');
+                  }
                 }}
-              />
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">{t('vouchers_filter_status_all')}</option>
+                <option value="ACTIVE">{t('status_active')}</option>
+                <option value="DRAFT">{t('status_draft')}</option>
+                <option value="PAUSED">{t('status_paused')}</option>
+                <option value="EXPIRED">{t('status_expired')}</option>
+                <option value="DEPLETED">{t('status_depleted')}</option>
+                <option value="ARCHIVED">{t('status_archived')}</option>
+              </select>
+
+              <select
+                value={sourceFilter}
+                aria-label={t('vouchers_field_source_type')}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPage(1);
+                  setSourceFilter(v === 'INTERNAL' || v === 'THIRD_PARTY' ? v : 'ALL');
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">{t('vouchers_filter_source_all')}</option>
+                <option value="INTERNAL">{t('vouchers_source_internal')}</option>
+                <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
+              </select>
             </div>
-
-            <select
-              value={statusFilter}
-              aria-label={t('common_status')}
-              onChange={(e) => {
-                const v = e.target.value;
-                setPage(1);
-                if (
-                  v === 'DRAFT' ||
-                  v === 'ACTIVE' ||
-                  v === 'PAUSED' ||
-                  v === 'EXPIRED' ||
-                  v === 'DEPLETED' ||
-                  v === 'ARCHIVED'
-                ) {
-                  setStatusFilter(v);
-                } else {
-                  setStatusFilter('ALL');
-                }
+          }
+          footer={
+            <AdminPaginationBar
+              meta={vouchersState.meta}
+              isLoading={vouchersState.status === 'loading'}
+              onPageChange={(nextPage) => {
+                setPage(nextPage);
               }}
-              className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-            >
-              <option value="ALL">{t('vouchers_filter_status_all')}</option>
-              <option value="ACTIVE">{t('status_active')}</option>
-              <option value="DRAFT">{t('status_draft')}</option>
-              <option value="PAUSED">{t('status_paused')}</option>
-              <option value="EXPIRED">{t('status_expired')}</option>
-              <option value="DEPLETED">{t('status_depleted')}</option>
-              <option value="ARCHIVED">{t('status_archived')}</option>
-            </select>
-
-            <select
-              value={sourceFilter}
-              aria-label={t('vouchers_field_source_type')}
-              onChange={(e) => {
-                const v = e.target.value;
-                setPage(1);
-                setSourceFilter(v === 'INTERNAL' || v === 'THIRD_PARTY' ? v : 'ALL');
-              }}
-              className="h-10.5 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
-            >
-              <option value="ALL">{t('vouchers_filter_source_all')}</option>
-              <option value="INTERNAL">{t('vouchers_source_internal')}</option>
-              <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
-            </select>
-          </div>
-
-          {vouchersState.status !== 'loading' && vouchersState.items.length === 0 && (
-            <EmptyState
-              mascotVariant="empty"
-              mascotSize={90}
-              title={t('vouchers_empty_title')}
-              description={t('vouchers_empty_desc')}
             />
+          }
+        >
+          {vouchersState.status !== 'loading' && vouchersState.items.length === 0 && (
+            <AdminTableStateBox>
+              <EmptyState
+                mascotVariant="empty"
+                mascotSize={90}
+                title={t('vouchers_empty_title')}
+                description={t('vouchers_empty_desc')}
+              />
+            </AdminTableStateBox>
           )}
 
           {vouchersState.items.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+            <AdminTableScroll>
+              <table className={ADMIN_TABLE_CLASS}>
                 <thead>
-                  <tr className="border-b border-[#E2DED6] text-xs font-bold text-[#5B6170] uppercase">
-                    <th className="px-2.5 py-3">{t('vouchers_col_campaign')}</th>
-                    <th className="px-2.5 py-3">{t('vouchers_field_cost_coin')}</th>
-                    <th className="px-2.5 py-3">{t('vouchers_col_stock')}</th>
-                    <th className="px-2.5 py-3">{t('common_status')}</th>
-                    <th className="px-2.5 py-3 text-right">{t('common_actions')}</th>
+                  <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                    <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_campaign')}</th>
+                    <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_field_cost_coin')}</th>
+                    <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_stock')}</th>
+                    <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
+                    <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2DED6]">
+                <tbody className="divide-y divide-[#ECE6DA]">
                   {vouchersState.items.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#F7F5F0]/60">
-                      <td className="px-2.5 py-3.5">
+                    <tr key={item.id} className="hover:bg-[#FCF9F2]/60">
+                      <td className={`${ADMIN_TABLE_TD_CLASS} min-w-64`}>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-xs font-extrabold text-[#0E7C6B]">
+                          <span className="font-mono text-xs font-extrabold text-[#EF6B5B]">
                             {item.codePrefix}
                           </span>
                           <Badge variant="neutral">
@@ -449,7 +500,7 @@ export const AdminVouchersView = () => {
                               : t('vouchers_badge_multi_code')}
                           </Badge>
                         </div>
-                        <p className="mt-0.5 font-extrabold text-[#1C1F26]">{item.title}</p>
+                        <p className="mt-0.5 font-extrabold text-[#23272D]">{item.title}</p>
                         {item.codeMode === 'SINGLE_CODE' &&
                           Boolean(item.singleCode ?? item.singleCodeMasked) && (
                             <InlineVoucherCodeCopyBadge
@@ -457,71 +508,70 @@ export const AdminVouchersView = () => {
                               maskedCode={item.singleCodeMasked}
                             />
                           )}
-                        <p className="text-[11px] text-[#5B6170]">
+                        <p className="text-[11px] text-[#7D828A]">
                           {formatDateTimeVi(item.validUntil)}
                         </p>
                       </td>
-                      <td className="px-2.5 py-3.5">
+                      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                         <CoinBadge amount={item.costCoin} size="sm" />
                       </td>
-                      <td className="px-2.5 py-3.5 text-xs font-semibold text-[#1C1F26]">
+                      <td
+                        className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#23272D]`}
+                      >
                         <div>
                           {t('vouchers_stock_summary', {
                             available: item.availableQuantity,
                             total: item.totalQuantity,
                           })}
                         </div>
-                        <div className="text-[11px] text-[#5B6170]">
+                        <div className="text-[11px] text-[#7D828A]">
                           {t('vouchers_issued_count', { count: item.issuedCount })}
                         </div>
                       </td>
-                      <td className="px-2.5 py-3.5">
+                      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                         <Badge variant={item.status === 'ACTIVE' ? 'success' : 'neutral'}>
                           {labels.formatVoucherStatus(item.status)}
                         </Badge>
                       </td>
-                      <td aria-label={t('common_actions')} className="px-2.5 py-3.5">
-                        <div className="flex flex-wrap items-center justify-end gap-1.5">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            leftIcon={<AppIcon name="eye" size={14} />}
+                      <td
+                        aria-label={t('common_actions')}
+                        className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
+                      >
+                        <div className="flex flex-nowrap items-center justify-end gap-1.5">
+                          <IconButton
+                            icon="eye"
+                            variant="neutral"
+                            label={t('common_view_detail')}
                             onClick={() => {
                               void dispatch(fetchAdminVoucherDetail(item.id));
                             }}
-                          >
-                            {t('common_view_detail')}
-                          </Button>
+                          />
                           {item.codeMode !== 'SINGLE_CODE' && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              leftIcon={<AppIcon name="plus" size={14} />}
+                            <IconButton
+                              icon="upload"
+                              variant="primary"
+                              label={t('vouchers_import_codes_btn')}
                               onClick={() => {
                                 dispatch(clearAdminModuleErrors());
                                 setDraftCodesText('');
                                 setImportTarget(item);
                               }}
-                            >
-                              {t('vouchers_import_codes_btn')}
-                            </Button>
+                            />
                           )}
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            leftIcon={<AppIcon name="edit" size={14} />}
+                          <IconButton
+                            icon="edit"
+                            variant="primary"
+                            label={t('common_edit')}
                             onClick={() => {
                               dispatch(clearAdminModuleErrors());
                               setEditingVoucher(item);
                               setFormOpen(true);
                             }}
-                          >
-                            {t('common_edit')}
-                          </Button>
-                          <Button
+                          />
+                          <IconButton
+                            icon="trash"
                             variant="danger"
-                            size="sm"
-                            leftIcon={<AppIcon name="trash" size={14} />}
+                            label={t('common_delete')}
                             onClick={() => {
                               dispatch(
                                 requestAdminDeleteConfirm({
@@ -534,26 +584,16 @@ export const AdminVouchersView = () => {
                                 }),
                               );
                             }}
-                          >
-                            {t('common_delete')}
-                          </Button>
+                          />
                         </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </AdminTableScroll>
           )}
-
-          <AdminPaginationBar
-            meta={vouchersState.meta}
-            isLoading={vouchersState.status === 'loading'}
-            onPageChange={(nextPage) => {
-              setPage(nextPage);
-            }}
-          />
-        </div>
+        </AdminDataCard>
       )}
 
       {activeTab === 'redemptions' && <VoucherRedemptionsTabPanel />}
@@ -567,6 +607,9 @@ export const AdminVouchersView = () => {
           error={vouchersState.mutationError}
           onClose={() => {
             setFormOpen(false);
+          }}
+          onDismissError={() => {
+            dispatch(clearAdminModuleErrors());
           }}
           onSubmitCreate={(input) => {
             void handleCreateSubmit(input);
@@ -594,6 +637,9 @@ export const AdminVouchersView = () => {
         }}
         onClose={() => {
           setImportTarget(null);
+        }}
+        onDismissError={() => {
+          dispatch(clearAdminModuleErrors());
         }}
         onSubmit={(input) => {
           void handleImportSubmit(input);

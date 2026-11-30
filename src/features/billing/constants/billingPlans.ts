@@ -1,7 +1,7 @@
 /**
  * Hằng số danh mục gói thành viên mẫu cho phân hệ Billing & Subscription (SVC-5).
  *
- * Dùng cho cấu hình dự phòng VietQR Tingee ở luồng Checkout và dữ liệu mẫu kiểm thử.
+ * Dùng cho cấu hình dự phòng thanh toán QR payOS ở luồng Checkout và dữ liệu mẫu kiểm thử.
  */
 
 import type { SubscriptionPlanDto } from '@/features/billing/types';

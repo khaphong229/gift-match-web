@@ -12,7 +12,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, CoinBadge, IconButton, InlineAlert, Modal, Toast } from '@/components/ui';
 import type {
   AdminCreateVoucherInput,
   AdminImportVoucherCodesInput,
@@ -192,9 +192,9 @@ const VoucherBenefitConditionFields = (props: {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 sm:grid-cols-4">
         <div>
-          <label htmlFor="vc-disc-type" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-disc-type" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('vouchers_field_discount_type')}
           </label>
           <select
@@ -207,7 +207,7 @@ const VoucherBenefitConditionFields = (props: {
                 props.onChangeDiscountType(v);
               }
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-2.5 text-xs font-bold disabled:bg-[#EFECE6]"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-2.5 text-xs font-bold disabled:bg-[#F3EFE6]"
           >
             <option value="PERCENT">{t('vouchers_discount_percent')}</option>
             <option value="FIXED_VND">{t('vouchers_discount_fixed_vnd')}</option>
@@ -216,7 +216,7 @@ const VoucherBenefitConditionFields = (props: {
         </div>
 
         <div>
-          <label htmlFor="vc-disc-val" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-disc-val" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('vouchers_field_discount_val')}
           </label>
           <input
@@ -228,12 +228,12 @@ const VoucherBenefitConditionFields = (props: {
             onChange={(e) => {
               props.onChangeDiscountValue(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold disabled:bg-[#EFECE6]"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold disabled:bg-[#F3EFE6]"
           />
         </div>
 
         <div>
-          <label htmlFor="vc-max-disc" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-max-disc" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('vouchers_field_max_discount')}
           </label>
           <input
@@ -245,12 +245,12 @@ const VoucherBenefitConditionFields = (props: {
             onChange={(e) => {
               props.onChangeMaxDiscountVnd(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold disabled:bg-[#EFECE6]"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold disabled:bg-[#F3EFE6]"
           />
         </div>
 
         <div>
-          <label htmlFor="vc-min-order" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-min-order" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('vouchers_field_min_order')}
           </label>
           <input
@@ -262,14 +262,14 @@ const VoucherBenefitConditionFields = (props: {
             onChange={(e) => {
               props.onChangeMinOrderVnd(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold disabled:bg-[#EFECE6]"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold disabled:bg-[#F3EFE6]"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div>
-          <label htmlFor="vc-desc" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-desc" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('plans_field_description')}
           </label>
           <input
@@ -279,12 +279,12 @@ const VoucherBenefitConditionFields = (props: {
             onChange={(e) => {
               props.onChangeDescription(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
         <div>
-          <label htmlFor="vc-terms" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-terms" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('vouchers_field_terms')}
           </label>
           <input
@@ -295,7 +295,7 @@ const VoucherBenefitConditionFields = (props: {
             onChange={(e) => {
               props.onChangeTermsText(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium disabled:bg-[#EFECE6]"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium disabled:bg-[#F3EFE6]"
           />
         </div>
       </div>
@@ -391,8 +391,8 @@ const VoucherCodeModeSection = (props: {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
-      <p className="text-xs font-bold text-[#1C1F26]">{t('vouchers_code_mode_label')} *</p>
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+      <p className="text-xs font-bold text-[#23272D]">{t('vouchers_code_mode_label')} *</p>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <button
@@ -403,14 +403,14 @@ const VoucherCodeModeSection = (props: {
           }}
           className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
             isSingle
-              ? 'border-[#0E7C6B] bg-[#E8F5F1]'
-              : 'border-[#D5D1C8] bg-white hover:border-[#0E7C6B]/50'
+              ? 'border-[#EF6B5B] bg-[#ECFDF5]'
+              : 'border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/50'
           }`}
         >
-          <span className="text-xs font-extrabold text-[#1C1F26]">
+          <span className="text-xs font-extrabold text-[#23272D]">
             {t('vouchers_code_mode_single')}
           </span>
-          <span className="text-[11px] font-medium text-[#5B6170]">
+          <span className="text-[11px] font-medium text-[#7D828A]">
             {t('vouchers_code_mode_single_desc')}
           </span>
         </button>
@@ -423,22 +423,22 @@ const VoucherCodeModeSection = (props: {
           }}
           className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
             isSingle
-              ? 'border-[#D5D1C8] bg-white hover:border-[#0E7C6B]/50'
-              : 'border-[#0E7C6B] bg-[#E8F5F1]'
+              ? 'border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/50'
+              : 'border-[#EF6B5B] bg-[#ECFDF5]'
           }`}
         >
-          <span className="text-xs font-extrabold text-[#1C1F26]">
+          <span className="text-xs font-extrabold text-[#23272D]">
             {t('vouchers_code_mode_multi')}
           </span>
-          <span className="text-[11px] font-medium text-[#5B6170]">
+          <span className="text-[11px] font-medium text-[#7D828A]">
             {t('vouchers_code_mode_multi_desc')}
           </span>
         </button>
       </div>
 
       {isSingle && (
-        <div className="flex flex-col gap-2 rounded-xl border border-[#C9E3DC] bg-white p-3">
-          <label htmlFor="vc-single-code" className="text-xs font-bold text-[#1C1F26]">
+        <div className="flex flex-col gap-2 rounded-xl border border-[#ECE6DA] bg-white p-3">
+          <label htmlFor="vc-single-code" className="text-xs font-bold text-[#23272D]">
             {t('vouchers_field_single_code')} {props.existingMaskedSingleCode === null ? '*' : ''}
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -451,7 +451,7 @@ const VoucherCodeModeSection = (props: {
               onChange={(e) => {
                 props.onChangeSingleCode(e.target.value.toUpperCase());
               }}
-              className="h-10 flex-1 rounded-xl border border-[#C9C5BD] bg-white px-3 font-mono text-xs font-bold tracking-wider uppercase disabled:bg-[#EFECE6]"
+              className="h-10 flex-1 rounded-xl border border-[#ECE6DA] bg-white px-3 font-mono text-xs font-bold tracking-wider uppercase disabled:bg-[#F3EFE6]"
             />
             {!props.hasIssued && (
               <Button
@@ -468,13 +468,13 @@ const VoucherCodeModeSection = (props: {
           {props.existingMaskedSingleCode !== null &&
             !props.hasIssued &&
             props.singleCode.trim().length === 0 && (
-              <p className="text-[11px] font-semibold text-[#0E7C6B]">
+              <p className="text-[11px] font-semibold text-[#EF6B5B]">
                 {t('vouchers_single_code_current_hint', {
                   masked: props.existingMaskedSingleCode,
                 })}
               </p>
             )}
-          <p className="text-[11px] font-medium text-[#5B6170]">
+          <p className="text-[11px] font-medium text-[#7D828A]">
             {t('vouchers_single_code_quota_hint')}
           </p>
         </div>
@@ -498,9 +498,9 @@ const ThirdPartyVoucherPartnerFields = (props: {
   const t = useTranslations('AdminBilling');
 
   return (
-    <div className="grid grid-cols-1 gap-3.5 rounded-2xl border border-[#F2B544] bg-[#FBF0D9]/60 p-3.5 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3.5 rounded-2xl border border-[#F2B544] bg-[#FDF3D8]/60 p-3.5 sm:grid-cols-2">
       <div>
-        <label htmlFor="vc-partner" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+        <label htmlFor="vc-partner" className="mb-1 block text-xs font-bold text-[#23272D]">
           {t('vouchers_field_partner_name')} *
         </label>
         <input
@@ -510,12 +510,12 @@ const ThirdPartyVoucherPartnerFields = (props: {
           onChange={(e) => {
             props.onChangePartnerName(e.target.value);
           }}
-          className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold"
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold"
         />
       </div>
 
       <div>
-        <label htmlFor="vc-license" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+        <label htmlFor="vc-license" className="mb-1 block text-xs font-bold text-[#23272D]">
           {t('vouchers_field_partner_license')} *
         </label>
         <input
@@ -525,7 +525,7 @@ const ThirdPartyVoucherPartnerFields = (props: {
           onChange={(e) => {
             props.onChangePartnerLicenseRef(e.target.value);
           }}
-          className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold"
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold"
         />
       </div>
     </div>
@@ -544,6 +544,7 @@ export const AdminVoucherFormModal = (props: {
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmitCreate: (input: AdminCreateVoucherInput) => void;
   onSubmitUpdate: (input: AdminUpdateVoucherInput) => void;
 }) => {
@@ -662,13 +663,20 @@ export const AdminVoucherFormModal = (props: {
           />
         )}
 
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
-            <label htmlFor="vc-prefix" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-prefix" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_field_prefix')} *
             </label>
             <input
@@ -679,12 +687,12 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ codePrefix: e.target.value.toUpperCase() });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 font-mono text-sm font-bold uppercase read-only:bg-[#EFECE6]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 font-mono text-sm font-bold uppercase read-only:bg-[#F3EFE6]"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="vc-title" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-title" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('videos_field_title')} *
             </label>
             <input
@@ -694,7 +702,7 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ title: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
         </div>
@@ -715,7 +723,7 @@ export const AdminVoucherFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-4">
           <div>
-            <label htmlFor="vc-source" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-source" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_field_source_type')}
             </label>
             <select
@@ -727,7 +735,7 @@ export const AdminVoucherFormModal = (props: {
                   sourceType: e.target.value === 'THIRD_PARTY' ? 'THIRD_PARTY' : 'INTERNAL',
                 });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold disabled:bg-[#EFECE6]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold disabled:bg-[#F3EFE6]"
             >
               <option value="INTERNAL">{t('vouchers_source_internal')}</option>
               <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
@@ -735,7 +743,7 @@ export const AdminVoucherFormModal = (props: {
           </div>
 
           <div>
-            <label htmlFor="vc-cost" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-cost" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_field_cost_coin')} *
             </label>
             <input
@@ -747,12 +755,12 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ costCoin: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#0E7C6B] disabled:bg-[#EFECE6]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B] disabled:bg-[#F3EFE6]"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-qty" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-qty" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_field_quantity')} *
             </label>
             <input
@@ -763,12 +771,12 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ quantity: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-max-user" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-max-user" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_field_max_per_user')} *
             </label>
             <input
@@ -779,7 +787,7 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ maxPerUser: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
             />
           </div>
         </div>
@@ -799,7 +807,7 @@ export const AdminVoucherFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
-            <label htmlFor="vc-from" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-from" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_field_valid_from')} *
             </label>
             <input
@@ -810,12 +818,12 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ validFrom: e.target.value });
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold disabled:bg-[#EFECE6]"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold disabled:bg-[#F3EFE6]"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-until" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-until" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_field_valid_until')} *
             </label>
             <input
@@ -825,12 +833,12 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ validUntil: e.target.value });
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-status" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-status" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('common_status')} *
             </label>
             <select
@@ -839,7 +847,7 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ status: resolveInitialVoucherStatus(e.target.value) });
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold"
             >
               <option value="DRAFT">{t('status_draft')}</option>
               <option value="ACTIVE">{t('status_active')}</option>
@@ -877,7 +885,7 @@ export const AdminVoucherFormModal = (props: {
         />
 
         <div>
-          <label htmlFor="vc-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -887,11 +895,11 @@ export const AdminVoucherFormModal = (props: {
             onChange={(e) => {
               patchDraft({ reason: e.target.value });
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -949,24 +957,24 @@ const VoucherAutoGenerateCodesBar = (props: {
   };
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-[#C9E3DC] bg-[#F2FAF7] p-3.5">
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold text-[#0E7C6B]">
+          <p className="text-xs font-extrabold text-[#EF6B5B]">
             {t('vouchers_import_autogen_title')}
           </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
+          <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
             {t('vouchers_import_autogen_rule', { rule: rulePreview })}
           </p>
         </div>
-        <span className="rounded-lg border border-[#B8DDD3] bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-[#0E7C6B]">
+        <span className="rounded-lg border border-[#ECE6DA] bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-[#EF6B5B]">
           {rulePreview}
         </span>
       </div>
 
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
         <div className="sm:w-48">
-          <label htmlFor="vc-autogen-count" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-autogen-count" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('vouchers_import_autogen_count_label')}
           </label>
           <input
@@ -978,7 +986,7 @@ const VoucherAutoGenerateCodesBar = (props: {
             onChange={(e) => {
               setCountInput(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-extrabold text-[#1C1F26]"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-extrabold text-[#23272D]"
           />
         </div>
 
@@ -990,7 +998,7 @@ const VoucherAutoGenerateCodesBar = (props: {
               onClick={() => {
                 setCountInput(String(preset));
               }}
-              className="h-9 rounded-xl border border-[#C9C5BD] bg-white px-2.5 text-xs font-bold text-[#1C1F26] hover:border-[#0E7C6B] hover:text-[#0E7C6B]"
+              className="h-9 rounded-xl border border-[#ECE6DA] bg-white px-2.5 text-xs font-bold text-[#23272D] hover:border-[#EF6B5B] hover:text-[#EF6B5B]"
             >
               +{preset}
             </button>
@@ -1001,7 +1009,7 @@ const VoucherAutoGenerateCodesBar = (props: {
               onClick={() => {
                 setCountInput(String(remainingQuotaGap));
               }}
-              className="h-9 rounded-xl border border-[#0E7C6B] bg-white px-2.5 text-xs font-bold text-[#0E7C6B]"
+              className="h-9 rounded-xl border border-[#EF6B5B] bg-white px-2.5 text-xs font-bold text-[#EF6B5B]"
             >
               {t('vouchers_import_autogen_fill_remaining', { count: remainingQuotaGap })}
             </button>
@@ -1039,6 +1047,7 @@ export const AdminVoucherImportCodesModal = (props: {
   onChangeDraftCodesText: (next: string) => void;
   onRequestClearDraftCodes: (codeCount: number) => void;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmit: (input: AdminImportVoucherCodesInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -1112,9 +1121,16 @@ export const AdminVoucherImportCodesModal = (props: {
       subtitle={`${props.voucher.codePrefix} — ${props.voucher.title}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <VoucherAutoGenerateCodesBar
           voucher={props.voucher}
@@ -1130,7 +1146,7 @@ export const AdminVoucherImportCodesModal = (props: {
         />
 
         <div>
-          <label htmlFor="vc-import-file" className="mb-1.5 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="vc-import-file" className="mb-1.5 block text-xs font-bold text-[#23272D]">
             {t('vouchers_import_file_label')}
           </label>
           <input
@@ -1140,13 +1156,13 @@ export const AdminVoucherImportCodesModal = (props: {
             onChange={(e) => {
               void handleFileLoad(e);
             }}
-            className="block w-full text-xs font-semibold text-[#1C1F26] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#0E7C6B] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
+            className="block w-full text-xs font-semibold text-[#23272D] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#EF6B5B] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
           />
         </div>
 
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <label htmlFor="vc-import-text" className="text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-import-text" className="text-xs font-bold text-[#23272D]">
               {t('vouchers_import_textarea_label')} ({parsedLines.length})
             </label>
             {parsedLines.length > 0 && (
@@ -1170,13 +1186,13 @@ export const AdminVoucherImportCodesModal = (props: {
               props.onChangeDraftCodesText(e.target.value);
             }}
             placeholder="GMV-2026-ABCD12&#10;GMV-2026-EFGH34"
-            className="w-full rounded-xl border border-[#C9C5BD] bg-white p-3 font-mono text-xs text-[#1C1F26]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-3 font-mono text-xs text-[#23272D]"
           />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="vc-batch-ref" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-batch-ref" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_import_batch_ref')}
             </label>
             <input
@@ -1186,12 +1202,12 @@ export const AdminVoucherImportCodesModal = (props: {
               onChange={(e) => {
                 setSourceBatchRef(e.target.value);
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-imp-license" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-imp-license" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('vouchers_field_partner_license')}
             </label>
             <input
@@ -1201,12 +1217,12 @@ export const AdminVoucherImportCodesModal = (props: {
               onChange={(e) => {
                 setPartnerLicenseRef(e.target.value);
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-imp-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="vc-imp-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('common_audit_reason')}
             </label>
             <input
@@ -1216,12 +1232,12 @@ export const AdminVoucherImportCodesModal = (props: {
               onChange={(e) => {
                 setReason(e.target.value);
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -1347,25 +1363,24 @@ const VoucherPoolCodeTableRow = (props: {
       : t('vouchers_pool_channel_wallet');
 
   return (
-    <tr className="hover:bg-[#FAF8F4]">
+    <tr className="hover:bg-[#FCF9F2]">
       <td className="px-2.5 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-extrabold tracking-wider text-[#1C1F26]">
+          <span className="font-mono text-xs font-extrabold tracking-wider text-[#23272D]">
             {shownCode}
           </span>
-          <button
-            type="button"
+          <IconButton
+            icon={props.isCopied ? 'check' : 'copy'}
+            variant={props.isCopied ? 'success' : 'neutral'}
+            size="sm"
+            label={props.isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
             onClick={() => {
               props.onCopy(props.item);
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#D5D1C8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#0E7C6B] hover:border-[#0E7C6B]"
-          >
-            <AppIcon name={props.isCopied ? 'check' : 'copy'} size={12} />
-            {props.isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
-          </button>
+          />
         </div>
         {props.item.sourceBatchRef && (
-          <p className="mt-0.5 text-[11px] text-[#5B6170]">
+          <p className="mt-0.5 text-[11px] text-[#7D828A]">
             {t('vouchers_pool_batch_prefix', { batch: props.item.sourceBatchRef })}
           </p>
         )}
@@ -1377,16 +1392,16 @@ const VoucherPoolCodeTableRow = (props: {
 
       <td className="px-2.5 py-2.5 text-xs">
         {props.item.issuedToUserId === null ? (
-          <span className="text-[#5B6170]">{t('vouchers_pool_unassigned')}</span>
+          <span className="text-[#7D828A]">{t('vouchers_pool_unassigned')}</span>
         ) : (
           <div>
-            <p className="font-bold text-[#1C1F26]">User #{props.item.issuedToUserId}</p>
-            <p className="text-[11px] text-[#5B6170]">{channelLabel}</p>
+            <p className="font-bold text-[#23272D]">User #{props.item.issuedToUserId}</p>
+            <p className="text-[11px] text-[#7D828A]">{channelLabel}</p>
           </div>
         )}
       </td>
 
-      <td className="px-2.5 py-2.5 text-[11px] font-medium text-[#5B6170]">
+      <td className="px-2.5 py-2.5 text-[11px] font-medium text-[#7D828A]">
         {formatDateTimeVi(timestamp)}
       </td>
     </tr>
@@ -1426,20 +1441,19 @@ export const InlineVoucherCodeCopyBadge = (props: {
 
   return (
     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-      <span className="font-mono text-[11px] font-extrabold tracking-wider text-[#0E7C6B] select-all">
+      <span className="font-mono text-[11px] font-extrabold tracking-wider text-[#EF6B5B] select-all">
         {displayCode}
       </span>
       {props.code && (
-        <button
-          type="button"
+        <IconButton
+          icon={isCopied ? 'check' : 'copy'}
+          variant={isCopied ? 'success' : 'neutral'}
+          size="sm"
+          label={isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
           onClick={async () => {
             setIsCopied(await copyPoolCodeSafely(props.code ?? ''));
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#D5D1C8] bg-white px-2 py-0.5 text-[11px] font-bold text-[#0E7C6B] hover:border-[#0E7C6B]"
-        >
-          <AppIcon name={isCopied ? 'check' : 'copy'} size={12} />
-          {isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
-        </button>
+        />
       )}
     </div>
   );
@@ -1474,13 +1488,13 @@ const VoucherSingleCodeInspector = (props: { code: string | null; maskedCode: st
     showFullCode && props.code ? props.code : (props.maskedCode ?? props.code ?? '—');
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold text-[#1C1F26]">
+          <p className="text-xs font-extrabold text-[#23272D]">
             {t('vouchers_single_code_section_title')}
           </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
+          <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
             {t('vouchers_single_code_section_desc')}
           </p>
         </div>
@@ -1499,8 +1513,8 @@ const VoucherSingleCodeInspector = (props: { code: string | null; maskedCode: st
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C9E3DC] bg-[#F2FBF8] px-4 py-3">
-        <span className="font-mono text-base font-black tracking-wider text-[#0E7C6B] select-all">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3">
+        <span className="font-mono text-base font-black tracking-wider text-[#EF6B5B] select-all">
           {shownCode}
         </span>
         {props.code && (
@@ -1595,9 +1609,9 @@ const VoucherPoolCodesInspector = (props: {
   ];
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-extrabold text-[#1C1F26]">{t('vouchers_pool_section_title')}</p>
+        <p className="text-xs font-extrabold text-[#23272D]">{t('vouchers_pool_section_title')}</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -1651,28 +1665,28 @@ const VoucherPoolCodesInspector = (props: {
             setSearchText(e.target.value);
             setPage(1);
           }}
-          className="h-9 w-full rounded-xl border border-[#C9C5BD] bg-[#FAF8F4] px-3 text-xs font-medium text-[#1C1F26] sm:w-64"
+          className="h-9 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-xs font-medium text-[#23272D] sm:w-64"
         />
       </div>
 
       {pagedItems.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#D5D1C8] bg-[#FAF8F4] px-4 py-6 text-center text-xs font-semibold text-[#5B6170]">
+        <div className="rounded-xl border border-dashed border-[#ECE6DA] bg-[#FCF9F2] px-4 py-6 text-center text-xs font-semibold text-[#7D828A]">
           {props.poolCodes.length === 0
             ? t('vouchers_pool_empty_all')
             : t('vouchers_pool_empty_filtered')}
         </div>
       ) : (
-        <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-xl border border-[#E2DED6]">
+        <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-xl border border-[#ECE6DA]">
           <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-[#FAF8F4] text-[11px] font-bold text-[#5B6170] uppercase">
-              <tr className="border-b border-[#E2DED6]">
+            <thead className="sticky top-0 bg-[#FCF9F2] text-[11px] font-bold text-[#7D828A] uppercase">
+              <tr className="border-b border-[#ECE6DA]">
                 <th className="px-2.5 py-2.5">{t('vouchers_pool_col_code')}</th>
                 <th className="px-2.5 py-2.5">{t('vouchers_pool_col_status')}</th>
                 <th className="px-2.5 py-2.5">{t('vouchers_pool_col_recipient')}</th>
                 <th className="px-2.5 py-2.5">{t('vouchers_pool_col_time')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DED6]">
+            <tbody className="divide-y divide-[#ECE6DA]">
               {pagedItems.map((item) => (
                 <VoucherPoolCodeTableRow
                   key={item.id}
@@ -1690,7 +1704,7 @@ const VoucherPoolCodesInspector = (props: {
       )}
 
       {filtered.length > POOL_CODES_PAGE_SIZE && (
-        <div className="flex items-center justify-between pt-1 text-xs font-semibold text-[#5B6170]">
+        <div className="flex items-center justify-between pt-1 text-xs font-semibold text-[#7D828A]">
           <span>
             {t('vouchers_pool_page_indicator', {
               page: safePage,
@@ -1753,42 +1767,42 @@ export const AdminVoucherDetailModal = (props: {
     >
       {v && (
         <div className="flex flex-col gap-4 text-xs">
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-4">
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_pool_available')}</p>
-              <p className="mt-1 text-lg font-black text-[#0E7C6B]">{v.availablePoolCodes}</p>
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_pool_available')}</p>
+              <p className="mt-1 text-lg font-black text-[#EF6B5B]">{v.availablePoolCodes}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_pool_assigned')}</p>
-              <p className="mt-1 text-lg font-black text-[#1C1F26]">{v.assignedPoolCodes}</p>
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_pool_assigned')}</p>
+              <p className="mt-1 text-lg font-black text-[#23272D]">{v.assignedPoolCodes}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_pool_total')}</p>
-              <p className="mt-1 text-lg font-black text-[#1C1F26]">{v.totalPoolCodes}</p>
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_pool_total')}</p>
+              <p className="mt-1 text-lg font-black text-[#23272D]">{v.totalPoolCodes}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_pool_remaining_quota')}</p>
-              <p className="mt-1 text-lg font-black text-[#1C1F26]">{v.remainingQuota}</p>
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_pool_remaining_quota')}</p>
+              <p className="mt-1 text-lg font-black text-[#23272D]">{v.remainingQuota}</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2DED6] p-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] p-4 sm:grid-cols-3">
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_cost_coin')}</p>
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_field_cost_coin')}</p>
               <div className="mt-1">
                 <CoinBadge amount={v.costCoin} size="sm" />
               </div>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_valid_from')}</p>
-              <p className="mt-1 font-bold text-[#1C1F26]">{formatDateTimeVi(v.validFrom)}</p>
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_field_valid_from')}</p>
+              <p className="mt-1 font-bold text-[#23272D]">{formatDateTimeVi(v.validFrom)}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_valid_until')}</p>
-              <p className="mt-1 font-bold text-[#1C1F26]">{formatDateTimeVi(v.validUntil)}</p>
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_field_valid_until')}</p>
+              <p className="mt-1 font-bold text-[#23272D]">{formatDateTimeVi(v.validUntil)}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_source_type')}</p>
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_field_source_type')}</p>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <Badge variant="neutral">{labels.formatVoucherSourceType(v.sourceType)}</Badge>
                 <Badge variant={v.codeMode === 'SINGLE_CODE' ? 'primary' : 'neutral'}>
@@ -1799,15 +1813,15 @@ export const AdminVoucherDetailModal = (props: {
               </div>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_discount_type')}</p>
-              <p className="mt-1 font-bold text-[#1C1F26]">
+              <p className="font-semibold text-[#7D828A]">{t('vouchers_field_discount_type')}</p>
+              <p className="mt-1 font-bold text-[#23272D]">
                 {labels.formatVoucherDiscountType(v.benefit.discountType)}:{' '}
                 {v.benefit.discountValue}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('common_version')}</p>
-              <p className="mt-1 font-mono font-bold text-[#1C1F26]">v{v.version}</p>
+              <p className="font-semibold text-[#7D828A]">{t('common_version')}</p>
+              <p className="mt-1 font-mono font-bold text-[#23272D]">v{v.version}</p>
             </div>
           </div>
 

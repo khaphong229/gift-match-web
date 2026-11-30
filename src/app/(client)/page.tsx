@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // Conforms 100% to Main-xepf.html specification.
 export default function LandingPage() {
   return (
-    <div className="flex flex-col overflow-x-hidden bg-[#1C1F26] font-sans">
+    <div className="flex flex-col overflow-x-hidden bg-[#23272D] font-sans">
       {/* 1. Hero Section with Top Header & Mad-libs Selector */}
       <LandingHero />
 
@@ -32,7 +32,7 @@ export default function LandingPage() {
       <ThreeTierMatchingSection />
 
       {/* 3. Gift Card Personalized Greeting Preview */}
-      <div className="bg-[#F7F5F0] pb-12">
+      <div className="bg-[#FCF9F2] pb-12">
         <GiftCardPreviewSection />
       </div>
 
@@ -43,7 +43,7 @@ export default function LandingPage() {
       <GiftCrmTimelineSection />
 
       {/* 6. Smart Price & Quality Teardown */}
-      <div className="bg-[#F7F5F0] pb-10">
+      <div className="bg-[#FCF9F2] pb-10">
         <SmartPriceScanSection />
       </div>
 

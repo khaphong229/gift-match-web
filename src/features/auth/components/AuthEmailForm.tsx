@@ -11,6 +11,7 @@ import {
   LoginValidation,
   RegisterValidation,
 } from '@/validations/AuthValidation';
+import { isValidReferralCode } from '@/validations/ReferralValidation';
 import { AuthEmailInput } from './AuthEmailInput';
 import { AuthPasswordField } from './AuthPasswordField';
 import { AuthRememberForgotRow } from './AuthRememberForgotRow';
@@ -22,20 +23,21 @@ export type AuthEmailFormData = {
   fullName?: string;
   firstName?: string;
   lastName?: string;
+  referralCode?: string;
 };
 
 const resolveConfirmBorderClass = (isEntered: boolean, isMatch: boolean) => {
   if (isEntered && !isMatch) {
-    return 'border-red-500 focus:border-red-500 focus:ring-red-500/15';
+    return 'border-[#C83E3B] focus:border-[#C83E3B] focus:ring-[#C83E3B]/15';
   }
-  return 'border-[#dad6ce] focus:border-[#0b6b5d] focus:ring-[#0b6b5d]/15';
+  return 'border-[#ECE6DA] focus:border-[#EF6B5B] focus:ring-[#EF6B5B]/15';
 };
 
 const resolvePasswordBorderClass = (isSignUp: boolean, pwdLength: number, isAllMet: boolean) => {
   if (isSignUp && pwdLength > 0 && !isAllMet) {
-    return 'border-red-500 focus:border-red-500 focus:ring-red-500/15';
+    return 'border-[#C83E3B] focus:border-[#C83E3B] focus:ring-[#C83E3B]/15';
   }
-  return 'border-[#dad6ce] focus:border-[#0b6b5d] focus:ring-[#0b6b5d]/15';
+  return 'border-[#ECE6DA] focus:border-[#EF6B5B] focus:ring-[#EF6B5B]/15';
 };
 
 /**
@@ -49,6 +51,7 @@ export const AuthEmailForm = (props: {
   isLoading: boolean;
   activeError: string | null;
   successMessage: string | null;
+  initialReferralCode?: string;
   onSubmit: (data: AuthEmailFormData) => Promise<void>;
   onClearError: () => void;
 }) => {
@@ -60,6 +63,7 @@ export const AuthEmailForm = (props: {
   const [emailTouched, setEmailTouched] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [referralCode, setReferralCode] = useState(props.initialReferralCode ?? '');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -122,6 +126,12 @@ export const AuthEmailForm = (props: {
   const submitSignUp = async (cleanEmail: string, cleanPass: string) => {
     const cleanFullName = fullName.trim();
     const cleanConfirm = confirmPassword.trim();
+    const cleanReferralCode = referralCode.trim().toUpperCase();
+
+    if (cleanReferralCode.length > 0 && !isValidReferralCode(cleanReferralCode)) {
+      setValidationError('Mã giới thiệu gồm 4–32 ký tự chữ, số, dấu gạch ngang hoặc gạch dưới');
+      return;
+    }
 
     const result = RegisterValidation.safeParse({
       fullName: cleanFullName,
@@ -135,6 +145,7 @@ export const AuthEmailForm = (props: {
         email: cleanEmail,
         password: cleanPass,
         fullName: cleanFullName,
+        ...(cleanReferralCode.length > 0 ? { referralCode: cleanReferralCode } : {}),
       });
     } else {
       const firstIssue = result.error.issues[0]?.message;
@@ -183,7 +194,7 @@ export const AuthEmailForm = (props: {
       {props.isSignUp && (
         <div className="relative flex items-center">
           <svg
-            className="pointer-events-none absolute left-3.5 text-[#6b7280] sm:left-4"
+            className="pointer-events-none absolute left-3.5 text-[#7D828A] sm:left-4"
             width="17"
             height="17"
             viewBox="0 0 24 24"
@@ -212,7 +223,7 @@ export const AuthEmailForm = (props: {
               props.onClearError();
             }}
             placeholder={t('input_fullname_placeholder')}
-            className="h-10 w-full rounded-full border border-[#dad6ce] bg-white pr-4 pl-10 text-xs font-medium text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none focus:border-[#0b6b5d] focus:ring-3 focus:ring-[#0b6b5d]/15 sm:h-11 sm:pl-11 sm:text-sm"
+            className="h-10 w-full rounded-full border border-[#ECE6DA] bg-white pr-4 pl-10 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-all outline-none focus:border-[#EF6B5B] focus:ring-3 focus:ring-[#EF6B5B]/15 sm:h-11 sm:pl-11 sm:text-sm"
           />
         </div>
       )}
@@ -255,7 +266,7 @@ export const AuthEmailForm = (props: {
 
         {/* Ràng buộc mật khẩu (chỉ hiển thị khi đã nhập nhưng chưa hợp lệ) */}
         {props.isSignUp && password.length > 0 && !passwordStrength.isAllMet && (
-          <p className="px-3 text-[11px] leading-tight text-red-500">
+          <p className="px-3 text-[11px] leading-tight text-[#C83E3B]">
             Mật khẩu tối thiểu 8 ký tự, gồm ít nhất 1 chữ cái và 1 chữ số.
           </p>
         )}
@@ -289,6 +300,56 @@ export const AuthEmailForm = (props: {
         </div>
       )}
 
+      {/* Mã giới thiệu tùy chọn (tự động điền khi mở link /dang-ky?ref=...) */}
+      {props.isSignUp && (
+        <div className="flex flex-col gap-1">
+          <div className="relative flex items-center">
+            <svg
+              className="pointer-events-none absolute left-3.5 text-[#7D828A] sm:left-4"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 12v10H4V12" />
+              <path d="M2 7h20v5H2z" />
+              <path d="M12 22V7" />
+              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+            </svg>
+            <input
+              id="auth-referral-code"
+              name="referralCode"
+              autoComplete="off"
+              suppressHydrationWarning
+              type="text"
+              maxLength={32}
+              value={referralCode}
+              onChange={(e) => {
+                setReferralCode(e.target.value.toUpperCase());
+                if (validationError) {
+                  setValidationError(null);
+                }
+                props.onClearError();
+              }}
+              placeholder="Mã giới thiệu (không bắt buộc)"
+              className="h-10 w-full rounded-full border border-[#ECE6DA] bg-white pr-4 pl-10 font-mono text-xs font-semibold text-[#23272D] placeholder-[#7D828A] transition-all outline-none placeholder:font-sans placeholder:font-normal focus:border-[#EF6B5B] focus:ring-3 focus:ring-[#EF6B5B]/15 sm:h-11 sm:pl-11 sm:text-sm"
+            />
+          </div>
+          {props.initialReferralCode &&
+            referralCode.trim().toUpperCase() === props.initialReferralCode && (
+              <p className="px-3 text-[11px] font-semibold text-[#D95D4C]">
+                Đã tự động nhận mã giới thiệu từ liên kết mời
+              </p>
+            )}
+        </div>
+      )}
+
       {/* Hàng: Ghi nhớ đăng nhập & Quên mật khẩu (chỉ hiển thị ở sign-in) */}
       {!props.isSignUp && (
         <AuthRememberForgotRow
@@ -301,7 +362,7 @@ export const AuthEmailForm = (props: {
 
       {/* Thông báo thành công */}
       {props.successMessage && (
-        <div className="rounded-xl bg-[#0b6b5d]/10 px-3 py-1.5 text-center text-xs font-semibold text-[#0b6b5d]">
+        <div className="rounded-xl bg-[#ECFDF5] px-3 py-1.5 text-center text-xs font-semibold text-[#15803D]">
           {props.successMessage}
         </div>
       )}
@@ -310,7 +371,7 @@ export const AuthEmailForm = (props: {
       {displayError && (
         <div
           role="alert"
-          className="flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-red-500"
+          className="flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[#C83E3B]"
         >
           <svg
             width="14"
@@ -334,7 +395,7 @@ export const AuthEmailForm = (props: {
       <button
         type="submit"
         disabled={isSubmitDisabled}
-        className="mt-0.5 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[#0b6b5d] text-sm font-bold text-white transition-all hover:bg-[#085448] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:text-base"
+        className="mt-0.5 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[#EF6B5B] text-sm font-bold text-white transition-all hover:bg-[#D95D4C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:text-base"
       >
         {props.isLoading ? (
           <>

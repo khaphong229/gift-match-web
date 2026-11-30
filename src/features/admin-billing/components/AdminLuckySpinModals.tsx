@@ -11,7 +11,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, InlineAlert, Modal, Toast } from '@/components/ui';
 import type {
   AdminLuckySpinConfigDto,
   AdminLuckySpinRewardItemDto,
@@ -45,6 +45,7 @@ export const AdminLuckySpinConfigModal = (props: {
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmit: (input: AdminUpdateLuckySpinConfigInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -93,12 +94,19 @@ export const AdminLuckySpinConfigModal = (props: {
       subtitle={t('spin_config_modal_subtitle', { version: cfg?.configVersion ?? 1 })}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div>
-          <label htmlFor="spin-cfg-name" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="spin-cfg-name" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('spin_field_wheel_name')} *
           </label>
           <input
@@ -108,53 +116,53 @@ export const AdminLuckySpinConfigModal = (props: {
             onChange={(e) => {
               setName(e.target.value);
             }}
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
           />
         </div>
 
-        <div className="flex flex-col gap-2 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
               <input
                 type="checkbox"
                 checked={freeSpinEnabled}
                 onChange={(e) => {
                   setFreeSpinEnabled(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
               <span>{t('spin_flag_free_enabled')}</span>
             </label>
 
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
               <input
                 type="checkbox"
                 checked={exposeWeightsPublicly}
                 onChange={(e) => {
                   setExposeWeightsPublicly(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
               <span>{t('spin_flag_expose_weights')}</span>
             </label>
 
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26] sm:col-span-2">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D] sm:col-span-2">
               <input
                 type="checkbox"
                 checked={clonePublishedSlots}
                 onChange={(e) => {
                   setClonePublishedSlots(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
               <span>{t('spin_flag_clone_published')}</span>
             </label>
           </div>
-          <p className="text-[11px] font-medium text-[#5B6170]">{t('spin_free_only_plan_note')}</p>
+          <p className="text-[11px] font-medium text-[#7D828A]">{t('spin_free_only_plan_note')}</p>
         </div>
 
         <div>
-          <label htmlFor="spin-cfg-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="spin-cfg-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -164,11 +172,11 @@ export const AdminLuckySpinConfigModal = (props: {
             onChange={(e) => {
               setChangeReason(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -203,7 +211,7 @@ const RewardSlotValueField = (props: {
   if (props.rewardType === 'COIN') {
     return (
       <div>
-        <label htmlFor="spin-slot-coin" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+        <label htmlFor="spin-slot-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
           {t('spin_slot_field_coin_amount')} *
         </label>
         <input
@@ -214,7 +222,7 @@ const RewardSlotValueField = (props: {
           onChange={(e) => {
             props.onChangeCoinAmount(e.target.value);
           }}
-          className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#0E7C6B]"
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
         />
       </div>
     );
@@ -223,7 +231,7 @@ const RewardSlotValueField = (props: {
   if (props.rewardType === 'EXTRA_SPIN') {
     return (
       <div>
-        <label htmlFor="spin-slot-extra" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+        <label htmlFor="spin-slot-extra" className="mb-1 block text-xs font-bold text-[#23272D]">
           {t('spin_slot_field_extra_spins')} *
         </label>
         <input
@@ -234,7 +242,7 @@ const RewardSlotValueField = (props: {
           onChange={(e) => {
             props.onChangeExtraSpins(e.target.value);
           }}
-          className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]"
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D]"
         />
       </div>
     );
@@ -243,7 +251,7 @@ const RewardSlotValueField = (props: {
   if (props.rewardType === 'VOUCHER') {
     return (
       <div>
-        <label htmlFor="spin-slot-voucher" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+        <label htmlFor="spin-slot-voucher" className="mb-1 block text-xs font-bold text-[#23272D]">
           {t('spin_slot_field_voucher')} *
         </label>
         <select
@@ -252,7 +260,7 @@ const RewardSlotValueField = (props: {
           onChange={(e) => {
             props.onChangeVoucherId(e.target.value);
           }}
-          className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold text-[#1C1F26]"
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
         >
           <option value="">{t('spin_slot_select_voucher_placeholder')}</option>
           {props.activeVouchers.map((voucher) => (
@@ -296,6 +304,7 @@ export const AdminLuckySpinRewardModal = (props: {
   isSubmitting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmit: (input: AdminUpsertLuckySpinRewardInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -375,13 +384,20 @@ export const AdminLuckySpinRewardModal = (props: {
       subtitle={t('spin_slot_modal_subtitle')}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="spin-slot-name" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="spin-slot-name" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('spin_slot_field_name')} *
             </label>
             <input
@@ -391,14 +407,14 @@ export const AdminLuckySpinRewardModal = (props: {
               onChange={(e) => {
                 setName(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
 
           <div>
             <label
               htmlFor="spin-slot-label"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('spin_slot_field_label')}
             </label>
@@ -409,14 +425,14 @@ export const AdminLuckySpinRewardModal = (props: {
               onChange={(e) => {
                 setLabel(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
-            <label htmlFor="spin-slot-type" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="spin-slot-type" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('spin_slot_field_type')} *
             </label>
             <select
@@ -428,7 +444,7 @@ export const AdminLuckySpinRewardModal = (props: {
                   handleRewardTypeChange(v);
                 }
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
             >
               <option value="COIN">{t('spin_reward_type_coin')}</option>
               <option value="VOUCHER">{t('spin_reward_type_voucher')}</option>
@@ -440,7 +456,7 @@ export const AdminLuckySpinRewardModal = (props: {
           <div>
             <label
               htmlFor="spin-slot-weight"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('spin_slot_field_weight')} *
             </label>
@@ -454,14 +470,14 @@ export const AdminLuckySpinRewardModal = (props: {
               onChange={(e) => {
                 setProbabilityWeight(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-extrabold text-[#0E7C6B]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-extrabold text-[#EF6B5B]"
             />
           </div>
 
           <div>
             <label
               htmlFor="spin-slot-order"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
               {t('banks_field_display_order')}
             </label>
@@ -473,7 +489,7 @@ export const AdminLuckySpinRewardModal = (props: {
               onChange={(e) => {
                 setSortOrder(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
         </div>
@@ -489,20 +505,20 @@ export const AdminLuckySpinRewardModal = (props: {
           onChangeVoucherId={setVoucherId}
         />
 
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
           <input
             type="checkbox"
             checked={isActive}
             onChange={(e) => {
               setIsActive(e.target.checked);
             }}
-            className="h-4 w-4 accent-[#0E7C6B]"
+            className="h-4 w-4 accent-[#EF6B5B]"
           />
           <span>{t('plans_field_is_active')}</span>
         </label>
 
         <div>
-          <label htmlFor="spin-slot-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="spin-slot-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -512,11 +528,11 @@ export const AdminLuckySpinRewardModal = (props: {
             onChange={(e) => {
               setReason(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -545,6 +561,7 @@ export const AdminLuckySpinPublishModal = (props: {
   isPublishing: boolean;
   publishError: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onConfirmPublish: (input: AdminPublishLuckySpinInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -559,43 +576,43 @@ export const AdminLuckySpinPublishModal = (props: {
       subtitle={t('spin_publish_modal_subtitle')}
     >
       <div className="flex flex-col gap-4">
-        {props.publishError && (
-          <InlineAlert
-            variant="error"
-            title={t('common_error_title')}
-            message={props.publishError}
-          />
-        )}
+        <Toast
+          isOpen={Boolean(props.publishError)}
+          variant="error"
+          title={t('common_error_title')}
+          message={props.publishError ?? ''}
+          onClose={props.onDismissError}
+        />
 
-        <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 text-xs">
+        <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 text-xs">
           {props.wheelName !== undefined && (
             <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="truncate font-extrabold text-[#1C1F26]">{props.wheelName}</span>
+              <span className="truncate font-extrabold text-[#23272D]">{props.wheelName}</span>
               <Badge variant="neutral">
                 {t('spin_wheels_version', { version: props.draftVersion ?? 0 })}
               </Badge>
             </div>
           )}
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#5B6170]">{t('spin_kpi_active_slots')}</span>
+            <span className="font-semibold text-[#7D828A]">{t('spin_kpi_active_slots')}</span>
             <Badge variant="primary">{props.activeSlotCount}</Badge>
           </div>
           {props.totalPct !== undefined && (
             <div className="mt-2 flex items-center justify-between">
-              <span className="font-semibold text-[#5B6170]">{t('spin_wheels_total_label')}</span>
-              <span className="font-extrabold text-[#1C1F26]">{props.totalPct}%</span>
+              <span className="font-semibold text-[#7D828A]">{t('spin_wheels_total_label')}</span>
+              <span className="font-extrabold text-[#23272D]">{props.totalPct}%</span>
             </div>
           )}
           <div className="mt-2 flex items-center justify-between">
-            <span className="font-semibold text-[#5B6170]">{t('spin_kpi_coin_drop_rate')}</span>
-            <span className="font-extrabold text-[#0E7C6B]">{props.totalCoinProbabilityPct}%</span>
+            <span className="font-semibold text-[#7D828A]">{t('spin_kpi_coin_drop_rate')}</span>
+            <span className="font-extrabold text-[#EF6B5B]">{props.totalCoinProbabilityPct}%</span>
           </div>
         </div>
 
         <div>
           <label
             htmlFor="spin-publish-reason"
-            className="mb-1 block text-xs font-bold text-[#1C1F26]"
+            className="mb-1 block text-xs font-bold text-[#23272D]"
           >
             {t('common_audit_reason')}
           </label>
@@ -607,11 +624,11 @@ export const AdminLuckySpinPublishModal = (props: {
               setReason(e.target.value);
             }}
             placeholder={t('common_audit_reason_placeholder')}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isPublishing}>
             {t('common_cancel')}
           </Button>
@@ -650,6 +667,7 @@ export const AdminLuckySpinDeleteWheelModal = (props: {
   isDeleting: boolean;
   error: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onConfirm: () => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -662,9 +680,13 @@ export const AdminLuckySpinDeleteWheelModal = (props: {
       title={t('spin_wheels_delete_title')}
     >
       <div className="flex flex-col gap-4">
-        {props.error !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={props.error} />
-        )}
+        <Toast
+          isOpen={props.error !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={props.error ?? ''}
+          onClose={props.onDismissError}
+        />
         {props.isPublished && (
           <InlineAlert
             variant="warning"
@@ -672,14 +694,14 @@ export const AdminLuckySpinDeleteWheelModal = (props: {
             message={t('spin_wheels_delete_published_warning')}
           />
         )}
-        <p className="text-sm font-medium text-[#1C1F26]">
+        <p className="text-sm font-medium text-[#23272D]">
           {t('spin_wheels_delete_desc', {
             name: props.wheelName,
             version: props.configVersion,
             count: props.slotCount,
           })}
         </p>
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isDeleting}>
             {t('common_cancel')}
           </Button>

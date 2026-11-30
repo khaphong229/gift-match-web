@@ -10,16 +10,9 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
+import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from '@/components/ui';
 import {
-  Badge,
-  Button,
-  CoinBadge,
-  EmptyState,
-  InlineAlert,
-  Modal,
-  SearchInput,
-} from '@/components/ui';
-import {
+  clearAdminListErrors,
   clearAdminModuleErrors,
   deactivateAdminLegacyPlan,
   fetchAdminSubscriptionPlans,
@@ -38,6 +31,14 @@ import {
 } from '@/validations/AdminBillingValidation';
 import { parseFormInt, trimToNull, trimToUndefined } from '../utils/adminFormParsers';
 import { AdminBillingShell } from './shared/AdminBillingShell';
+import {
+  ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_SEARCH_INPUT_CLASS,
+  ADMIN_FILTER_SEARCH_WRAP_CLASS,
+  ADMIN_FILTER_SELECT_CLASS,
+  AdminDataCard,
+  AdminTableStateBox,
+} from './shared/AdminTableLayout';
 
 /**
  * Renders the plan numeric benefits fieldset (`maxRecipients`, `dailyFreeSpins`, `bonusCoins`).
@@ -59,13 +60,13 @@ const PlanBenefitsFields = (props: {
   const t = useTranslations('AdminBilling');
 
   return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4">
-      <p className="mb-2.5 text-xs font-extrabold text-[#1C1F26]">{props.heading}</p>
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
+      <p className="mb-2.5 text-xs font-extrabold text-[#23272D]">{props.heading}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label
             htmlFor="pro-benefit-recipients"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
+            className="mb-1 block text-xs font-semibold text-[#7D828A]"
           >
             {t('plans_benefit_max_recipients')}
           </label>
@@ -78,14 +79,14 @@ const PlanBenefitsFields = (props: {
             onChange={(e) => {
               props.onChangeMaxRecipients(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
           />
         </div>
 
         <div>
           <label
             htmlFor="pro-benefit-spins"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
+            className="mb-1 block text-xs font-semibold text-[#7D828A]"
           >
             {t('plans_benefit_daily_spins')}
           </label>
@@ -98,14 +99,14 @@ const PlanBenefitsFields = (props: {
             onChange={(e) => {
               props.onChangeDailyFreeSpins(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
           />
         </div>
 
         <div>
           <label
             htmlFor="pro-benefit-coins"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
+            className="mb-1 block text-xs font-semibold text-[#7D828A]"
           >
             {t('plans_benefit_bonus_coins')}
           </label>
@@ -118,7 +119,7 @@ const PlanBenefitsFields = (props: {
             onChange={(e) => {
               props.onChangeBonusCoins(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
           />
         </div>
       </div>
@@ -183,6 +184,7 @@ const SubscriptionPlanFormModal = (props: {
   isSubmitting: boolean;
   mutationError: string | null;
   onClose: () => void;
+  onDismissError?: () => void;
   onSubmitUpdate: (input: AdminUpdateSubscriptionPlanInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -289,16 +291,23 @@ const SubscriptionPlanFormModal = (props: {
   return (
     <Modal isOpen size="lg" onClose={props.onClose} title={modalTitle} subtitle={modalSubtitle}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {alertMessage !== null && (
-          <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-        )}
+        <Toast
+          isOpen={alertMessage !== null}
+          variant="error"
+          title={t('common_error_title')}
+          message={alertMessage ?? ''}
+          onClose={() => {
+            setValidationError(null);
+            props.onDismissError?.();
+          }}
+        />
 
         {isEditingFree ? (
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
             <div>
               <label
                 htmlFor="free-plan-tier"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_tier')}
               </label>
@@ -308,9 +317,9 @@ const SubscriptionPlanFormModal = (props: {
                 readOnly
                 disabled
                 value={t('plans_tier_free')}
-                className="h-10.5 w-full rounded-xl border border-[#E2DED6] bg-[#EFECE6] px-3 text-sm font-bold text-[#5B6170]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-[#F3EFE6] px-3 text-sm font-bold text-[#7D828A]"
               />
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
                 {t('plans_free_tier_locked_hint')}
               </p>
             </div>
@@ -318,7 +327,7 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="pro-plan-name"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_name')} *
               </label>
@@ -331,14 +340,14 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ name: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="free-plan-cycle-days"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_cycle_days')} *
               </label>
@@ -351,7 +360,7 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ billingCycleDays: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D]"
               />
             </div>
           </div>
@@ -360,7 +369,7 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="pro-plan-code"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_cycle')} *
               </label>
@@ -373,7 +382,7 @@ const SubscriptionPlanFormModal = (props: {
                     code: e.target.value === 'PRO_YEARLY' ? 'PRO_YEARLY' : 'PRO_MONTHLY',
                   });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D] disabled:bg-[#F3EFE6]"
               >
                 <option value="PRO_MONTHLY">{t('plans_cycle_monthly')}</option>
                 <option value="PRO_YEARLY">{t('plans_cycle_yearly')}</option>
@@ -383,7 +392,7 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="pro-plan-name"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
                 {t('plans_field_name')} *
               </label>
@@ -394,7 +403,7 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ name: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
               />
             </div>
           </div>
@@ -402,7 +411,7 @@ const SubscriptionPlanFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="pro-plan-price" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="pro-plan-price" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('plans_field_price_vnd')} *
             </label>
             <input
@@ -414,17 +423,17 @@ const SubscriptionPlanFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ priceVnd: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6] disabled:text-[#5B6170]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D] disabled:bg-[#F3EFE6] disabled:text-[#7D828A]"
             />
             {isEditingFree && (
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
                 {t('plans_free_price_locked_hint')}
               </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="pro-plan-trial" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+            <label htmlFor="pro-plan-trial" className="mb-1 block text-xs font-bold text-[#23272D]">
               {t('plans_field_trial_days')}
             </label>
             <input
@@ -437,10 +446,10 @@ const SubscriptionPlanFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ trialDays: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26] disabled:bg-[#EFECE6] disabled:text-[#5B6170]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] disabled:bg-[#F3EFE6] disabled:text-[#7D828A]"
             />
             {isEditingFree && (
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
                 {t('plans_free_trial_locked_hint')}
               </p>
             )}
@@ -466,7 +475,7 @@ const SubscriptionPlanFormModal = (props: {
         />
 
         <div>
-          <label htmlFor="pro-plan-desc" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="pro-plan-desc" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('plans_field_description')}
           </label>
           <textarea
@@ -477,13 +486,13 @@ const SubscriptionPlanFormModal = (props: {
             onChange={(e) => {
               patchDraft({ description: e.target.value });
             }}
-            className="w-full rounded-xl border border-[#C9C5BD] bg-white p-3 text-sm text-[#1C1F26]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-3 text-sm text-[#23272D]"
           />
         </div>
 
         <label
           className={`flex items-center gap-2 text-xs font-bold ${
-            isEditingFree ? 'text-[#5B6170]' : 'cursor-pointer text-[#1C1F26]'
+            isEditingFree ? 'text-[#7D828A]' : 'cursor-pointer text-[#23272D]'
           }`}
         >
           <input
@@ -493,7 +502,7 @@ const SubscriptionPlanFormModal = (props: {
             onChange={(e) => {
               patchDraft({ isActive: e.target.checked });
             }}
-            className="h-4 w-4 accent-[#0E7C6B]"
+            className="h-4 w-4 accent-[#EF6B5B]"
           />
           <span>
             {isEditingFree ? t('plans_free_always_active_label') : t('plans_field_is_active')}
@@ -501,7 +510,7 @@ const SubscriptionPlanFormModal = (props: {
         </label>
 
         <div>
-          <label htmlFor="pro-plan-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="pro-plan-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -512,11 +521,11 @@ const SubscriptionPlanFormModal = (props: {
               patchDraft({ reason: e.target.value });
             }}
             placeholder={t('common_audit_reason_placeholder')}
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             {t('common_cancel')}
           </Button>
@@ -589,182 +598,188 @@ export const AdminSubscriptionPlansView = () => {
   };
 
   return (
-    <AdminBillingShell title={t('plans_page_title')} subtitle={t('plans_page_subtitle')}>
-      {lastUpdatedPlanName !== null && (
-        <InlineAlert
-          variant="success"
-          title={t('plans_update_success_title')}
-          message={t('plans_update_success_desc', { name: lastUpdatedPlanName })}
-          onClose={() => {
-            setLastUpdatedPlanName(null);
-          }}
-        />
-      )}
-      {plansState.error && (
-        <InlineAlert
-          variant="error"
-          title={t('common_error_title')}
-          message={plansState.error}
-          actionLabel={t('common_retry')}
-          onActionClick={() => {
-            void dispatch(fetchAdminSubscriptionPlans({ includeInactive }));
-          }}
-        />
-      )}
+    <AdminBillingShell title={t('plans_page_title')}>
+      <Toast
+        isOpen={lastUpdatedPlanName !== null}
+        variant="success"
+        title={t('plans_update_success_title')}
+        message={t('plans_update_success_desc', { name: lastUpdatedPlanName ?? '' })}
+        onClose={() => {
+          setLastUpdatedPlanName(null);
+        }}
+      />
+      <Toast
+        isOpen={Boolean(plansState.error)}
+        variant="error"
+        title={t('common_error_title')}
+        message={plansState.error ?? ''}
+        actionLabel={t('common_retry')}
+        onActionClick={() => {
+          void dispatch(fetchAdminSubscriptionPlans({ includeInactive }));
+        }}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
-      <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-60 flex-1">
-            <SearchInput
-              value={search}
-              placeholder={t('plans_search_placeholder')}
-              onChange={(e) => {
-                setSearch(e.target.value);
-              }}
-              onSubmit={() => {
-                void dispatch(
-                  fetchAdminSubscriptionPlans({
-                    includeInactive,
-                    tier: tierFilter === 'ALL' ? undefined : tierFilter,
-                    search: trimToUndefined(search),
-                  }),
-                );
-              }}
-            />
-          </div>
+      <AdminDataCard
+        toolbar={
+          <div className={ADMIN_FILTER_BAR_CLASS}>
+            <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
+              <SearchInput
+                value={search}
+                placeholder={t('plans_search_placeholder')}
+                inputClassName={ADMIN_FILTER_SEARCH_INPUT_CLASS}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                }}
+                onSubmit={() => {
+                  void dispatch(
+                    fetchAdminSubscriptionPlans({
+                      includeInactive,
+                      tier: tierFilter === 'ALL' ? undefined : tierFilter,
+                      search: trimToUndefined(search),
+                    }),
+                  );
+                }}
+              />
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={tierFilter}
               onChange={(e) => {
                 const v = e.target.value;
                 setTierFilter(v === 'FREE' || v === 'PRO' ? v : 'ALL');
               }}
-              className="h-10 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 text-xs font-bold text-[#1C1F26]"
+              className={ADMIN_FILTER_SELECT_CLASS}
             >
               <option value="ALL">{t('plans_filter_tier_all')}</option>
               <option value="PRO">{t('plans_tier_pro')}</option>
               <option value="FREE">{t('plans_tier_free')}</option>
             </select>
 
-            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CE] bg-[#FAF8F4] px-3.5 py-2 text-xs font-bold text-[#1C1F26]">
+            <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3.5 text-xs font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2] sm:w-auto">
               <input
                 type="checkbox"
                 checked={includeInactive}
                 onChange={(e) => {
                   setIncludeInactive(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
               <span>{t('plans_filter_include_inactive')}</span>
             </label>
           </div>
-        </div>
-
+        }
+      >
         {plansState.status !== 'loading' && visiblePlans.length === 0 && (
-          <EmptyState
-            mascotVariant="empty"
-            mascotSize={92}
-            title={t('plans_empty_title')}
-            description={t('plans_empty_desc')}
-          />
+          <AdminTableStateBox>
+            <EmptyState
+              mascotVariant="empty"
+              mascotSize={92}
+              title={t('plans_empty_title')}
+              description={t('plans_empty_desc')}
+            />
+          </AdminTableStateBox>
         )}
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {visiblePlans.map((plan) => {
-            const isFree = plan.code === 'FREE' || plan.tier === 'FREE';
-            const isLegacyPlus = plan.tier === 'PLUS';
+        {visiblePlans.length > 0 && (
+          <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {visiblePlans.map((plan) => {
+              const isFree = plan.code === 'FREE' || plan.tier === 'FREE';
+              const isLegacyPlus = plan.tier === 'PLUS';
 
-            return (
-              <div
-                key={plan.id || plan.code}
-                className="flex flex-col justify-between gap-4 rounded-3xl border border-[#DAD6CE] bg-[#FAF8F4] p-5"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-extrabold text-[#5B6170]">
-                      {plan.code} · v{plan.version}
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge variant={plan.isActive ? 'success' : 'neutral'}>
-                        {plan.isActive ? t('common_active') : t('common_inactive')}
-                      </Badge>
-                      {isFree && <Badge variant="primary">{t('plans_free_locked_badge')}</Badge>}
-                      {isLegacyPlus && (
-                        <Badge variant="warning">{t('plans_plus_legacy_badge')}</Badge>
-                      )}
+              return (
+                <div
+                  key={plan.id || plan.code}
+                  className="flex min-w-0 flex-col justify-between gap-4 rounded-3xl border border-[#ECE6DA] bg-[#FCF9F2] p-5"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-extrabold text-[#7D828A]">
+                        {plan.code} · v{plan.version}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant={plan.isActive ? 'success' : 'neutral'}>
+                          {plan.isActive ? t('common_active') : t('common_inactive')}
+                        </Badge>
+                        {isFree && <Badge variant="primary">{t('plans_free_locked_badge')}</Badge>}
+                        {isLegacyPlus && (
+                          <Badge variant="warning">{t('plans_plus_legacy_badge')}</Badge>
+                        )}
+                      </div>
                     </div>
+
+                    <h3 className="mt-2 text-lg font-extrabold text-[#23272D]">{plan.name}</h3>
+                    <p className="mt-1 text-2xl font-black text-[#EF6B5B]">
+                      {formatCurrencyVnd(plan.priceVnd)}
+                      <span className="ml-1 text-xs font-semibold text-[#7D828A]">
+                        / {t('plans_cycle_days_unit', { days: plan.billingCycleDays })}
+                      </span>
+                    </p>
+
+                    <div className="mt-3 space-y-1.5 rounded-2xl bg-white p-3 text-xs font-semibold text-[#7D828A]">
+                      <div className="flex items-center justify-between">
+                        <span>{t('plans_benefit_max_recipients')}</span>
+                        <span className="font-extrabold text-[#23272D]">
+                          {plan.benefits.maxRecipients}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>{t('plans_benefit_daily_spins')}</span>
+                        <span className="font-extrabold text-[#23272D]">
+                          {plan.benefits.dailyFreeSpins}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span>{t('plans_benefit_bonus_coins')}</span>
+                        <CoinBadge amount={plan.benefits.bonusCoins} size="sm" />
+                      </div>
+                    </div>
+
+                    <p className="mt-2 text-[11px] font-medium text-[#7D828A]">
+                      {formatDateTimeVi(plan.updatedAt)}
+                    </p>
                   </div>
 
-                  <h3 className="mt-2 text-lg font-extrabold text-[#1C1F26]">{plan.name}</h3>
-                  <p className="mt-1 text-2xl font-black text-[#0E7C6B]">
-                    {formatCurrencyVnd(plan.priceVnd)}
-                    <span className="ml-1 text-xs font-semibold text-[#5B6170]">
-                      / {t('plans_cycle_days_unit', { days: plan.billingCycleDays })}
-                    </span>
-                  </p>
+                  <div className="flex items-center justify-end gap-2 border-t border-[#ECE6DA] pt-3">
+                    {isLegacyPlus && plan.isActive && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => {
+                          void dispatch(
+                            deactivateAdminLegacyPlan({
+                              id: plan.id,
+                              expectedVersion: plan.version,
+                            }),
+                          );
+                        }}
+                      >
+                        {t('plans_deactivate_legacy_btn')}
+                      </Button>
+                    )}
 
-                  <div className="mt-3 space-y-1.5 rounded-2xl bg-white p-3 text-xs font-semibold text-[#5B6170]">
-                    <div className="flex items-center justify-between">
-                      <span>{t('plans_benefit_max_recipients')}</span>
-                      <span className="font-extrabold text-[#1C1F26]">
-                        {plan.benefits.maxRecipients}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>{t('plans_benefit_daily_spins')}</span>
-                      <span className="font-extrabold text-[#1C1F26]">
-                        {plan.benefits.dailyFreeSpins}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span>{t('plans_benefit_bonus_coins')}</span>
-                      <CoinBadge amount={plan.benefits.bonusCoins} size="sm" />
-                    </div>
+                    {!isLegacyPlus && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<AppIcon name="edit" size={14} />}
+                        onClick={() => {
+                          dispatch(clearAdminModuleErrors());
+                          setEditingPlan(plan);
+                        }}
+                      >
+                        {t('common_edit')}
+                      </Button>
+                    )}
                   </div>
-
-                  <p className="mt-2 text-[11px] font-medium text-[#5B6170]">
-                    {formatDateTimeVi(plan.updatedAt)}
-                  </p>
                 </div>
-
-                <div className="flex items-center justify-end gap-2 border-t border-[#E2DED6] pt-3">
-                  {isLegacyPlus && plan.isActive && (
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => {
-                        void dispatch(
-                          deactivateAdminLegacyPlan({
-                            id: plan.id,
-                            expectedVersion: plan.version,
-                          }),
-                        );
-                      }}
-                    >
-                      {t('plans_deactivate_legacy_btn')}
-                    </Button>
-                  )}
-
-                  {!isLegacyPlus && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      leftIcon={<AppIcon name="edit" size={14} />}
-                      onClick={() => {
-                        dispatch(clearAdminModuleErrors());
-                        setEditingPlan(plan);
-                      }}
-                    >
-                      {t('common_edit')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+              );
+            })}
+          </div>
+        )}
+      </AdminDataCard>
 
       {editingPlan && (
         <SubscriptionPlanFormModal
@@ -774,6 +789,9 @@ export const AdminSubscriptionPlansView = () => {
           mutationError={plansState.mutationError}
           onClose={() => {
             setEditingPlan(null);
+          }}
+          onDismissError={() => {
+            dispatch(clearAdminModuleErrors());
           }}
           onSubmitUpdate={(input) => {
             void handleUpdateSubmit(input);

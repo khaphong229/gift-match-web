@@ -8,8 +8,9 @@
  */
 
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, CoinBadge, EmptyState, InlineAlert } from '@/components/ui';
+import { Badge, CoinBadge, EmptyState, InlineAlert, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   WithdrawalItemDto,
@@ -60,18 +61,18 @@ const WithdrawalBankSnapshotCard = (props: { item: WithdrawalItemDto }) => {
   const masked = snapshot.maskedAccount ?? `•••• ${snapshot.accountLast4 ?? snapshot.last4 ?? ''}`;
 
   return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-white p-4">
-      <p className="text-[11px] font-extrabold tracking-wider text-[#5B6170] uppercase">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+      <p className="text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
         {t('wd_detail_bank_heading')}
       </p>
       <div className="mt-2.5 flex items-center gap-3">
         <BankMonogramBadge bankName={bankName} />
         <div className="min-w-0">
-          <p className="text-sm font-extrabold text-[#1C1F26]">{bankName}</p>
-          <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#1C1F26]">
+          <p className="text-sm font-extrabold text-[#23272D]">{bankName}</p>
+          <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#23272D]">
             {masked}
           </p>
-          <p className="truncate text-xs font-medium text-[#5B6170]">
+          <p className="truncate text-xs font-medium text-[#7D828A]">
             {snapshot.accountName ?? '—'} · {t('wd_bank_bin_badge', { bin: binText })}
           </p>
         </div>
@@ -90,13 +91,13 @@ const WithdrawalAuditTimeline = (props: { timeline: WithdrawalTimelineEntryDto[]
   const t = useTranslations('Wallet');
 
   return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-white p-4 sm:p-5">
-      <h4 className="text-xs font-extrabold tracking-wider text-[#5B6170] uppercase">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:p-5">
+      <h4 className="text-xs font-extrabold tracking-wider text-[#7D828A] uppercase">
         {t('wd_timeline_heading')}
       </h4>
 
       {props.timeline.length === 0 ? (
-        <p className="mt-3 text-xs font-medium text-[#5B6170]">{t('wd_timeline_empty')}</p>
+        <p className="mt-3 text-xs font-medium text-[#7D828A]">{t('wd_timeline_empty')}</p>
       ) : (
         <ol className="mt-3.5 space-y-3.5">
           {props.timeline.map((entry, index) => {
@@ -108,24 +109,24 @@ const WithdrawalAuditTimeline = (props: { timeline: WithdrawalTimelineEntryDto[]
                 <div className="flex flex-col items-center">
                   <span
                     className={`mt-1 flex h-3 w-3 shrink-0 rounded-full ring-4 ${
-                      isLatest ? 'bg-[#0E7C6B] ring-[#E2F1EE]' : 'bg-[#9A958C] ring-[#F7F5F0]'
+                      isLatest ? 'bg-[#EF6B5B] ring-[#FDE8E1]' : 'bg-[#7D828A] ring-[#FCF9F2]'
                     }`}
                   />
-                  {!isLatest && <span className="mt-1 w-0.5 flex-1 bg-[#E2DED6]" />}
+                  {!isLatest && <span className="mt-1 w-0.5 flex-1 bg-[#ECE6DA]" />}
                 </div>
 
                 <div className="min-w-0 flex-1 pb-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold text-[#1C1F26]">
+                    <span className="text-sm font-extrabold text-[#23272D]">
                       {entry.action || entry.status}
                     </span>
-                    <span className="text-xs font-semibold text-[#5B6170]">
+                    <span className="text-xs font-semibold text-[#7D828A]">
                       {formatDateTimeVi(entry.at)}
                     </span>
                   </div>
 
                   {entry.note && (
-                    <p className="mt-1 text-xs leading-relaxed font-medium text-[#5B6170]">
+                    <p className="mt-1 text-xs leading-relaxed font-medium text-[#7D828A]">
                       {entry.note}
                     </p>
                   )}
@@ -151,8 +152,10 @@ export const WithdrawalTimelineDetailStep = (props: {
   errorMessage: string | null;
   justCreated?: boolean;
   onRetry: () => void;
+  onDismissError?: () => void;
 }) => {
   const t = useTranslations('Wallet');
+  const [dismissedCreatedId, setDismissedCreatedId] = useState<string | null>(null);
 
   const resolveStatusLabel = (status: WithdrawalStatus): string => {
     if (status === 'PENDING') {
@@ -182,9 +185,9 @@ export const WithdrawalTimelineDetailStep = (props: {
   if (props.isLoading && !props.withdrawal) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
-        <div className="h-36 animate-pulse rounded-3xl bg-[#EFECE6]" />
-        <div className="h-24 animate-pulse rounded-2xl bg-[#EFECE6]" />
-        <div className="h-40 animate-pulse rounded-2xl bg-[#EFECE6]" />
+        <div className="h-36 animate-pulse rounded-3xl bg-[#F3EFE6]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-[#F3EFE6]" />
+        <div className="h-40 animate-pulse rounded-2xl bg-[#F3EFE6]" />
       </div>
     );
   }
@@ -192,15 +195,15 @@ export const WithdrawalTimelineDetailStep = (props: {
   if (!props.withdrawal) {
     return (
       <div className="flex flex-col gap-3">
-        {props.errorMessage && (
-          <InlineAlert
-            variant="error"
-            title={t('wd_detail_err_title')}
-            message={props.errorMessage}
-            actionLabel={t('ref_retry_action')}
-            onActionClick={props.onRetry}
-          />
-        )}
+        <Toast
+          isOpen={Boolean(props.errorMessage)}
+          variant="error"
+          title={t('wd_detail_err_title')}
+          message={props.errorMessage ?? ''}
+          actionLabel={t('ref_retry_action')}
+          onActionClick={props.onRetry}
+          onClose={props.onDismissError}
+        />
         <EmptyState
           mascotVariant="empty"
           mascotSize={80}
@@ -217,26 +220,28 @@ export const WithdrawalTimelineDetailStep = (props: {
 
   return (
     <div className="flex flex-col gap-4">
-      {props.justCreated && (
-        <InlineAlert
-          variant="success"
-          title={t('wd_created_banner_title')}
-          message={t('wd_created_banner_desc', {
-            coins: formatCoinAmount(props.withdrawal.coinAmount),
-            netVnd: formatCurrencyVnd(props.withdrawal.netVnd),
-          })}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.justCreated) && dismissedCreatedId !== orderId}
+        variant="success"
+        title={t('wd_created_banner_title')}
+        message={t('wd_created_banner_desc', {
+          coins: formatCoinAmount(props.withdrawal.coinAmount),
+          netVnd: formatCurrencyVnd(props.withdrawal.netVnd),
+        })}
+        onClose={() => {
+          setDismissedCreatedId(orderId);
+        }}
+      />
 
-      {props.errorMessage && (
-        <InlineAlert
-          variant="error"
-          title={t('wd_detail_err_title')}
-          message={props.errorMessage}
-          actionLabel={t('ref_retry_action')}
-          onActionClick={props.onRetry}
-        />
-      )}
+      <Toast
+        isOpen={Boolean(props.errorMessage)}
+        variant="error"
+        title={t('wd_detail_err_title')}
+        message={props.errorMessage ?? ''}
+        actionLabel={t('ref_retry_action')}
+        onActionClick={props.onRetry}
+        onClose={props.onDismissError}
+      />
 
       {props.withdrawal.rejectReason && (
         <InlineAlert
@@ -246,11 +251,21 @@ export const WithdrawalTimelineDetailStep = (props: {
         />
       )}
 
-      <div className="rounded-3xl border border-[#E2DED6] bg-[#FAF8F4] p-4.5 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2DED6] pb-3.5">
+      {props.withdrawal.status === 'FAILED' && !props.withdrawal.coinLocked && (
+        <InlineAlert
+          variant="warning"
+          title={t('wd_failed_refund_title')}
+          message={t('wd_failed_refund_desc', {
+            coins: formatCoinAmount(props.withdrawal.coinAmount),
+          })}
+        />
+      )}
+
+      <div className="rounded-3xl border border-[#ECE6DA] bg-[#FCF9F2] p-4.5 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ECE6DA] pb-3.5">
           <div>
-            <p className="font-mono text-xs font-extrabold text-[#1C1F26]">#{orderId}</p>
-            <p className="mt-0.5 text-xs font-medium text-[#5B6170]">
+            <p className="font-mono text-xs font-extrabold text-[#23272D]">#{orderId}</p>
+            <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
               {t('wd_created_at_label', {
                 date: formatDateTimeVi(props.withdrawal.createdAt),
               })}
@@ -274,33 +289,33 @@ export const WithdrawalTimelineDetailStep = (props: {
 
         <div className="mt-3.5 space-y-2.5 text-sm">
           <div className="flex items-center justify-between gap-3">
-            <span className="font-medium text-[#5B6170]">{t('wd_quote_coins_label')}</span>
+            <span className="font-medium text-[#7D828A]">{t('wd_quote_coins_label')}</span>
             <CoinBadge amount={props.withdrawal.coinAmount} size="sm" />
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <span className="font-medium text-[#5B6170]">{t('wd_quote_gross_label')}</span>
-            <span className="font-semibold text-[#1C1F26]">
+            <span className="font-medium text-[#7D828A]">{t('wd_quote_gross_label')}</span>
+            <span className="font-semibold text-[#23272D]">
               {formatCurrencyVnd(props.withdrawal.grossVnd)}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <span className="font-medium text-[#5B6170]">{t('wd_quote_fee_label')}</span>
-            <span className="font-semibold text-[#C2321F]">
+            <span className="font-medium text-[#7D828A]">{t('wd_quote_fee_label')}</span>
+            <span className="font-semibold text-[#C83E3B]">
               −{formatCurrencyVnd(props.withdrawal.feeVnd)}
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#B5DAC3] bg-[#E2F1EE]/80 px-3.5 py-2.5">
-            <span className="text-sm font-extrabold text-[#153F2D]">{t('wd_quote_net_label')}</span>
-            <span className="text-lg font-black text-[#0E7C6B]">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FDE8E1]/80 px-3.5 py-2.5">
+            <span className="text-sm font-extrabold text-[#15803D]">{t('wd_quote_net_label')}</span>
+            <span className="text-lg font-black text-[#EF6B5B]">
               {formatCurrencyVnd(props.withdrawal.netVnd)}
             </span>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[#5B6170]">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[#7D828A]">
           {props.withdrawal.pendingExpireAt && props.withdrawal.status === 'PENDING' && (
             <span>
               {t('wd_pending_expire_label', {

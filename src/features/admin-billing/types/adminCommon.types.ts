@@ -40,7 +40,6 @@ export type AdminDeleteConfirmTarget =
       bankCode: string;
       bankName: string;
       bankBin: string;
-      activeMandateCount: number;
     }
   | {
       kind: 'REWARD_VIDEO';

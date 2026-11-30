@@ -318,7 +318,7 @@ export const VerticalVideoPlayerCard = (props: {
 
   if (!props.isActive) {
     return (
-      <div className="relative h-full w-full shrink-0 overflow-hidden bg-[#0D0F14]">
+      <div className="relative h-full w-full shrink-0 overflow-hidden bg-[#23272D]">
         {posterUrl && (
           <Image
             src={posterUrl}

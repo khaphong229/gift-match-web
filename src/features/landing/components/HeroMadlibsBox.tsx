@@ -30,11 +30,11 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
 
   return (
     <div
-      className={`relative w-full max-w-[640px] rounded-[28px] bg-white p-6 shadow-[0_24px_60px_rgba(10,40,35,0.35)] sm:p-7 ${
+      className={`relative w-full max-w-[640px] rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-[0_18px_40px_rgba(35,39,45,0.08)] sm:p-7 ${
         props.className ?? ''
       }`}
     >
-      <div className="text-xl leading-[48px] font-bold text-[#1C1F26] sm:text-2xl sm:leading-[58px]">
+      <div className="text-xl leading-[48px] font-bold text-[#23272D] sm:text-2xl sm:leading-[58px]">
         <span>{t('madlib_prefix')} </span>
 
         {/* Recipient Selector */}
@@ -45,13 +45,13 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
             onClick={() => {
               toggleMenu('recipient');
             }}
-            className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-[#0E7C6B] px-3.5 pr-2.5 text-lg font-bold text-white shadow-sm transition-transform hover:scale-105 active:scale-95 sm:text-[21px]"
+            className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-[#EF6B5B] px-3.5 pr-2.5 text-lg font-bold text-white shadow-sm transition-transform hover:scale-105 active:scale-95 sm:text-[21px]"
           >
             <span>{recipient}</span>
             <ChevronDownIcon size={16} className="text-white" />
           </button>
           {activeMenu === 'recipient' && (
-            <div className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-1 rounded-2xl border border-[#DAD6CE] bg-white p-2 shadow-xl">
+            <div className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-1 rounded-2xl border border-[#ECE6DA] bg-white p-2 shadow-xl">
               {RECIPIENT_OPTIONS.map((item) => (
                 <button
                   key={item}
@@ -62,8 +62,8 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
                   }}
                   className={`rounded-xl px-3 py-1.5 text-left text-sm font-semibold transition-colors ${
                     recipient === item
-                      ? 'bg-[#E2F1EE] text-[#0A5F52]'
-                      : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                      ? 'bg-[#FDE8E1] text-[#D95D4C]'
+                      : 'text-[#23272D] hover:bg-[#FCF9F2]'
                   }`}
                 >
                   {item}
@@ -83,13 +83,13 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
             onClick={() => {
               toggleMenu('occasion');
             }}
-            className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-[#F2B544] px-3.5 pr-2.5 text-lg font-bold text-[#1C1F26] shadow-sm transition-transform hover:scale-105 active:scale-95 sm:text-[21px]"
+            className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-[#FDF3D8] px-3.5 pr-2.5 text-lg font-bold text-[#23272D] shadow-xs transition-transform hover:scale-105 active:scale-95 sm:text-[21px]"
           >
             <span>{occasion}</span>
-            <ChevronDownIcon size={16} className="text-[#1C1F26]" />
+            <ChevronDownIcon size={16} className="text-[#23272D]" />
           </button>
           {activeMenu === 'occasion' && (
-            <div className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-1 rounded-2xl border border-[#DAD6CE] bg-white p-2 shadow-xl">
+            <div className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-1 rounded-2xl border border-[#ECE6DA] bg-white p-2 shadow-xl">
               {OCCASION_OPTIONS.map((item) => (
                 <button
                   key={item}
@@ -100,8 +100,8 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
                   }}
                   className={`rounded-xl px-3 py-1.5 text-left text-sm font-semibold transition-colors ${
                     occasion === item
-                      ? 'bg-[#FBF0D9] text-[#1C1F26]'
-                      : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                      ? 'bg-[#FDF3D8] text-[#23272D]'
+                      : 'text-[#23272D] hover:bg-[#FCF9F2]'
                   }`}
                 >
                   {item}
@@ -121,13 +121,13 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
             onClick={() => {
               toggleMenu('meaning');
             }}
-            className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-[#4F5BD5] px-3.5 pr-2.5 text-lg font-bold text-white shadow-sm transition-transform hover:scale-105 active:scale-95 sm:text-[21px]"
+            className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-[#EF6B5B] px-3.5 pr-2.5 text-lg font-bold text-white shadow-sm transition-transform hover:scale-105 active:scale-95 sm:text-[21px]"
           >
             <span>{meaning}</span>
             <ChevronDownIcon size={16} className="text-white" />
           </button>
           {activeMenu === 'meaning' && (
-            <div className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-1 rounded-2xl border border-[#DAD6CE] bg-white p-2 shadow-xl">
+            <div className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-1 rounded-2xl border border-[#ECE6DA] bg-white p-2 shadow-xl">
               {MEANING_OPTIONS.map((item) => (
                 <button
                   key={item}
@@ -138,8 +138,8 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
                   }}
                   className={`rounded-xl px-3 py-1.5 text-left text-sm font-semibold transition-colors ${
                     meaning === item
-                      ? 'bg-[#ECEEFB] text-[#3B44B0]'
-                      : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                      ? 'bg-[#FDE8E1] text-[#D95D4C]'
+                      : 'text-[#23272D] hover:bg-[#FCF9F2]'
                   }`}
                 >
                   {item}
@@ -159,13 +159,13 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
             onClick={() => {
               toggleMenu('budget');
             }}
-            className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-[#CFE8D8] px-3.5 pr-2.5 text-lg font-bold text-[#1C1F26] shadow-sm transition-transform hover:scale-105 active:scale-95 sm:text-[21px]"
+            className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-[#FDE8E1] px-3.5 pr-2.5 text-lg font-bold text-[#23272D] shadow-sm transition-transform hover:scale-105 active:scale-95 sm:text-[21px]"
           >
             <span>{budget}</span>
-            <ChevronDownIcon size={16} className="text-[#1C1F26]" />
+            <ChevronDownIcon size={16} className="text-[#23272D]" />
           </button>
           {activeMenu === 'budget' && (
-            <div className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-1 rounded-2xl border border-[#DAD6CE] bg-white p-2 shadow-xl">
+            <div className="absolute top-full left-0 z-30 mt-2 flex flex-col gap-1 rounded-2xl border border-[#ECE6DA] bg-white p-2 shadow-xl">
               {BUDGET_OPTIONS.map((item) => (
                 <button
                   key={item}
@@ -176,8 +176,8 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
                   }}
                   className={`rounded-xl px-3 py-1.5 text-left text-sm font-semibold transition-colors ${
                     budget === item
-                      ? 'bg-[#CFE8D8] text-[#0A5F52]'
-                      : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
+                      ? 'bg-[#FDE8E1] text-[#D95D4C]'
+                      : 'text-[#23272D] hover:bg-[#FCF9F2]'
                   }`}
                 >
                   {item}
@@ -192,12 +192,12 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <Link
           href="#features"
-          className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#0E7C6B] px-8 text-[17px] font-bold text-white no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#0A5F52] hover:shadow-lg"
+          className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#EF6B5B] px-8 text-[17px] font-bold text-white no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#D95D4C] hover:shadow-lg"
         >
           <span>{t('madlib_action')}</span>
           <ArrowRightIcon size={16} />
         </Link>
-        <span className="text-sm font-bold text-[#5B6170]">{t('madlib_no_signup')}</span>
+        <span className="text-sm font-bold text-[#7D828A]">{t('madlib_no_signup')}</span>
       </div>
     </div>
   );

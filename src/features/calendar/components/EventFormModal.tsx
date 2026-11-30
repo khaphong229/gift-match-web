@@ -18,7 +18,7 @@ import {
 } from '@/features/notification/slices/notificationSlice';
 import type { NotificationSettings } from '@/features/notification/types';
 import { createRecipient } from '@/features/recipient/slices/recipientSlice';
-import type { RecipientRelationship } from '@/features/recipient/types';
+import type { Recipient, RecipientRelationship } from '@/features/recipient/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { normalizeSearchText } from '@/utils/normalizeSearchText';
 import { useNow } from '../hooks/useNow';
@@ -292,9 +292,22 @@ const AVAILABLE_REMIND_HOURS = [
   '22:00',
 ];
 
-const formatDateInput = (value: string) => {
-  const digits = value.replaceAll(/\D/gu, '').slice(0, 4);
-  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+const notificationChannels = [
+  { id: 'WEB_PUSH', label: 'Web Push (Trình duyệt)' },
+  { id: 'EMAIL', label: 'Email' },
+];
+
+type RecipientOption = {
+  id: number;
+  name: string;
+  role: string;
+};
+
+type SelectedRecipient = {
+  id: number;
+  name: string;
+  role?: string;
+  isNew?: boolean;
 };
 
 type EventDateParseResult =
@@ -1627,8 +1640,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   const [customRecipientRelation, setCustomRecipientRelation] = useState('');
   const [isCreatingRecipient, setIsCreatingRecipient] = useState(false);
   const isCreatingRecipientRef = useRef(false);
-  const [customEventType, setCustomEventType] = useState('');
-  const [eventTypeQuery, setEventTypeQuery] = useState('');
+  const [customEventType, setCustomEventType] = useState(initialState.customEventType);
+  const [eventTypeQuery, setEventTypeQuery] = useState(initialState.eventTypeQuery);
 
   // Event details
   const [selectedEventType, setSelectedEventType] = useState('');
@@ -1799,9 +1812,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
         dispatch(closeModal());
       }
     };
-    if (isModalOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -1850,6 +1861,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     );
   }, [recipientSearchText, recipients]);
 
+  const filteredRecipients = filterRecipientOptions(recipients, recipientSearchText);
   const yearError = validateYear(yearStr, selectedEventType);
   const dateError = getLiveDateError(dateStr, yearStr, validationField);
 
@@ -1955,13 +1967,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       setIsAddingNew(false);
       props.onSuccess('Đã tạo hồ sơ người nhận.');
     } catch (error) {
-      let recipientCreationErrorMessage = 'Không thể tạo hồ sơ người nhận';
-      if (typeof error === 'string' && error.trim()) {
-        recipientCreationErrorMessage = error;
-      } else if (error instanceof Error && error.message) {
-        recipientCreationErrorMessage = error.message;
-      }
-      setFormError(recipientCreationErrorMessage);
+      setFormError(extractCreationErrorMessage(error));
     } finally {
       isCreatingRecipientRef.current = false;
       setIsCreatingRecipient(false);
@@ -1975,43 +1981,34 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setIsSearchOpen(true);
   };
 
-  const handleEventTypeChange = useCallback(
-    (type: string) => {
-      setSelectedEventType(type);
-      setCustomEventType('');
-      setEventTypeQuery(getEventTypeLabel(type, eventTypeOptions));
-      setFormError(null);
-    },
-    [eventTypeOptions],
-  );
+  const handleEventTypeChange = (type: string) => {
+    setSelectedEventType(type);
+    setCustomEventType('');
+    setEventTypeQuery(getEventTypeLabel(type, eventTypeOptions));
+    setFormError(null);
+  };
 
-  const handleAddCustomEventType = useCallback(
-    (type: string) => {
-      const existingType = findMatchingEventType(type, eventTypeOptions);
-      if (existingType) {
-        setSelectedEventType(existingType.id);
-        setCustomEventType('');
-        setEventTypeQuery(existingType.label);
-      } else {
-        setSelectedEventType('OTHER');
-        setCustomEventType(type);
-        setEventTypeQuery(type);
-      }
-      setFormError(null);
-    },
-    [eventTypeOptions],
-  );
-
-  const handleSearchEventType = useCallback(
-    (query: string) => {
-      const existingType = findMatchingEventType(query, eventTypeOptions);
-      setSelectedEventType(existingType?.id ?? '');
+  const handleAddCustomEventType = (type: string) => {
+    const existingType = findMatchingEventType(type, eventTypeOptions);
+    if (existingType) {
+      setSelectedEventType(existingType.id);
       setCustomEventType('');
-      setEventTypeQuery(query);
-      setFormError(null);
-    },
-    [eventTypeOptions],
-  );
+      setEventTypeQuery(existingType.label);
+    } else {
+      setSelectedEventType('OTHER');
+      setCustomEventType(type);
+      setEventTypeQuery(type);
+    }
+    setFormError(null);
+  };
+
+  const handleSearchEventType = (query: string) => {
+    const existingType = findMatchingEventType(query, eventTypeOptions);
+    setSelectedEventType(existingType?.id ?? '');
+    setCustomEventType('');
+    setEventTypeQuery(query);
+    setFormError(null);
+  };
 
   const handleConfirmEnableWebPush = async () => {
     setIsSubscribingPush(true);
@@ -2094,7 +2091,17 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setChannels(updated);
   };
 
-  // Submit action
+  const handleDatePickerSelect = (value: string) => {
+    const [year, month, day] = value.split('-');
+    if (year && month && day) {
+      setDateStr(`${day}/${month}`);
+      setYearStr(year);
+      setDatePickerValue(value);
+      setCalendarType('SOLAR');
+      clearValidationError();
+    }
+  };
+
   const handleSave = async () => {
     if (isSavingRef.current || isCreatingRecipientRef.current || status === 'loading') {
       return;
@@ -2167,10 +2174,12 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     isSavingRef.current = true;
     setIsSaving(true);
     try {
-      await (editingEvent
-        ? dispatch(updateEventThunk({ id: editingEvent.id, payload })).unwrap()
-        : dispatch(createEventThunk(payload)).unwrap());
-      props.onSuccess(editingEvent ? 'Đã cập nhật sự kiện.' : 'Đã tạo sự kiện.');
+      await (props.editingEvent
+        ? dispatch(
+            updateEventThunk({ id: props.editingEvent.id, payload: validationResult.payload }),
+          ).unwrap()
+        : dispatch(createEventThunk(validationResult.payload)).unwrap());
+      props.onSuccess(props.editingEvent ? 'Đã cập nhật sự kiện.' : 'Đã tạo sự kiện.');
       dispatch(closeModal());
     } catch {
       // Handled via Redux state
@@ -2182,7 +2191,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
   const handleDeleteEvent = async () => {
     if (
-      !editingEvent ||
+      !props.editingEvent ||
       isSavingRef.current ||
       isCreatingRecipientRef.current ||
       status === 'loading'
@@ -2193,7 +2202,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     isSavingRef.current = true;
     setIsSaving(true);
     try {
-      await dispatch(deleteEventThunk(editingEvent.id)).unwrap();
+      await dispatch(deleteEventThunk(props.editingEvent.id)).unwrap();
       props.onSuccess('Đã xóa sự kiện.');
       setIsDeleteConfirmOpen(false);
       dispatch(closeModal());
@@ -2256,20 +2265,58 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
         />
 
         <form
+          ref={formRef}
           onSubmit={(e) => {
             e.preventDefault();
             void handleSave();
           }}
           className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain"
         >
-          {/* Section 1: Người nhận (Search Input & Inline Add) */}
-          <div
-            ref={recipientRef}
-            className="flex flex-col gap-2 rounded-[16px] border border-[#EFECE6] bg-[#FAF9F5] p-3.5"
-          >
-            <span className="text-[13px] font-bold text-[#1C1F26]">
-              Người nhận <span className="text-[#C2321F]">*</span>
-            </span>
+          <EventRecipientSection
+            selectedRecipient={selectedRecipient}
+            isAddingNew={isAddingNew}
+            isSearchOpen={isSearchOpen}
+            recipientSearchText={recipientSearchText}
+            filteredRecipients={filteredRecipients}
+            newRecipientName={newRecipientName}
+            newRecipientRelation={newRecipientRelation}
+            customRecipientRelation={customRecipientRelation}
+            relationshipOptions={relationshipOptions}
+            isCreatingRecipient={isCreatingRecipient}
+            recipientStatus={recipientStatus}
+            recipientSubmitLabel={recipientSubmitLabel}
+            validationField={validationField}
+            formError={formError}
+            onChangeRecipient={handleChangeRecipient}
+            onCancelAddNew={() => {
+              setIsAddingNew(false);
+            }}
+            onRelationChange={(value) => {
+              setNewRecipientRelation(value);
+              setCustomRecipientRelation('');
+              setFormError(null);
+            }}
+            onCustomRelationChange={(value) => {
+              setCustomRecipientRelation(value);
+              setFormError(null);
+            }}
+            onConfirmAddNew={() => {
+              void handleConfirmAddNew();
+            }}
+            onSearchFocus={() => {
+              setIsSearchOpen(true);
+            }}
+            onCloseSearch={() => {
+              setIsSearchOpen(false);
+            }}
+            onSearchChange={(value) => {
+              setRecipientSearchText(value);
+              setIsSearchOpen(true);
+              setFormError(null);
+            }}
+            onSelectRecipient={handleSelectRecipient}
+            onStartAddNew={handleStartAddNew}
+          />
 
             {/* State A: Người nhận đã được chọn */}
             {selectedRecipient && !isAddingNew && (
@@ -2349,6 +2396,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                 Loại sự kiện <span className="text-[#C2321F]">*</span>
               </span>
               <EventTypeSearch
+                inputId="event-type-search"
+                query={eventTypeQuery}
                 selectedType={selectedEventType}
                 selectedCustomType={customEventType}
                 options={eventTypeOptions}
@@ -2506,5 +2555,24 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
         />
       )}
     </div>
+  );
+};
+
+export const EventFormModal = (props: { onSuccess: (message: string) => void }) => {
+  const isModalOpen = useAppSelector((state) => state.calendar.isModalOpen);
+  const editingEvent = useAppSelector((state) => state.calendar.editingEvent);
+  const createDate = useAppSelector((state) => state.calendar.createDate);
+
+  if (!isModalOpen) {
+    return null;
+  }
+
+  return (
+    <EventFormModalContent
+      key={buildModalKey(editingEvent, createDate)}
+      editingEvent={editingEvent}
+      createDate={createDate}
+      onSuccess={props.onSuccess}
+    />
   );
 };

@@ -133,7 +133,7 @@ const UserNotificationsDropdown = (props: {
             <div className="flex items-center gap-2">
               <span className="text-sm font-black text-[#1C1F26]">Trung tâm thông báo</span>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-[#E2F1EE] px-2 py-0.5 text-[10px] font-extrabold text-[#0E7C6B]">
+                <span className="rounded-full bg-[#FDE8E1] px-2 py-0.5 text-[10px] font-extrabold text-[#D95D4C]">
                   {unreadCount} mới
                 </span>
               )}
@@ -257,23 +257,23 @@ const UserProfileDropdown = (props: {
     <button
       type="button"
       onClick={props.onToggle}
-      className="flex items-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F7F5F0] py-1 pr-3 pl-1.5 transition-all hover:border-[#0E7C6B]/40 hover:bg-[#EFECE6] active:scale-98"
+      className="flex items-center gap-2 rounded-full border border-[#ECE6DA] bg-white py-1 pr-3 pl-1.5 transition-all hover:border-[#EF6B5B]/40 hover:bg-[#F3EFE6] active:scale-98"
       aria-label="Menu tài khoản cá nhân"
     >
       <InitialsAvatar
         initials={props.user.initials}
         size="sm"
-        bgColor="#0E7C6B"
+        bgColor="#EF6B5B"
         textColor="#FFFFFF"
       />
       <div className="hidden flex-col text-left sm:flex">
-        <span className="max-w-[130px] truncate text-xs font-black text-[#1C1F26] sm:max-w-[170px]">
+        <span className="max-w-[130px] truncate text-xs font-black text-[#23272D] sm:max-w-[170px]">
           {props.user.name}
         </span>
-        <span className="text-[10px] font-bold text-[#0E7C6B]">{props.user.tier}</span>
+        <span className="text-[10px] font-bold text-[#EF6B5B]">{props.user.tier}</span>
       </div>
       <svg
-        className={`text-[#7C8293] transition-transform ${props.isOpen ? 'rotate-180' : ''}`}
+        className={`text-[#7D828A] transition-transform ${props.isOpen ? 'rotate-180' : ''}`}
         width="14"
         height="14"
         viewBox="0 0 24 24"
@@ -289,20 +289,20 @@ const UserProfileDropdown = (props: {
     </button>
 
     {props.isOpen && (
-      <div className="absolute right-0 z-50 mt-3 w-64 rounded-2xl border border-[#DAD6CE] bg-white p-3 shadow-2xl">
-        <div className="border-b border-[#E2DED6] px-3 pb-3">
-          <p className="text-sm font-black text-[#1C1F26]">{props.user.name}</p>
-          <p className="truncate text-xs text-[#7C8293]">{props.user.email}</p>
-          <span className="mt-1.5 inline-block rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-extrabold text-[#E0A334]">
+      <div className="absolute right-0 z-50 mt-3 w-64 rounded-2xl border border-[#ECE6DA] bg-white p-3 shadow-2xl">
+        <div className="border-b border-[#ECE6DA] px-3 pb-3">
+          <p className="text-sm font-black text-[#23272D]">{props.user.name}</p>
+          <p className="truncate text-xs text-[#7D828A]">{props.user.email}</p>
+          <span className="mt-1.5 inline-block rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[10px] font-extrabold text-[#7A5300]">
             {props.user.tier}
           </span>
         </div>
 
-        <div className="my-2 flex flex-col gap-1 text-sm font-semibold text-[#1C1F26]">
+        <div className="my-2 flex flex-col gap-1 text-sm font-semibold text-[#23272D]">
           <Link
             href="/dashboard/user-profile"
             onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#FCF9F2]"
           >
             <UserIcon size={16} />
             <span>Hồ sơ tài khoản</span>
@@ -310,14 +310,14 @@ const UserProfileDropdown = (props: {
           <Link
             href="/goi-cao-cap"
             onClick={props.onClose}
-            className="flex items-center justify-between rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+            className="flex items-center justify-between rounded-xl px-3 py-2 transition-colors hover:bg-[#FCF9F2]"
           >
             <span className="flex items-center gap-3">
-              <SparkleIcon size={16} className="text-[#E0A334]" />
+              <SparkleIcon size={16} className="text-[#D95D4C]" />
               <span>Gói cao cấp</span>
             </span>
             {props.user.tier === 'FREE' && (
-              <span className="rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-extrabold text-[#7A5300]">
+              <span className="rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[10px] font-extrabold text-[#7A5300]">
                 PRO
               </span>
             )}
@@ -325,15 +325,15 @@ const UserProfileDropdown = (props: {
           <button
             type="button"
             onClick={props.onOpenBankAccounts}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-[#F7F5F0]"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-[#FCF9F2]"
           >
-            <AppIcon name="wallet" size={16} className="text-[#0E7C6B]" />
+            <AppIcon name="wallet" size={16} className="text-[#EF6B5B]" />
             <span>Tài khoản ngân hàng</span>
           </button>
           <Link
             href="/nguoi-nhan"
             onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#FCF9F2]"
           >
             <UsersIcon size={16} />
             <span>Quản lý người nhận</span>
@@ -341,7 +341,7 @@ const UserProfileDropdown = (props: {
           <Link
             href="/lich"
             onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#FCF9F2]"
           >
             <CalendarIcon size={16} />
             <span>Lịch sự kiện</span>
@@ -349,7 +349,7 @@ const UserProfileDropdown = (props: {
           <Link
             href="/danh-sach-uoc"
             onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#FCF9F2]"
           >
             <HeartIcon size={16} />
             <span>Danh sách mong muốn</span>
@@ -357,7 +357,7 @@ const UserProfileDropdown = (props: {
           <Link
             href="/vi-xu"
             onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#F7F5F0]"
+            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#FCF9F2]"
           >
             <CoinIcon size={16} />
             <span>Ví xu quà tặng</span>
@@ -374,11 +374,11 @@ const UserProfileDropdown = (props: {
           )}
         </div>
 
-        <div className="border-t border-[#E2DED6] pt-2">
+        <div className="border-t border-[#ECE6DA] pt-2">
           <button
             type="button"
             onClick={props.onLogout}
-            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#E5484D] transition-colors hover:bg-[#FEECEC]"
+            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-[#C83E3B] transition-colors hover:bg-[#FEF2F2]"
           >
             <span>Đăng xuất tài khoản</span>
             <svg
@@ -413,6 +413,122 @@ type UserHeaderProps = {
 };
 
 /**
+ * Renders the responsive mobile navigation drawer inside `UserHeader`.
+ *
+ * @param props - Auth state, user summary, active nav resolver, and drawer action callbacks.
+ * @returns Mobile dropdown menu drawer.
+ */
+const UserHeaderMobileDrawer = (props: {
+  isAuthenticated: boolean;
+  displayUser: { initials: string; name: string; tier: string } | null;
+  coinBalance: number;
+  effectiveTier: string;
+  pathname: string;
+  isCurrentActive: (item: NavItemConfig) => boolean;
+  onClose: () => void;
+  onOpenBankAccounts: () => void;
+  onLogout: () => void;
+}) => (
+  <div className="absolute top-[76px] right-0 left-0 z-50 flex flex-col gap-2 border-b border-[#ECE6DA] bg-white p-5 shadow-2xl xl:hidden">
+    {props.isAuthenticated && props.displayUser && (
+      <div className="flex items-center justify-between rounded-2xl bg-[#FCF9F2] p-3">
+        <div className="flex items-center gap-3">
+          <InitialsAvatar
+            initials={props.displayUser.initials}
+            size="sm"
+            bgColor="#EF6B5B"
+            textColor="#FFFFFF"
+          />
+          <div>
+            <p className="text-sm font-bold text-[#23272D]">{props.displayUser.name}</p>
+            <p className="text-xs text-[#7D828A]">{props.displayUser.tier}</p>
+          </div>
+        </div>
+        <CoinBadge amount={props.coinBalance} href="/vi-xu" />
+      </div>
+    )}
+
+    <div className="mt-2 flex flex-col gap-1">
+      {navItems.map((item) => {
+        const active = props.isCurrentActive(item);
+        return (
+          <Link
+            key={item.id}
+            href={item.href}
+            onClick={props.onClose}
+            className={`rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
+              active ? 'bg-[#FDE8E1] text-[#D95D4C]' : 'text-[#23272D] hover:bg-[#FCF9F2]'
+            }`}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+      {props.isAuthenticated && (
+        <>
+          <Link
+            href="/goi-cao-cap"
+            onClick={props.onClose}
+            className={`flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
+              props.pathname.startsWith('/goi-cao-cap')
+                ? 'bg-[#FDE8E1] text-[#D95D4C]'
+                : 'text-[#23272D] hover:bg-[#FCF9F2]'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <SparkleIcon size={18} className="text-[#D95D4C]" />
+              <span>Gói cao cấp</span>
+            </span>
+            {props.effectiveTier === 'FREE' && (
+              <span className="rounded-full bg-[#FDF3D8] px-2.5 py-0.5 text-xs font-extrabold text-[#7A5300]">
+                PRO
+              </span>
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={props.onOpenBankAccounts}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-3 text-left text-base font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
+          >
+            <AppIcon name="wallet" size={18} className="text-[#EF6B5B]" />
+            <span>Tài khoản ngân hàng</span>
+          </button>
+        </>
+      )}
+    </div>
+
+    <div className="mt-2 border-t border-[#ECE6DA] pt-3">
+      {props.isAuthenticated ? (
+        <button
+          type="button"
+          onClick={props.onLogout}
+          className="w-full rounded-xl bg-[#FEF2F2] py-2.5 text-center text-sm font-bold text-[#C83E3B]"
+        >
+          Đăng xuất tài khoản
+        </button>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Link
+            href="/dang-nhap"
+            onClick={props.onClose}
+            className="rounded-xl bg-[#EF6B5B] py-2.5 text-center text-sm font-bold text-white shadow-sm"
+          >
+            Đăng nhập
+          </Link>
+          <Link
+            href="/dang-ky"
+            onClick={props.onClose}
+            className="rounded-xl border border-[#ECE6DA] py-2 text-center text-sm font-bold text-[#23272D]"
+          >
+            Đăng ký
+          </Link>
+        </div>
+      )}
+    </div>
+  </div>
+);
+
+/**
  * Standard User Header for GiftMatch client pages supporting both authenticated
  * and guest states with mock auth simulation for seamless team development.
  *
@@ -433,6 +549,8 @@ export const UserHeader = (props: UserHeaderProps) => {
   } = useAppSelector((state) => state.notification);
   const walletAvailableCoin = useAppSelector((state) => state.wallet.wallet?.availableCoin);
   const walletOverviewStatus = useAppSelector((state) => state.wallet.overviewStatus);
+  const billingSubscription = useAppSelector((state) => state.billing.mySubscription);
+  const billingStatus = useAppSelector((state) => state.billing.status);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -483,6 +601,22 @@ export const UserHeader = (props: UserHeaderProps) => {
     walletOverviewStatus,
   ]);
 
+  useEffect(() => {
+    if (isAuthenticated && !billingSubscription && billingStatus === 'idle') {
+      void dispatch(fetchMySubscription());
+    }
+  }, [billingStatus, billingSubscription, dispatch, isAuthenticated]);
+
+  const effectiveTier =
+    billingSubscription?.entitlement?.tier ?? billingSubscription?.tier ?? user?.tier ?? 'FREE';
+  const displayUser = user
+    ? {
+        ...user,
+        tier: effectiveTier,
+        subscriptionTier: effectiveTier,
+      }
+    : null;
+
   const coinBalance = props.coinBalance ?? walletAvailableCoin ?? user?.coinBalance ?? 0;
 
   const isCurrentActive = (item: NavItemConfig) => {
@@ -529,7 +663,7 @@ export const UserHeader = (props: UserHeaderProps) => {
   return (
     <>
       <header
-        className={`sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between gap-4 border-b border-[#E2DED6] bg-white/95 px-4 backdrop-blur-md sm:px-8 lg:px-12 ${
+        className={`sticky top-0 z-30 flex h-[76px] shrink-0 items-center justify-between gap-4 border-b border-[#ECE6DA] bg-[#FCF9F2]/95 px-4 backdrop-blur-md sm:px-8 lg:px-12 ${
           props.className ?? ''
         }`}
       >
@@ -537,11 +671,11 @@ export const UserHeader = (props: UserHeaderProps) => {
         <div className="flex items-center gap-6">
           <Link
             href={isAuthenticated ? '/trang-chu' : '/'}
-            className="flex shrink-0 items-center gap-2.5 text-[22px] font-black tracking-tight text-[#1C1F26] no-underline select-none"
+            className="flex shrink-0 items-center gap-2.5 text-[22px] font-black tracking-tight text-[#23272D] no-underline select-none"
           >
             <GigiMark size={36} className="shrink-0" />
             <span>
-              Gift<span className="text-[#0E7C6B]">Match</span>
+              Gift<span className="text-[#EF6B5B]">Match</span>
             </span>
           </Link>
 
@@ -555,8 +689,8 @@ export const UserHeader = (props: UserHeaderProps) => {
                   href={item.href}
                   className={`rounded-full px-4 py-2 text-sm font-bold whitespace-nowrap transition-colors ${
                     active
-                      ? 'bg-[#E2F1EE] text-[#0E7C6B]'
-                      : 'text-[#5B6170] hover:bg-[#F7F5F0] hover:text-[#1C1F26]'
+                      ? 'bg-[#FDE8E1] text-[#D95D4C]'
+                      : 'text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
                   }`}
                 >
                   {item.label}
@@ -569,7 +703,7 @@ export const UserHeader = (props: UserHeaderProps) => {
         {/* 3. Center Search Input */}
         <div className="hidden max-w-xs flex-1 lg:block">
           <div className="relative">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7C8293]">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7D828A]">
               <SearchIcon size={16} />
             </div>
             <input
@@ -577,14 +711,14 @@ export const UserHeader = (props: UserHeaderProps) => {
               readOnly
               onClick={props.onSearchClick}
               placeholder="Tìm kiếm gợi ý quà, người nhận..."
-              className="h-10 w-full cursor-pointer rounded-full border border-[#DAD6CE] bg-[#F7F5F0] pr-4 pl-9 text-xs font-medium text-[#1C1F26] placeholder-[#7C8293] transition-colors hover:border-[#0E7C6B]/50 hover:bg-[#EFECE6] focus:outline-hidden"
+              className="h-10 w-full cursor-pointer rounded-full border border-[#ECE6DA] bg-white pr-4 pl-9 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#F3EFE6] focus:outline-hidden"
             />
           </div>
         </div>
 
         {/* 4. Right Controls */}
         <div className="flex items-center gap-2.5 sm:gap-3.5">
-          {isAuthenticated && user ? (
+          {isAuthenticated && displayUser ? (
             <>
               <CoinBadge amount={coinBalance} href="/vi-xu" />
 
@@ -621,7 +755,7 @@ export const UserHeader = (props: UserHeaderProps) => {
                 type="button"
                 onClick={handleLogout}
                 title="Đăng xuất tài khoản"
-                className="hidden items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-xs font-bold text-[#E5484D] shadow-2xs transition-colors hover:border-[#E5484D]/40 hover:bg-[#FEECEC] md:inline-flex"
+                className="hidden items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-xs font-bold text-[#C83E3B] shadow-2xs transition-colors hover:border-[#C83E3B]/40 hover:bg-[#FEF2F2] md:inline-flex"
               >
                 <svg
                   width="14"
@@ -645,13 +779,13 @@ export const UserHeader = (props: UserHeaderProps) => {
             <div className="flex items-center gap-2">
               <Link
                 href="/dang-nhap"
-                className="rounded-full px-3 py-1.5 text-sm font-bold text-[#1C1F26] hover:bg-[#F7F5F0]"
+                className="rounded-full px-3 py-1.5 text-sm font-bold text-[#23272D] hover:bg-[#F3EFE6]"
               >
                 Đăng nhập
               </Link>
               <Link
                 href="/dang-ky"
-                className="rounded-full bg-[#0E7C6B] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#0A5F52]"
+                className="rounded-full bg-[#EF6B5B] px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-[#D95D4C]"
               >
                 Đăng ký
               </Link>
@@ -665,7 +799,7 @@ export const UserHeader = (props: UserHeaderProps) => {
               setMobileMenuOpen(!mobileMenuOpen);
             }}
             aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] xl:hidden"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] xl:hidden"
           >
             {mobileMenuOpen ? (
               <CloseIcon size={18} />

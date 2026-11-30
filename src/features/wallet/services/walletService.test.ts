@@ -106,5 +106,36 @@ describe('wallet HTTP service', () => {
         },
       });
     });
+
+    it('normalizes unwrapped array ledger data and response meta from GET /wallet/ledger', async () => {
+      vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: [
+          {
+            id: 501,
+            userId: 7,
+            amount: -200,
+            balanceAfter: 300,
+            reasonCode: 'VOUCHER_REDEEM',
+            refId: 'red-1',
+            idempotencyKey: 'voucher-1',
+            createdAt: '2026-11-28T05:00:00.000Z',
+          },
+        ],
+        meta: {
+          page: 1,
+          pageSize: 10,
+          total: 1,
+          totalPages: 1,
+          hasNextPage: false,
+        },
+      });
+
+      const result = await walletService.getLedger({ page: 1, pageSize: 10 });
+
+      expect(result.items).toHaveLength(1);
+      expect(result.items?.[0]?.id).toBe(501);
+      expect(result.total).toBe(1);
+      expect(result.meta?.totalPages).toBe(1);
+    });
   });
 });

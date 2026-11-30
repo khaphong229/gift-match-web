@@ -9,8 +9,9 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert } from '@/components/ui';
+import { Badge, Button, CoinBadge, Toast } from '@/components/ui';
 import {
+  clearAdminListErrors,
   clearAdminModuleErrors,
   fetchAdminCoinSettings,
   updateAdminCoinSettings,
@@ -26,6 +27,14 @@ import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { AdminCoinSettingsValidation } from '@/validations/AdminBillingValidation';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
 import { AdminBillingShell } from './shared/AdminBillingShell';
+import {
+  ADMIN_TABLE_CLASS,
+  ADMIN_TABLE_HEAD_ROW_CLASS,
+  ADMIN_TABLE_TD_CLASS,
+  ADMIN_TABLE_TH_CLASS,
+  AdminDataCard,
+  AdminTableScroll,
+} from './shared/AdminTableLayout';
 
 /**
  * Referral reward policy sub-box inside `CoinSettingsFormCard`.
@@ -46,19 +55,19 @@ const ReferralPolicyFieldsSection = (props: {
   const t = useTranslations('AdminBilling');
 
   return (
-    <div className="rounded-2xl border border-[#0E7C6B]/30 bg-[#E8F6F3]/45 p-4">
+    <div className="rounded-2xl border border-[#EF6B5B]/30 bg-[#FDE8E1]/45 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-extrabold text-[#0B6456]">
+        <span className="text-sm font-extrabold text-[#D95D4C]">
           {t('coin_settings_referral_section')}
         </span>
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
           <input
             type="checkbox"
             checked={props.referralEnabled}
             onChange={(e) => {
               props.onEnabledChange(e.target.checked);
             }}
-            className="h-4 w-4 accent-[#0E7C6B]"
+            className="h-4 w-4 accent-[#EF6B5B]"
           />
           <span>{t('coin_settings_referral_enabled')}</span>
         </label>
@@ -66,7 +75,7 @@ const ReferralPolicyFieldsSection = (props: {
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <div>
-          <label htmlFor="cs-stage" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="cs-stage" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('coin_settings_field_stage')}
           </label>
           <select
@@ -78,7 +87,7 @@ const ReferralPolicyFieldsSection = (props: {
                 props.onStageChange(v);
               }
             }}
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold text-[#1C1F26]"
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
           >
             <option value="REGISTERED">{t('coin_settings_stage_registered')}</option>
             <option value="FIRST_QUALIFIED_ACTION">{t('coin_settings_stage_qualified')}</option>
@@ -87,7 +96,7 @@ const ReferralPolicyFieldsSection = (props: {
         </div>
 
         <div>
-          <label htmlFor="cs-referrer-coin" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="cs-referrer-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('coin_settings_field_referrer_coin')}
           </label>
           <input
@@ -99,12 +108,12 @@ const ReferralPolicyFieldsSection = (props: {
             onChange={(e) => {
               props.onReferrerCoinChange(e.target.value);
             }}
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-extrabold text-[#0E7C6B]"
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-extrabold text-[#EF6B5B]"
           />
         </div>
 
         <div>
-          <label htmlFor="cs-referee-coin" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="cs-referee-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('coin_settings_field_referee_coin')}
           </label>
           <input
@@ -116,7 +125,7 @@ const ReferralPolicyFieldsSection = (props: {
             onChange={(e) => {
               props.onRefereeCoinChange(e.target.value);
             }}
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-extrabold text-[#0E7C6B]"
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-extrabold text-[#EF6B5B]"
           />
         </div>
       </div>
@@ -135,6 +144,7 @@ const CoinSettingsFormCard = (props: {
   latestVersion: number;
   isSubmitting: boolean;
   mutationError: string | null;
+  onDismissError?: () => void;
   onSubmit: (input: AdminUpdateCoinSettingsInput) => void;
 }) => {
   const t = useTranslations('AdminBilling');
@@ -195,10 +205,10 @@ const CoinSettingsFormCard = (props: {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-col gap-5 rounded-3xl border border-[#DAD6CE] bg-white p-6 shadow-xs"
+      className="flex flex-col gap-5 rounded-3xl border border-[#ECE6DA] bg-white p-6 shadow-xs"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DED6] pb-3">
-        <h2 className="text-base font-extrabold text-[#1C1F26]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE6DA] pb-3">
+        <h2 className="text-base font-extrabold text-[#23272D]">
           {t('coin_settings_form_heading')}
         </h2>
         <Badge variant="primary">
@@ -206,9 +216,16 @@ const CoinSettingsFormCard = (props: {
         </Badge>
       </div>
 
-      {alertMessage !== null && (
-        <InlineAlert variant="error" title={t('common_error_title')} message={alertMessage} />
-      )}
+      <Toast
+        isOpen={alertMessage !== null}
+        variant="error"
+        title={t('common_error_title')}
+        message={alertMessage ?? ''}
+        onClose={() => {
+          setValidationError(null);
+          props.onDismissError?.();
+        }}
+      />
 
       <ReferralPolicyFieldsSection
         referralEnabled={referralEnabled}
@@ -223,7 +240,7 @@ const CoinSettingsFormCard = (props: {
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <div>
-          <label htmlFor="cs-effective" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="cs-effective" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('coin_settings_field_effective_at')}
           </label>
           <input
@@ -233,12 +250,12 @@ const CoinSettingsFormCard = (props: {
             onChange={(e) => {
               setEffectiveAtLocal(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold"
           />
         </div>
 
         <div>
-          <label htmlFor="cs-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
+          <label htmlFor="cs-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
             {t('common_audit_reason')}
           </label>
           <input
@@ -249,12 +266,12 @@ const CoinSettingsFormCard = (props: {
               setChangeReason(e.target.value);
             }}
             placeholder={t('common_audit_reason_placeholder')}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
       </div>
 
-      <div className="flex justify-end border-t border-[#E2DED6] pt-3">
+      <div className="flex justify-end border-t border-[#ECE6DA] pt-3">
         <Button
           type="submit"
           variant="primary"
@@ -286,21 +303,20 @@ export const AdminCoinSettingsView = () => {
   }, [dispatch]);
 
   return (
-    <AdminBillingShell
-      title={t('coin_settings_page_title')}
-      subtitle={t('coin_settings_page_subtitle')}
-    >
-      {csState.error && (
-        <InlineAlert
-          variant="error"
-          title={t('common_error_title')}
-          message={csState.error}
-          actionLabel={t('common_retry')}
-          onActionClick={() => {
-            void dispatch(fetchAdminCoinSettings());
-          }}
-        />
-      )}
+    <AdminBillingShell title={t('coin_settings_page_title')}>
+      <Toast
+        isOpen={Boolean(csState.error)}
+        variant="error"
+        title={t('common_error_title')}
+        message={csState.error ?? ''}
+        actionLabel={t('common_retry')}
+        onActionClick={() => {
+          void dispatch(fetchAdminCoinSettings());
+        }}
+        onClose={() => {
+          dispatch(clearAdminListErrors());
+        }}
+      />
 
       <CoinSettingsFormCard
         key={`coin-settings-v${csState.latestVersion}`}
@@ -308,13 +324,16 @@ export const AdminCoinSettingsView = () => {
         latestVersion={csState.latestVersion}
         isSubmitting={csState.mutationStatus === 'loading'}
         mutationError={csState.mutationError}
+        onDismissError={() => {
+          dispatch(clearAdminModuleErrors());
+        }}
         onSubmit={(input) => {
           void dispatch(updateAdminCoinSettings(input));
         }}
       />
 
       {csState.scheduledSettings.length > 0 && (
-        <div className="rounded-3xl border border-[#F2B544] bg-[#FBF0D9]/55 p-5">
+        <div className="rounded-3xl border border-[#F2B544] bg-[#FDF3D8]/55 p-5">
           <h3 className="mb-2 text-sm font-extrabold text-[#7A5300]">
             {t('coin_settings_scheduled_heading')}
           </h3>
@@ -324,7 +343,7 @@ export const AdminCoinSettingsView = () => {
                 key={item.version}
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"
               >
-                <span className="font-mono font-bold text-[#1C1F26]">
+                <span className="font-mono font-bold text-[#23272D]">
                   v{item.version} · {labels.formatReferralStage(item.referral.eligibleStage)}
                 </span>
                 <div className="flex items-center gap-2">
@@ -332,7 +351,7 @@ export const AdminCoinSettingsView = () => {
                   <span>/</span>
                   <CoinBadge amount={item.referral.refereeRewardCoin} size="sm" />
                 </div>
-                <span className="text-[#5B6170]">{formatDateTimeVi(item.effectiveAt)}</span>
+                <span className="text-[#7D828A]">{formatDateTimeVi(item.effectiveAt)}</span>
               </div>
             ))}
           </div>
@@ -340,41 +359,52 @@ export const AdminCoinSettingsView = () => {
       )}
 
       {csState.history.length > 0 && (
-        <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
-          <h3 className="mb-3 text-sm font-extrabold text-[#1C1F26]">
-            {t('common_version_history')}
-          </h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+        <AdminDataCard
+          toolbar={
+            <h3 className="text-sm font-extrabold text-[#23272D]">{t('common_version_history')}</h3>
+          }
+        >
+          <AdminTableScroll>
+            <table className={ADMIN_TABLE_CLASS}>
               <thead>
-                <tr className="border-b border-[#E2DED6] font-bold text-[#5B6170] uppercase">
-                  <th className="px-2.5 py-2">{t('common_version')}</th>
-                  <th className="px-2.5 py-2">{t('coin_settings_field_stage')}</th>
-                  <th className="px-2.5 py-2">{t('referrals_col_rewards')}</th>
-                  <th className="px-2.5 py-2">{t('common_audit_reason')}</th>
-                  <th className="px-2.5 py-2">{t('common_updated_at')}</th>
+                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_version')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('coin_settings_field_stage')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_col_rewards')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_audit_reason')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_updated_at')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {csState.history.map((item) => (
-                  <tr key={item.version}>
-                    <td className="px-2.5 py-2.5 font-mono font-bold">v{item.version}</td>
-                    <td className="px-2.5 py-2.5 font-bold">
+                  <tr key={item.version} className="hover:bg-[#FCF9F2]/60">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap`}
+                    >
+                      v{item.version}
+                    </td>
+                    <td className={`${ADMIN_TABLE_TD_CLASS} text-xs font-bold whitespace-nowrap`}>
                       {labels.formatReferralStage(item.referral.eligibleStage)}
                     </td>
-                    <td className="px-2.5 py-2.5 font-bold text-[#0E7C6B]">
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-bold whitespace-nowrap text-[#EF6B5B]`}
+                    >
                       +{item.referral.referrerRewardCoin} / +{item.referral.refereeRewardCoin}
                     </td>
-                    <td className="px-2.5 py-2.5 text-[#5B6170]">{item.changeReason ?? '—'}</td>
-                    <td className="px-2.5 py-2.5 text-[#5B6170]">
+                    <td className={`${ADMIN_TABLE_TD_CLASS} text-xs text-[#7D828A]`}>
+                      {item.changeReason ?? '—'}
+                    </td>
+                    <td
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs whitespace-nowrap text-[#7D828A]`}
+                    >
                       {formatDateTimeVi(item.updatedAt)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
+          </AdminTableScroll>
+        </AdminDataCard>
       )}
     </AdminBillingShell>
   );

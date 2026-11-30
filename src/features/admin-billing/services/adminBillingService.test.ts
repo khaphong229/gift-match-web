@@ -26,10 +26,7 @@ describe('adminBillingService HTTP client', () => {
         bankName: 'SBV UAT',
         enabled: true,
         supportsWithdrawal: true,
-        supportsAutoRenew: false,
-        providerSupported: true,
-        source: 'ADMIN_MANUAL',
-        existingMandatePolicy: 'PAUSE_RENEWAL_NOTIFY_USER',
+        source: 'MANUAL_ADMIN_ENTRY',
         displayOrder: 1,
       });
       const deleted = await adminBillingService.deleteBank({ id: 8, reason: 'Ngừng hỗ trợ' });
@@ -625,6 +622,98 @@ describe('adminBillingService HTTP client', () => {
       expect(referrals.items[0]?.referredUser?.fullName).toBe('Minh Anh');
       expect(putSpy.mock.calls[0]?.[0]).toBe('/admin/coin-settings');
       expect(coinSettings.version).toBe(3);
+    });
+
+    it('parses and forwards allowPromoCashout for conversion rules and withdrawal settings', async () => {
+      vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: {
+          latestVersion: 4,
+          activeSettings: {
+            version: 4,
+            enabled: true,
+            minCoinAmount: 50,
+            maxCoinAmount: 10_000,
+            dailyMaxCoin: 50_000,
+            dailyMaxCount: 10,
+            cooldownSeconds: 0,
+            autoRejectEnabled: false,
+            pendingAutoRejectAfterHours: null,
+            withdrawablePolicyEnabled: true,
+            allowPromoCashout: true,
+            allowedWithdrawableSources: ['DAILY_CHECKIN', 'LUCKY_SPIN_REWARD'],
+          },
+          history: [],
+        },
+      });
+      const putSpy = vi.spyOn(axiosClient, 'put').mockResolvedValueOnce({
+        data: {
+          activeSettings: {
+            version: 5,
+            enabled: true,
+            minCoinAmount: 50,
+            maxCoinAmount: 10_000,
+            dailyMaxCoin: 50_000,
+            dailyMaxCount: 10,
+            cooldownSeconds: 0,
+            autoRejectEnabled: false,
+            pendingAutoRejectAfterHours: null,
+            withdrawablePolicyEnabled: true,
+            allowPromoCashout: false,
+            allowedWithdrawableSources: ['REFERRAL_REWARD'],
+          },
+        },
+      });
+
+      const fetched = await adminBillingService.getWithdrawalSettings();
+      const updated = await adminBillingService.updateWithdrawalSettings({
+        expectedVersion: 4,
+        enabled: true,
+        minCoinAmount: 50,
+        maxCoinAmount: 10_000,
+        dailyMaxCoin: 50_000,
+        dailyMaxCount: 10,
+        cooldownSeconds: 0,
+        autoRejectEnabled: false,
+        pendingAutoRejectAfterHours: null,
+        withdrawablePolicyEnabled: true,
+        allowPromoCashout: false,
+      });
+
+      expect(fetched.activeSettings?.allowPromoCashout).toBeTruthy();
+      expect(putSpy.mock.calls[0]?.[1]).toMatchObject({
+        expectedVersion: 4,
+        withdrawablePolicyEnabled: true,
+        allowPromoCashout: false,
+      });
+      expect(updated.allowPromoCashout).toBeFalsy();
+    });
+
+    it('forwards permanent=true in both query params and body when permanently deleting a voucher', async () => {
+      const delSpy = vi.spyOn(axiosClient, 'delete').mockResolvedValueOnce({
+        data: {
+          voucherId: 'vc-99',
+          deletionMode: 'HARD_DELETED',
+          status: 'DELETED',
+        },
+      });
+
+      const res = await adminBillingService.deleteVoucher({
+        id: 'vc-99',
+        reason: 'Xóa vĩnh viễn voucher thử nghiệm',
+        permanent: true,
+      });
+
+      expect(delSpy).toHaveBeenCalledWith(
+        '/admin/vouchers/vc-99',
+        expect.objectContaining({
+          params: { permanent: 'true' },
+          data: {
+            reason: 'Xóa vĩnh viễn voucher thử nghiệm',
+            permanent: true,
+          },
+        }),
+      );
+      expect(res.deletionMode).toBe('HARD_DELETED');
     });
   });
 });

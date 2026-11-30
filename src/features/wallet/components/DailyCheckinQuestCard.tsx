@@ -35,39 +35,41 @@ const CheckinRewardScheduleStrip = (props: {
   const t = useTranslations('Wallet');
 
   return (
-    <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-7 lg:gap-3.5">
       {props.schedule.map((tier) => {
         const isCompleted = tier.streakDay <= props.currentStreak;
         const isNextTarget = !props.todayCheckedIn && tier.streakDay === props.nextStreakDay;
         const isMilestone = tier.streakDay === props.milestoneStreakDays;
 
-        let cardClass = 'border-[#E2DED6] bg-[#F7F5F0] text-[#5B6170]';
+        let cardClass = 'border-[#ECE6DA] bg-[#FCF9F2] text-[#7D828A]';
         if (isCompleted) {
-          cardClass = 'border-[#0E7C6B] bg-[#E2F1EE] text-[#0A5F52]';
+          cardClass = 'border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]';
         } else if (isNextTarget) {
-          cardClass = 'border-[#F2B544] bg-[#FBF0D9] text-[#1C1F26] ring-2 ring-[#F2B544]/40';
+          cardClass = 'border-[#F2B544] bg-[#FDF3D8] text-[#23272D] ring-2 ring-[#F2B544]/40';
         } else if (isMilestone) {
-          cardClass = 'border-[#F2B544]/70 bg-[#FCEECC]/65 text-[#7A5300]';
+          cardClass = 'border-[#F2B544]/70 bg-[#FDF3D8]/65 text-[#7A5300]';
         }
 
         return (
           <div
             key={tier.streakDay}
-            className={`flex flex-col items-center justify-between rounded-2xl border px-2 py-2.5 text-center transition-colors ${cardClass}`}
+            className={`flex flex-col items-center justify-between gap-1.5 rounded-2xl border px-3 py-3.5 text-center transition-colors sm:py-4 ${cardClass}`}
           >
-            <span className="text-[11px] font-bold">
+            <span className="text-xs font-bold sm:text-[13px]">
               {t('schedule_day_label', { day: tier.streakDay })}
             </span>
 
-            <div className="my-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/85">
+            <div className="my-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-xs">
               {isCompleted ? (
-                <CheckIcon size={14} className="text-[#0E7C6B]" />
+                <CheckIcon size={18} className="text-[#EF6B5B]" />
               ) : (
-                <FeatureIcon name={isMilestone ? 'gift' : 'coin'} size={16} />
+                <FeatureIcon name={isMilestone ? 'gift' : 'coin'} size={22} />
               )}
             </div>
 
-            <span className="text-xs font-extrabold">+{formatCoinAmount(tier.coins)}</span>
+            <span className="text-sm font-extrabold sm:text-base">
+              +{formatCoinAmount(tier.coins)}
+            </span>
           </div>
         );
       })}
@@ -107,29 +109,31 @@ export const DailyCheckinQuestCard = (props: {
 
   return (
     <div
-      className={`flex flex-col justify-between gap-5 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-xs ${
+      className={`flex flex-col justify-between gap-6 rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-[0_8px_28px_rgba(28,31,38,0.06)] sm:p-7 lg:p-8 ${
         props.className ?? ''
       }`}
     >
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-        <div className="flex items-start gap-4">
-          <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#E2F1EE]">
-            <FeatureIcon name="streak" size={34} />
+        <div className="flex items-start gap-4 sm:gap-5">
+          <div className="flex h-15 w-15 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8E1]">
+            <FeatureIcon name="streak" size={40} />
           </div>
 
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-lg font-extrabold text-[#1C1F26]">{t('checkin_card_title')}</h3>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h3 className="text-xl font-extrabold text-[#23272D] sm:text-2xl">
+                {t('checkin_card_title')}
+              </h3>
               <Badge
                 variant="primary"
-                icon={<AppIcon name="fire" size={13} className="text-[#D9573D]" />}
+                icon={<AppIcon name="fire" size={14} className="text-[#D95D4C]" />}
               >
                 {t('streak_badge_days', { days: props.currentStreak })}
               </Badge>
               {props.streakBroken && <Badge variant="warning">{t('streak_broken_badge')}</Badge>}
             </div>
 
-            <p className="mt-1 text-sm font-medium text-[#5B6170]">
+            <p className="mt-1.5 text-sm leading-relaxed font-medium text-[#7D828A] sm:text-base">
               {t('checkin_card_subtitle', {
                 coins: formatCoinAmount(baseCoins),
                 days: milestoneStreakDays,
@@ -148,7 +152,7 @@ export const DailyCheckinQuestCard = (props: {
         todayCheckedIn={props.todayCheckedIn}
       />
 
-      <div className="flex flex-col gap-2.5 border-t border-[#E2DED6] pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-t border-[#ECE6DA] pt-5 sm:flex-row sm:items-center sm:justify-between">
         <Button
           variant={props.todayCheckedIn ? 'secondary' : 'primary'}
           size="md"
@@ -157,13 +161,13 @@ export const DailyCheckinQuestCard = (props: {
           disabled={props.todayCheckedIn}
           leftIcon={
             props.todayCheckedIn ? (
-              <CheckIcon size={16} className="text-[#0E7C6B]" />
+              <CheckIcon size={18} className="text-[#EF6B5B]" />
             ) : (
-              <FeatureIcon name="coin" size={18} />
+              <FeatureIcon name="coin" size={20} />
             )
           }
           onClick={props.onCheckin}
-          className="sm:min-w-56"
+          className="h-12 px-6 text-[15px] sm:min-w-64"
         >
           {props.todayCheckedIn
             ? t('checkin_btn_done')
@@ -173,7 +177,8 @@ export const DailyCheckinQuestCard = (props: {
         <Button
           variant="outline"
           size="md"
-          leftIcon={<AppIcon name="calendar" size={16} />}
+          className="h-12 px-6 text-[15px]"
+          leftIcon={<AppIcon name="calendar" size={18} />}
           onClick={props.onOpenCalendar}
         >
           {t('checkin_btn_calendar')}

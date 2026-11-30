@@ -8,17 +8,17 @@ type ButtonSize = 'sm' | 'md' | 'lg';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#0E7C6B] text-white hover:bg-[#0A5F52] border border-[#0E7C6B] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] active:scale-[0.98]',
+    'bg-[#EF6B5B] text-white hover:bg-[#D95D4C] border border-[#EF6B5B] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] active:scale-[0.98]',
   secondary:
-    'bg-white text-[#1C1F26] hover:bg-[#F7F5F0] border border-[#DAD6CE] shadow-[0_1px_2px_rgba(28,31,38,0.06)] active:scale-[0.98]',
+    'bg-white text-[#23272D] hover:bg-[#FCF9F2] border border-[#ECE6DA] shadow-[0_1px_2px_rgba(28,31,38,0.06)] active:scale-[0.98]',
   accent:
-    'bg-[#F2B544] text-[#1C1F26] hover:bg-[#E0A334] border border-[#DAD6CE] font-bold shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] active:scale-[0.98]',
+    'bg-[#FDE8E1] text-[#D95D4C] hover:bg-[#FAD6CB] border border-[#ECE6DA] font-bold shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] active:scale-[0.98]',
   outline:
-    'bg-transparent text-[#1C1F26] hover:bg-[#F7F5F0] border border-[#DAD6CE] active:scale-[0.98]',
+    'bg-transparent text-[#23272D] hover:bg-[#FCF9F2] border border-[#ECE6DA] active:scale-[0.98]',
   ghost:
-    'bg-transparent text-[#0B6B5D] hover:text-[#1C1F26] hover:bg-[#E2F1EE]/50 border-none shadow-none',
+    'bg-transparent text-[#D95D4C] hover:text-[#23272D] hover:bg-[#FDE8E1]/50 border-none shadow-none',
   danger:
-    'bg-[#C2321F] text-white hover:bg-[#A92A1A] border border-[#C2321F] shadow-[0_1px_2px_rgba(28,31,38,0.06)] active:scale-[0.98]',
+    'bg-[#C83E3B] text-white hover:bg-[#B03230] border border-[#C83E3B] shadow-[0_1px_2px_rgba(28,31,38,0.06)] active:scale-[0.98]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -66,7 +66,7 @@ export const Button = (props: {
     variantClasses[variant]
   } ${sizeClasses[size]} ${props.fullWidth ? 'w-full' : ''} ${
     isDisabled
-      ? 'cursor-not-allowed border-[#E2DED6] bg-[#EFECE6] text-[#5B6170] opacity-60 shadow-none active:scale-100'
+      ? 'cursor-not-allowed border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A] opacity-60 shadow-none active:scale-100'
       : ''
   } ${props.className ?? ''}`;
 

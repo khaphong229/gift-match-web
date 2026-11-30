@@ -51,7 +51,7 @@ const FlyingCoinCelebration = (props: { claimKey: string; coinsEarned: number })
         ))}
       </div>
 
-      <span className="absolute top-3 left-16 inline-flex animate-gm-plus-rise items-center gap-1 rounded-full border border-[#F2B544] bg-[#1C1F26]/90 px-3 py-1 text-xs font-extrabold whitespace-nowrap text-[#F2B544] shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
+      <span className="absolute top-3 left-16 inline-flex animate-gm-plus-rise items-center gap-1 rounded-full border border-[#F2B544] bg-[#23272D]/90 px-3 py-1 text-xs font-extrabold whitespace-nowrap text-[#F2B544] shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
         <GigiCoinIcon size={15} />
         <span>
           {t('video_mascot_claimed_plus', { coins: formatCoinAmount(props.coinsEarned) })}
@@ -96,7 +96,7 @@ const resolveRingStroke = (options: {
   isPaused: boolean;
 }): string => {
   if (options.isRewarded) {
-    return '#3BA99C';
+    return '#EF6B5B';
   }
   if (options.isPaused && !options.eligibleToClaim) {
     return 'rgba(242,181,68,0.48)';
@@ -236,7 +236,7 @@ export const GiftMatchMascotReward = (props: {
           {props.isRewarded && (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#12141A] bg-[#15803D] text-white"
+              className="absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#23272D] bg-[#15803D] text-white"
             >
               <AppIcon name="check" size={11} strokeWidth={3} />
             </span>
@@ -259,7 +259,7 @@ export const GiftMatchMascotReward = (props: {
             event.stopPropagation();
             props.onPressMascot();
           }}
-          className="inline-flex animate-gm-mascot-ready cursor-pointer items-center gap-1 rounded-full border border-[#F2B544] bg-[#1C1F26]/85 px-3 py-1 text-xs font-extrabold text-[#F2B544] shadow-[0_6px_18px_rgba(0,0,0,0.4)] backdrop-blur-md active:scale-95"
+          className="inline-flex animate-gm-mascot-ready cursor-pointer items-center gap-1 rounded-full border border-[#F2B544] bg-[#23272D]/85 px-3 py-1 text-xs font-extrabold text-[#F2B544] shadow-[0_6px_18px_rgba(0,0,0,0.4)] backdrop-blur-md active:scale-95"
         >
           <AppIcon name="sparkle" size={13} />
           <span>{t('video_mascot_ready_pill', { coins: formattedCoins })}</span>

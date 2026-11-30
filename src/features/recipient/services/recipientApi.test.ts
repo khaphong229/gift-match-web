@@ -16,8 +16,8 @@ vi.mock(import('@/libs/AxiosClient'), async (importOriginal) => {
 });
 
 describe('recipient API service', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('uses the versioned endpoint and normalizes backend recipient records', async () => {

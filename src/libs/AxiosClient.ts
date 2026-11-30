@@ -22,6 +22,10 @@ type ApiEnvelope = {
   data: unknown;
 };
 
+export type AxiosResponseWithMeta<T = unknown> = AxiosResponse<T> & {
+  meta?: Record<string, unknown>;
+};
+
 const isApiEnvelope = (data: unknown): data is ApiEnvelope =>
   data !== null &&
   typeof data === 'object' &&
@@ -198,8 +202,9 @@ const normalizeRequestUrl = (url?: string): string | undefined => {
  * @returns Instance Axios đã cấu hình interceptors.
  */
 export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInstance => {
+  const baseURL = normalizeBaseUrl(options?.baseURL ?? Env.NEXT_PUBLIC_API_GATEWAY_URL);
   const instance = create({
-    baseURL: normalizeBaseUrl(options?.baseURL ?? Env.NEXT_PUBLIC_API_GATEWAY_URL),
+    baseURL,
     timeout: options?.timeout ?? 15_000,
     headers: {
       'Content-Type': 'application/json',
@@ -233,14 +238,23 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
   // Response Interceptor: Tự động unwrap envelope ApiResponse { success: true, data } và chuẩn hóa lỗi
   instance.interceptors.response.use(
     (response: AxiosResponse) => {
+      const rawMeta =
+        isRecord(response.data) && isRecord(response.data.meta) ? response.data.meta : undefined;
       response.data = unwrapApiResponse(response.data);
       if (isRecord(response.data) && response.data.success === true && 'data' in response.data) {
+        const nestedMeta = isRecord(response.data.meta) ? response.data.meta : undefined;
         const envelopeMessage =
           typeof response.data.message === 'string' ? response.data.message : undefined;
         response.data = response.data.data;
         if (isRecord(response.data) && envelopeMessage && !('message' in response.data)) {
           response.data.message = envelopeMessage;
         }
+        if (nestedMeta) {
+          (response as AxiosResponseWithMeta).meta = nestedMeta;
+        }
+      }
+      if (rawMeta && !(response as AxiosResponseWithMeta).meta) {
+        (response as AxiosResponseWithMeta).meta = rawMeta;
       }
       return response;
     },

@@ -163,7 +163,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
             </p>
           </div>
         ) : (
-          <div className="flex max-h-[calc(100vh-250px)] flex-col divide-y divide-[#EFECE6] overflow-y-auto pr-1">
+          <div className="flex max-h-[calc(100vh-250px)] flex-col divide-y divide-[#F3EFE6] overflow-y-auto pr-1">
             {items.map((item, index) => {
               const monthLabel = `THG ${item.month}`;
               const dayStr = String(item.day).padStart(2, '0');
@@ -177,11 +177,11 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                 <div key={item.id} className="group py-3.5 first:pt-0 last:pb-0">
                   <div className="flex items-start gap-3">
                     {/* Calendar Mini Card */}
-                    <div className="w-[60px] shrink-0 overflow-hidden rounded-[16px] border border-[#DAD6CE] bg-white text-center shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
-                      <div className="border-b border-[#DAD6CE] bg-[#8FD3C7] text-[11px] leading-5 font-bold tracking-[0.08em] text-[#1C1F26]">
+                    <div className="w-[60px] shrink-0 overflow-hidden rounded-[16px] border border-[#ECE6DA] bg-white text-center shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
+                      <div className="border-b border-[#ECE6DA] bg-[#FDE8E1] text-[11px] leading-5 font-bold tracking-[0.08em] text-[#23272D]">
                         {monthLabel}
                       </div>
-                      <div className="text-[26px] leading-9 font-bold text-[#1C1F26]">{dayStr}</div>
+                      <div className="text-[26px] leading-9 font-bold text-[#23272D]">{dayStr}</div>
                     </div>
 
                     {/* Event Details */}
@@ -233,12 +233,12 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                             {isConfirmingDelete && (
                               <fieldset
                                 id={`delete-tooltip-${item.event.id}`}
-                                className={`absolute right-0 z-30 flex w-[228px] flex-col gap-2 rounded-2xl border border-[#F0D5D0] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)] ${
+                                className={`absolute right-0 z-30 flex w-[228px] flex-col gap-2 rounded-2xl border border-[#FDE8E1] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)] ${
                                   index === 0 ? 'top-full mt-2' : 'bottom-full mb-2'
                                 }`}
                               >
                                 <legend className="sr-only">Xác nhận xóa {item.title}</legend>
-                                <span className="text-[12px] font-semibold text-[#7C3022]">
+                                <span className="text-[12px] font-semibold text-[#D95D4C]">
                                   Xóa sự kiện này?
                                 </span>
                                 <div className="flex justify-end gap-2">
@@ -248,7 +248,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                                     onClick={() => {
                                       setConfirmingDeleteEventId(null);
                                     }}
-                                    className="rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1C1F26] disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#23272D] disabled:cursor-not-allowed disabled:opacity-60"
                                   >
                                     Hủy
                                   </button>
@@ -258,7 +258,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                                     onClick={() => {
                                       void handleConfirmDelete(item.event.id);
                                     }}
-                                    className="rounded-full bg-[#B5432C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="rounded-full bg-[#D95D4C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                                   >
                                     {isDeleting ? 'Đang xóa...' : 'Xóa'}
                                   </button>

@@ -21,15 +21,15 @@ const CONFETTI_DOTS: readonly {
   opacity: number;
 }[] = [
   { cx: 56, cy: 44, r: 3.5, fill: '#F2B544', opacity: 0.9 },
-  { cx: 98, cy: 26, r: 2.2, fill: '#8FD3C7', opacity: 0.85 },
+  { cx: 98, cy: 26, r: 2.2, fill: '#FDE8E1', opacity: 0.85 },
   { cx: 152, cy: 36, r: 2.8, fill: '#FFFFFF', opacity: 0.7 },
   { cx: 296, cy: 30, r: 3, fill: '#F2B544', opacity: 0.85 },
-  { cx: 348, cy: 48, r: 2.5, fill: '#3BA99C', opacity: 0.9 },
+  { cx: 348, cy: 48, r: 2.5, fill: '#EF6B5B', opacity: 0.9 },
   { cx: 392, cy: 76, r: 2, fill: '#FFFFFF', opacity: 0.65 },
-  { cx: 44, cy: 108, r: 2.4, fill: '#3BA99C', opacity: 0.85 },
+  { cx: 44, cy: 108, r: 2.4, fill: '#EF6B5B', opacity: 0.85 },
   { cx: 376, cy: 128, r: 3.2, fill: '#F2B544', opacity: 0.8 },
-  { cx: 74, cy: 156, r: 2, fill: '#FBF0D9', opacity: 0.7 },
-  { cx: 356, cy: 168, r: 2.2, fill: '#8FD3C7', opacity: 0.75 },
+  { cx: 74, cy: 156, r: 2, fill: '#FDF3D8', opacity: 0.7 },
+  { cx: 356, cy: 168, r: 2.2, fill: '#FDE8E1', opacity: 0.75 },
 ];
 
 /**
@@ -143,27 +143,27 @@ const WinningPrizeShowcaseCard = (props: { result: ExecuteLuckySpinResponseDto }
       )}
 
       {props.result.rewardType === 'EXTRA_SPIN' && props.result.extraSpinsWon > 0 && (
-        <span className="inline-flex h-11 items-center gap-2 rounded-full bg-[#FBF0D9] px-4 text-base font-extrabold text-[#1C1F26]">
-          <AppIcon name="star" size={18} className="text-[#D48806]" />
+        <span className="inline-flex h-11 items-center gap-2 rounded-full bg-[#FDF3D8] px-4 text-base font-extrabold text-[#23272D]">
+          <AppIcon name="star" size={18} className="text-[#D97706]" />
           <span>+{props.result.extraSpinsWon}</span>
         </span>
       )}
 
       {props.result.rewardType === 'VOUCHER' && props.result.voucherReward?.maskedCode && (
-        <span className="inline-flex items-center gap-2 rounded-xl border border-[#F2B544]/50 bg-[#FBF0D9] px-3.5 py-1.5 font-mono text-sm font-extrabold tracking-wider text-[#1C1F26]">
-          <AppIcon name="tag" size={15} className="text-[#0E7C6B]" />
+        <span className="inline-flex items-center gap-2 rounded-xl border border-[#F2B544]/50 bg-[#FDF3D8] px-3.5 py-1.5 font-mono text-sm font-extrabold tracking-wider text-[#23272D]">
+          <AppIcon name="tag" size={15} className="text-[#EF6B5B]" />
           <span>{props.result.voucherReward.maskedCode}</span>
         </span>
       )}
 
       {detailLine.length > 0 && (
-        <p className="text-xs leading-relaxed font-medium text-[#C9D1E8] sm:text-sm">
+        <p className="text-xs leading-relaxed font-medium text-[#F3EFE6] sm:text-sm">
           {detailLine}
         </p>
       )}
 
       {props.result.voucherReward?.validUntil && (
-        <p className="text-xs font-bold text-[#8FD3C7]">
+        <p className="text-xs font-bold text-[#FDE8E1]">
           {t('spin_result_voucher_expiry', {
             date: formatDateTimeVi(props.result.voucherReward.validUntil),
           })}
@@ -198,8 +198,8 @@ export const LuckySpinRewardModal = (props: {
   const isVoucherWin = props.result.rewardType === 'VOUCHER';
 
   const panelClasses = isNoPrize
-    ? 'border border-white/20 bg-[#14213D] bg-linear-to-b from-[#1F2F55] via-[#14213D] to-[#0F1A30] text-white shadow-[0_32px_80px_rgba(0,0,0,0.6)]'
-    : 'border-2 border-[#F2B544]/70 bg-[#14213D] bg-linear-to-b from-[#233766] via-[#152445] to-[#0E1930] text-white shadow-[0_32px_90px_rgba(0,0,0,0.65),0_0_48px_rgba(242,181,68,0.22)]';
+    ? 'border border-[#ECE6DA]/25 bg-[#23272D] text-white shadow-[0_32px_80px_rgba(0,0,0,0.55)]'
+    : 'border-2 border-[#EF6B5B]/70 bg-[#23272D] text-white shadow-[0_32px_90px_rgba(0,0,0,0.6),0_0_48px_rgba(239,107,91,0.22)]';
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4 sm:p-6">
@@ -208,7 +208,7 @@ export const LuckySpinRewardModal = (props: {
         tabIndex={-1}
         aria-label={tCommon('close')}
         onClick={props.onClose}
-        className="fixed inset-0 cursor-pointer bg-[#0B1324]/75 backdrop-blur-sm"
+        className="fixed inset-0 cursor-pointer bg-[#23272D]/75 backdrop-blur-sm"
       />
 
       <dialog
@@ -238,7 +238,7 @@ export const LuckySpinRewardModal = (props: {
             <span
               className={`inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-extrabold tracking-[0.16em] uppercase ${
                 isNoPrize
-                  ? 'border border-white/15 bg-white/10 text-[#C9D1E8]'
+                  ? 'border border-white/15 bg-white/10 text-[#F3EFE6]'
                   : 'border border-[#F2B544]/50 bg-[#F2B544]/20 text-[#F2B544]'
               }`}
             >
@@ -256,7 +256,7 @@ export const LuckySpinRewardModal = (props: {
 
             <p
               id={subtitleId}
-              className="text-xs leading-relaxed font-medium text-[#C9D1E8] sm:text-sm"
+              className="text-xs leading-relaxed font-medium text-[#F3EFE6] sm:text-sm"
             >
               {isNoPrize ? t('spin_result_empty_desc') : t('spin_congrats_modal_win_subtitle')}
             </p>
@@ -276,7 +276,7 @@ export const LuckySpinRewardModal = (props: {
                 variant="secondary"
                 size="md"
                 fullWidth
-                leftIcon={<AppIcon name="gift" size={16} className="text-[#0E7C6B]" />}
+                leftIcon={<AppIcon name="gift" size={16} className="text-[#EF6B5B]" />}
                 onClick={props.onOpenVouchers}
               >
                 {t('spin_congrats_open_vouchers_cta')}
