@@ -47,7 +47,7 @@ export const AuthRememberForgotRow = (props: {
     </label>
 
     <Link
-      href="/dang-nhap"
+      href="/quen-mat-khau"
       className="font-semibold text-[#D95D4C] transition-colors hover:underline"
     >
       {props.forgotLabel}

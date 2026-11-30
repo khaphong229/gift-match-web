@@ -33,8 +33,12 @@ const isAuthRoute = (pathname: string): boolean => {
   return (
     path === '/dang-nhap' ||
     path.startsWith('/dang-nhap/') ||
+    path === '/quen-mat-khau' ||
+    path.startsWith('/quen-mat-khau/') ||
     path === '/sign-in' ||
     path.startsWith('/sign-in/') ||
+    path === '/login' ||
+    path.startsWith('/login/') ||
     path === '/dang-ky' ||
     path.startsWith('/dang-ky/') ||
     path === '/dang-ki' ||
@@ -56,6 +60,17 @@ const isLandingRoute = (pathname: string): boolean => {
 };
 
 /**
+ * Kiểm tra xem pathname có phải là trang đặt lại mật khẩu hay không.
+ *
+ * @param pathname - Đường dẫn URL.
+ * @returns True nếu là route đặt lại mật khẩu.
+ */
+const isPasswordChangeRoute = (pathname: string): boolean => {
+  const path = normalizePathname(pathname);
+  return path === '/password-change' || path.startsWith('/password-change/');
+};
+
+/**
  * Middleware xử lý điều hướng và bảo vệ route.
  *
  * @param request - NextRequest từ client.
@@ -64,6 +79,11 @@ const isLandingRoute = (pathname: string): boolean => {
  */
 export default function proxy(request: NextRequest, _event?: NextFetchEvent) {
   const { pathname } = request.nextUrl;
+
+  // Cho phép truy cập trang đặt lại mật khẩu (/password-change) công khai
+  if (isPasswordChangeRoute(pathname)) {
+    return NextResponse.next();
+  }
 
   // Lấy token xác thực từ cookie (JWT token của API Gateway)
   const token = request.cookies.get('auth_token')?.value ?? request.cookies.get('token')?.value;

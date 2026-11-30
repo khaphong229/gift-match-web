@@ -529,6 +529,33 @@ const UserHeaderMobileDrawer = (props: {
   </div>
 );
 
+const resolveEffectiveTier = (
+  subscription: { entitlement?: { tier?: string }; tier?: string } | null | undefined,
+  userTier?: string,
+): string => subscription?.entitlement?.tier ?? subscription?.tier ?? userTier ?? 'FREE';
+
+const resolveDisplayUser = <T extends Record<string, unknown>>(
+  user: T | null | undefined,
+  effectiveTier: string,
+) => (user ? { ...user, tier: effectiveTier, subscriptionTier: effectiveTier } : null);
+
+const checkNavItemActive = (
+  activeNav: string | undefined,
+  item: NavItemConfig,
+  pathname: string,
+) => {
+  if (activeNav) {
+    return activeNav === item.id;
+  }
+  if (item.href === '/trang-chu') {
+    return pathname === '/trang-chu' || pathname === '/';
+  }
+  if (item.id === 'calendar') {
+    return pathname.startsWith('/lich') || pathname.startsWith('/calendar');
+  }
+  return pathname.startsWith(item.href);
+};
+
 /**
  * Standard User Header for GiftMatch client pages supporting both authenticated
  * and guest states with mock auth simulation for seamless team development.
@@ -608,30 +635,13 @@ export const UserHeader = (props: UserHeaderProps) => {
     }
   }, [billingStatus, billingSubscription, dispatch, isAuthenticated]);
 
-  const effectiveTier =
-    billingSubscription?.entitlement?.tier ?? billingSubscription?.tier ?? user?.tier ?? 'FREE';
-  const displayUser = user
-    ? {
-        ...user,
-        tier: effectiveTier,
-        subscriptionTier: effectiveTier,
-      }
-    : null;
+  const effectiveTier = resolveEffectiveTier(billingSubscription, user?.tier);
+  const displayUser = resolveDisplayUser(user, effectiveTier);
 
   const coinBalance = props.coinBalance ?? walletAvailableCoin ?? user?.coinBalance ?? 0;
 
-  const isCurrentActive = (item: NavItemConfig) => {
-    if (props.activeNav) {
-      return props.activeNav === item.id;
-    }
-    if (item.href === '/trang-chu') {
-      return pathname === '/trang-chu' || pathname === '/';
-    }
-    if (item.id === 'calendar') {
-      return pathname.startsWith('/lich') || pathname.startsWith('/calendar');
-    }
-    return pathname.startsWith(item.href);
-  };
+  const isCurrentActive = (item: NavItemConfig) =>
+    checkNavItemActive(props.activeNav, item, pathname);
 
   const handleNotificationItemClick = (item: NotificationItem) => {
     if (!item.isRead) {

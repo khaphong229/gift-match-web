@@ -4,10 +4,12 @@
 
 import { axiosClient } from '@/libs/AxiosClient';
 import type {
+  ForgotPasswordPayload,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
   ResendOtpPayload,
+  ResetPasswordPayload,
   VerifyOtpPayload,
 } from '../types';
 
@@ -57,5 +59,23 @@ export const authApi = {
    */
   async resendOtp(payload: ResendOtpPayload): Promise<void> {
     await axiosClient.post('/auth/email/resend-otp', payload);
+  },
+
+  /**
+   * Đặt lại mật khẩu mới bằng mã hash xác thực qua API Gateway (/auth/reset/password).
+   *
+   * @param payload - Thông tin đặt lại mật khẩu gồm password và hash.
+   */
+  async resetPassword(payload: ResetPasswordPayload): Promise<void> {
+    await axiosClient.post('/auth/reset/password', payload);
+  },
+
+  /**
+   * Gửi yêu cầu nhận liên kết đặt lại mật khẩu qua email (/auth/forgot/password).
+   *
+   * @param payload - Thông tin yêu cầu gồm email.
+   */
+  async forgotPassword(payload: ForgotPasswordPayload): Promise<void> {
+    await axiosClient.post('/auth/forgot/password', payload);
   },
 };
