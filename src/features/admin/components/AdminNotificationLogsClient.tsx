@@ -1080,9 +1080,6 @@ const TestModal: React.FC<TestModalProps> = (props) => {
   );
 };
 
-const getErrorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error && error.message.length > 0 ? error.message : fallback;
-
 export const AdminNotificationLogsClient: React.FC = () => {
   const [logs, setLogs] = useState<AdminNotificationLogItem[]>([]);
   const [total, setTotal] = useState<number>(0);

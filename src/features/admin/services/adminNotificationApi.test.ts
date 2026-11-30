@@ -74,11 +74,10 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
 
     const result = await resendNotification(6, 'tranghz@giftmatch.vn');
     const [firstCall] = fetchSpy.mock.calls;
-    const calledUrl = readCalledUrl(firstCall?.[0]);
+    const calledUrl = toUrlString(firstCall?.[0]);
     const calledOpts = firstCall?.[1];
-    const bodyText = typeof calledOpts?.body === 'string' ? calledOpts.body : '{}';
 
-    expect(toUrlString(calledUrl)).toContain('/api/v1/admin/notification-logs/6/resend');
+    expect(calledUrl).toContain('/api/v1/admin/notification-logs/6/resend');
     expect(calledOpts?.method).toBe('POST');
     expect(JSON.parse(readBody(calledOpts))).toStrictEqual({
       customTargetEmail: 'tranghz@giftmatch.vn',

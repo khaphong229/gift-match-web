@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { axiosClient } from '@/libs/AxiosClient';
 import { recipientApi } from './recipientApi';
 

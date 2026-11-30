@@ -21,6 +21,7 @@ import { CoinBadge } from '@/components/ui/CoinBadge';
 import { InitialsAvatar } from '@/components/ui/InitialsAvatar';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { AuthUser } from '@/features/auth/types';
+import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
 import { NotificationSettingsModal } from '@/features/notification/components/NotificationSettingsModal';
 import {
   closeSettingsModal,
@@ -736,7 +737,7 @@ export const UserHeader = (props: UserHeaderProps) => {
               />
 
               <UserProfileDropdown
-                user={user}
+                user={displayUser}
                 isAdmin={isAdmin}
                 isOpen={profileDropdownOpen}
                 onToggle={() => {
@@ -823,122 +824,19 @@ export const UserHeader = (props: UserHeaderProps) => {
 
         {/* Mobile Drawer Dropdown */}
         {mobileMenuOpen && (
-          <div className="absolute top-[76px] right-0 left-0 z-50 flex flex-col gap-2 border-b border-[#E2DED6] bg-white p-5 shadow-2xl xl:hidden">
-            {isAuthenticated && user && (
-              <div className="flex items-center justify-between rounded-2xl bg-[#F7F5F0] p-3">
-                <div className="flex items-center gap-3">
-                  <InitialsAvatar
-                    initials={user.initials}
-                    size="sm"
-                    bgColor="#0E7C6B"
-                    textColor="#FFFFFF"
-                  />
-                  <div>
-                    <p className="text-sm font-bold text-[#1C1F26]">{user.name}</p>
-                    <p className="text-xs text-[#7C8293]">{user.tier}</p>
-                  </div>
-                </div>
-                <CoinBadge amount={user.coinBalance} href="/vi-xu" />
-              </div>
-            )}
-
-            <div className="mt-2 flex flex-col gap-1">
-              {navItems.map((item) => {
-                const active = isCurrentActive(item);
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
-                      active ? 'bg-[#E2F1EE] text-[#0E7C6B]' : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-              {isAuthenticated && (
-                <>
-                  <Link
-                    href="/goi-cao-cap"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex items-center justify-between rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
-                      pathname.startsWith('/goi-cao-cap')
-                        ? 'bg-[#E2F1EE] text-[#0E7C6B]'
-                        : 'text-[#1C1F26] hover:bg-[#F7F5F0]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <SparkleIcon size={18} className="text-[#E0A334]" />
-                      <span>Gói cao cấp</span>
-                    </span>
-                    {user?.tier === 'FREE' && (
-                      <span className="rounded-full bg-[#FBF0D9] px-2.5 py-0.5 text-xs font-extrabold text-[#7A5300]">
-                        PRO
-                      </span>
-                    )}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleOpenBankAccountsModal}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-3 text-left text-base font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
-                  >
-                    <AppIcon name="wallet" size={18} className="text-[#0E7C6B]" />
-                    <span>Tài khoản ngân hàng</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      handleOpenSettings();
-                    }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-4 py-3 text-left text-base font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
-                  >
-                    <SettingsIcon size={18} className="text-[#0E7C6B]" />
-                    <span>Cấu hình thông báo</span>
-                  </button>
-                </>
-              )}
-            </div>
-
-            <div className="mt-2 border-t border-[#E2DED6] pt-3">
-              {isAuthenticated ? (
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full rounded-xl bg-[#FEECEC] py-2.5 text-center text-sm font-bold text-[#E5484D]"
-                >
-                  Đăng xuất tài khoản
-                </button>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <Link
-                    href="/dang-nhap"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                    }}
-                    className="rounded-xl bg-[#0E7C6B] py-2.5 text-center text-sm font-bold text-white shadow-sm"
-                  >
-                    Đăng nhập
-                  </Link>
-                  <Link
-                    href="/dang-ky"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                    }}
-                    className="rounded-xl border border-[#DAD6CE] py-2 text-center text-sm font-bold text-[#1C1F26]"
-                  >
-                    Đăng ký
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
+          <UserHeaderMobileDrawer
+            isAuthenticated={isAuthenticated}
+            displayUser={displayUser}
+            coinBalance={coinBalance}
+            effectiveTier={effectiveTier}
+            pathname={pathname}
+            isCurrentActive={isCurrentActive}
+            onClose={() => {
+              setMobileMenuOpen(false);
+            }}
+            onOpenBankAccounts={handleOpenBankAccountsModal}
+            onLogout={handleLogout}
+          />
         )}
       </header>
 

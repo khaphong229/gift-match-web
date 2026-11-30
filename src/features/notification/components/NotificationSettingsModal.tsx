@@ -127,49 +127,6 @@ const SwitchToggle = (props: {
   </div>
 );
 
-const buildReminderFormDefaults = (
-  settings: NotificationSettings | null,
-): Partial<NotificationSettings> => ({
-  remindEvent7Days: settings?.remindEvent7Days ?? true,
-  remindEvent3Days: settings?.remindEvent3Days ?? true,
-  remindEvent1Day: settings?.remindEvent1Day ?? true,
-  remindEventSameDay: settings?.remindEventSameDay ?? false,
-  giftRecommendations: settings?.giftRecommendations ?? true,
-  priceDropAlerts: settings?.priceDropAlerts ?? false,
-});
-
-const buildChannelFormDefaults = (
-  settings: NotificationSettings | null,
-): Partial<NotificationSettings> => ({
-  promotionsAndVouchers: settings?.promotionsAndVouchers ?? false,
-  dailyCheckinReminder: settings?.dailyCheckinReminder ?? true,
-  luckySpinReminder: settings?.luckySpinReminder ?? false,
-  channelInApp: settings?.channelInApp ?? true,
-  channelWebPush: settings?.channelWebPush ?? true,
-  channelEmail: settings?.channelEmail ?? true,
-});
-
-const buildInitialNotificationFormData = (
-  settings: NotificationSettings | null,
-): Partial<NotificationSettings> => ({
-  ...buildReminderFormDefaults(settings),
-  ...buildChannelFormDefaults(settings),
-});
-
-const syncWebPushPreference = async (enabled: boolean) => {
-  if (enabled) {
-    const res = await subscribeToPushNotifications();
-    if (!res.success && res.permission === 'denied') {
-      console.warn(
-        'Trình duyệt đang chặn thông báo. Vui lòng bật lại quyền Thông báo trên thanh địa chỉ trình duyệt để kích hoạt.',
-      );
-    }
-    return;
-  }
-
-  await unsubscribeFromPushNotifications();
-};
-
 export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   isOpen,
   settings,
