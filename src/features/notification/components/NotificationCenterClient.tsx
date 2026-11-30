@@ -30,7 +30,9 @@ export const NotificationCenterClient: FC = () => {
   const dispatch = useAppDispatch();
   const { user } = useAuth();
   const currentUserId = user?.id ? Number(user.id) : 5;
-  const currentUserEmail = user?.email || 'tranghz2003@gmail.com';
+  const userEmail = user?.email;
+  const currentUserEmail =
+    userEmail === undefined || userEmail === '' ? 'tranghz2003@gmail.com' : userEmail;
 
   const { items, unreadCount, categoryCounts, selectedCategory, settings } = useAppSelector(
     (state) => state.notification,

@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function CalendarPage() {
+export default function CalendarPage() {
   return (
     <UserLayout activeNav="calendar" showFooter>
       <CalendarPageClient />

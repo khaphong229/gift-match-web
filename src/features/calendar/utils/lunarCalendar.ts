@@ -158,8 +158,10 @@ export function getLunarDate(
 
 /**
  * Chuyển số ngày Julius ngược về ngày Dương lịch
+ * @param jd Số ngày Julius
+ * @returns Ngày Dương lịch tương ứng
  */
-export function jdToDate(jd: number): SolarDateResult {
+function jdToDate(jd: number): SolarDateResult {
   const a = jd + 32_044;
   const b = Math.floor((4 * a + 3) / 146_097);
   const c = a - Math.floor((146_097 * b) / 4);
@@ -178,6 +180,7 @@ export function jdToDate(jd: number): SolarDateResult {
  * @param lunarMonth Tháng Âm lịch (1 - 12)
  * @param lunarYear Năm Âm lịch
  * @param isLeap Có phải tháng nhuận hay không (mặc định false)
+ * @returns Ngày Dương lịch tương ứng
  */
 export function convertLunarToSolar(
   lunarDay: number,

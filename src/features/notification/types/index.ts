@@ -49,7 +49,13 @@ export type NotificationSettings = {
 
   // Tùy chọn: Điểm danh & Gift Coin
   dailyCheckinReminder: boolean;
+  dailyCheckinRemindTime?: string;
   luckySpinReminder: boolean;
+
+  // Tùy chọn: Sự kiện đặc biệt & Ngày lễ cả nước (20/11, 20/10, 8/3, Tết...)
+  remindSpecialHolidays?: boolean;
+  specialHolidayRemindTime?: string;
+  specialHolidayDaysBefore?: number;
 
   // Kênh nhận thông báo
   channelWebPush: boolean;

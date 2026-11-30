@@ -6,6 +6,16 @@ import {
   triggerCronScan,
 } from './adminNotificationApi';
 
+const toUrlString = (input: string | URL | Request | undefined): string => {
+  if (input === undefined || typeof input === 'string') {
+    return input ?? '';
+  }
+  return input instanceof URL ? input.href : input.url;
+};
+
+const readBody = (init: RequestInit | undefined): string =>
+  typeof init?.body === 'string' ? init.body : '{}';
+
 describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -33,10 +43,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
       limit: 20,
     };
 
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
-      ok: true,
-      json: async () => mockResponse,
-    } as Response);
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(Response.json(mockResponse));
     vi.stubGlobal('fetch', fetchSpy);
 
     const result = await fetchAdminNotificationLogs({
@@ -49,9 +56,9 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
 
     const [firstCall] = fetchSpy.mock.calls;
     const [calledUrl] = firstCall ?? [];
-    expect(String(calledUrl)).toContain('/api/v1/admin/notification-logs');
-    expect(String(calledUrl)).toContain('channel=EMAIL');
-    expect(String(calledUrl)).toContain('sendStatus=SENT');
+    expect(toUrlString(calledUrl)).toContain('/api/v1/admin/notification-logs');
+    expect(toUrlString(calledUrl)).toContain('channel=EMAIL');
+    expect(toUrlString(calledUrl)).toContain('sendStatus=SENT');
     expect(result.items[0]?.targetEmail).toBe('tranghz@giftmatch.vn');
   });
 
@@ -62,19 +69,16 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
       log: { id: 6, sendStatus: 'SENT', targetEmail: 'tranghz@giftmatch.vn' },
     };
 
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
-      ok: true,
-      json: async () => mockRes,
-    } as Response);
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(Response.json(mockRes));
     vi.stubGlobal('fetch', fetchSpy);
 
     const result = await resendNotification(6, 'tranghz@giftmatch.vn');
     const [firstCall] = fetchSpy.mock.calls;
     const [calledUrl, calledOpts] = firstCall ?? [];
 
-    expect(String(calledUrl)).toContain('/api/v1/admin/notification-logs/6/resend');
-    expect((calledOpts as RequestInit)?.method).toBe('POST');
-    expect(JSON.parse(String((calledOpts as RequestInit)?.body ?? '{}'))).toStrictEqual({
+    expect(toUrlString(calledUrl)).toContain('/api/v1/admin/notification-logs/6/resend');
+    expect(calledOpts?.method).toBe('POST');
+    expect(JSON.parse(readBody(calledOpts))).toStrictEqual({
       customTargetEmail: 'tranghz@giftmatch.vn',
     });
     expect(result.success).toBeTruthy();
@@ -87,10 +91,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
       log: { id: 7, sendStatus: 'SENT' },
     };
 
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
-      ok: true,
-      json: async () => mockRes,
-    } as Response);
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(Response.json(mockRes));
     vi.stubGlobal('fetch', fetchSpy);
 
     const result = await testDispatchNotification({
@@ -102,7 +103,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
 
     const [firstCall] = fetchSpy.mock.calls;
     const [calledUrl] = firstCall ?? [];
-    expect(String(calledUrl)).toContain('/api/v1/admin/notification-logs/test-dispatch');
+    expect(toUrlString(calledUrl)).toContain('/api/v1/admin/notification-logs/test-dispatch');
     expect(result.success).toBeTruthy();
   });
 
@@ -115,10 +116,7 @@ describe('AdminNotificationApi (M06 Multi-channel Notification Logs)', () => {
       logsCreated: 2,
     };
 
-    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue({
-      ok: true,
-      json: async () => mockRes,
-    } as Response);
+    const fetchSpy = vi.fn<typeof fetch>().mockResolvedValue(Response.json(mockRes));
     vi.stubGlobal('fetch', fetchSpy);
 
     const result = await triggerCronScan(true);

@@ -13,16 +13,16 @@ const baseConfig: NextConfig = {
     position: 'bottom-right',
   },
   poweredByHeader: false,
-  async rewrites() {
+  rewrites() {
     const configuredApiGatewayUrl =
       process.env.API_GATEWAY_URL ??
       process.env.NEXT_PUBLIC_API_GATEWAY_URL ??
       'http://localhost:8080';
     const apiGatewayUrl = configuredApiGatewayUrl
-      .replace(/\/+$/, '')
-      .replace(/\/api(?:\/v1)?$/, '');
+      .replace(/\/+$/u, '')
+      .replace(/\/api(?:\/v1)?$/u, '');
 
-    return [
+    return Promise.resolve([
       {
         source: '/api/v1/:path*',
         destination: `${apiGatewayUrl}/api/v1/:path*`,
@@ -31,7 +31,7 @@ const baseConfig: NextConfig = {
         source: '/api/:path*',
         destination: `${apiGatewayUrl}/api/v1/:path*`,
       },
-    ];
+    ]);
   },
   reactStrictMode: true,
   reactCompiler: process.env.NODE_ENV === 'production', // Keep the development environment fast

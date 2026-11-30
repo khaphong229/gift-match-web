@@ -92,15 +92,19 @@ const UserNotificationsDropdown = (props: {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
     const handlePointerDown = (event: PointerEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const { target } = event;
+      if (
+        containerRef.current &&
+        target instanceof Node &&
+        !containerRef.current.contains(target)
+      ) {
         onToggle();
       }
     };
-    document.addEventListener('pointerdown', handlePointerDown);
+    if (isOpen) {
+      document.addEventListener('pointerdown', handlePointerDown);
+    }
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
     };
@@ -449,24 +453,23 @@ export const UserHeader = (props: UserHeaderProps) => {
   };
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      return;
-    }
-
-    const uid = user?.id ? Number(user.id) : 5;
-    void dispatch(fetchNotifications({ userId: uid }));
-    if (
-      props.coinBalance === undefined &&
-      walletAvailableCoin === undefined &&
-      walletOverviewStatus === 'idle'
-    ) {
-      void dispatch(fetchWalletOverview());
-    }
-
-    // Tự động kiểm tra và cập nhật số lượng thông báo mới mỗi 15 giây
-    const pollTimer = setInterval(() => {
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
+    if (isAuthenticated) {
+      const uid = user?.id ? Number(user.id) : 5;
       void dispatch(fetchNotifications({ userId: uid }));
-    }, 15_000);
+      if (
+        props.coinBalance === undefined &&
+        walletAvailableCoin === undefined &&
+        walletOverviewStatus === 'idle'
+      ) {
+        void dispatch(fetchWalletOverview());
+      }
+
+      // Tự động kiểm tra và cập nhật số lượng thông báo mới mỗi 15 giây
+      pollTimer = setInterval(() => {
+        void dispatch(fetchNotifications({ userId: uid }));
+      }, 15_000);
+    }
 
     return () => {
       clearInterval(pollTimer);

@@ -21,7 +21,7 @@ export const HomeHeroBanner = (props: { className?: string }) => {
 
   const displayName = user?.firstName ?? user?.name ?? 'bạn';
 
-  const handleSearchSubmit = (e?: React.FormEvent) => {
+  const handleSearchSubmit = (e?: React.SyntheticEvent<HTMLFormElement>) => {
     e?.preventDefault();
     const query = searchQuery.trim();
     if (query) {

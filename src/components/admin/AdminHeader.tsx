@@ -106,7 +106,9 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
 
         <p className="mt-1 truncate text-xs font-bold text-[#1C1F26]">{log.title}</p>
         <div className="flex items-center justify-between text-[11px] text-[#5B6170]">
-          <span className="truncate">Gửi tới: {log.targetEmail || 'N/A'}</span>
+          <span className="truncate">
+            Gửi tới: {log.targetEmail?.length ? log.targetEmail : 'N/A'}
+          </span>
           {(log.retryCount ?? 0) > 0 && (
             <span className="font-semibold text-[#A46700]">(Thử lại: {log.retryCount})</span>
           )}
@@ -171,11 +173,13 @@ export const AdminHeader = (props: AdminHeaderProps) => {
   }, []);
 
   useEffect(() => {
-    if (!isDropdownOpen) {
-      return;
-    }
     const handlePointerDown = (event: PointerEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        isDropdownOpen &&
+        dropdownRef.current &&
+        event.target instanceof Node &&
+        !dropdownRef.current.contains(event.target)
+      ) {
         setIsDropdownOpen(false);
       }
     };

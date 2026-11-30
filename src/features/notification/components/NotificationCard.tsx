@@ -93,6 +93,8 @@ export const NotificationCard: FC<NotificationCardProps> = ({
   // Tự cập nhật "x phút trước" mà không cần reload
   const now = useNow(60_000);
   const timeText = formatRelativeTime(notification.createdAt, now.getTime());
+  // Nhãn rỗng cũng dùng nhãn mặc định
+  const actionLabel = notification.actionLabel === '' ? null : notification.actionLabel;
 
   const handleCardClick = () => {
     if (isUnread) {
@@ -101,6 +103,8 @@ export const NotificationCard: FC<NotificationCardProps> = ({
   };
 
   return (
+    // Card click is a mouse shortcut for mark-as-read; making <article> focusable/keyboard-operable would change UX
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
       onClick={handleCardClick}
       className={`group relative flex cursor-pointer items-center gap-4 rounded-[20px] p-4 transition-all sm:p-5 ${
@@ -154,7 +158,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
             }}
             className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-4 text-sm font-bold whitespace-nowrap text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#F7F5F0] hover:text-[#0E7C6B] active:scale-98"
           >
-            {notification.actionLabel || 'Xem ngay'}
+            {actionLabel ?? 'Xem ngay'}
           </Link>
         )}
 

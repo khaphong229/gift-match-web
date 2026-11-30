@@ -1,12 +1,12 @@
 // Dịch vụ Quản lý Web Push Notification Client-side (M06)
 
 const REMINDER_API_URL =
-  process.env.NEXT_PUBLIC_REMINDER_API_URL ||
-  process.env.NEXT_PUBLIC_API_URL ||
-  'http://localhost:3004';
+  [process.env.NEXT_PUBLIC_REMINDER_API_URL, process.env.NEXT_PUBLIC_API_URL].find(
+    (url) => url !== undefined && url !== '',
+  ) ?? 'http://localhost:3004';
 
 // Chuyển đổi VAPID public key base64 URL-safe sang Uint8Array theo chuẩn Web Push spec
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replaceAll('-', '+').replaceAll('_', '/');
   const rawData = window.atob(base64);
@@ -40,6 +40,35 @@ async function getOrRegisterServiceWorker(): Promise<ServiceWorkerRegistration |
   }
 }
 
+// Trích xuất publicKey từ phản hồi (hỗ trợ cả dạng bọc trong `data`)
+function extractPublicKey(json: unknown): string | undefined {
+  const rawData: unknown =
+    typeof json === 'object' && json !== null && 'data' in json && json.data ? json.data : json;
+  if (
+    typeof rawData === 'object' &&
+    rawData !== null &&
+    'publicKey' in rawData &&
+    typeof rawData.publicKey === 'string' &&
+    rawData.publicKey !== ''
+  ) {
+    return rawData.publicKey;
+  }
+  return undefined;
+}
+
+// Lấy message từ lỗi bị ném ra, hoặc dùng thông điệp mặc định
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
+
 // Lấy VAPID Public Key từ backend reminder-service
 async function fetchVapidPublicKey(): Promise<string> {
   const DEFAULT_KEY =
@@ -49,10 +78,8 @@ async function fetchVapidPublicKey(): Promise<string> {
     if (!res.ok) {
       return DEFAULT_KEY;
     }
-    const json = await res.json();
-    const rawData =
-      json && typeof json === 'object' && 'data' in json && json.data ? json.data : json;
-    return rawData?.publicKey || DEFAULT_KEY;
+    const json: unknown = await res.json();
+    return extractPublicKey(json) ?? DEFAULT_KEY;
   } catch {
     return DEFAULT_KEY;
   }
@@ -119,7 +146,7 @@ export async function subscribeToPushNotifications(
     const convertedKey = urlBase64ToUint8Array(vapidKey);
     const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: convertedKey as unknown as BufferSource,
+      applicationServerKey: convertedKey,
     });
 
     const subJson = subscription.toJSON();
@@ -169,7 +196,7 @@ export async function subscribeToPushNotifications(
       message: 'Bật thông báo Web Push thành công!',
     };
   } catch (error: unknown) {
-    const errMsg = (error as Error)?.message ?? 'Lỗi khi kích hoạt Push Manager';
+    const errMsg = getErrorMessage(error, 'Lỗi khi kích hoạt Push Manager');
     return {
       success: false,
       permission: 'granted',

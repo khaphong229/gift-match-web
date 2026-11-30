@@ -30,10 +30,7 @@ export const getCalendarMonthEvents = (
   events.flatMap((event) => {
     // Với sự kiện Âm lịch: kiểm tra theo ngày Dương lịch diễn ra tiếp theo (nextOccurrenceSolar)
     if (event.calendarType === 'LUNAR' && event.nextOccurrenceSolar) {
-      const parts = event.nextOccurrenceSolar.split('-').map(Number);
-      const occYear = parts[0];
-      const occMonth = parts[1];
-      const occDay = parts[2];
+      const [occYear, occMonth, occDay] = event.nextOccurrenceSolar.split('-').map(Number);
       if (
         occYear !== undefined &&
         occMonth !== undefined &&

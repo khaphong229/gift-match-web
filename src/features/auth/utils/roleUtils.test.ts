@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { AuthUser } from '../types';
 import { isAdminUser } from './roleUtils';
 
+const createUser = (overrides: Pick<AuthUser, 'id' | 'email'> & Partial<AuthUser>): AuthUser => ({
+  name: '',
+  initials: '',
+  coinBalance: 0,
+  tier: '',
+  notificationsCount: 0,
+  ...overrides,
+});
+
 describe('roleUtils - isAdminUser', () => {
   it('returns false when user is null or undefined', () => {
     expect(isAdminUser(null)).toBeFalsy();
@@ -9,33 +18,33 @@ describe('roleUtils - isAdminUser', () => {
   });
 
   it('returns false when user has no role defined', () => {
-    const user = { id: 1, email: 'test@example.com' } as AuthUser;
+    const user = createUser({ id: 1, email: 'test@example.com' });
     expect(isAdminUser(user)).toBeFalsy();
   });
 
   it('returns true when role is string "admin" or "ADMIN"', () => {
-    const user1 = { id: 1, email: 'admin@giftmatch.vn', role: 'admin' } as AuthUser;
-    const user2 = { id: 2, email: 'admin2@giftmatch.vn', role: 'ADMIN' } as AuthUser;
+    const user1 = createUser({ id: 1, email: 'admin@giftmatch.vn', role: 'admin' });
+    const user2 = createUser({ id: 2, email: 'admin2@giftmatch.vn', role: 'ADMIN' });
     expect(isAdminUser(user1)).toBeTruthy();
     expect(isAdminUser(user2)).toBeTruthy();
   });
 
   it('returns false when role is regular string "user"', () => {
-    const user = { id: 3, email: 'user@giftmatch.vn', role: 'user' } as AuthUser;
+    const user = createUser({ id: 3, email: 'user@giftmatch.vn', role: 'user' });
     expect(isAdminUser(user)).toBeFalsy();
   });
 
   it('returns true when role is object with id 1 or name "admin"', () => {
-    const userWithId = {
+    const userWithId = createUser({
       id: 4,
       email: 'admin@giftmatch.vn',
       role: { id: 1, name: 'Admin' },
-    } as AuthUser;
-    const userWithName = {
+    });
+    const userWithName = createUser({
       id: 5,
       email: 'admin2@giftmatch.vn',
       role: { id: 99, name: 'admin' },
-    } as AuthUser;
+    });
     expect(isAdminUser(userWithId)).toBeTruthy();
     expect(isAdminUser(userWithName)).toBeTruthy();
   });

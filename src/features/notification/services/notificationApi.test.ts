@@ -1,21 +1,20 @@
-import type { AxiosInstance } from 'axios';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AxiosHeaders } from 'axios';
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axiosClient } from '@/libs/AxiosClient';
 import { notificationApi } from './notificationApi';
 
-vi.mock(import('@/libs/AxiosClient'), () => ({
-  axiosClient: {
-    get: vi.fn(),
-    post: vi.fn(),
-    patch: vi.fn(),
-    put: vi.fn(),
-    delete: vi.fn(),
-  } as unknown as AxiosInstance,
-}));
+const createResponse = <T>(data: T): AxiosResponse<T> => ({
+  data,
+  status: 200,
+  statusText: 'OK',
+  headers: new AxiosHeaders(),
+  config: { headers: new AxiosHeaders() } satisfies InternalAxiosRequestConfig,
+});
 
-describe('notificationApi', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe('notification API service', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('fetches notifications with category params', async () => {
@@ -24,10 +23,10 @@ describe('notificationApi', () => {
       total: 1,
       unreadCount: 1,
     };
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: mockData });
+    const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce(createResponse(mockData));
 
     const result = await notificationApi.getNotifications({ category: 'REMINDER' });
-    expect(axiosClient.get).toHaveBeenCalledWith('/v1/notifications', {
+    expect(getSpy).toHaveBeenCalledWith('/v1/notifications', {
       params: { category: 'REMINDER' },
     });
     expect(result).toStrictEqual(mockData);
@@ -35,10 +34,12 @@ describe('notificationApi', () => {
 
   it('marks a notification as read via PATCH', async () => {
     const mockUpdated = { id: 1, isRead: true };
-    vi.mocked(axiosClient.patch).mockResolvedValueOnce({ data: mockUpdated });
+    const patchSpy = vi
+      .spyOn(axiosClient, 'patch')
+      .mockResolvedValueOnce(createResponse(mockUpdated));
 
     const result = await notificationApi.markAsRead(1);
-    expect(axiosClient.patch).toHaveBeenCalledWith(
+    expect(patchSpy).toHaveBeenCalledWith(
       '/v1/notifications/1/read',
       {},
       {
@@ -50,10 +51,12 @@ describe('notificationApi', () => {
 
   it('marks all notifications as read via PATCH', async () => {
     const mockResponse = { success: true, updatedCount: 2, unreadCount: 0 };
-    vi.mocked(axiosClient.patch).mockResolvedValueOnce({ data: mockResponse });
+    const patchSpy = vi
+      .spyOn(axiosClient, 'patch')
+      .mockResolvedValueOnce(createResponse(mockResponse));
 
     const result = await notificationApi.markAllAsRead(5);
-    expect(axiosClient.patch).toHaveBeenCalledWith(
+    expect(patchSpy).toHaveBeenCalledWith(
       '/v1/notifications/read-all',
       {},
       {
@@ -66,10 +69,10 @@ describe('notificationApi', () => {
   it('updates notification settings via PUT', async () => {
     const payload = { remindEvent7Days: false };
     const mockResponse = { ...payload, accountSecurity: true };
-    vi.mocked(axiosClient.put).mockResolvedValueOnce({ data: mockResponse });
+    const putSpy = vi.spyOn(axiosClient, 'put').mockResolvedValueOnce(createResponse(mockResponse));
 
     const result = await notificationApi.updateSettings(payload);
-    expect(axiosClient.put).toHaveBeenCalledWith('/v1/notifications/settings', payload, {
+    expect(putSpy).toHaveBeenCalledWith('/v1/notifications/settings', payload, {
       params: { userId: 5 },
     });
     expect(result).toStrictEqual(mockResponse);

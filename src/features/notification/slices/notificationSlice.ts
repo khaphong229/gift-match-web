@@ -23,7 +23,11 @@ export const initialNotificationSettings: NotificationSettings = {
   priceDropAlerts: true,
   promotionsAndVouchers: false,
   dailyCheckinReminder: true,
+  dailyCheckinRemindTime: '21:00',
   luckySpinReminder: true,
+  remindSpecialHolidays: true,
+  specialHolidayRemindTime: '08:00',
+  specialHolidayDaysBefore: 3,
   channelWebPush: false,
   channelEmail: true,
   channelInApp: true,
@@ -47,6 +51,25 @@ const initialState: NotificationState = {
   isSettingsModalOpen: false,
 };
 
+/**
+ * Lấy thông điệp lỗi từ giá trị bị ném ra, hoặc dùng thông điệp mặc định khi không có.
+ * @param error - Giá trị lỗi bị ném ra
+ * @param fallback - Thông điệp mặc định
+ * @returns Thông điệp lỗi
+ */
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    error.message !== ''
+  ) {
+    return error.message;
+  }
+  return fallback;
+};
+
 export const fetchNotifications = createAsyncThunk<
   {
     items: NotificationItem[];
@@ -59,14 +82,14 @@ export const fetchNotifications = createAsyncThunk<
       SYSTEM: number;
     };
   },
-  { userId?: number; category?: NotificationCategory } | undefined
+  { userId?: number; category?: NotificationCategory } | undefined,
+  { rejectValue: string }
 >('notification/fetchNotifications', async (params, { rejectWithValue }) => {
   try {
     const res = await notificationApi.getNotifications(params);
     return res;
   } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể tải danh sách thông báo.');
+    return rejectWithValue(getErrorMessage(error, 'Không thể tải danh sách thông báo.'));
   }
 });
 
@@ -80,8 +103,7 @@ export const markAsReadThunk = createAsyncThunk<
     const res = await notificationApi.markAsRead(id, userId);
     return res;
   } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể đánh dấu đã đọc.');
+    return rejectWithValue(getErrorMessage(error, 'Không thể đánh dấu đã đọc.'));
   }
 });
 
@@ -92,8 +114,7 @@ export const markAllAsReadThunk = createAsyncThunk<{ success: boolean }, number 
       const res = await notificationApi.markAllAsRead(userId);
       return res;
     } catch (error) {
-      const err = error as { message?: string };
-      return rejectWithValue(err.message || 'Không thể đánh dấu đã đọc tất cả.');
+      return rejectWithValue(getErrorMessage(error, 'Không thể đánh dấu đã đọc tất cả.'));
     }
   },
 );
@@ -108,8 +129,7 @@ export const deleteNotificationThunk = createAsyncThunk<
     await notificationApi.deleteNotification(id, userId);
     return id;
   } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể xóa thông báo.');
+    return rejectWithValue(getErrorMessage(error, 'Không thể xóa thông báo.'));
   }
 });
 
@@ -120,8 +140,7 @@ export const fetchNotificationSettings = createAsyncThunk<NotificationSettings>(
       const res = await notificationApi.getSettings();
       return res;
     } catch (error) {
-      const err = error as { message?: string };
-      return rejectWithValue(err.message || 'Không thể tải cài đặt thông báo.');
+      return rejectWithValue(getErrorMessage(error, 'Không thể tải cài đặt thông báo.'));
     }
   },
 );
@@ -134,8 +153,7 @@ export const updateNotificationSettingsThunk = createAsyncThunk<
     const res = await notificationApi.updateSettings(payload);
     return res;
   } catch (error) {
-    const err = error as { message?: string };
-    return rejectWithValue(err.message || 'Không thể lưu cài đặt thông báo.');
+    return rejectWithValue(getErrorMessage(error, 'Không thể lưu cài đặt thông báo.'));
   }
 });
 
@@ -182,7 +200,7 @@ export const notificationSlice = createSlice({
       })
       .addCase(fetchNotifications.rejected, (state, action) => {
         state.status = 'failed';
-        state.errorMessage = action.payload as string;
+        state.errorMessage = action.payload ?? null;
       });
 
     // markAsReadThunk

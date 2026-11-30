@@ -14,6 +14,8 @@ import type {
 export const notificationApi = {
   /**
    * Lấy danh sách thông báo theo bộ lọc
+   * @param params - Bộ lọc (userId, category, isRead, page, limit)
+   * @returns Danh sách thông báo đã chuẩn hóa
    */
   async getNotifications(params?: {
     userId?: number;
@@ -48,6 +50,9 @@ export const notificationApi = {
 
   /**
    * Đánh dấu 1 thông báo là đã đọc
+   * @param id - ID thông báo
+   * @param userId - ID người dùng
+   * @returns Thông báo sau khi cập nhật
    */
   async markAsRead(id: number, userId?: number): Promise<NotificationItem> {
     const res = await axiosClient.patch<NotificationItem>(
@@ -62,6 +67,8 @@ export const notificationApi = {
 
   /**
    * Đánh dấu tất cả thông báo là đã đọc
+   * @param userId - ID người dùng
+   * @returns Kết quả cập nhật và số thông báo chưa đọc còn lại
    */
   async markAllAsRead(
     userId?: number,
@@ -76,6 +83,9 @@ export const notificationApi = {
 
   /**
    * Xóa 1 thông báo (chỉ thông báo không bắt buộc)
+   * @param id - ID thông báo
+   * @param userId - ID người dùng
+   * @returns Kết quả xóa
    */
   async deleteNotification(id: number, userId?: number): Promise<{ deleted: boolean; id: number }> {
     const res = await axiosClient.delete<{ deleted: boolean; id: number }>(
@@ -87,6 +97,8 @@ export const notificationApi = {
 
   /**
    * Lấy cấu hình bật/tắt nhận thông báo của người dùng
+   * @param userId - ID người dùng
+   * @returns Cấu hình thông báo
    */
   async getSettings(userId?: number): Promise<NotificationSettings> {
     const res = await axiosClient.get<NotificationSettings>('/v1/notifications/settings', {
@@ -97,6 +109,9 @@ export const notificationApi = {
 
   /**
    * Cập nhật cấu hình thông báo tùy chọn
+   * @param payload - Các trường cấu hình cần cập nhật
+   * @param userId - ID người dùng
+   * @returns Cấu hình thông báo sau khi cập nhật
    */
   async updateSettings(
     payload: Partial<NotificationSettings>,

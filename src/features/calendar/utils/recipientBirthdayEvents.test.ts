@@ -54,11 +54,13 @@ describe('recipient birthday events synchronization', () => {
 
     const virtualEvents = getRecipientBirthdayEvents(recipients, 2026, []);
     expect(virtualEvents).toHaveLength(1);
-    expect(virtualEvents[0]?.title).toBe('Sinh nhật Chị Lan');
-    expect(virtualEvents[0]?.eventDay).toBe(3);
-    expect(virtualEvents[0]?.eventMonth).toBe(10);
-    expect(virtualEvents[0]?.nextOccurrenceSolar).toBe('2026-10-03');
-    expect(virtualEvents[0]?.isFromProfile).toBeTruthy();
+    expect(virtualEvents[0]).toMatchObject({
+      title: 'Sinh nhật Chị Lan',
+      eventDay: 3,
+      eventMonth: 10,
+      nextOccurrenceSolar: '2026-10-03',
+      isFromProfile: true,
+    });
   });
 
   it('deduplicates when user already has manual birthday event for recipient', () => {

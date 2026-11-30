@@ -8,12 +8,68 @@ import {
 } from '../services/pushNotification';
 import type { NotificationSettings } from '../types';
 
+const DEFAULT_CHECKIN_REMIND_TIME = '21:00';
+
+const CHECKIN_REMIND_TIME_OPTIONS = [
+  '07:00',
+  '08:00',
+  '09:00',
+  '12:00',
+  '17:00',
+  '18:00',
+  '19:00',
+  '20:00',
+  '21:00',
+  '22:00',
+  '23:00',
+];
+
 export type NotificationSettingsModalProps = {
   isOpen: boolean;
   settings: NotificationSettings | null;
   isLoading?: boolean;
   onClose: () => void;
   onSave: (settings: Partial<NotificationSettings>) => Promise<void> | void;
+};
+
+const buildInitialFormData = (
+  settings: NotificationSettings | null,
+): Partial<NotificationSettings> => {
+  const source: Partial<NotificationSettings> = settings ?? {};
+  return {
+    remindEvent7Days: source.remindEvent7Days ?? true,
+    remindEvent3Days: source.remindEvent3Days ?? true,
+    remindEvent1Day: source.remindEvent1Day ?? true,
+    remindEventSameDay: source.remindEventSameDay ?? false,
+    giftRecommendations: source.giftRecommendations ?? true,
+    priceDropAlerts: source.priceDropAlerts ?? false,
+    promotionsAndVouchers: source.promotionsAndVouchers ?? false,
+    dailyCheckinReminder: source.dailyCheckinReminder ?? true,
+    dailyCheckinRemindTime: source.dailyCheckinRemindTime ?? DEFAULT_CHECKIN_REMIND_TIME,
+    luckySpinReminder: source.luckySpinReminder ?? false,
+    remindSpecialHolidays: source.remindSpecialHolidays ?? true,
+    specialHolidayRemindTime: source.specialHolidayRemindTime ?? '08:00',
+    specialHolidayDaysBefore: source.specialHolidayDaysBefore ?? 3,
+    channelInApp: source.channelInApp ?? true,
+    channelWebPush: source.channelWebPush ?? false,
+    channelEmail: source.channelEmail ?? true,
+  };
+};
+
+const enableWebPush = async () => {
+  const res = await subscribeToPushNotifications();
+  if (!res.success && res.permission === 'denied') {
+    console.warn(
+      'Trình duyệt đang chặn thông báo. Vui lòng bật lại quyền Thông báo trên thanh địa chỉ trình duyệt để kích hoạt.',
+    );
+  }
+};
+
+const getSwitchTrackClassName = (props: { checked: boolean; disabled?: boolean }) => {
+  if (props.disabled) {
+    return 'cursor-not-allowed bg-[#8FD3C7]/60 opacity-80';
+  }
+  return props.checked ? 'bg-[#0E7C6B]' : 'bg-[#DAD6CE]';
 };
 
 const SwitchToggle = (props: {
@@ -23,7 +79,7 @@ const SwitchToggle = (props: {
   checked: boolean;
   disabled?: boolean;
   badge?: string;
-  onChange: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
 }) => (
   <div className="flex items-center justify-between gap-4 py-3">
     <div className="flex-1 pr-2">
@@ -50,19 +106,16 @@ const SwitchToggle = (props: {
       type="button"
       role="switch"
       aria-checked={props.checked}
+      aria-label={props.label}
       disabled={props.disabled}
       onClick={() => {
         if (!props.disabled) {
-          props.onChange(!props.checked);
+          props.onChange?.(!props.checked);
         }
       }}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-        props.disabled
-          ? 'cursor-not-allowed bg-[#8FD3C7]/60 opacity-80'
-          : (props.checked
-            ? 'bg-[#0E7C6B]'
-            : 'bg-[#DAD6CE]')
-      }`}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${getSwitchTrackClassName(
+        props,
+      )}`}
     >
       <span
         aria-hidden="true"
@@ -81,20 +134,9 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [formData, setFormData] = useState<Partial<NotificationSettings>>(() => ({
-    remindEvent7Days: settings?.remindEvent7Days ?? true,
-    remindEvent3Days: settings?.remindEvent3Days ?? true,
-    remindEvent1Day: settings?.remindEvent1Day ?? true,
-    remindEventSameDay: settings?.remindEventSameDay ?? false,
-    giftRecommendations: settings?.giftRecommendations ?? true,
-    priceDropAlerts: settings?.priceDropAlerts ?? false,
-    promotionsAndVouchers: settings?.promotionsAndVouchers ?? false,
-    dailyCheckinReminder: settings?.dailyCheckinReminder ?? true,
-    luckySpinReminder: settings?.luckySpinReminder ?? false,
-    channelInApp: settings?.channelInApp ?? true,
-    channelWebPush: settings?.channelWebPush ?? false,
-    channelEmail: settings?.channelEmail ?? true,
-  }));
+  const [formData, setFormData] = useState<Partial<NotificationSettings>>(() =>
+    buildInitialFormData(settings),
+  );
 
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -103,7 +145,10 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
     return null;
   }
 
-  const handleChange = (key: keyof NotificationSettings, value: boolean) => {
+  const handleChange = <K extends keyof NotificationSettings>(
+    key: K,
+    value: NotificationSettings[K],
+  ) => {
     setFormData((prev) => ({
       ...prev,
       [key]: value,
@@ -111,13 +156,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
 
     if (key === 'channelWebPush') {
       if (value) {
-        void subscribeToPushNotifications().then((res) => {
-          if (!res.success && res.permission === 'denied') {
-            console.warn(
-              'Trình duyệt đang chặn thông báo. Vui lòng bật lại quyền Thông báo trên thanh địa chỉ trình duyệt để kích hoạt.',
-            );
-          }
-        });
+        void enableWebPush();
       } else {
         void unsubscribeFromPushNotifications();
       }
@@ -143,14 +182,15 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
+    <dialog
+      open
       aria-modal="true"
       aria-labelledby="notification-settings-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex size-full max-h-none max-w-none items-center justify-center bg-transparent p-4 text-inherit"
     >
       {/* Backdrop */}
       <div
+        role="presentation"
         className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
@@ -213,7 +253,6 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 checked={true}
                 disabled={true}
                 badge="Khóa bắt buộc"
-                onChange={() => {}}
               />
               <SwitchToggle
                 id="sec-wallet"
@@ -222,7 +261,6 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 checked={true}
                 disabled={true}
                 badge="Khóa bắt buộc"
-                onChange={() => {}}
               />
             </div>
             <p className="mt-2 text-[11px] font-medium text-[#7C8293] italic">
@@ -285,15 +323,48 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                   handleChange('giftRecommendations', val);
                 }}
               />
-              <SwitchToggle
-                id="checkin-reminder"
-                label="Nhắc điểm danh nhận Xu GiGi"
-                description="Nhắc lúc 21:00 hàng ngày nếu bạn chưa điểm danh — gửi In-app, Email và Web Push"
-                checked={Boolean(formData.dailyCheckinReminder)}
-                onChange={(val) => {
-                  handleChange('dailyCheckinReminder', val);
-                }}
-              />
+              <div>
+                <SwitchToggle
+                  id="checkin-reminder"
+                  label="Nhắc điểm danh nhận Xu GiGi"
+                  description={`Nhắc lúc ${formData.dailyCheckinRemindTime ?? DEFAULT_CHECKIN_REMIND_TIME} hằng ngày nếu bạn chưa điểm danh — gửi In-app, Email và Web Push`}
+                  checked={Boolean(formData.dailyCheckinReminder)}
+                  onChange={(val) => {
+                    handleChange('dailyCheckinReminder', val);
+                  }}
+                />
+                {Boolean(formData.dailyCheckinReminder) && (
+                  <div className="-mt-1 flex items-center gap-2 pb-3">
+                    <label
+                      htmlFor="checkin-remind-time"
+                      className="text-xs font-bold text-[#1C1F26]"
+                    >
+                      Giờ nhắc:
+                    </label>
+                    <select
+                      id="checkin-remind-time"
+                      value={formData.dailyCheckinRemindTime ?? DEFAULT_CHECKIN_REMIND_TIME}
+                      onChange={(e) => {
+                        handleChange('dailyCheckinRemindTime', e.target.value);
+                      }}
+                      className="rounded-lg border border-[#DAD6CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1F26] shadow-2xs outline-none focus:border-[#0E7C6B]"
+                    >
+                      {[
+                        ...new Set([
+                          ...CHECKIN_REMIND_TIME_OPTIONS,
+                          formData.dailyCheckinRemindTime ?? DEFAULT_CHECKIN_REMIND_TIME,
+                        ]),
+                      ]
+                        .toSorted()
+                        .map((time) => (
+                          <option key={time} value={time}>
+                            {time === DEFAULT_CHECKIN_REMIND_TIME ? `${time} (Mặc định)` : time}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+              </div>
               <SwitchToggle
                 id="price-drop"
                 label="Giảm giá & Khuyến mãi quà đã lưu"
@@ -301,8 +372,83 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 checked={false}
                 disabled={true}
                 badge="Version sau"
-                onChange={() => {}}
               />
+
+              {/* Cấu hình sự kiện đặc biệt & ngày lễ cả nước */}
+              <div className="mt-3 rounded-2xl border border-[#DAD6CE] bg-[#FAF9F5] p-4.5">
+                <SwitchToggle
+                  id="special-holidays-toggle"
+                  label="Nhắc nhở ngày lễ & sự kiện đặc biệt cả nước"
+                  description="Tự động nhắc các ngày lễ toàn quốc hàng năm (như 20/11, 20/10, 8/3, Tết...) kèm gợi ý quà phù hợp từng dịp"
+                  checked={formData.remindSpecialHolidays ?? true}
+                  badge="Sự kiện đặc biệt"
+                  onChange={(val) => {
+                    handleChange('remindSpecialHolidays', val);
+                  }}
+                />
+
+                {(formData.remindSpecialHolidays ?? true) && (
+                  <div className="mt-2.5 border-t border-[#E8E4DC] pt-3">
+                    <div className="flex flex-wrap items-center gap-4">
+                      <div className="flex items-center gap-2">
+                        <label
+                          htmlFor="special-holiday-days"
+                          className="text-xs font-bold text-[#1C1F26]"
+                        >
+                          Nhắc trước:
+                        </label>
+                        <select
+                          id="special-holiday-days"
+                          value={formData.specialHolidayDaysBefore ?? 3}
+                          onChange={(e) => {
+                            handleChange('specialHolidayDaysBefore', Number(e.target.value));
+                          }}
+                          className="rounded-lg border border-[#DAD6CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1F26] shadow-2xs outline-none focus:border-[#0E7C6B]"
+                        >
+                          <option value={0}>Đúng ngày diễn ra</option>
+                          <option value={1}>Trước 1 ngày</option>
+                          <option value={3}>Trước 3 ngày (Mặc định)</option>
+                          <option value={5}>Trước 5 ngày</option>
+                          <option value={7}>Trước 7 ngày</option>
+                        </select>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <label
+                          htmlFor="special-holiday-time"
+                          className="text-xs font-bold text-[#1C1F26]"
+                        >
+                          Khung giờ nhắc:
+                        </label>
+                        <select
+                          id="special-holiday-time"
+                          value={formData.specialHolidayRemindTime ?? '08:00'}
+                          onChange={(e) => {
+                            handleChange('specialHolidayRemindTime', e.target.value);
+                          }}
+                          className="rounded-lg border border-[#DAD6CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1F26] shadow-2xs outline-none focus:border-[#0E7C6B]"
+                        >
+                          <option value="07:00">07:00</option>
+                          <option value="08:00">08:00 (Mặc định)</option>
+                          <option value="09:00">09:00</option>
+                          <option value="10:00">10:00</option>
+                          <option value="11:00">11:00</option>
+                          <option value="13:00">13:00</option>
+                          <option value="14:00">14:00</option>
+                          <option value="18:00">18:00</option>
+                          <option value="19:00">19:00</option>
+                          <option value="20:00">20:00</option>
+                          <option value="21:00">21:00</option>
+                        </select>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-[11px] font-medium text-[#7C8293] italic">
+                      * Cấu hình số ngày và khung giờ trên chỉ áp dụng riêng cho các ngày lễ và sự
+                      kiện đặc biệt cả nước.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -369,6 +515,6 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CloseIcon, RefreshIcon, SearchIcon } from '@/components/icons';
+import { CloseIcon, RefreshIcon, SearchIcon, TrashIcon } from '@/components/icons';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
+  deleteNotificationLog,
   fetchAdminNotificationLogs,
   fetchEventSendHistory,
   resendNotification,
@@ -17,6 +18,8 @@ import type {
   NotificationChannel,
   NotificationSendStatus,
 } from '../types/notificationLog';
+import { AdminBroadcastRunsPanel } from './AdminBroadcastRunsPanel';
+import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 
 const resolvePushNotificationGranted = (): boolean => {
   if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -86,6 +89,20 @@ const getChannelFilterLabel = (ch: NotificationChannel): string => {
   return 'In-App';
 };
 
+/**
+ * Extracts a readable message from an unknown thrown value.
+ * @param error - Value caught in a catch block.
+ * @param fallback - Message used when the value has no string `message`.
+ * @returns The error message or the fallback.
+ */
+const getErrorMessage = (error: unknown, fallback: string): string =>
+  typeof error === 'object' &&
+  error !== null &&
+  'message' in error &&
+  typeof error.message === 'string'
+    ? error.message
+    : fallback;
+
 const formatSuggestionsCount = (products?: unknown[]): string => {
   if (Array.isArray(products) && products.length > 0) {
     return `${products.length} quà`;
@@ -93,62 +110,71 @@ const formatSuggestionsCount = (products?: unknown[]): string => {
   return '—';
 };
 
-const computePendingCountdown = (item: AdminNotificationLogItem): string => {
-  if (item.sendStatus !== 'PENDING') {
-    return '';
+const parseScheduledAtMs = (item: AdminNotificationLogItem): number | null => {
+  if (!item.scheduledAt) {
+    return null;
   }
+  const t = new Date(item.scheduledAt).getTime();
+  return Number.isNaN(t) ? null : t;
+};
 
+const parseNextReminderAtMs = (item: AdminNotificationLogItem): number | null => {
+  if (!item.nextReminderAt || item.nextReminderAt === 'Đã hoàn thành') {
+    return null;
+  }
+  const match = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/u.exec(item.nextReminderAt);
+  if (!(match?.[1] && match[2] && match[3] && match[4] && match[5])) {
+    return null;
+  }
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  const mon = Number(match[4]) - 1;
+  const y = Number(match[5]);
+  // Tạo Date theo giờ local (ICT +7) — đây là local time của thiết bị
+  return new Date(y, mon, d, h, m, 0, 0).getTime();
+};
+
+const parseBodyTimeMs = (item: AdminNotificationLogItem): number | null => {
+  if (!item.body) {
+    return null;
+  }
+  const timeMatch = /lúc\s+(\d{1,2}:\d{2})/iu.exec(item.body);
+  const dateMatch = /ngày\s+(\d{1,2}\/\d{1,2}\/\d{4})/iu.exec(item.body);
+  if (!timeMatch?.[1]) {
+    return null;
+  }
+  const [h, m] = timeMatch[1].split(':').map(Number);
+  const target = new Date();
+  if (dateMatch?.[1]) {
+    const [d, mon, y] = dateMatch[1].split('/').map(Number);
+    if (y !== undefined && d !== undefined) {
+      target.setFullYear(y, (mon ?? 1) - 1, d);
+    }
+  }
+  target.setHours(h ?? 8, m ?? 0, 0, 0);
+  return target.getTime();
+};
+
+const PENDING_TARGET_PARSERS = [parseScheduledAtMs, parseNextReminderAtMs, parseBodyTimeMs];
+
+/**
+ * Resolves the target send time of a PENDING log from its fields, in priority order.
+ * @param item - Notification log.
+ * @returns The first truthy timestamp (ms), or null when none can be parsed.
+ */
+const resolvePendingTargetMs = (item: AdminNotificationLogItem): number | null => {
   // scheduledAt của bản PENDING luôn là thời điểm (ISO) của mốc nhắc tiếp theo
-  let targetTimeMs: number | null = null;
-
-  if (item.scheduledAt) {
-    const t = new Date(item.scheduledAt).getTime();
-    if (!Number.isNaN(t)) {
-      targetTimeMs = t;
+  for (const parse of PENDING_TARGET_PARSERS) {
+    const t = parse(item);
+    if (t) {
+      return t;
     }
   }
+  return null;
+};
 
-  if (!targetTimeMs && item.nextReminderAt && item.nextReminderAt !== 'Đã hoàn thành') {
-    const match = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/u.exec(
-      item.nextReminderAt,
-    );
-    if (match?.[1] && match[2] && match[3] && match[4] && match[5]) {
-      const h = Number(match[1]);
-      const m = Number(match[2]);
-      const d = Number(match[3]);
-      const mon = Number(match[4]) - 1;
-      const y = Number(match[5]);
-      // Tạo Date theo giờ local (ICT +7) — đây là local time của thiết bị
-      targetTimeMs = new Date(y, mon, d, h, m, 0, 0).getTime();
-    }
-  }
-
-  if (!targetTimeMs && item.body) {
-    const timeMatch = /lúc\s+(\d{1,2}:\d{2})/iu.exec(item.body);
-    const dateMatch = /ngày\s+(\d{1,2}\/\d{1,2}\/\d{4})/iu.exec(item.body);
-    if (timeMatch?.[1]) {
-      const [h, m] = timeMatch[1].split(':').map(Number);
-      const target = new Date();
-      if (dateMatch?.[1]) {
-        const [d, mon, y] = dateMatch[1].split('/').map(Number);
-        if (y !== undefined && d !== undefined) {
-          target.setFullYear(y, (mon ?? 1) - 1, d);
-        }
-      }
-      target.setHours(h ?? 8, m ?? 0, 0, 0);
-      targetTimeMs = target.getTime();
-    }
-  }
-
-  if (!targetTimeMs) {
-    return 'Đang chờ đến giờ gửi';
-  }
-
-  const diffMs = targetTimeMs - Date.now();
-  if (diffMs <= 0) {
-    return 'Đang quét gửi (sắp hoàn tất)';
-  }
-
+const formatRemainingTime = (diffMs: number): string => {
   const totalMins = Math.ceil(diffMs / 60_000);
   if (totalMins < 60) {
     return `Còn ~${totalMins} phút`;
@@ -164,6 +190,21 @@ const computePendingCountdown = (item: AdminNotificationLogItem): string => {
     return `Còn ~${days} ngày ${remainingHours}h`;
   }
   return `Còn ~${days} ngày`;
+};
+
+const computePendingCountdown = (item: AdminNotificationLogItem): string => {
+  if (item.sendStatus !== 'PENDING') {
+    return '';
+  }
+  const targetTimeMs = resolvePendingTargetMs(item);
+  if (!targetTimeMs) {
+    return 'Đang chờ đến giờ gửi';
+  }
+  const diffMs = targetTimeMs - Date.now();
+  if (diffMs <= 0) {
+    return 'Đang quét gửi (sắp hoàn tất)';
+  }
+  return formatRemainingTime(diffMs);
 };
 
 /**
@@ -231,7 +272,9 @@ const groupLogsByMonth = (logs: AdminNotificationLogItem[], now: Date): MonthGro
   // Dedup theo id trước khi group để tránh duplicate key React
   const seen = new Set<number>();
   const uniqueLogs = logs.filter((item) => {
-    if (seen.has(item.id)) return false;
+    if (seen.has(item.id)) {
+      return false;
+    }
     seen.add(item.id);
     return true;
   });
@@ -263,7 +306,10 @@ const groupLogsByMonth = (logs: AdminNotificationLogItem[], now: Date): MonthGro
       const rb = rank(b);
       return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2];
     })
-    .map((group) => ({ ...group, items: group.items.toSorted(compareLogsInGroup) }));
+    .map((group) => ({
+      ...group,
+      items: group.items.toSorted(compareLogsInGroup),
+    }));
 };
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
@@ -329,8 +375,10 @@ const StatCards: React.FC<StatCardsProps> = (props) => (
 type NotificationMonthTableProps = {
   items: AdminNotificationLogItem[];
   resendingId: number | null;
+  deletingId: number | null;
   onResend: (item: AdminNotificationLogItem) => void;
   onSelectLog: (item: AdminNotificationLogItem) => void;
+  onDelete: (item: AdminNotificationLogItem) => void;
 };
 
 const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) => (
@@ -347,12 +395,15 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
           <th className="px-5 py-3.5">KÊNH</th>
           <th className="px-5 py-3.5">GỢI Ý</th>
           <th className="px-5 py-3.5">TRẠNG THÁI</th>
-          <th className="px-5 py-3.5 text-right" />
+          <th className="px-5 py-3.5 text-right" aria-label="Thao tác" />
         </tr>
       </thead>
       <tbody className="divide-y divide-[#F3EFE6] bg-white">
         {props.items.map((item, idx) => (
-          <tr key={`log-${item.id}-${item.channel}-${item.sendStatus}-${idx}`} className="transition-colors hover:bg-[#FAF9F5]">
+          <tr
+            key={`log-${item.id}-${item.channel}-${item.sendStatus}-${idx}`}
+            className="transition-colors hover:bg-[#FAF9F5]"
+          >
             <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#1C1F26]">
               {item.targetEmail ?? 'tranghz2003@gmail.com'}
             </td>
@@ -427,28 +478,41 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
             </td>
 
             <td className="px-5 py-3.5 text-right whitespace-nowrap">
-              {item.sendStatus === 'FAILED' ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    props.onResend(item);
+              <div className="flex items-center justify-end gap-2">
+                {item.sendStatus === 'FAILED' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      props.onResend(item);
+                    }}
+                    disabled={props.resendingId === item.id}
+                    className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
+                  >
+                    {props.resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      props.onSelectLog(item);
+                    }}
+                    className="text-xs font-semibold text-[#0D7A5F] transition-colors hover:underline"
+                  >
+                    Chi tiết
+                  </button>
+                )}
+                <ConfirmDeleteButton
+                  isDeleting={props.deletingId === item.id}
+                  confirmText="Xóa? Không gửi lại thông báo."
+                  ariaLabel="Xóa nhật ký"
+                  onConfirm={() => {
+                    props.onDelete(item);
                   }}
-                  disabled={props.resendingId === item.id}
-                  className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e] disabled:opacity-50"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-[#FDEEEB] hover:text-[#D9381E]"
                 >
-                  {props.resendingId === item.id ? 'Đang gửi...' : 'Gửi lại'}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    props.onSelectLog(item);
-                  }}
-                  className="text-xs font-semibold text-[#0D7A5F] transition-colors hover:underline"
-                >
-                  Chi tiết
-                </button>
-              )}
+                  <TrashIcon size={13} />
+                </ConfirmDeleteButton>
+              </div>
             </td>
           </tr>
         ))}
@@ -462,8 +526,10 @@ type NotificationTableProps = {
   fetchError: string | null;
   logs: AdminNotificationLogItem[];
   resendingId: number | null;
+  deletingId: number | null;
   onResend: (item: AdminNotificationLogItem) => void;
   onSelectLog: (item: AdminNotificationLogItem) => void;
+  onDelete: (item: AdminNotificationLogItem) => void;
 };
 
 const NotificationTable: React.FC<NotificationTableProps> = (props) => {
@@ -499,8 +565,10 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
           <NotificationMonthTable
             items={group.items}
             resendingId={props.resendingId}
+            deletingId={props.deletingId}
             onResend={props.onResend}
             onSelectLog={props.onSelectLog}
+            onDelete={props.onDelete}
           />
         </section>
       ))}
@@ -628,9 +696,17 @@ type DetailModalProps = {
   item: AdminNotificationLogItem;
   onClose: () => void;
   onResend: (item: AdminNotificationLogItem) => void;
+  onDelete: (item: AdminNotificationLogItem) => void;
+  isDeleting: boolean;
 };
 
-const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) => {
+const DetailModal: React.FC<DetailModalProps> = ({
+  item,
+  onClose,
+  onResend,
+  onDelete,
+  isDeleting,
+}) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -765,7 +841,7 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
                     </span>
                     {p.price && (
                       <span className="font-bold text-[#0D7A5F]">
-                        {Number(p.price).toLocaleString('vi-VN')} đ
+                        {p.price.toLocaleString('vi-VN')} đ
                       </span>
                     )}
                   </div>
@@ -776,6 +852,20 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
         </div>
 
         <div className="mt-5 flex justify-end gap-2 border-t border-[#F0ECE1] pt-4">
+          <div className="mr-auto">
+            <ConfirmDeleteButton
+              isDeleting={isDeleting}
+              confirmText="Xóa nhật ký sẽ không gửi lại thông báo."
+              ariaLabel="Xóa nhật ký"
+              onConfirm={() => {
+                onDelete(item);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#F8D0C8] bg-white px-4 py-1.5 text-xs font-semibold text-[#D9381E] hover:bg-[#FDEEEB]"
+            >
+              <TrashIcon size={13} />
+              <span>Xóa nhật ký</span>
+            </ConfirmDeleteButton>
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -814,7 +904,7 @@ type TestModalProps = {
   setBody: (val: string) => void;
   isDispatching: boolean;
   errorMessage: string | null;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
   onSubscribeLocal?: () => void;
   isSubscribingLocal?: boolean;
 };
@@ -1032,6 +1122,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   // Resend state
   const [resendingId, setResendingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [activeView, setActiveView] = useState<'EVENT' | 'BROADCAST'>('EVENT');
   const [isResendingAll, setIsResendingAll] = useState<boolean>(false);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
 
@@ -1056,7 +1148,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
-        message: (error as Error)?.message ?? 'Lỗi khi kích hoạt Web Push',
+        message: getErrorMessage(error, 'Lỗi khi kích hoạt Web Push'),
       });
     } finally {
       setIsSubscribing(false);
@@ -1072,6 +1164,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
         }
         setFetchError(null);
         const data = await fetchAdminNotificationLogs({
+          // Danh sách này chỉ hiển thị nhắc sự kiện cá nhân; gửi hàng loạt nằm ở tab riêng
+          scope: 'EVENT',
           channel,
           sendStatus,
           search: searchTerm,
@@ -1085,7 +1179,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
       } catch (error: unknown) {
         if (active && !silent) {
           setLogs([]);
-          setFetchError((error as Error)?.message ?? 'Không thể tải danh sách nhật ký');
+          setFetchError(getErrorMessage(error, 'Không thể tải danh sách nhật ký'));
         }
       } finally {
         if (active && !silent) {
@@ -1126,10 +1220,32 @@ export const AdminNotificationLogsClient: React.FC = () => {
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
-        message: (error as Error)?.message ?? 'Lỗi khi gửi lại thông báo',
+        message: getErrorMessage(error, 'Lỗi khi gửi lại thông báo'),
       });
     } finally {
       setResendingId(null);
+    }
+  };
+
+  const handleDeleteLog = async (item: AdminNotificationLogItem) => {
+    try {
+      setDeletingId(item.id);
+      await deleteNotificationLog(item.id);
+      setFeedback({
+        type: 'success',
+        message: `Đã xóa nhật ký thông báo #${item.id}.`,
+      });
+      if (selectedLog?.id === item.id) {
+        setSelectedLog(null);
+      }
+      setRefreshTrigger((prev) => prev + 1);
+    } catch (error: unknown) {
+      setFeedback({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Lỗi khi xóa nhật ký',
+      });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -1170,7 +1286,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
     setRefreshTrigger((prev) => prev + 1);
   };
 
-  const handleSendTest = async (e: React.FormEvent) => {
+  const handleSendTest = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTestModalError(null);
     if (!testEmail) {
@@ -1223,7 +1339,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
       }
       setRefreshTrigger((prev) => prev + 1);
     } catch (error: unknown) {
-      const errText = (error as Error)?.message ?? 'Gửi thử nghiệm thất bại';
+      const errText = getErrorMessage(error, 'Gửi thử nghiệm thất bại');
       setTestModalError(errText);
       setFeedback({
         type: 'error',
@@ -1247,7 +1363,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
     } catch (error: unknown) {
       setFeedback({
         type: 'error',
-        message: (error as Error)?.message ?? 'Lỗi khi quét lịch nhắc',
+        message: getErrorMessage(error, 'Lỗi khi quét lịch nhắc'),
       });
     } finally {
       setIsLoading(false);
@@ -1347,121 +1463,158 @@ export const AdminNotificationLogsClient: React.FC = () => {
         </div>
       )}
 
-      {/* 4 Stat Cards */}
-      <StatCards
-        totalCount={totalCount}
-        giftPercentage={giftPercentage}
-        fallbackCount={fallbackCount}
-        failedCount={failedCount}
-      />
-
-      {/* Info note banner */}
-      <div className="flex items-center gap-1.5 text-xs text-[#71717A]">
-        <span>ⓘ</span>
-        <span>
-          SENT_WITH_FALLBACK = Catalog/Matching tắt, vẫn gửi nhắc ngày kỷ niệm nhưng không kèm gợi ý
-          quà.
-        </span>
-      </div>
-
-      {/* Filters & Search Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Search Input pill */}
-        <div className="relative w-full sm:w-72">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#9CA3AF]">
-            <SearchIcon size={14} />
-          </div>
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-            }}
-            placeholder="Tìm email, sự kiện"
-            className="h-9 w-full rounded-full border border-[#DCD7CD] bg-white pr-4 pl-9 text-xs text-[#1C1F26] placeholder-[#9CA3AF] shadow-xs transition-colors hover:border-[#0D7A5F]/40 focus:border-[#0D7A5F] focus:outline-hidden"
-          />
-        </div>
-
-        {/* Filter Pills & Retry All Button */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Status Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: 'ALL', label: 'Tất cả' },
-                { id: 'SENT', label: 'SENT' },
-                { id: 'SENT_WITH_FALLBACK', label: 'SENT_WITH_FALLBACK' },
-                { id: 'FAILED', label: 'FAILED' },
-                { id: 'PENDING', label: 'PENDING' },
-              ] as const
-            ).map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  setSendStatus(s.id);
-                }}
-                className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
-                  sendStatus === s.id
-                    ? 'border border-[#A2D8C9] bg-[#D5EDE6] font-bold text-[#0D7A5F] shadow-xs'
-                    : 'border border-[#E5E0D8] bg-white font-medium text-[#4B5563] hover:bg-[#F9F8F5]'
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Channel selector pills */}
-          <div className="flex items-center gap-1">
-            {(['ALL', 'EMAIL', 'WEB_PUSH'] as const).map((ch) => (
-              <button
-                key={ch}
-                type="button"
-                onClick={() => {
-                  setChannel(ch);
-                }}
-                className={`rounded-full px-2.5 py-1 text-[11px] transition-colors ${
-                  channel === ch
-                    ? 'bg-[#1C1F26] font-bold text-white'
-                    : 'bg-[#EAE6DD] text-[#71717A] hover:bg-[#DDD8CD]'
-                }`}
-              >
-                {getChannelFilterLabel(ch)}
-              </button>
-            ))}
-          </div>
-
-          {/* Action Button: Retry all failed */}
+      {/* View switch: nhắc sự kiện cá nhân | gửi hàng loạt */}
+      <div className="inline-flex rounded-full border border-[#E5E0D8] bg-white p-1 shadow-xs">
+        {(
+          [
+            { id: 'EVENT', label: 'Nhắc sự kiện' },
+            { id: 'BROADCAST', label: 'Gửi hàng loạt' },
+          ] as const
+        ).map((view) => (
           <button
+            key={view.id}
             type="button"
             onClick={() => {
-              void handleResendAllFailed();
+              setActiveView(view.id);
             }}
-            disabled={isResendingAll || failedCount === 0}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#D5D0C5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1C1F26] shadow-xs transition-colors hover:bg-[#F9F8F5] disabled:cursor-not-allowed disabled:opacity-50"
+            className={`rounded-full px-4 py-1.5 text-xs transition-colors ${
+              activeView === view.id
+                ? 'bg-[#0D7A5F] font-bold text-white shadow-xs'
+                : 'font-medium text-[#4B5563] hover:bg-[#F9F8F5]'
+            }`}
           >
-            <span>↻</span>
-            <span>{isResendingAll ? 'Đang gửi lại...' : 'Gửi lại tất cả lỗi'}</span>
+            {view.label}
           </button>
-        </div>
+        ))}
       </div>
 
-      {/* Main Table Card */}
-      <div className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-xs">
-        <NotificationTable
-          isLoading={isLoading}
-          fetchError={fetchError}
-          logs={safeLogs}
-          resendingId={resendingId}
-          onResend={(item) => {
-            void handleResend(item);
-          }}
-          onSelectLog={(item) => {
-            setSelectedLog(item);
-          }}
-        />
-      </div>
+      {activeView === 'BROADCAST' && (
+        <AdminBroadcastRunsPanel refreshTrigger={refreshTrigger} onFeedback={setFeedback} />
+      )}
+
+      {activeView === 'EVENT' && (
+        <>
+          {/* 4 Stat Cards */}
+          <StatCards
+            totalCount={totalCount}
+            giftPercentage={giftPercentage}
+            fallbackCount={fallbackCount}
+            failedCount={failedCount}
+          />
+
+          {/* Info note banner */}
+          <div className="flex items-center gap-1.5 text-xs text-[#71717A]">
+            <span>ⓘ</span>
+            <span>
+              SENT_WITH_FALLBACK = Catalog/Matching tắt, vẫn gửi nhắc ngày kỷ niệm nhưng không kèm
+              gợi ý quà.
+            </span>
+          </div>
+
+          {/* Filters & Search Toolbar */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Search Input pill */}
+            <div className="relative w-full sm:w-72">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#9CA3AF]">
+                <SearchIcon size={14} />
+              </div>
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                }}
+                placeholder="Tìm email, sự kiện"
+                className="h-9 w-full rounded-full border border-[#DCD7CD] bg-white pr-4 pl-9 text-xs text-[#1C1F26] placeholder-[#9CA3AF] shadow-xs transition-colors hover:border-[#0D7A5F]/40 focus:border-[#0D7A5F] focus:outline-hidden"
+              />
+            </div>
+
+            {/* Filter Pills & Retry All Button */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Status Pills */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'ALL', label: 'Tất cả' },
+                    { id: 'SENT', label: 'SENT' },
+                    { id: 'SENT_WITH_FALLBACK', label: 'SENT_WITH_FALLBACK' },
+                    { id: 'FAILED', label: 'FAILED' },
+                    { id: 'PENDING', label: 'PENDING' },
+                  ] as const
+                ).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setSendStatus(s.id);
+                    }}
+                    className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+                      sendStatus === s.id
+                        ? 'border border-[#A2D8C9] bg-[#D5EDE6] font-bold text-[#0D7A5F] shadow-xs'
+                        : 'border border-[#E5E0D8] bg-white font-medium text-[#4B5563] hover:bg-[#F9F8F5]'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Channel selector pills */}
+              <div className="flex items-center gap-1">
+                {(['ALL', 'EMAIL', 'WEB_PUSH'] as const).map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => {
+                      setChannel(ch);
+                    }}
+                    className={`rounded-full px-2.5 py-1 text-[11px] transition-colors ${
+                      channel === ch
+                        ? 'bg-[#1C1F26] font-bold text-white'
+                        : 'bg-[#EAE6DD] text-[#71717A] hover:bg-[#DDD8CD]'
+                    }`}
+                  >
+                    {getChannelFilterLabel(ch)}
+                  </button>
+                ))}
+              </div>
+
+              {/* Action Button: Retry all failed */}
+              <button
+                type="button"
+                onClick={() => {
+                  void handleResendAllFailed();
+                }}
+                disabled={isResendingAll || failedCount === 0}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D5D0C5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1C1F26] shadow-xs transition-colors hover:bg-[#F9F8F5] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>↻</span>
+                <span>{isResendingAll ? 'Đang gửi lại...' : 'Gửi lại tất cả lỗi'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Main Table Card */}
+          <div className="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white shadow-xs">
+            <NotificationTable
+              isLoading={isLoading}
+              fetchError={fetchError}
+              logs={safeLogs}
+              resendingId={resendingId}
+              deletingId={deletingId}
+              onResend={(item) => {
+                void handleResend(item);
+              }}
+              onSelectLog={(item) => {
+                setSelectedLog(item);
+              }}
+              onDelete={(item) => {
+                void handleDeleteLog(item);
+              }}
+            />
+          </div>
+        </>
+      )}
 
       {/* Detail Modal */}
       {selectedLog && (
@@ -1474,6 +1627,10 @@ export const AdminNotificationLogsClient: React.FC = () => {
           onResend={(item) => {
             void handleResend(item);
           }}
+          onDelete={(item) => {
+            void handleDeleteLog(item);
+          }}
+          isDeleting={deletingId === selectedLog.id}
         />
       )}
 

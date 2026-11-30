@@ -104,7 +104,9 @@ export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps)
 
           <p className="mt-2 text-xs leading-relaxed text-[#5B6170]">
             Phân hệ Quản trị (Admin) chỉ dành riêng cho tài khoản có quyền Admin. Tài khoản hiện tại{' '}
-            <strong className="text-[#1C1F26]">{user?.email || 'người dùng thông thường'}</strong>{' '}
+            <strong className="text-[#1C1F26]">
+              {user?.email?.length ? user.email : 'người dùng thông thường'}
+            </strong>{' '}
             không được cấp quyền truy cập khu vực này.
           </p>
 
