@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AppIcon,
   BellIcon,
@@ -20,8 +20,19 @@ import {
 import { CoinBadge } from '@/components/ui/CoinBadge';
 import { InitialsAvatar } from '@/components/ui/InitialsAvatar';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import type { AuthNotification, AuthUser } from '@/features/auth/types';
+import type { AuthUser } from '@/features/auth/types';
 import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
+import { NotificationSettingsModal } from '@/features/notification/components/NotificationSettingsModal';
+import {
+  closeSettingsModal,
+  fetchNotifications,
+  fetchNotificationSettings,
+  markAllAsReadThunk,
+  markAsReadThunk,
+  openSettingsModal,
+  updateNotificationSettingsThunk,
+} from '@/features/notification/slices/notificationSlice';
+import type { NotificationItem, NotificationSettings } from '@/features/notification/types';
 import { BankAccountsManagerModal } from '@/features/wallet/components/withdrawal/BankAccountsManagerModal';
 import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
@@ -42,74 +53,177 @@ const navItems: NavItemConfig[] = [
   { id: 'coin', label: 'Ví xu thưởng', href: '/vi-xu' },
 ];
 
+const formatNotificationTime = (createdAt?: string): string => {
+  if (!createdAt) {
+    return '';
+  }
+  const diffMs = Date.now() - new Date(createdAt).getTime();
+  if (Number.isNaN(diffMs)) {
+    return createdAt;
+  }
+  const diffSec = Math.floor(diffMs / 1000);
+  if (diffSec < 60) {
+    return 'Vừa xong';
+  }
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) {
+    return `${diffMin} phút trước`;
+  }
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) {
+    return `${diffHours} giờ trước`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) {
+    return `${diffDays} ngày trước`;
+  }
+  return new Date(createdAt).toLocaleDateString('vi-VN');
+};
+
 const UserNotificationsDropdown = (props: {
-  notifications: AuthNotification[];
+  items: NotificationItem[];
+  unreadCount: number;
   isOpen: boolean;
   onToggle: () => void;
+  onItemClick: (item: NotificationItem) => void;
   onReadAll: () => void;
+  onOpenSettings: () => void;
 }) => {
-  const unreadCount = props.notifications.filter((item) => !item.isRead).length;
+  const { isOpen, onToggle, items, unreadCount, onItemClick, onReadAll, onOpenSettings } = props;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      const { target } = event;
+      if (
+        containerRef.current &&
+        target instanceof Node &&
+        !containerRef.current.contains(target)
+      ) {
+        onToggle();
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('pointerdown', handlePointerDown);
+    }
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [isOpen, onToggle]);
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={props.onToggle}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
-        aria-label="Thông báo người dùng"
+        onClick={onToggle}
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+        aria-label="Trung tâm thông báo"
+        title="Trung tâm thông báo"
       >
         <BellIcon size={19} />
         {unreadCount > 0 && (
-          <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-[#EF6B5B] ring-2 ring-white" />
+          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E5484D] px-1 text-[10px] font-black text-white ring-2 ring-white">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
         )}
       </button>
 
-      {props.isOpen && (
-        <div className="absolute right-0 z-50 mt-3 w-80 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-2xl sm:w-92">
-          <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
+      {isOpen && (
+        <div className="absolute right-0 z-50 mt-3 w-84 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-2xl sm:w-96">
+          <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-black text-[#23272D]">Thông báo</span>
+              <span className="text-sm font-black text-[#1C1F26]">Trung tâm thông báo</span>
               {unreadCount > 0 && (
                 <span className="rounded-full bg-[#FDE8E1] px-2 py-0.5 text-[10px] font-extrabold text-[#D95D4C]">
                   {unreadCount} mới
                 </span>
               )}
             </div>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={props.onReadAll}
-                className="text-xs font-semibold text-[#EF6B5B] hover:underline"
-              >
-                Đã đọc tất cả
-              </button>
+            <div className="flex items-center gap-2">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onReadAll}
+                  className="text-xs font-semibold text-[#0E7C6B] hover:underline"
+                >
+                  Đã đọc tất cả
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
+            {items.length === 0 ? (
+              <div className="py-8 text-center text-xs font-medium text-[#7C8293]">
+                Chưa có thông báo nào dành cho bạn.
+              </div>
+            ) : (
+              items.map((item, idx) => {
+                let badgeClass = 'bg-[#ECEEFB] text-[#3B44B0]';
+                let badgeLabel = 'Hệ thống';
+                if (item.category === 'REMINDER') {
+                  badgeClass = 'bg-[#E2F1EE] text-[#0E7C6B]';
+                  badgeLabel = 'Nhắc quà';
+                } else if (item.category === 'COIN') {
+                  badgeClass = 'bg-[#FBF0D9] text-[#A46700]';
+                  badgeLabel = 'Gift Coin';
+                }
+
+                return (
+                  <button
+                    key={`header-notif-${item.id}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      onItemClick(item);
+                    }}
+                    className={`flex w-full items-start gap-2.5 rounded-xl p-3 text-left transition-colors ${
+                      item.isRead
+                        ? 'bg-transparent hover:bg-[#F7F5F0]'
+                        : 'bg-[#E2F1EE]/50 hover:bg-[#E2F1EE]'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
+                        >
+                          {badgeLabel}
+                        </span>
+                        <p className="truncate text-xs font-bold text-[#1C1F26]">{item.title}</p>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-xs text-[#5B6170]">{item.body}</p>
+                      <span className="mt-1.5 block text-[10px] font-medium text-[#7C8293]">
+                        {formatNotificationTime(item.createdAt)}
+                      </span>
+                    </div>
+
+                    {!item.isRead && (
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#0E7C6B]" />
+                    )}
+                  </button>
+                );
+              })
             )}
           </div>
 
-          <div className="mt-3 flex max-h-72 flex-col gap-2.5 overflow-y-auto">
-            {props.notifications.map((item) => (
-              <div
-                key={item.id}
-                className={`rounded-xl p-3 text-left transition-colors ${
-                  item.isRead ? 'bg-transparent' : 'bg-[#FCF9F2]'
-                }`}
-              >
-                <p className="text-xs font-bold text-[#23272D]">{item.title}</p>
-                <p className="mt-0.5 text-xs text-[#7D828A]">{item.message}</p>
-                <span className="mt-1 block text-[10px] font-medium text-[#7D828A]">
-                  {item.createdAt}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-3 border-t border-[#ECE6DA] pt-2.5 text-center">
+          <div className="mt-3 flex items-center justify-between border-t border-[#E2DED6] pt-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                onToggle();
+                onOpenSettings();
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B6170] transition-colors hover:text-[#0E7C6B]"
+            >
+              <SettingsIcon size={13} />
+              <span>Cài đặt thông báo</span>
+            </button>
             <Link
               href="/thong-bao"
-              onClick={props.onToggle}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EF6B5B] hover:underline"
+              onClick={onToggle}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline"
             >
-              <span>Xem tất cả thông báo</span>
+              <span>Xem tất cả</span>
               <svg
                 width="12"
                 height="12"
@@ -119,6 +233,7 @@ const UserNotificationsDropdown = (props: {
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                aria-hidden="true"
               >
                 <polyline points="9 18 15 12 9 6" />
               </svg>
@@ -132,6 +247,7 @@ const UserNotificationsDropdown = (props: {
 
 const UserProfileDropdown = (props: {
   user: AuthUser;
+  isAdmin?: boolean;
   isOpen: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -247,22 +363,16 @@ const UserProfileDropdown = (props: {
             <CoinIcon size={16} />
             <span>Ví xu quà tặng</span>
           </Link>
-          <Link
-            href="/thong-bao"
-            onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#FCF9F2]"
-          >
-            <BellIcon size={16} />
-            <span>Trung tâm thông báo</span>
-          </Link>
-          <Link
-            href="/admin"
-            onClick={props.onClose}
-            className="flex items-center gap-3 rounded-xl px-3 py-2 text-[#EF6B5B] transition-colors hover:bg-[#FDE8E1]"
-          >
-            <SettingsIcon size={16} />
-            <span>Trang Quản trị Admin</span>
-          </Link>
+          {props.isAdmin && (
+            <Link
+              href="/admin"
+              onClick={props.onClose}
+              className="flex items-center gap-3 rounded-xl px-3 py-2 text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
+            >
+              <SettingsIcon size={16} />
+              <span>Trang Quản trị Admin</span>
+            </Link>
+          )}
         </div>
 
         <div className="border-t border-[#ECE6DA] pt-2">
@@ -430,7 +540,14 @@ export const UserHeader = (props: UserHeaderProps) => {
   const pathname = usePathname();
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { user, isAuthenticated, notifications, logout, readAllNotifications } = useAuth();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const {
+    items: notifications,
+    unreadCount,
+    settings: notificationSettings,
+    isSettingsModalOpen,
+    settingsStatus,
+  } = useAppSelector((state) => state.notification);
   const walletAvailableCoin = useAppSelector((state) => state.wallet.wallet?.availableCoin);
   const walletOverviewStatus = useAppSelector((state) => state.wallet.overviewStatus);
   const billingSubscription = useAppSelector((state) => state.billing.mySubscription);
@@ -441,16 +558,49 @@ export const UserHeader = (props: UserHeaderProps) => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [bankAccountsModalOpen, setBankAccountsModalOpen] = useState(false);
 
+  const handleOpenSettings = () => {
+    void dispatch(fetchNotificationSettings());
+    dispatch(openSettingsModal());
+  };
+
+  const handleCloseSettings = () => {
+    dispatch(closeSettingsModal());
+  };
+
+  const handleSaveSettings = async (draft: Partial<NotificationSettings>) => {
+    await dispatch(updateNotificationSettingsThunk(draft)).unwrap();
+  };
+
   useEffect(() => {
-    if (
-      isAuthenticated &&
-      props.coinBalance === undefined &&
-      walletAvailableCoin === undefined &&
-      walletOverviewStatus === 'idle'
-    ) {
-      void dispatch(fetchWalletOverview());
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
+    if (isAuthenticated) {
+      const uid = user?.id ? Number(user.id) : 5;
+      void dispatch(fetchNotifications({ userId: uid }));
+      if (
+        props.coinBalance === undefined &&
+        walletAvailableCoin === undefined &&
+        walletOverviewStatus === 'idle'
+      ) {
+        void dispatch(fetchWalletOverview());
+      }
+
+      // Tự động kiểm tra và cập nhật số lượng thông báo mới mỗi 15 giây
+      pollTimer = setInterval(() => {
+        void dispatch(fetchNotifications({ userId: uid }));
+      }, 15_000);
     }
-  }, [dispatch, isAuthenticated, props.coinBalance, walletAvailableCoin, walletOverviewStatus]);
+
+    return () => {
+      clearInterval(pollTimer);
+    };
+  }, [
+    dispatch,
+    isAuthenticated,
+    props.coinBalance,
+    user?.id,
+    walletAvailableCoin,
+    walletOverviewStatus,
+  ]);
 
   useEffect(() => {
     if (isAuthenticated && !billingSubscription && billingStatus === 'idle') {
@@ -481,6 +631,20 @@ export const UserHeader = (props: UserHeaderProps) => {
       return pathname.startsWith('/lich') || pathname.startsWith('/calendar');
     }
     return pathname.startsWith(item.href);
+  };
+
+  const handleNotificationItemClick = (item: NotificationItem) => {
+    if (!item.isRead) {
+      void dispatch(markAsReadThunk({ id: item.id, userId: user?.id ? Number(user.id) : 5 }));
+    }
+    setNotificationsOpen(false);
+    if (item.actionUrl) {
+      router.push(item.actionUrl);
+    }
+  };
+
+  const handleReadAllNotifications = () => {
+    void dispatch(markAllAsReadThunk(user?.id ? Number(user.id) : 5));
   };
 
   const handleLogout = () => {
@@ -560,17 +724,21 @@ export const UserHeader = (props: UserHeaderProps) => {
               <CoinBadge amount={coinBalance} href="/vi-xu" />
 
               <UserNotificationsDropdown
-                notifications={notifications}
+                items={notifications}
+                unreadCount={unreadCount}
                 isOpen={notificationsOpen}
                 onToggle={() => {
                   setNotificationsOpen(!notificationsOpen);
                   setProfileDropdownOpen(false);
                 }}
-                onReadAll={readAllNotifications}
+                onItemClick={handleNotificationItemClick}
+                onReadAll={handleReadAllNotifications}
+                onOpenSettings={handleOpenSettings}
               />
 
               <UserProfileDropdown
                 user={displayUser}
+                isAdmin={isAdmin}
                 isOpen={profileDropdownOpen}
                 onToggle={() => {
                   setProfileDropdownOpen(!profileDropdownOpen);
@@ -677,6 +845,14 @@ export const UserHeader = (props: UserHeaderProps) => {
         onClose={() => {
           setBankAccountsModalOpen(false);
         }}
+      />
+
+      <NotificationSettingsModal
+        isOpen={isSettingsModalOpen}
+        settings={notificationSettings}
+        isLoading={settingsStatus === 'loading'}
+        onClose={handleCloseSettings}
+        onSave={handleSaveSettings}
       />
     </>
   );

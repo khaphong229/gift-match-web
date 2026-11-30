@@ -1,9 +1,9 @@
 // Dịch vụ Quản lý Web Push Notification Client-side (M06)
 
 const REMINDER_API_URL =
-  process.env.NEXT_PUBLIC_REMINDER_API_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  'http://localhost:3004';
+  [process.env.NEXT_PUBLIC_REMINDER_API_URL, process.env.NEXT_PUBLIC_API_URL].find(
+    (url) => url !== undefined && url !== '',
+  ) ?? 'http://localhost:3004';
 
 // Chuyển đổi VAPID public key base64 URL-safe sang Uint8Array theo chuẩn Web Push spec
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -40,30 +40,56 @@ async function getOrRegisterServiceWorker(): Promise<ServiceWorkerRegistration |
   }
 }
 
+// Trích xuất publicKey từ phản hồi (hỗ trợ cả dạng bọc trong `data`)
+function extractPublicKey(json: unknown): string | undefined {
+  const rawData: unknown =
+    typeof json === 'object' && json !== null && 'data' in json && json.data ? json.data : json;
+  if (
+    typeof rawData === 'object' &&
+    rawData !== null &&
+    'publicKey' in rawData &&
+    typeof rawData.publicKey === 'string' &&
+    rawData.publicKey !== ''
+  ) {
+    return rawData.publicKey;
+  }
+  return undefined;
+}
+
+// Lấy message từ lỗi bị ném ra, hoặc dùng thông điệp mặc định
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
+
 // Lấy VAPID Public Key từ backend reminder-service
-async function fetchVapidPublicKey(): Promise<string | null> {
+async function fetchVapidPublicKey(): Promise<string> {
+  const DEFAULT_KEY =
+    'BH6CVOmx0bQF4eGzlO0OMjAUGg_Ei1blrpY0m2H9VguiSBwEkz9Bb7PV00ycqkI_N87eTkpNGHlQxiH57GOohs4';
   try {
     const res = await fetch(`${REMINDER_API_URL}/api/v1/notifications/push/public-key`);
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      return DEFAULT_KEY;
     }
-    const data: unknown = await res.json();
-    if (
-      typeof data === 'object' &&
-      data !== null &&
-      'publicKey' in data &&
-      typeof data.publicKey === 'string'
-    ) {
-      return data.publicKey;
-    }
-    return null;
+    const json: unknown = await res.json();
+    return extractPublicKey(json) ?? DEFAULT_KEY;
   } catch {
-    return 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZElOOrCs4WUxBIQ9b6kV8ps0v-gE52Umsn5_kw';
+    return DEFAULT_KEY;
   }
 }
 
 // Đăng ký nhận Web Push Notification
-export async function subscribeToPushNotifications(userId = 1): Promise<{
+export async function subscribeToPushNotifications(
+  userId = 1,
+  email?: string,
+): Promise<{
   success: boolean;
   permission: NotificationPermission | 'unsupported';
   message?: string;
@@ -108,6 +134,15 @@ export async function subscribeToPushNotifications(userId = 1): Promise<{
   }
 
   try {
+    const existingSubscription = await registration.pushManager.getSubscription();
+    if (existingSubscription) {
+      try {
+        await existingSubscription.unsubscribe();
+      } catch {
+        // bỏ qua lỗi nếu subscription cũ đã không còn hợp lệ
+      }
+    }
+
     const convertedKey = urlBase64ToUint8Array(vapidKey);
     const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
@@ -120,8 +155,9 @@ export async function subscribeToPushNotifications(userId = 1): Promise<{
     }
 
     // 4. Đồng bộ về Backend Reminder Service
+    const emailParam = email ? `&email=${encodeURIComponent(email)}` : '';
     const response = await fetch(
-      `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${userId}`,
+      `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${userId}${emailParam}`,
       {
         method: 'POST',
         headers: {
@@ -134,6 +170,7 @@ export async function subscribeToPushNotifications(userId = 1): Promise<{
             auth: subJson.keys.auth,
           },
           userAgent: navigator.userAgent,
+          email,
         }),
       },
     );
@@ -142,13 +179,24 @@ export async function subscribeToPushNotifications(userId = 1): Promise<{
       throw new Error(`Server trả về mã lỗi ${response.status}`);
     }
 
+    // Hiển thị ngay thông báo xác nhận thành công trên màn hình desktop của người dùng
+    try {
+      await registration.showNotification('GiftMatch - Web Push Đã Kích Hoạt!', {
+        body: 'Bạn sẽ nhận được nhắc nhở ngày đặc biệt và gợi ý quà tặng đúng giờ hẹn.',
+        icon: '/favicon.ico',
+        badge: '/favicon.ico',
+      });
+    } catch {
+      // bỏ qua lỗi nếu môi trường không cho phép showNotification trực tiếp
+    }
+
     return {
       success: true,
       permission: 'granted',
       message: 'Bật thông báo Web Push thành công!',
     };
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : 'Lỗi khi kích hoạt Push Manager';
+    const errMsg = getErrorMessage(error, 'Lỗi khi kích hoạt Push Manager');
     return {
       success: false,
       permission: 'granted',

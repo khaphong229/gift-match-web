@@ -4,9 +4,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect } from 'react';
 import type { FC } from 'react';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { subscribeToPushNotifications } from '../services/pushNotification';
 import {
-  closeSettingsModal,
   deleteNotificationThunk,
   fetchNotifications,
   fetchNotificationSettings,
@@ -14,11 +15,9 @@ import {
   markAsReadThunk,
   openSettingsModal,
   setCategoryFilter,
-  updateNotificationSettingsThunk,
 } from '../slices/notificationSlice';
-import type { NotificationCategory, NotificationSettings } from '../types';
+import type { NotificationCategory } from '../types';
 import { NotificationCard } from './NotificationCard';
-import { NotificationSettingsModal } from './NotificationSettingsModal';
 
 const CATEGORY_TABS: { id: NotificationCategory; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
@@ -29,19 +28,40 @@ const CATEGORY_TABS: { id: NotificationCategory; label: string }[] = [
 
 export const NotificationCenterClient: FC = () => {
   const dispatch = useAppDispatch();
-  const { items, unreadCount, selectedCategory, status, settings, isSettingsModalOpen } =
-    useAppSelector((state) => state.notification);
+  const { user } = useAuth();
+  const currentUserId = user?.id ? Number(user.id) : 5;
+  const userEmail = user?.email;
+  const currentUserEmail =
+    userEmail === undefined || userEmail === '' ? 'tranghz2003@gmail.com' : userEmail;
 
-  const isLoading = status === 'loading';
+  const { items, unreadCount, categoryCounts, selectedCategory, settings } = useAppSelector(
+    (state) => state.notification,
+  );
 
+  // Automatically re-bind push subscription for multi-account login if already granted
+  useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      void subscribeToPushNotifications(currentUserId, currentUserEmail);
+    }
+  }, [currentUserId, currentUserEmail]);
+
+  useEffect(() => {
+    void dispatch(fetchNotificationSettings());
+  }, [dispatch]);
+
+  // Tải lại danh sách mỗi khi cấu hình thông báo thay đổi (tắt In-App → ẩn hết, tắt gợi ý quà → bỏ gợi ý)
   useEffect(() => {
     void dispatch(
       fetchNotifications({
+        userId: currentUserId,
         category: selectedCategory === 'ALL' ? undefined : selectedCategory,
       }),
     );
-    void dispatch(fetchNotificationSettings());
-  }, [dispatch, selectedCategory]);
+  }, [dispatch, selectedCategory, currentUserId, settings]);
 
   const handleTabChange = useCallback(
     (category: NotificationCategory) => {
@@ -52,54 +72,69 @@ export const NotificationCenterClient: FC = () => {
 
   const handleMarkAsRead = useCallback(
     (id: number) => {
-      void dispatch(markAsReadThunk(id));
+      void dispatch(markAsReadThunk({ id, userId: currentUserId }));
     },
-    [dispatch],
+    [dispatch, currentUserId],
   );
 
   const handleMarkAllAsRead = useCallback(() => {
-    void dispatch(markAllAsReadThunk());
-  }, [dispatch]);
+    void dispatch(markAllAsReadThunk(currentUserId));
+  }, [dispatch, currentUserId]);
 
   const handleDelete = useCallback(
     (id: number) => {
-      void dispatch(deleteNotificationThunk(id));
+      void dispatch(deleteNotificationThunk({ id, userId: currentUserId }));
     },
-    [dispatch],
+    [dispatch, currentUserId],
   );
 
   const handleOpenSettings = useCallback(() => {
+    void dispatch(fetchNotificationSettings());
     dispatch(openSettingsModal());
   }, [dispatch]);
-
-  const handleCloseSettings = useCallback(() => {
-    dispatch(closeSettingsModal());
-  }, [dispatch]);
-
-  const handleSaveSettings = useCallback(
-    async (draft: Partial<NotificationSettings>) => {
-      await dispatch(updateNotificationSettingsThunk(draft)).unwrap();
-    },
-    [dispatch],
-  );
 
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-8 lg:px-12">
       {/* 1. Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl">
-            Thông báo
-          </h1>
-          <p className="mt-1 text-sm font-semibold text-[#7D828A]">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-4xl">
+              Thông báo
+            </h1>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllAsRead}
+                title="Đánh dấu tất cả thông báo là đã đọc"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 text-xs font-bold text-[#0B6B5D] shadow-2xs transition-colors hover:bg-[#E2F1EE]"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span>Đọc tất cả</span>
+              </button>
+            )}
+          </div>
+          <p className="mt-1 text-sm font-semibold text-[#5B6170]">
             Theo dõi nhắc hẹn sự kiện, biến động ví xu và thông báo từ GiGi
           </p>
         </div>
 
-        {/* Filter Pills & Actions */}
+        {/* Filter Pills */}
         <div className="flex flex-wrap items-center gap-2">
           {CATEGORY_TABS.map((tab) => {
             const isActive = selectedCategory === tab.id;
+            const count = categoryCounts?.[tab.id] ?? 0;
             return (
               <button
                 key={tab.id}
@@ -114,60 +149,16 @@ export const NotificationCenterClient: FC = () => {
                 }`}
               >
                 <span>{tab.label}</span>
-                {tab.id === 'ALL' && unreadCount > 0 && (
-                  <span className="py-0.2 ml-1 rounded-full bg-[#FDE8E1] px-1.5 text-[11px] font-black text-[#EF6B5B]">
-                    {unreadCount}
-                  </span>
-                )}
+                <span
+                  className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-black ${
+                    isActive ? 'bg-[#8FD3C7] text-[#0B6B5D]' : 'bg-[#EAE6DD] text-[#5B6170]'
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             );
           })}
-
-          {/* Mark All As Read */}
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllAsRead}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border-2 border-transparent px-3 text-sm font-bold text-[#EF6B5B] transition-colors hover:bg-[#FDE8E1]"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span>Đánh dấu đã đọc</span>
-            </button>
-          )}
-
-          {/* Settings Button */}
-          <button
-            type="button"
-            onClick={handleOpenSettings}
-            title="Cài đặt thông báo"
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3.5 text-sm font-bold text-[#23272D] shadow-2xs transition-colors hover:bg-[#FCF9F2]"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-            <span className="hidden sm:inline">Cài đặt</span>
-          </button>
         </div>
       </div>
 
@@ -201,9 +192,9 @@ export const NotificationCenterClient: FC = () => {
               </Link>
             </div>
           ) : (
-            items.map((item) => (
+            items.map((item, idx) => (
               <NotificationCard
-                key={item.id}
+                key={`notif-${item.id}-${idx}`}
                 notification={item}
                 onMarkAsRead={handleMarkAsRead}
                 onDelete={handleDelete}
@@ -231,7 +222,7 @@ export const NotificationCenterClient: FC = () => {
             <h2 className="font-sans text-xl font-bold tracking-tight text-[#23272D]">
               {unreadCount === 0 ? 'Hết thông báo mới rồi!' : 'GiGi luôn đồng hành'}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed font-semibold text-[#7D828A]">
+            <p className="mt-2 text-sm leading-relaxed font-semibold text-[#5B6170]">
               {unreadCount === 0
                 ? 'Bạn đã đọc hết mọi thông báo! GiGi báo bạn hoàn toàn yên tâm, không bỏ lỡ ngày quan trọng nào.'
                 : 'GiGi tự động phân tích người nhận và gửi nhắc nhở kèm 3–5 món quà hợp gu trước 7, 3, 1 ngày.'}
@@ -255,15 +246,6 @@ export const NotificationCenterClient: FC = () => {
           </div>
         </aside>
       </div>
-
-      {/* 3. Notification Settings Modal */}
-      <NotificationSettingsModal
-        isOpen={isSettingsModalOpen}
-        settings={settings}
-        isLoading={isLoading}
-        onClose={handleCloseSettings}
-        onSave={handleSaveSettings}
-      />
     </div>
   );
 };

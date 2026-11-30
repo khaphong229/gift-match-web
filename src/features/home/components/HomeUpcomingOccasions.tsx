@@ -56,13 +56,15 @@ export const HomeUpcomingOccasions = (props: { className?: string }) => {
           </span>
         </div>
 
-        <Link
-          href="/lich"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EF6B5B] hover:underline sm:text-sm"
-        >
-          <span>Xem tất cả lịch</span>
-          <ArrowRightIcon size={14} />
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/lich"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline sm:text-sm"
+          >
+            <span>Xem tất cả lịch</span>
+            <ArrowRightIcon size={14} />
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

@@ -25,8 +25,12 @@ const baseConfig: NextConfig = {
     await Promise.all([]);
     return [
       {
+        source: '/api/v1/:path*',
+        destination: `${apiGatewayUrl}/api/v1/:path*`,
+      },
+      {
         source: '/api/:path*',
-        destination: `${apiGatewayUrl}/api/:path*`,
+        destination: `${apiGatewayUrl}/api/v1/:path*`,
       },
     ];
   },

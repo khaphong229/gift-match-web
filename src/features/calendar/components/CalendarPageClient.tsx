@@ -23,12 +23,14 @@ export const CalendarPageClient = () => {
   const calendarError = useAppSelector((state) => state.calendar.errorMessage);
   const calendarRefreshKey = useAppSelector((state) => state.calendar.refreshKey);
   const recipientError = useAppSelector((state) => state.recipient.errorMessage);
+  const user = useAppSelector((state) => state.auth.user);
+  const currentUserId = user?.id ? Number(user.id) : 5;
   const errors = [calendarError, recipientError].filter((error): error is string => Boolean(error));
 
   useEffect(() => {
-    void dispatch(fetchEvents());
-    void dispatch(fetchUpcomingEvents());
-  }, [calendarRefreshKey, dispatch]);
+    void dispatch(fetchEvents({ userId: currentUserId }));
+    void dispatch(fetchUpcomingEvents(currentUserId));
+  }, [calendarRefreshKey, currentUserId, dispatch]);
 
   useEffect(() => {
     void dispatch(fetchRecipients());
@@ -40,8 +42,8 @@ export const CalendarPageClient = () => {
 
   const handleRetry = () => {
     dispatch(clearError());
-    void dispatch(fetchEvents());
-    void dispatch(fetchUpcomingEvents());
+    void dispatch(fetchEvents({ userId: currentUserId }));
+    void dispatch(fetchUpcomingEvents(currentUserId));
     void dispatch(fetchRecipients());
   };
   const closeToast = useCallback(() => {

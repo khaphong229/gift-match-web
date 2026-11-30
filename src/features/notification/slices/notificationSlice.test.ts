@@ -43,6 +43,7 @@ describe('notificationSlice', () => {
       items: [sampleNotification],
       total: 1,
       unreadCount: 1,
+      categoryCounts: { ALL: 1, REMINDER: 1, COIN: 0, SYSTEM: 0 },
       selectedCategory: 'ALL' as const,
       settings: initialNotificationSettings,
       status: 'succeeded' as const,
@@ -69,6 +70,7 @@ describe('notificationSlice', () => {
       items: [sampleNotification, { ...sampleNotification, id: 2, title: 'Thông báo 2' }],
       total: 2,
       unreadCount: 2,
+      categoryCounts: { ALL: 2, REMINDER: 2, COIN: 0, SYSTEM: 0 },
       selectedCategory: 'ALL' as const,
       settings: initialNotificationSettings,
       status: 'succeeded' as const,
@@ -77,10 +79,10 @@ describe('notificationSlice', () => {
       isSettingsModalOpen: false,
     };
 
-    const nextState = notificationReducer(initialState, {
-      type: markAllAsReadThunk.fulfilled.type,
-      payload: { success: true },
-    });
+    const nextState = notificationReducer(
+      initialState,
+      markAllAsReadThunk.fulfilled({ success: true }, 'requestId', 5),
+    );
 
     expect(nextState.items.every((n) => n.isRead)).toBeTruthy();
     expect(nextState.unreadCount).toBe(0);

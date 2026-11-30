@@ -11,6 +11,12 @@ export type LunarDateResult = {
   displayText: string;
 };
 
+export type SolarDateResult = {
+  day: number;
+  month: number;
+  year: number;
+};
+
 const TIMEZONE = 7;
 
 function jdn(day: number, month: number, year: number): number {
@@ -148,4 +154,75 @@ export function getLunarDate(
     isLeap: lunarLeap,
     displayText,
   };
+}
+
+/**
+ * Chuyển số ngày Julius ngược về ngày Dương lịch
+ * @param jd Số ngày Julius
+ * @returns Ngày Dương lịch tương ứng
+ */
+function jdToDate(jd: number): SolarDateResult {
+  const a = jd + 32_044;
+  const b = Math.floor((4 * a + 3) / 146_097);
+  const c = a - Math.floor((146_097 * b) / 4);
+  const d = Math.floor((4 * c + 3) / 1461);
+  const e = c - Math.floor((1461 * d) / 4);
+  const m = Math.floor((5 * e + 2) / 153);
+  const day = e - Math.floor((153 * m + 2) / 5) + 1;
+  const month = m + 3 - 12 * Math.floor(m / 10);
+  const year = 100 * b + d - 4800 + Math.floor(m / 10);
+  return { day, month, year };
+}
+
+/**
+ * Quy đổi ngày Âm lịch sang ngày Dương lịch tương ứng
+ * @param lunarDay Ngày Âm lịch (1 - 30)
+ * @param lunarMonth Tháng Âm lịch (1 - 12)
+ * @param lunarYear Năm Âm lịch
+ * @param isLeap Có phải tháng nhuận hay không (mặc định false)
+ * @returns Ngày Dương lịch tương ứng
+ */
+export function convertLunarToSolar(
+  lunarDay: number,
+  lunarMonth: number,
+  lunarYear: number,
+  isLeap = false,
+): SolarDateResult {
+  let a11: number;
+  let b11: number;
+  if (lunarMonth < 11) {
+    a11 = getLunarMonth11(lunarYear - 1, TIMEZONE);
+    b11 = getLunarMonth11(lunarYear, TIMEZONE);
+  } else {
+    a11 = getLunarMonth11(lunarYear, TIMEZONE);
+    b11 = getLunarMonth11(lunarYear + 1, TIMEZONE);
+  }
+  const k = Math.floor(0.5 + (a11 - 2_415_021.0769986) / 29.530588853);
+  let off = lunarMonth - 11;
+  if (off < 0) {
+    off += 12;
+  }
+  if (b11 - a11 > 365) {
+    let leapMonth = 0;
+    let last = 0;
+    for (let i = 1; i <= 13; i += 1) {
+      const arc = getSunLongitude(getNewMoonDay(k + i, TIMEZONE), TIMEZONE);
+      if (arc === last) {
+        leapMonth = i - 1;
+        break;
+      }
+      last = arc;
+    }
+    let leapMonthIndex = leapMonth - 2;
+    if (leapMonthIndex < 0) {
+      leapMonthIndex += 12;
+    }
+    if (isLeap && lunarMonth === leapMonthIndex) {
+      off = leapMonth;
+    } else if (off >= leapMonth) {
+      off += 1;
+    }
+  }
+  const monthStart = getNewMoonDay(k + off, TIMEZONE);
+  return jdToDate(monthStart + lunarDay - 1);
 }

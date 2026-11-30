@@ -28,11 +28,32 @@ export const getCalendarMonthEvents = (
   fromDate = new Date(),
 ): CalendarMonthEvent[] =>
   events.flatMap((event) => {
+    // Với sự kiện Âm lịch: kiểm tra theo ngày Dương lịch diễn ra tiếp theo (nextOccurrenceSolar)
+    if (event.calendarType === 'LUNAR' && event.nextOccurrenceSolar) {
+      const [occYear, occMonth, occDay] = event.nextOccurrenceSolar.split('-').map(Number);
+      if (
+        occYear !== undefined &&
+        occMonth !== undefined &&
+        occDay !== undefined &&
+        occMonth === month &&
+        occYear === year
+      ) {
+        return [
+          {
+            event,
+            daysLeft: getCalendarDayOffset(occDay, occMonth, occYear, fromDate),
+          },
+        ];
+      }
+      return [];
+    }
+
     if (event.eventMonth !== month) {
       return [];
     }
 
-    const eventYear = event.eventYear ?? getYearFromOccurrence(event);
+    const eventYear =
+      event.eventYear ?? (event.repeatYearly ? year : (getYearFromOccurrence(event) ?? year));
     if (!event.repeatYearly && eventYear !== year) {
       return [];
     }

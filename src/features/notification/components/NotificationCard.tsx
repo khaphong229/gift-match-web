@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { FC } from 'react';
+import { useNow } from '@/features/calendar/hooks/useNow';
 import type { NotificationIconType, NotificationItem } from '../types';
 
 export type NotificationCardProps = {
@@ -11,7 +12,7 @@ export type NotificationCardProps = {
   onDelete?: (id: number) => void;
 };
 
-const formatRelativeTime = (isoString?: string): string => {
+const formatRelativeTime = (isoString: string | undefined, nowMs: number): string => {
   if (!isoString) {
     return '';
   }
@@ -20,7 +21,7 @@ const formatRelativeTime = (isoString?: string): string => {
     return isoString;
   }
 
-  const diffMs = Date.now() - date.getTime();
+  const diffMs = nowMs - date.getTime();
   const diffSec = Math.floor(diffMs / 1000);
   const diffMin = Math.floor(diffSec / 60);
   const diffHour = Math.floor(diffMin / 60);
@@ -89,7 +90,11 @@ export const NotificationCard: FC<NotificationCardProps> = ({
 }) => {
   const isUnread = !notification.isRead;
   const iconSrc = resolveMascotSrc(notification.iconType, notification.category);
-  const timeText = formatRelativeTime(notification.createdAt);
+  // Tự cập nhật "x phút trước" mà không cần reload
+  const now = useNow(60_000);
+  const timeText = formatRelativeTime(notification.createdAt, now.getTime());
+  // Nhãn rỗng cũng dùng nhãn mặc định
+  const actionLabel = notification.actionLabel === '' ? null : notification.actionLabel;
 
   const handleCardClick = () => {
     if (isUnread) {
@@ -98,50 +103,47 @@ export const NotificationCard: FC<NotificationCardProps> = ({
   };
 
   return (
+    // Card click is a mouse shortcut for mark-as-read; making <article> focusable/keyboard-operable would change UX
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
-      className={`group relative flex items-center gap-4 rounded-[20px] p-4 transition-all sm:p-5 ${
+      onClick={handleCardClick}
+      className={`group relative flex cursor-pointer items-center gap-4 rounded-[20px] p-4 transition-all sm:p-5 ${
         isUnread
           ? 'border border-[#ECE6DA] bg-[#FDE8E1] shadow-xs'
           : 'border-2 border-[#ECE6DA] bg-white hover:border-[#ECE6DA]'
       }`}
     >
-      <button
-        type="button"
-        onClick={handleCardClick}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 text-left"
-      >
-        {/* GiGi Mascot Icon */}
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-white/60 p-1 shadow-2xs">
-          <Image
-            src={iconSrc}
-            alt="GiGi notification"
-            width={56}
-            height={56}
-            className="h-full w-full object-contain"
-          />
-        </div>
+      {/* GiGi Mascot Icon */}
+      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-white/60 p-1 shadow-2xs">
+        <Image
+          src={iconSrc}
+          alt="GiGi notification"
+          width={56}
+          height={56}
+          className="h-full w-full object-contain"
+        />
+      </div>
 
-        {/* Content */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="truncate font-sans text-[15px] leading-snug font-bold text-[#23272D]">
-              {notification.title}
-            </h3>
-            {notification.isMandatory && (
-              <span
-                title="Thông báo quan trọng từ hệ thống"
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[10px] font-bold text-[#7A5300]"
-              >
-                🔒 Bắt buộc
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed font-semibold text-[#7D828A]">
-            {notification.body}
-          </p>
-          <span className="mt-1 block text-xs font-bold text-[#7D828A]">{timeText}</span>
+      {/* Content */}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <h3 className="truncate font-sans text-[15px] leading-snug font-bold text-[#1C1F26]">
+            {notification.title}
+          </h3>
+          {notification.isMandatory && (
+            <span
+              title="Thông báo quan trọng từ hệ thống"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-bold text-[#A46700]"
+            >
+              🔒 Bắt buộc
+            </span>
+          )}
         </div>
-      </button>
+        <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed font-semibold text-[#5B6170]">
+          {notification.body}
+        </p>
+        <span className="mt-1 block text-xs font-bold text-[#5B6170]">{timeText}</span>
+      </div>
 
       {/* Right Actions */}
       <div className="flex shrink-0 items-center gap-2.5">
@@ -154,9 +156,9 @@ export const NotificationCard: FC<NotificationCardProps> = ({
                 onMarkAsRead(notification.id);
               }
             }}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-4 text-sm font-bold whitespace-nowrap text-[#23272D] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#FCF9F2] hover:text-[#EF6B5B] active:scale-98"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-4 text-sm font-bold whitespace-nowrap text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#F7F5F0] hover:text-[#0E7C6B] active:scale-98"
           >
-            {notification.actionLabel ?? 'Xem ngay'}
+            {actionLabel ?? 'Xem ngay'}
           </Link>
         )}
 
@@ -179,7 +181,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
             }}
             aria-label="Xóa thông báo"
             title="Xóa thông báo"
-            className="hidden h-8 w-8 items-center justify-center rounded-full text-[#7D828A] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-white hover:text-[#C83E3B] sm:inline-flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-white hover:text-[#E5484D] sm:inline-flex"
           >
             <svg
               width="15"
