@@ -38,6 +38,39 @@ describe('authApi service', () => {
     expect(result).toStrictEqual(mockResponse.data);
   });
 
+  it('posts Google authorization code to /auth/google/login and returns auth data', async () => {
+    const mockResponse = {
+      data: {
+        token: 'google-jwt-token',
+        user: {
+          id: 'usr_google',
+          name: 'Google User',
+          email: 'google@example.com',
+          initials: 'GU',
+          coinBalance: 0,
+          role: 'user' as const,
+          tier: 'FREE',
+          notificationsCount: 0,
+        },
+      },
+    };
+
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce(mockResponse);
+
+    const result = await authApi.loginWithGoogle({
+      code: '4/0AcvDMr-sample-auth-code',
+      redirectUri: 'postmessage',
+      referralCode: '  gm12345  ',
+    });
+
+    expect(postSpy).toHaveBeenCalledWith('/auth/google/login', {
+      code: '4/0AcvDMr-sample-auth-code',
+      redirectUri: 'postmessage',
+      referralCode: 'GM12345',
+    });
+    expect(result).toStrictEqual(mockResponse.data);
+  });
+
   it('posts registration data to /auth/email/register', async () => {
     const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: null });
 

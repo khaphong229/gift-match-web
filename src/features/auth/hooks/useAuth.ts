@@ -8,6 +8,7 @@ import {
   addCoins as addCoinsAction,
   clearAuthError as clearAuthErrorAction,
   loginWithEmail as loginWithEmailAction,
+  loginWithGoogle as loginWithGoogleAction,
   logout as logoutAction,
   markAllNotificationsAsRead,
   registerWithEmail as registerWithEmailAction,
@@ -19,6 +20,7 @@ import {
 import type {
   AuthNotification,
   AuthUser,
+  GoogleLoginPayload,
   LoginPayload,
   LoginResult,
   RegisterPayload,
@@ -37,6 +39,7 @@ export type UseAuthReturn = {
   errorMessage: string | null;
   pendingEmail: string | null;
   loginWithEmail: (payload: LoginPayload) => Promise<LoginResult>;
+  loginWithGoogle: (payload: GoogleLoginPayload) => Promise<LoginResult>;
   registerWithEmail: (payload: RegisterPayload) => Promise<boolean>;
   verifyRegisterOtp: (payload: VerifyOtpPayload) => Promise<boolean>;
   resendRegisterOtp: (payload: ResendOtpPayload) => Promise<boolean>;
@@ -78,6 +81,21 @@ export const useAuth = (): UseAuthReturn => {
       return {
         success: false,
         message: typeof result.payload === 'string' ? result.payload : 'Đăng nhập thất bại',
+      };
+    },
+    loginWithGoogle: async (payload: GoogleLoginPayload): Promise<LoginResult> => {
+      const result = await dispatch(loginWithGoogleAction(payload));
+      // oxlint-disable-next-line unicorn/prefer-regexp-test
+      if (loginWithGoogleAction.fulfilled.match(result)) {
+        return {
+          success: true,
+          message: result.payload.message ?? 'Đăng nhập Google thành công',
+          user: result.payload.user,
+        };
+      }
+      return {
+        success: false,
+        message: typeof result.payload === 'string' ? result.payload : 'Đăng nhập Google thất bại',
       };
     },
     registerWithEmail: async (payload: RegisterPayload) => {

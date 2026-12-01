@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { Toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ApiUserEntity } from '@/features/auth/types';
+import { requestGoogleAuthCode } from '@/features/auth/utils/googleAuth';
 import { Link, useRouter } from '@/libs/I18nNavigation';
 import type { AuthEmailFormData } from './AuthEmailForm';
 import { AuthEmailForm } from './AuthEmailForm';
@@ -42,13 +43,27 @@ const resolveWelcomeName = (user?: ApiUserEntity): string => {
 export const SignInCard = () => {
   const t = useTranslations('AuthPage');
   const router = useRouter();
-  const { loginWithEmail, status, errorMessage: authErrorMessage, clearError } = useAuth();
+  const {
+    loginWithEmail,
+    loginWithGoogle,
+    status,
+    errorMessage: authErrorMessage,
+    clearError,
+  } = useAuth();
 
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
-  const isLoading = status === 'loading' || Boolean(toast?.isOpen);
+  const isLoading = status === 'loading' || Boolean(toast?.isOpen) || googleLoading;
+
+  const handleClearAllErrors = () => {
+    clearError();
+    setGoogleError(null);
+  };
 
   const handleEmailFormSubmit = async (data: AuthEmailFormData) => {
+    handleClearAllErrors();
     const result = await loginWithEmail({
       email: data.email,
       password: data.password,
@@ -85,6 +100,53 @@ export const SignInCard = () => {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    handleClearAllErrors();
+    setGoogleLoading(true);
+    try {
+      const code = await requestGoogleAuthCode();
+      const result = await loginWithGoogle({ code, redirectUri: 'postmessage' });
+
+      if (result.success) {
+        const userName = resolveWelcomeName(result.user);
+        const title = result.message ?? 'Đăng nhập Google thành công';
+        const message =
+          userName.length > 0
+            ? `Chào mừng bạn quay trở lại, ${userName}!`
+            : 'Chào mừng bạn quay trở lại với GiftMatch!';
+
+        setToast({
+          isOpen: true,
+          title,
+          message,
+        });
+
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem(
+            'giftmatch_toast',
+            JSON.stringify({
+              title,
+              message,
+              variant: 'success',
+            }),
+          );
+        }
+
+        setTimeout(() => {
+          router.push('/trang-chu');
+        }, 1200);
+      } else {
+        setGoogleError(result.message ?? 'Đăng nhập Google không thành công');
+      }
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : 'Đăng nhập Google không thành công');
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const effectiveError = googleError ?? authErrorMessage;
+
   return (
     <>
       <Toast
@@ -109,10 +171,10 @@ export const SignInCard = () => {
         <AuthEmailForm
           isSignUp={false}
           isLoading={isLoading}
-          activeError={authErrorMessage}
+          activeError={effectiveError}
           successMessage={toast?.isOpen ? (toast.title ?? 'Đăng nhập thành công') : null}
           onSubmit={handleEmailFormSubmit}
-          onClearError={clearError}
+          onClearError={handleClearAllErrors}
         />
 
         {/* Đường kẻ phân cách */}
@@ -128,11 +190,31 @@ export const SignInCard = () => {
         {/* Nút đăng nhập nhanh bằng Google */}
         <button
           type="button"
-          onClick={clearError}
-          className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2] sm:h-11 sm:gap-2.5 sm:text-sm"
+          onClick={handleGoogleSignIn}
+          disabled={isLoading}
+          className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2] disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:gap-2.5 sm:text-sm"
         >
-          <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
-          <span>{t('btn_google')}</span>
+          {googleLoading ? (
+            <span className="flex items-center gap-2">
+              <svg className="h-4 w-4 animate-spin text-[#EF6B5B]" viewBox="0 0 24 24" fill="none">
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+              </svg>
+              <span>{t('btn_logging_in')}</span>
+            </span>
+          ) : (
+            <>
+              <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
+              <span>{t('btn_google')}</span>
+            </>
+          )}
         </button>
 
         <div className="mt-3.5 text-center text-xs font-medium text-[#23272D] sm:mt-4 sm:text-sm">

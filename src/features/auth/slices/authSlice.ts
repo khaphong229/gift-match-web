@@ -14,6 +14,7 @@ import type {
   ApiUserEntity,
   AuthState,
   AuthUser,
+  GoogleLoginPayload,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
@@ -52,6 +53,36 @@ const initialState: AuthState = {
   pendingEmail: null,
 };
 
+const handleAuthLoginFulfilled = (state: AuthState, payload: LoginResponse) => {
+  state.status = 'idle';
+  state.isAuthenticated = true;
+
+  const rawUser = payload.user;
+  const fullName = resolveUserName(rawUser);
+  const initials = resolveUserInitials(rawUser, fullName);
+
+  state.user = {
+    ...rawUser,
+    name: fullName,
+    initials,
+    coinBalance: 0,
+    tier: rawUser.subscriptionTier ?? 'FREE',
+    notificationsCount: 0,
+  };
+  state.errorMessage = null;
+
+  if (typeof window !== 'undefined') {
+    if (payload.token) {
+      setAuthCookie(payload.token);
+      localStorage.setItem('token', payload.token);
+    }
+    if (payload.refreshToken) {
+      localStorage.setItem('refreshToken', payload.refreshToken);
+    }
+    localStorage.setItem('auth_user', JSON.stringify(state.user));
+  }
+};
+
 /**
  * Thunk bất đồng bộ thực hiện đăng nhập bằng email qua API Gateway.
  */
@@ -68,6 +99,25 @@ export const loginWithEmail = createAsyncThunk<
       return rejectWithValue(error.message);
     }
     return rejectWithValue(error instanceof Error ? error.message : 'Đăng nhập thất bại');
+  }
+});
+
+/**
+ * Thunk bất đồng bộ thực hiện đăng nhập hoặc đăng ký bằng Google OAuth qua API Gateway.
+ */
+export const loginWithGoogle = createAsyncThunk<
+  LoginResponse,
+  GoogleLoginPayload,
+  { rejectValue: string }
+>('auth/loginWithGoogle', async (payload, { rejectWithValue }) => {
+  try {
+    const data = await authApi.loginWithGoogle(payload);
+    return data;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return rejectWithValue(error.message);
+    }
+    return rejectWithValue(error instanceof Error ? error.message : 'Đăng nhập Google thất bại');
   }
 });
 
@@ -238,45 +288,33 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Đang gửi request đăng nhập
+      // Đang gửi request đăng nhập bằng email
       .addCase(loginWithEmail.pending, (state) => {
         state.status = 'loading';
         state.errorMessage = null;
       })
-      // Đăng nhập thành công: chuẩn hóa thông tin user và lưu token
+      // Đăng nhập bằng email thành công
       .addCase(loginWithEmail.fulfilled, (state, action) => {
-        state.status = 'idle';
-        state.isAuthenticated = true;
-
-        const rawUser = action.payload.user;
-        const fullName = resolveUserName(rawUser);
-        const initials = resolveUserInitials(rawUser, fullName);
-
-        state.user = {
-          ...rawUser,
-          name: fullName,
-          initials,
-          coinBalance: 0,
-          tier: rawUser.subscriptionTier ?? 'FREE',
-          notificationsCount: 0,
-        };
-        state.errorMessage = null;
-
-        if (typeof window !== 'undefined') {
-          if (action.payload.token) {
-            setAuthCookie(action.payload.token);
-            localStorage.setItem('token', action.payload.token);
-          }
-          if (action.payload.refreshToken) {
-            localStorage.setItem('refreshToken', action.payload.refreshToken);
-          }
-          localStorage.setItem('auth_user', JSON.stringify(state.user));
-        }
+        handleAuthLoginFulfilled(state, action.payload);
       })
-      // Đăng nhập thất bại: lưu thông báo lỗi
+      // Đăng nhập bằng email thất bại
       .addCase(loginWithEmail.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? 'Đăng nhập thất bại';
+      })
+      // Đang gửi request đăng nhập / đăng ký bằng Google
+      .addCase(loginWithGoogle.pending, (state) => {
+        state.status = 'loading';
+        state.errorMessage = null;
+      })
+      // Đăng nhập / đăng ký bằng Google thành công
+      .addCase(loginWithGoogle.fulfilled, (state, action) => {
+        handleAuthLoginFulfilled(state, action.payload);
+      })
+      // Đăng nhập / đăng ký bằng Google thất bại
+      .addCase(loginWithGoogle.rejected, (state, action) => {
+        state.status = 'failed';
+        state.errorMessage = action.payload ?? 'Đăng nhập Google thất bại';
       })
       // Đang gửi request đăng ký
       .addCase(registerWithEmail.pending, (state) => {
