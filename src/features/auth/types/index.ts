@@ -90,6 +90,15 @@ export type LoginPayload = {
   password: string;
 };
 
+/** Dữ liệu gửi lên khi đăng nhập bằng Google OAuth qua API Gateway (/auth/google/login) */
+export type GoogleLoginPayload = {
+  code?: string;
+  idToken?: string;
+  redirectUri?: string;
+  codeVerifier?: string;
+  referralCode?: string;
+};
+
 /** Phản hồi nhận về từ API đăng nhập */
 export type LoginResponse = {
   token: string;

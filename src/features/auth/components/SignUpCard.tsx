@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { requestGoogleAuthCode } from '@/features/auth/utils/googleAuth';
 import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
 import { Link, useRouter } from '@/libs/I18nNavigation';
 import { useAppDispatch } from '@/stores/hooks';
@@ -53,6 +54,7 @@ export const SignUpCard = () => {
     verifyRegisterOtp,
     resendRegisterOtp,
     loginWithEmail,
+    loginWithGoogle,
     pendingEmail,
     status,
     errorMessage: authErrorMessage,
@@ -63,8 +65,15 @@ export const SignUpCard = () => {
   const [userEmail, setUserEmail] = useState('');
   const [userPassword, setUserPassword] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
-  const isLoading = status === 'loading';
+  const isLoading = status === 'loading' || googleLoading;
+
+  const handleClearAllErrors = () => {
+    clearError();
+    setGoogleError(null);
+  };
 
   useEffect(() => {
     const cleanQueryRef = queryRefCode?.trim().toUpperCase() ?? '';
@@ -123,6 +132,41 @@ export const SignUpCard = () => {
     return await resendRegisterOtp({ email: targetEmail });
   };
 
+  const handleGoogleSignUp = async () => {
+    handleClearAllErrors();
+    setSuccessMessage(null);
+    setGoogleLoading(true);
+    try {
+      const storedRef =
+        typeof window === 'undefined'
+          ? undefined
+          : (sessionStorage.getItem(PENDING_REFERRAL_STORAGE_KEY)?.trim().toUpperCase() ??
+            undefined);
+      const effectiveRef = initialReferralCode.length > 0 ? initialReferralCode : storedRef;
+
+      const code = await requestGoogleAuthCode();
+      const result = await loginWithGoogle({
+        code,
+        redirectUri: 'postmessage',
+        ...(effectiveRef ? { referralCode: effectiveRef } : {}),
+      });
+
+      if (result.success) {
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
+        }
+        void dispatch(fetchWalletOverview());
+        router.push('/trang-chu');
+      } else {
+        setGoogleError(result.message ?? 'Đăng ký Google không thành công');
+      }
+    } catch (error) {
+      setGoogleError(error instanceof Error ? error.message : 'Đăng ký Google không thành công');
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
   const isOtpStep = step === 'otp';
 
   const otpSubtitle = (
@@ -170,11 +214,11 @@ export const SignUpCard = () => {
           <AuthEmailForm
             isSignUp={true}
             isLoading={isLoading}
-            activeError={authErrorMessage}
+            activeError={googleError ?? authErrorMessage}
             successMessage={successMessage}
             initialReferralCode={initialReferralCode}
             onSubmit={handleEmailFormSubmit}
-            onClearError={clearError}
+            onClearError={handleClearAllErrors}
           />
 
           {/* Đường kẻ phân cách */}
@@ -190,14 +234,35 @@ export const SignUpCard = () => {
           {/* Nút đăng ký nhanh bằng Google */}
           <button
             type="button"
-            onClick={() => {
-              clearError();
-              setSuccessMessage(null);
-            }}
-            className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2] sm:h-11 sm:gap-2.5 sm:text-sm"
+            onClick={handleGoogleSignUp}
+            disabled={isLoading}
+            className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2] disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:gap-2.5 sm:text-sm"
           >
-            <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
-            <span>{t('btn_google')}</span>
+            {googleLoading ? (
+              <span className="flex items-center gap-2">
+                <svg
+                  className="h-4 w-4 animate-spin text-[#EF6B5B]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+                <span>{t('btn_logging_in')}</span>
+              </span>
+            ) : (
+              <>
+                <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
+                <span>{t('btn_google')}</span>
+              </>
+            )}
           </button>
 
           {/* Chuyển hướng sang route đăng nhập */}

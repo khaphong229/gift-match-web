@@ -5,6 +5,7 @@
 import { axiosClient } from '@/libs/AxiosClient';
 import type {
   ForgotPasswordPayload,
+  GoogleLoginPayload,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
@@ -22,6 +23,25 @@ export const authApi = {
    */
   async login(payload: LoginPayload): Promise<LoginResponse> {
     const response = await axiosClient.post<LoginResponse>('/auth/email/login', payload);
+    return response.data;
+  },
+
+  /**
+   * Đăng nhập hoặc đăng ký bằng tài khoản Google OAuth 2.0 qua API Gateway (/auth/google/login).
+   *
+   * @param payload - Dữ liệu đăng nhập Google gồm authorization code hoặc idToken và referralCode tùy chọn.
+   * @returns Phản hồi chứa token xác thực và thông tin người dùng.
+   */
+  async loginWithGoogle(payload: GoogleLoginPayload): Promise<LoginResponse> {
+    const cleanReferralCode = payload.referralCode?.trim().toUpperCase();
+    const requestBody: GoogleLoginPayload = {
+      ...(payload.code ? { code: payload.code.trim() } : {}),
+      ...(payload.idToken ? { idToken: payload.idToken.trim() } : {}),
+      ...(payload.redirectUri ? { redirectUri: payload.redirectUri.trim() } : {}),
+      ...(payload.codeVerifier ? { codeVerifier: payload.codeVerifier.trim() } : {}),
+      ...(cleanReferralCode ? { referralCode: cleanReferralCode } : {}),
+    };
+    const response = await axiosClient.post<LoginResponse>('/auth/google/login', requestBody);
     return response.data;
   },
 

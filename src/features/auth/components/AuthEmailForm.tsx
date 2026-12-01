@@ -360,13 +360,6 @@ export const AuthEmailForm = (props: {
         />
       )}
 
-      {/* Thông báo thành công */}
-      {props.successMessage && (
-        <div className="rounded-xl bg-[#ECFDF5] px-3 py-1.5 text-center text-xs font-semibold text-[#15803D]">
-          {props.successMessage}
-        </div>
-      )}
-
       {/* Thông báo lỗi tổng thể */}
       {displayError && (
         <div
