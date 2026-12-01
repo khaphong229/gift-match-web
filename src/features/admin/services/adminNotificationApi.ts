@@ -1,3 +1,4 @@
+import { resolveReminderApiUrl } from '@/libs/ReminderApiUrl';
 import type {
   AdminNotificationLogItem,
   AdminNotificationLogsResponse,
@@ -9,19 +10,7 @@ import type {
   TestDispatchNotificationPayload,
 } from '../types/notificationLog';
 
-/**
- * Returns the first candidate that is a non-empty string, mirroring `||` fallback semantics.
- * @param values - Candidate values in priority order.
- * @param fallback - Value used when no candidate is a non-empty string.
- * @returns The first non-empty candidate or the fallback.
- */
-const firstNonEmpty = (values: (string | undefined)[], fallback: string): string =>
-  values.find((value): value is string => typeof value === 'string' && value !== '') ?? fallback;
-
-const REMINDER_API_URL = firstNonEmpty(
-  [process.env.NEXT_PUBLIC_REMINDER_API_URL, process.env.NEXT_PUBLIC_API_URL],
-  'http://localhost:3004',
-);
+const REMINDER_API_URL = resolveReminderApiUrl();
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
