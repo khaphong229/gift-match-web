@@ -39,6 +39,7 @@ yarn-error.log*
 .env.sentry-build-plugin
 .env
 .env*
+!.env.production.example
 # local folder
 local
 

@@ -1,9 +1,8 @@
 // Dịch vụ Quản lý Web Push Notification Client-side (M06)
 
-const REMINDER_API_URL =
-  [process.env.NEXT_PUBLIC_REMINDER_API_URL, process.env.NEXT_PUBLIC_API_URL].find(
-    (url) => url !== undefined && url !== '',
-  ) ?? 'http://localhost:3004';
+import { resolveReminderApiUrl } from '@/libs/ReminderApiUrl';
+
+const REMINDER_API_URL = resolveReminderApiUrl();
 
 // Chuyển đổi VAPID public key base64 URL-safe sang Uint8Array theo chuẩn Web Push spec
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
