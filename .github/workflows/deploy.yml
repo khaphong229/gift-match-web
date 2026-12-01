@@ -33,6 +33,46 @@ jobs:
         run: |
           echo "image_name=ghcr.io/${GITHUB_REPOSITORY,,}" >> $GITHUB_OUTPUT
 
+      - name: Resolve Production Build Args (.env.production.example + PRODUCTION_ENV)
+        id: build_env
+        env:
+          PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os
+
+          def parse_env(text):
+              values = {}
+              for raw in text.splitlines():
+                  line = raw.strip()
+                  if not line or line.startswith('#') or '=' not in line:
+                      continue
+                  k, v = line.split('=', 1)
+                  k = k.strip()
+                  v = v.strip().strip('"').strip("'")
+                  if v:
+                      values[k] = v
+              return values
+
+          merged = {}
+          for fallback_file in ('.env.production.example', '.env.production'):
+              if os.path.exists(fallback_file):
+                  with open(fallback_file, encoding='utf-8') as f:
+                      merged.update(parse_env(f.read()))
+          merged.update(parse_env(os.environ.get('PRODUCTION_ENV', '')))
+
+          for key in [
+              'NEXT_PUBLIC_APP_URL',
+              'NEXT_PUBLIC_API_GATEWAY_URL',
+              'API_GATEWAY_URL',
+              'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY',
+              'NEXT_PUBLIC_GOOGLE_CLIENT_ID',
+              'NEXT_PUBLIC_LOGGING_LEVEL',
+          ]:
+              if key in merged:
+                  print(f'{key}={merged[key]}')
+          PY
+
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v5
         with:
@@ -40,8 +80,12 @@ jobs:
           push: true
           tags: ${{ steps.prep.outputs.image_name }}:latest
           build-args: |
-            NEXT_PUBLIC_API_GATEWAY_URL=https://gateway.giftmatch.io.vn/api/v1
-            NEXT_PUBLIC_APP_URL=https://giftmatch.io.vn
+            NEXT_PUBLIC_APP_URL=${{ steps.build_env.outputs.NEXT_PUBLIC_APP_URL || 'https://giftmatch.io.vn' }}
+            NEXT_PUBLIC_API_GATEWAY_URL=${{ steps.build_env.outputs.NEXT_PUBLIC_API_GATEWAY_URL || 'https://gateway.giftmatch.io.vn/api/v1' }}
+            API_GATEWAY_URL=${{ steps.build_env.outputs.API_GATEWAY_URL || 'https://gateway.giftmatch.io.vn' }}
+            NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${{ steps.build_env.outputs.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || 'pk_test_cmVsYXhlZC10dXJrZXktNjcuY2xlcmsuYWNjb3VudHMuZGV2JA' }}
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ steps.build_env.outputs.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+            NEXT_PUBLIC_LOGGING_LEVEL=${{ steps.build_env.outputs.NEXT_PUBLIC_LOGGING_LEVEL || 'info' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

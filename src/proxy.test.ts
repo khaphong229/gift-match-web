@@ -29,6 +29,34 @@ describe('Proxy Route Guard', () => {
       expect(response.headers.get('location')).toBeNull();
     });
 
+    it('allows access to register page via dang-ki alias', () => {
+      const req = new NextRequest('http://localhost:3000/dang-ki');
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('allows access to login page via /login alias', () => {
+      const req = new NextRequest('http://localhost:3000/login');
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('allows access to forgot password page', () => {
+      const req = new NextRequest('http://localhost:3000/quen-mat-khau');
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('allows access to password change page', () => {
+      const req = new NextRequest('http://localhost:3000/password-change?hash=abc&expires=123');
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBeNull();
+    });
+
     it('redirects to /dang-nhap when accessing protected /trang-chu', () => {
       const req = new NextRequest('http://localhost:3000/trang-chu');
       const response = proxy(req);
@@ -67,6 +95,28 @@ describe('Proxy Route Guard', () => {
       expect(response.headers.get('location')).toBe('http://localhost:3000/trang-chu');
     });
 
+    it('redirects from /dang-ki to /trang-chu', () => {
+      const req = new NextRequest('http://localhost:3000/dang-ki', {
+        headers: {
+          cookie: 'auth_token=valid-jwt-token-xyz',
+        },
+      });
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBe('http://localhost:3000/trang-chu');
+    });
+
+    it('redirects from /quen-mat-khau to /trang-chu', () => {
+      const req = new NextRequest('http://localhost:3000/quen-mat-khau', {
+        headers: {
+          cookie: 'auth_token=valid-jwt-token-xyz',
+        },
+      });
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBe('http://localhost:3000/trang-chu');
+    });
+
     it('allows access to protected /trang-chu', () => {
       const req = new NextRequest('http://localhost:3000/trang-chu', {
         headers: {
@@ -80,6 +130,17 @@ describe('Proxy Route Guard', () => {
 
     it('allows access to protected /nguoi-nhan', () => {
       const req = new NextRequest('http://localhost:3000/nguoi-nhan', {
+        headers: {
+          cookie: 'auth_token=valid-jwt-token-xyz',
+        },
+      });
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBeNull();
+    });
+
+    it('allows access to password-change page when authenticated', () => {
+      const req = new NextRequest('http://localhost:3000/password-change?hash=abc', {
         headers: {
           cookie: 'auth_token=valid-jwt-token-xyz',
         },

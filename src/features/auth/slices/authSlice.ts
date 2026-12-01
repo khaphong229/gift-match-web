@@ -6,18 +6,40 @@
 
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
 import { removeAuthCookie, setAuthCookie } from '@/libs/AuthCookie';
 import { ApiError } from '@/libs/AxiosClient';
 import { authApi } from '../services/authApi';
 import type {
+  ApiUserEntity,
   AuthState,
   AuthUser,
+  GoogleLoginPayload,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
   ResendOtpPayload,
   VerifyOtpPayload,
 } from '../types';
+
+const resolveUserName = (user: ApiUserEntity): string => {
+  if (user.fullName && user.fullName.trim().length > 0) {
+    return user.fullName.trim();
+  }
+  const nameParts = [user.firstName, user.lastName].filter(Boolean).join(' ');
+  if (nameParts.length > 0) {
+    return nameParts;
+  }
+  return user.email;
+};
+
+const resolveUserInitials = (user: ApiUserEntity, resolvedName: string): string => {
+  const rawInitials = `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`;
+  if (rawInitials.length > 0) {
+    return rawInitials;
+  }
+  return resolvedName.slice(0, 2).toUpperCase();
+};
 
 const isAuthUser = (value: unknown): value is AuthUser =>
   typeof value === 'object' && value !== null && 'id' in value && 'email' in value;
@@ -29,6 +51,36 @@ const initialState: AuthState = {
   status: 'idle',
   errorMessage: null,
   pendingEmail: null,
+};
+
+const handleAuthLoginFulfilled = (state: AuthState, payload: LoginResponse) => {
+  state.status = 'idle';
+  state.isAuthenticated = true;
+
+  const rawUser = payload.user;
+  const fullName = resolveUserName(rawUser);
+  const initials = resolveUserInitials(rawUser, fullName);
+
+  state.user = {
+    ...rawUser,
+    name: fullName,
+    initials,
+    coinBalance: 0,
+    tier: rawUser.subscriptionTier ?? 'FREE',
+    notificationsCount: 0,
+  };
+  state.errorMessage = null;
+
+  if (typeof window !== 'undefined') {
+    if (payload.token) {
+      setAuthCookie(payload.token);
+      localStorage.setItem('token', payload.token);
+    }
+    if (payload.refreshToken) {
+      localStorage.setItem('refreshToken', payload.refreshToken);
+    }
+    localStorage.setItem('auth_user', JSON.stringify(state.user));
+  }
 };
 
 /**
@@ -47,6 +99,25 @@ export const loginWithEmail = createAsyncThunk<
       return rejectWithValue(error.message);
     }
     return rejectWithValue(error instanceof Error ? error.message : 'Đăng nhập thất bại');
+  }
+});
+
+/**
+ * Thunk bất đồng bộ thực hiện đăng nhập hoặc đăng ký bằng Google OAuth qua API Gateway.
+ */
+export const loginWithGoogle = createAsyncThunk<
+  LoginResponse,
+  GoogleLoginPayload,
+  { rejectValue: string }
+>('auth/loginWithGoogle', async (payload, { rejectWithValue }) => {
+  try {
+    const data = await authApi.loginWithGoogle(payload);
+    return data;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return rejectWithValue(error.message);
+    }
+    return rejectWithValue(error instanceof Error ? error.message : 'Đăng nhập Google thất bại');
   }
 });
 
@@ -217,48 +288,33 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Đang gửi request đăng nhập
+      // Đang gửi request đăng nhập bằng email
       .addCase(loginWithEmail.pending, (state) => {
         state.status = 'loading';
         state.errorMessage = null;
       })
-      // Đăng nhập thành công: chuẩn hóa thông tin user và lưu token
+      // Đăng nhập bằng email thành công
       .addCase(loginWithEmail.fulfilled, (state, action) => {
-        state.status = 'idle';
-        state.isAuthenticated = true;
-
-        const rawUser = action.payload.user;
-        const nameParts = [rawUser.firstName, rawUser.lastName].filter(Boolean).join(' ');
-        const fullName = nameParts.length > 0 ? nameParts : rawUser.email;
-        const rawInitials = `${rawUser.firstName?.[0] ?? ''}${rawUser.lastName?.[0] ?? ''}`;
-        const initials =
-          rawInitials.length > 0 ? rawInitials : rawUser.email.slice(0, 2).toUpperCase();
-
-        state.user = {
-          ...rawUser,
-          name: fullName,
-          initials,
-          coinBalance: 0,
-          tier: rawUser.subscriptionTier ?? 'FREE',
-          notificationsCount: 0,
-        };
-        state.errorMessage = null;
-
-        if (typeof window !== 'undefined') {
-          if (action.payload.token) {
-            setAuthCookie(action.payload.token);
-            localStorage.setItem('token', action.payload.token);
-          }
-          if (action.payload.refreshToken) {
-            localStorage.setItem('refreshToken', action.payload.refreshToken);
-          }
-          localStorage.setItem('auth_user', JSON.stringify(state.user));
-        }
+        handleAuthLoginFulfilled(state, action.payload);
       })
-      // Đăng nhập thất bại: lưu thông báo lỗi
+      // Đăng nhập bằng email thất bại
       .addCase(loginWithEmail.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? 'Đăng nhập thất bại';
+      })
+      // Đang gửi request đăng nhập / đăng ký bằng Google
+      .addCase(loginWithGoogle.pending, (state) => {
+        state.status = 'loading';
+        state.errorMessage = null;
+      })
+      // Đăng nhập / đăng ký bằng Google thành công
+      .addCase(loginWithGoogle.fulfilled, (state, action) => {
+        handleAuthLoginFulfilled(state, action.payload);
+      })
+      // Đăng nhập / đăng ký bằng Google thất bại
+      .addCase(loginWithGoogle.rejected, (state, action) => {
+        state.status = 'failed';
+        state.errorMessage = action.payload ?? 'Đăng nhập Google thất bại';
       })
       // Đang gửi request đăng ký
       .addCase(registerWithEmail.pending, (state) => {
@@ -305,6 +361,17 @@ const authSlice = createSlice({
       .addCase(resendRegisterOtp.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? 'Không thể gửi lại mã OTP';
+      })
+      // Đồng bộ hạng gói thành viên mới nhất từ SVC-5 (sau thanh toán QR, dùng thử hoặc hạ cấp hết hạn)
+      .addCase(fetchMySubscription.fulfilled, (state, action) => {
+        const nextTier = action.payload.entitlement?.tier ?? action.payload.tier;
+        if (state.user && nextTier) {
+          state.user.tier = nextTier;
+          state.user.subscriptionTier = nextTier;
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('auth_user', JSON.stringify(state.user));
+          }
+        }
       });
   },
 });

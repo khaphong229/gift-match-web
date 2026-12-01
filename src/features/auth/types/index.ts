@@ -26,6 +26,7 @@ export type ApiUserEntity = {
   socialId?: string | null;
   firstName?: string | null;
   lastName?: string | null;
+  fullName?: string | null;
   phone?: string | null;
   birthDate?: string | null;
   gender?: string | null;
@@ -56,6 +57,7 @@ export type AuthUser = {
   socialId?: string | null;
   firstName?: string | null;
   lastName?: string | null;
+  fullName?: string | null;
   phone?: string | null;
   birthDate?: string | null;
   gender?: string | null;
@@ -88,12 +90,29 @@ export type LoginPayload = {
   password: string;
 };
 
+/** Dữ liệu gửi lên khi đăng nhập bằng Google OAuth qua API Gateway (/auth/google/login) */
+export type GoogleLoginPayload = {
+  code?: string;
+  idToken?: string;
+  redirectUri?: string;
+  codeVerifier?: string;
+  referralCode?: string;
+};
+
 /** Phản hồi nhận về từ API đăng nhập */
 export type LoginResponse = {
   token: string;
   refreshToken?: string;
   tokenExpires?: number;
   user: ApiUserEntity;
+  message?: string;
+};
+
+/** Kết quả xử lý đăng nhập trả về cho UI */
+export type LoginResult = {
+  success: boolean;
+  message?: string;
+  user?: ApiUserEntity;
 };
 
 /** Trạng thái quản lý trong Redux authSlice */
@@ -109,8 +128,10 @@ export type AuthState = {
 export type RegisterPayload = {
   email: string;
   password: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
+  firstName?: string;
+  lastName?: string;
+  referralCode?: string;
 };
 
 export type VerifyOtpPayload = {
@@ -119,4 +140,15 @@ export type VerifyOtpPayload = {
 };
 export type ResendOtpPayload = {
   email: string;
+};
+
+/** Dữ liệu gửi lên khi yêu cầu liên kết đặt lại mật khẩu */
+export type ForgotPasswordPayload = {
+  email: string;
+};
+
+/** Dữ liệu gửi lên khi đặt lại mật khẩu mới */
+export type ResetPasswordPayload = {
+  password: string;
+  hash: string;
 };

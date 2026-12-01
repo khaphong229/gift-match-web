@@ -21,14 +21,14 @@ export default async function DashboardLayout(props: { children: React.ReactNode
       leftNav={
         <>
           <li>
-            <Link href="/dashboard/" className="border-none text-gray-700 hover:text-gray-900">
+            <Link href="/dashboard/" className="border-none text-[#7D828A] hover:text-[#23272D]">
               {t('dashboard_link')}
             </Link>
           </li>
           <li>
             <Link
               href="/dashboard/nguoi-nhan/"
-              className="border-none text-gray-700 hover:text-gray-900"
+              className="border-none text-[#7D828A] hover:text-[#23272D]"
             >
               {t('recipients_link')}
             </Link>
@@ -36,7 +36,7 @@ export default async function DashboardLayout(props: { children: React.ReactNode
           <li>
             <Link
               href="/dashboard/user-profile/"
-              className="border-none text-gray-700 hover:text-gray-900"
+              className="border-none text-[#7D828A] hover:text-[#23272D]"
             >
               {t('user_profile_link')}
             </Link>
@@ -46,7 +46,7 @@ export default async function DashboardLayout(props: { children: React.ReactNode
       rightNav={
         <li>
           <SignOutButton>
-            <button className="border-none text-gray-700 hover:text-gray-900" type="button">
+            <button className="border-none text-[#7D828A] hover:text-[#23272D]" type="button">
               {t('sign_out')}
             </button>
           </SignOutButton>

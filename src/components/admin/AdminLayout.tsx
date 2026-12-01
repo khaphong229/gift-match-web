@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { AdminGuard } from './AdminGuard';
 import { AdminHeader } from './AdminHeader';
 import { AdminSidebar } from './AdminSidebar';
 
@@ -8,6 +9,7 @@ type AdminLayoutProps = {
   children: React.ReactNode;
   title?: string;
   subtitle?: string;
+  skipAuthCheck?: boolean;
 };
 
 /**
@@ -20,29 +22,31 @@ export const AdminLayout = (props: AdminLayoutProps) => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#F4F2EB] font-sans text-[#1C1F26] antialiased">
-      {/* 1. Sidebar Navigation (Desktop fixed + Mobile Drawer) */}
-      <AdminSidebar
-        isOpen={isMobileSidebarOpen}
-        onClose={() => {
-          setIsMobileSidebarOpen(false);
-        }}
-      />
-
-      {/* 2. Main Content Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Header Bar */}
-        <AdminHeader
-          title={props.title}
-          subtitle={props.subtitle}
-          onToggleSidebar={() => {
-            setIsMobileSidebarOpen(true);
+    <AdminGuard skipAuthCheck={props.skipAuthCheck}>
+      <div className="flex min-h-screen bg-[#F4F2EB] font-sans text-[#1C1F26] antialiased">
+        {/* 1. Sidebar Navigation (Desktop fixed + Mobile Drawer) */}
+        <AdminSidebar
+          isOpen={isMobileSidebarOpen}
+          onClose={() => {
+            setIsMobileSidebarOpen(false);
           }}
         />
 
-        {/* Dynamic Page Content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{props.children}</main>
+        {/* 2. Main Content Column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Top Header Bar */}
+          <AdminHeader
+            title={props.title}
+            subtitle={props.subtitle}
+            onToggleSidebar={() => {
+              setIsMobileSidebarOpen(true);
+            }}
+          />
+
+          {/* Dynamic Page Content */}
+          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{props.children}</main>
+        </div>
       </div>
-    </div>
+    </AdminGuard>
   );
 };

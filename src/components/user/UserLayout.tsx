@@ -1,4 +1,5 @@
 import { AuthGuard } from '@/components/auth/AuthGuard';
+import { GlobalToastListener } from '@/components/ui';
 import { UserBottomNav } from './UserBottomNav';
 import { UserFooter } from './UserFooter';
 import { UserHeader } from './UserHeader';
@@ -24,7 +25,8 @@ export const UserLayout = (props: {
 
   return (
     <AuthGuard>
-      <div className="flex min-h-screen flex-col bg-[#F7F5F0] font-sans text-[#1C1F26] antialiased selection:bg-[#CFE8D8] selection:text-[#1C1F26]">
+      <GlobalToastListener />
+      <div className="flex min-h-screen flex-col bg-[#FCF9F2] font-sans text-[#23272D] antialiased selection:bg-[#FDE8E1] selection:text-[#23272D]">
         {/* 1. Header (Authenticated / Guest) */}
         <UserHeader
           activeNav={props.activeNav}
@@ -34,7 +36,11 @@ export const UserLayout = (props: {
         />
 
         {/* 2. Main Page Content */}
-        <main className={`flex-1 pb-20 lg:pb-12 ${props.className ?? ''}`}>{props.children}</main>
+        <main
+          className={`flex-1 ${showFooter ? 'pb-20 lg:pb-12' : 'pb-6 lg:pb-6'} ${props.className ?? ''}`}
+        >
+          {props.children}
+        </main>
 
         {/* 3. Footer */}
         {showFooter && <UserFooter />}

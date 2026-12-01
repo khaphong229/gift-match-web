@@ -6,10 +6,34 @@ import createNextIntlPlugin from 'next-intl/plugin';
 // Define the base Next.js configuration
 const baseConfig: NextConfig = {
   output: 'standalone',
+  turbopack: {
+    root: process.cwd(),
+  },
   devIndicators: {
     position: 'bottom-right',
   },
   poweredByHeader: false,
+  async rewrites() {
+    const configuredApiGatewayUrl =
+      process.env.API_GATEWAY_URL ??
+      process.env.NEXT_PUBLIC_API_GATEWAY_URL ??
+      'http://localhost:8080';
+    const apiGatewayUrl = configuredApiGatewayUrl
+      .replace(/\/+$/u, '')
+      .replace(/\/api(?:\/v1)?$/u, '');
+
+    await Promise.all([]);
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: `${apiGatewayUrl}/api/v1/:path*`,
+      },
+      {
+        source: '/api/:path*',
+        destination: `${apiGatewayUrl}/api/v1/:path*`,
+      },
+    ];
+  },
   reactStrictMode: true,
   reactCompiler: process.env.NODE_ENV === 'production', // Keep the development environment fast
   experimental: {
@@ -23,6 +47,16 @@ const baseConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     '/': ['./migrations/**/*'],
+  },
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'cf.shopee.vn' },
+      { protocol: 'https', hostname: '*.shopee.vn' },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: '*.tiktokcdn.com' },
+      { protocol: 'https', hostname: '*.byteoversea.com' },
+      { protocol: 'https', hostname: '*.lazada.vn' },
+    ],
   },
 };
 

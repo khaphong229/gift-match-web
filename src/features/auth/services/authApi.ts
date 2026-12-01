@@ -4,10 +4,13 @@
 
 import { axiosClient } from '@/libs/AxiosClient';
 import type {
+  ForgotPasswordPayload,
+  GoogleLoginPayload,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
   ResendOtpPayload,
+  ResetPasswordPayload,
   VerifyOtpPayload,
 } from '../types';
 
@@ -24,12 +27,40 @@ export const authApi = {
   },
 
   /**
+   * Đăng nhập hoặc đăng ký bằng tài khoản Google OAuth 2.0 qua API Gateway (/auth/google/login).
+   *
+   * @param payload - Dữ liệu đăng nhập Google gồm authorization code hoặc idToken và referralCode tùy chọn.
+   * @returns Phản hồi chứa token xác thực và thông tin người dùng.
+   */
+  async loginWithGoogle(payload: GoogleLoginPayload): Promise<LoginResponse> {
+    const cleanReferralCode = payload.referralCode?.trim().toUpperCase();
+    const requestBody: GoogleLoginPayload = {
+      ...(payload.code ? { code: payload.code.trim() } : {}),
+      ...(payload.idToken ? { idToken: payload.idToken.trim() } : {}),
+      ...(payload.redirectUri ? { redirectUri: payload.redirectUri.trim() } : {}),
+      ...(payload.codeVerifier ? { codeVerifier: payload.codeVerifier.trim() } : {}),
+      ...(cleanReferralCode ? { referralCode: cleanReferralCode } : {}),
+    };
+    const response = await axiosClient.post<LoginResponse>('/auth/google/login', requestBody);
+    return response.data;
+  },
+
+  /**
    * Đăng ký tài khoản mới bằng Email (trả về 204 No Content).
    *
-   * @param payload - Thông tin đăng ký gồm email, password, firstName, lastName.
+   * @param payload - Thông tin đăng ký gồm email, password, fullName và referralCode (tùy chọn).
    */
   async register(payload: RegisterPayload): Promise<void> {
-    await axiosClient.post('/auth/email/register', payload);
+    const cleanReferralCode = payload.referralCode?.trim().toUpperCase();
+    const requestBody: RegisterPayload = {
+      email: payload.email,
+      password: payload.password,
+      fullName: payload.fullName,
+      ...(payload.firstName ? { firstName: payload.firstName } : {}),
+      ...(payload.lastName ? { lastName: payload.lastName } : {}),
+      ...(cleanReferralCode ? { referralCode: cleanReferralCode } : {}),
+    };
+    await axiosClient.post('/auth/email/register', requestBody);
   },
 
   /**
@@ -48,5 +79,23 @@ export const authApi = {
    */
   async resendOtp(payload: ResendOtpPayload): Promise<void> {
     await axiosClient.post('/auth/email/resend-otp', payload);
+  },
+
+  /**
+   * Đặt lại mật khẩu mới bằng mã hash xác thực qua API Gateway (/auth/reset/password).
+   *
+   * @param payload - Thông tin đặt lại mật khẩu gồm password và hash.
+   */
+  async resetPassword(payload: ResetPasswordPayload): Promise<void> {
+    await axiosClient.post('/auth/reset/password', payload);
+  },
+
+  /**
+   * Gửi yêu cầu nhận liên kết đặt lại mật khẩu qua email (/auth/forgot/password).
+   *
+   * @param payload - Thông tin yêu cầu gồm email.
+   */
+  async forgotPassword(payload: ForgotPasswordPayload): Promise<void> {
+    await axiosClient.post('/auth/forgot/password', payload);
   },
 };

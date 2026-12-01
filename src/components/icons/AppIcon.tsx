@@ -18,10 +18,14 @@ export type AppIconName =
   | 'copy'
   | 'edit'
   | 'eye'
+  | 'eye-off'
+  | 'file-text'
   | 'filter'
   | 'fire'
   | 'gift'
+  | 'globe'
   | 'heart'
+  | 'history'
   | 'home'
   | 'image'
   | 'info'
@@ -36,6 +40,7 @@ export type AppIconName =
   | 'phone'
   | 'play'
   | 'plus'
+  | 'power'
   | 'refresh'
   | 'search'
   | 'settings'
@@ -47,6 +52,7 @@ export type AppIconName =
   | 'target'
   | 'trash'
   | 'truck'
+  | 'upload'
   | 'user'
   | 'users'
   | 'wallet'
@@ -122,6 +128,20 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  'eye-off': (
+    <>
+      <path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2" />
+      <path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3 8 10 8a10.6 10.6 0 0 0 5.4-1.6" />
+      <path d="M14.1 14.1a3 3 0 0 1-4.2-4.2" />
+      <path d="m2 2 20 20" />
+    </>
+  ),
+  'file-text': (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+    </>
+  ),
   filter: <path d="M3 5h18l-7 8v6l-4 2v-8Z" />,
   fire: (
     <path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-9-1 2-2 3-4 3 0-2-1-4-3-6 0 4-3 6-3 11a7 7 0 0 0 7 8Z" />
@@ -134,7 +154,21 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
       <path d="M12 8C10 4 6 4 7 7c.5 1.2 3 1 5 1Zm0 0c2-4 6-4 5-1-.5 1.2-3 1-5 1Z" />
     </>
   ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a13 13 0 0 1 0 18 13 13 0 0 1 0-18Z" />
+    </>
+  ),
   heart: <path d="M12 20s-7-4.4-9-9a4.6 4.6 0 0 1 9-3 4.6 4.6 0 0 1 9 3c-2 4.6-9 9-9 9Z" />,
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
   home: (
     <>
       <path d="M3 11 12 4l9 7" />
@@ -206,6 +240,12 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  power: (
+    <>
+      <path d="M12 3v9" />
+      <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
+    </>
+  ),
   refresh: (
     <>
       <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" />
@@ -266,6 +306,13 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
       <path d="M14 10h4l3 3v3h-7" />
       <circle cx="7" cy="18" r="2" />
       <circle cx="17" cy="18" r="2" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="m17 8-5-5-5 5" />
+      <path d="M12 3v12" />
     </>
   ),
   user: (

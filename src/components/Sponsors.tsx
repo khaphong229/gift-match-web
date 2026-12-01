@@ -13,7 +13,7 @@ export const Sponsors = () => (
   <table className="border-collapse">
     <tbody>
       <tr className="h-56">
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a
             aria-label="Visit Clerk"
             href="https://clerk.com?utm_source=github&utm_medium=sponsorship&utm_campaign=nextjs-boilerplate"
@@ -25,7 +25,7 @@ export const Sponsors = () => (
             />
           </a>
         </td>
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a
             aria-label="Visit CodeRabbit"
             href="https://www.coderabbit.ai?utm_source=next_js_starter&utm_medium=github&utm_campaign=next_js_starter_oss_2025"
@@ -33,7 +33,7 @@ export const Sponsors = () => (
             <Image src={codeRabbitLogo} alt="CodeRabbit" width={220} />
           </a>
         </td>
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a
             aria-label="Visit Sentry"
             href="https://sentry.io/for/nextjs/?utm_source=github&utm_medium=paid-community&utm_campaign=general-fy25q1-nextjs&utm_content=github-banner-nextjsboilerplate-logo"
@@ -43,17 +43,17 @@ export const Sponsors = () => (
         </td>
       </tr>
       <tr className="h-56">
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a aria-label="Visit Arcjet" href="https://launch.arcjet.com/Q6eLbRE">
             <Image src={arcjetLogo} alt="Arcjet" width={220} />
           </a>
         </td>
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a aria-label="Visit Crowdin" href="https://l.crowdin.com/next-js">
             <Image src={crowdinLogo} alt="Crowdin" width={220} />
           </a>
         </td>
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a
             aria-label="Visit Better Stack"
             href="https://betterstack.com/?utm_source=github&utm_medium=sponsorship&utm_campaign=next-js-boilerplate"
@@ -63,7 +63,7 @@ export const Sponsors = () => (
         </td>
       </tr>
       <tr className="h-56">
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a
             aria-label="Visit PostHog"
             href="https://posthog.com/?utm_source=github&utm_medium=sponsorship&utm_campaign=next-js-boilerplate"
@@ -71,7 +71,7 @@ export const Sponsors = () => (
             <Image src={posthogLogo} alt="PostHog" width={220} />
           </a>
         </td>
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a
             aria-label="Visit Checkly"
             href="https://www.checklyhq.com/?utm_source=github&utm_medium=sponsorship&utm_campaign=next-js-boilerplate"
@@ -79,7 +79,7 @@ export const Sponsors = () => (
             <Image src={checklyLogo} alt="Checkly" width={220} />
           </a>
         </td>
-        <td className="border-2 border-gray-300 p-3">
+        <td className="border-2 border-[#ECE6DA] p-3">
           <a
             aria-label="Visit Next.js SaaS Boilerplate"
             href="https://nextjs-boilerplate.com/pro-saas-starter-kit"

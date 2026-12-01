@@ -3,12 +3,15 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
+import type { SubscriptionMeResponseDto } from '@/features/billing/types';
 import type { ApiUserEntity, AuthState, AuthUser, LoginResponse } from '../types';
 import {
   addCoins,
   authReducer,
   clearAuthError,
   loginWithEmail,
+  loginWithGoogle,
   logout,
   markAllNotificationsAsRead,
   registerWithEmail,
@@ -206,11 +209,58 @@ describe('Auth slice', () => {
     });
   });
 
+  describe('extraReducers (loginWithGoogle)', () => {
+    it('sets loading status when Google login is pending', () => {
+      const state = authReducer(
+        initialIdleState,
+        loginWithGoogle.pending('req_g1', { code: 'sample_code' }),
+      );
+
+      expect(state.status).toBe('loading');
+      expect(state.errorMessage).toBeNull();
+    });
+
+    it('updates user state and marks authenticated when Google login fulfilled', () => {
+      const payload: LoginResponse = {
+        token: 'google_token_123',
+        user: {
+          ...mockApiUser,
+          fullName: 'Google Account User',
+        },
+      };
+
+      const state = authReducer(
+        { ...initialIdleState, status: 'loading' },
+        loginWithGoogle.fulfilled(payload, 'req_g1', { code: 'sample_code' }),
+      );
+
+      expect(state.status).toBe('idle');
+      expect(state.isAuthenticated).toBeTruthy();
+      expect(state.user?.name).toBe('Google Account User');
+      expect(state.user?.tier).toBe('FREE');
+    });
+
+    it('sets failed status and error message when Google login is rejected', () => {
+      const state = authReducer(
+        { ...initialIdleState, status: 'loading' },
+        loginWithGoogle.rejected(
+          new Error('Google error'),
+          'req_g1',
+          { code: 'sample_code' },
+          'Đăng nhập Google thất bại',
+        ),
+      );
+
+      expect(state.status).toBe('failed');
+      expect(state.isAuthenticated).toBeFalsy();
+      expect(state.errorMessage).toBe('Đăng nhập Google thất bại');
+    });
+  });
+
   describe('extraReducers (registerWithEmail & verifyRegisterOtp)', () => {
     it('saves pendingEmail when registerWithEmail fulfilled', () => {
       const registerPayload = {
-        firstName: 'An',
-        lastName: 'Nguyễn',
+        fullName: 'Nguyễn Văn An',
         email: 'an.nguyen@example.com',
         password: 'password123',
       };
@@ -238,6 +288,65 @@ describe('Auth slice', () => {
 
       expect(state.status).toBe('idle');
       expect(state.errorMessage).toBeNull();
+    });
+
+    it('syncs user tier from fetchMySubscription fulfilled payload', () => {
+      const activeState: AuthState = {
+        ...initialIdleState,
+        isAuthenticated: true,
+        user: mockLoggedInUser,
+      };
+      const proSubscription: SubscriptionMeResponseDto = {
+        userId: 1,
+        subscriptionId: 101,
+        planCode: 'PRO_MONTHLY',
+        planName: 'GiftMatch Pro',
+        tier: 'PRO',
+        status: 'ACTIVE',
+        isDefaultFree: false,
+        hasActiveEntitlement: true,
+        isPaidEntitlement: true,
+        syncStatus: 'SYNCED',
+        period: {
+          startedAt: '2026-11-01T00:00:00.000Z',
+          expiresAt: '2026-12-01T00:00:00.000Z',
+          billingCycleDays: 30,
+        },
+        startedAt: '2026-11-01T00:00:00.000Z',
+        expiresAt: '2026-12-01T00:00:00.000Z',
+        nextBillingAt: null,
+        cancelledAt: null,
+        preferredProvider: 'PAYOS',
+        paymentMethod: null,
+        entitlement: {
+          tier: 'PRO',
+          planCode: 'PRO_MONTHLY',
+          planName: 'GiftMatch Pro',
+          maxRecipients: 50,
+          dailyFreeSpins: 3,
+          bonusCoins: 200,
+          features: {
+            maxRecipients: 50,
+            dailyFreeSpins: 3,
+            bonusCoins: 200,
+            adFree: true,
+            aiDeepInsights: true,
+            prioritySupport: true,
+          },
+          isActive: true,
+          isPaid: true,
+          source: 'SUBSCRIPTION_DB',
+        },
+        pendingPayment: null,
+      };
+
+      const state = authReducer(activeState, {
+        type: fetchMySubscription.fulfilled.type,
+        payload: proSubscription,
+      });
+
+      expect(state.user?.tier).toBe('PRO');
+      expect(state.user?.subscriptionTier).toBe('PRO');
     });
   });
 });

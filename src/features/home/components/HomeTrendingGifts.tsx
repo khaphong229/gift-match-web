@@ -90,10 +90,10 @@ export const HomeTrendingGifts = (props: { className?: string }) => {
     <section className={`flex flex-col gap-5 ${props.className ?? ''}`}>
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-black text-[#1C1F26] sm:text-2xl">
+          <h2 className="text-xl font-black text-[#23272D] sm:text-2xl">
             Gợi ý quà tặng thịnh hành
           </h2>
-          <p className="mt-0.5 text-xs font-medium text-[#5B6170] sm:text-sm">
+          <p className="mt-0.5 text-xs font-medium text-[#7D828A] sm:text-sm">
             Được AI tuyển chọn dựa trên đánh giá tích cực và mức độ phù hợp văn hoá tặng quà Việt.
           </p>
         </div>
@@ -111,8 +111,8 @@ export const HomeTrendingGifts = (props: { className?: string }) => {
                 }}
                 className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   isActive
-                    ? 'bg-[#0E7C6B] text-white shadow-xs'
-                    : 'bg-white text-[#5B6170] hover:bg-[#EFECE6] hover:text-[#1C1F26]'
+                    ? 'bg-[#EF6B5B] text-white shadow-xs'
+                    : 'bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
                 }`}
               >
                 {cat.label}
