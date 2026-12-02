@@ -306,7 +306,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       label: t('nav_products'),
       href: '/admin/products',
       icon: GiftIcon,
-      badge: '1.2k',
+      badge: 'SVC-2',
       badgeVariant: 'primary',
     },
     {

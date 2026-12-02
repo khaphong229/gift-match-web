@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { CoinIcon, GiftIcon, SparkleIcon, UsersIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
+import { AdminDashboardAffiliatePanel } from '@/features/catalog/components/admin/AdminDashboardAffiliatePanel';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('AdminDashboardPage');
@@ -125,6 +126,9 @@ export default async function AdminDashboardPage() {
           );
         })}
       </div>
+
+      {/* Live SVC-2 Affiliate Stats Panel (ADM04) */}
+      <AdminDashboardAffiliatePanel />
 
       {/* Top Products Table */}
       <div className="rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-sm">

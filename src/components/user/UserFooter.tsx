@@ -38,25 +38,25 @@ export const UserFooter = (props: { className?: string }) => {
               {t('section_products')}
             </span>
             <Link
-              href="/dashboard/recipients/form"
+              href="/goi-y-qua"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               {t('link_gift_matching')}
             </Link>
             <Link
-              href="/dashboard/nguoi-nhan"
+              href="/nguoi-nhan"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               {t('link_gift_crm')}
             </Link>
             <Link
-              href="/dashboard/calendar"
+              href="/lich"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               {t('link_reminders')}
             </Link>
             <Link
-              href="/dashboard/price-scan"
+              href="/products"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               {t('link_price_scan')}
@@ -87,7 +87,7 @@ export const UserFooter = (props: { className?: string }) => {
               {t('link_tarot')}
             </Link>
             <Link
-              href="/dashboard/seasons"
+              href="/discover"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               {t('link_season_gifts')}
