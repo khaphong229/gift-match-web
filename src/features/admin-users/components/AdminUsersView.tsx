@@ -217,6 +217,7 @@ export const AdminUsersView = () => {
               variant="primary"
               size="sm"
               leftIcon={<PlusIcon size={16} />}
+              className="border-[#0E7C6B]! bg-[#0E7C6B]! hover:bg-[#0A5F52]!"
               onClick={() => {
                 setFormState({ isOpen: true, mode: 'create', editingUser: null });
               }}

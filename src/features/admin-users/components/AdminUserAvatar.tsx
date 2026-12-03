@@ -44,8 +44,8 @@ export const AdminUserAvatar = (props: { user: UserItem; sizePx?: number }) => {
   return (
     <InitialsAvatar
       initials={resolveUserInitials(props.user)}
-      bgColor="#4F5BD5"
-      textColor="#FFFFFF"
+      bgColor="#FDE8E1"
+      textColor="#D95D4C"
       alt={displayName}
       className={sizePx >= 48 ? 'h-14! w-14! border-0! text-base!' : 'h-9! w-9! border-0! text-xs!'}
     />
