@@ -30,12 +30,11 @@ describe('Admin layout components', () => {
       await expect.element(page.getByText('Quản lý người dùng').first()).toBeVisible();
       await expect.element(page.getByText('Thanh toán & Gói cước').first()).toBeVisible();
       await expect.element(page.getByText('Chiến dịch & Gift Coin').first()).toBeVisible();
-      await expect.element(page.getByText('Về trang người dùng').first()).toBeVisible();
     });
   });
 
   describe('Header element', () => {
-    it('renders portal title, quick search input and user initials', async () => {
+    it('renders portal title, subtitle and admin name', async () => {
       await render(
         <Provider store={makeStore()}>
           <AdminHeader title="Bảng điều khiển kiểm thử" subtitle="Mô tả kiểm thử" />

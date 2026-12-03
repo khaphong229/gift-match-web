@@ -1,57 +1,29 @@
 'use client';
 
 /**
- * Thanh phân trang dùng chung cho các bảng quản trị Admin Billing & Gift Coin (`M09` & `M10`).
+ * Lớp bọc giữ tương thích cho các màn Admin Billing. Màn mới dùng `AdminPagination` từ `@/components/admin`.
  */
 
-import { AppIcon } from '@/components/icons';
-import { Button } from '@/components/ui';
+import { AdminPagination } from '@/components/admin/AdminPagination';
 import type { AdminPaginationMetaDto } from '@/features/admin-billing/types/adminCommon.types';
 
 /**
- * Renders standardized pagination controls for Admin list views.
+ * Hiển thị thanh phân trang từ metadata phân trang của API Admin Billing.
  *
- * @param props - Pagination metadata, loading flag, and page-change callback.
- * @returns Responsive pagination bar.
+ * @param props - Metadata phân trang, trạng thái tải và hàm đổi trang.
+ * @returns `AdminPagination` tương ứng.
  */
 export const AdminPaginationBar = (props: {
   meta: AdminPaginationMetaDto;
   isLoading: boolean;
   onPageChange: (nextPage: number) => void;
-}) => {
-  const safeTotalPages = Math.max(1, props.meta.totalPages);
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE6DA] bg-[#FCF9F2]/60 px-4 py-3 sm:px-5">
-      <span className="text-xs font-semibold text-[#7D828A]">
-        {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} bản ghi`}
-      </span>
-
-      <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!props.meta.hasPrev || props.isLoading}
-          leftIcon={<AppIcon name="chevron-left" size={15} />}
-          onClick={() => {
-            props.onPageChange(Math.max(1, props.meta.page - 1));
-          }}
-        >
-          Trang trước
-        </Button>
-
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!props.meta.hasNext || props.isLoading}
-          rightIcon={<AppIcon name="chevron-right" size={15} />}
-          onClick={() => {
-            props.onPageChange(props.meta.page + 1);
-          }}
-        >
-          Trang sau
-        </Button>
-      </div>
-    </div>
-  );
-};
+}) => (
+  <AdminPagination
+    page={props.meta.page}
+    hasNext={props.meta.hasNext}
+    total={props.meta.total}
+    totalPages={props.meta.totalPages}
+    isLoading={props.isLoading}
+    onPageChange={props.onPageChange}
+  />
+);
