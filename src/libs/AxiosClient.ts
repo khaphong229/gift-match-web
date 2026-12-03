@@ -7,6 +7,7 @@
 /* oxlint-disable promise/prefer-await-to-callbacks */
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { create, isAxiosError } from 'axios';
+import { getAuthCookie } from './AuthCookie';
 import { Env } from './Env';
 
 export type ApiErrorOptions<T = unknown> = {
@@ -92,7 +93,7 @@ const extractBackendError = (data: Record<string, unknown>): ParsedErrorPayload 
     };
   }
 
-  const { message: apiMessage, error: apiError, code: apiCode } = data;
+  const { message: apiMessage, error: apiError, code: apiCode, errorCode: flatErrorCode } = data;
   let message: string | undefined;
   if (typeof apiMessage === 'string' && apiMessage.length > 0) {
     message = apiMessage;
@@ -100,9 +101,16 @@ const extractBackendError = (data: Record<string, unknown>): ParsedErrorPayload 
     message = apiError;
   }
 
+  let resolvedCode: string | undefined;
+  if (typeof flatErrorCode === 'string' && flatErrorCode.length > 0) {
+    resolvedCode = flatErrorCode;
+  } else if (typeof apiCode === 'string' && apiCode.length > 0) {
+    resolvedCode = apiCode;
+  }
+
   return {
     message,
-    code: typeof apiCode === 'string' && apiCode.length > 0 ? apiCode : undefined,
+    code: resolvedCode,
     details: data,
   };
 };
@@ -223,7 +231,8 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
         const token =
           localStorage.getItem('token') ??
           localStorage.getItem('auth_token') ??
-          sessionStorage.getItem('token');
+          sessionStorage.getItem('token') ??
+          getAuthCookie();
         if (token && config.headers && !config.headers.Authorization) {
           config.headers.Authorization = `Bearer ${token}`;
         }

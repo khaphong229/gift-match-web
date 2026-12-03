@@ -37,7 +37,14 @@ import { BankAccountsManagerModal } from '@/features/wallet/components/withdrawa
 import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 
-export type UserNavSection = 'gift' | 'recipients' | 'calendar' | 'wishlist' | 'coin';
+export type UserNavSection =
+  | 'gift'
+  | 'discover'
+  | 'products'
+  | 'recipients'
+  | 'calendar'
+  | 'wishlist'
+  | 'coin';
 
 type NavItemConfig = {
   id: UserNavSection;
@@ -47,10 +54,12 @@ type NavItemConfig = {
 
 const navItems: NavItemConfig[] = [
   { id: 'gift', label: 'Gợi ý quà', href: '/goi-y-qua' },
-  { id: 'recipients', label: 'Người nhận quà', href: '/nguoi-nhan' },
-  { id: 'calendar', label: 'Lịch sự kiện', href: '/lich' },
-  { id: 'wishlist', label: 'Danh sách ước', href: '/danh-sach-uoc' },
-  { id: 'coin', label: 'Ví xu thưởng', href: '/vi-xu' },
+  { id: 'discover', label: 'Khám phá', href: '/discover' },
+  { id: 'products', label: 'Kho quà', href: '/products' },
+  { id: 'recipients', label: 'Người nhận', href: '/nguoi-nhan' },
+  { id: 'calendar', label: 'Lịch', href: '/lich' },
+  { id: 'wishlist', label: 'Ước muốn', href: '/danh-sach-uoc' },
+  { id: 'coin', label: 'Ví xu', href: '/vi-xu' },
 ];
 
 const formatNotificationTime = (createdAt?: string): string => {
@@ -552,6 +561,12 @@ const checkNavItemActive = (
   if (item.href === '/trang-chu') {
     return pathname === '/trang-chu' || pathname === '/';
   }
+  if (item.id === 'discover') {
+    return pathname.startsWith('/discover') || pathname.startsWith('/kham-pha');
+  }
+  if (item.id === 'products') {
+    return pathname.startsWith('/products') || pathname.startsWith('/kho-qua');
+  }
   if (item.id === 'calendar') {
     return pathname.startsWith('/lich') || pathname.startsWith('/calendar');
   }
@@ -722,7 +737,12 @@ export const UserHeader = (props: UserHeaderProps) => {
             <input
               type="text"
               readOnly
-              onClick={props.onSearchClick}
+              onClick={
+                props.onSearchClick ??
+                (() => {
+                  router.push('/products');
+                })
+              }
               placeholder="Tìm kiếm gợi ý quà, người nhận..."
               className="h-10 w-full cursor-pointer rounded-full border border-[#ECE6DA] bg-white pr-4 pl-9 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#F3EFE6] focus:outline-hidden"
             />
