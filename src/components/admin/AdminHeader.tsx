@@ -259,7 +259,7 @@ export const AdminHeader = (props: AdminHeaderProps) => {
                   onClick={() => {
                     setIsDropdownOpen(false);
                   }}
-                  className="text-xs font-semibold text-[#0E7C6B] hover:underline"
+                  className="text-xs font-semibold text-gm-primary-ink hover:underline"
                 >
                   Xem tất cả
                 </Link>
@@ -275,7 +275,7 @@ export const AdminHeader = (props: AdminHeaderProps) => {
         <div className="mx-1 h-6 w-px bg-[#E2DED6]" />
 
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0E7C6B] text-xs font-bold text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gm-primary text-xs font-bold text-white">
             {adminInitials}
           </div>
           <div className="hidden flex-col leading-tight md:flex">
