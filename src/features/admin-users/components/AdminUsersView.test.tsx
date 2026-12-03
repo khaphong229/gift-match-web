@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
+import { ToastViewport } from '@/components/ui';
 import { adminUsersApi } from '@/features/admin-users/services/adminUsersApi';
 import type { UserItem } from '@/features/admin-users/types';
 import { authReducer } from '@/features/auth/slices/authSlice';
@@ -98,9 +99,7 @@ describe('Admin user CRUD view', () => {
       </Provider>,
     );
 
-    await expect
-      .element(page.getByText('Yêu cầu tài khoản Quản trị viên (role.id = 1)'))
-      .toBeVisible();
+    await expect.element(page.getByText('Bạn không có quyền truy cập')).toBeVisible();
     expect(getSpy).not.toHaveBeenCalled();
   });
 
@@ -124,7 +123,8 @@ describe('Admin user CRUD view', () => {
     await expect.element(deleteButtons.first()).toBeDisabled();
     await expect.element(deleteButtons.nth(1)).toBeEnabled();
 
-    await page.getByRole('button', { name: 'Admin (1)', exact: true }).click();
+    await page.getByRole('button', { name: 'Vai trò' }).click();
+    await page.getByRole('button', { name: 'Admin', exact: true }).click();
     expect(getUsersSpy).toHaveBeenLastCalledWith({
       page: 1,
       limit: 10,
@@ -181,6 +181,7 @@ describe('Admin user CRUD view', () => {
 
     await render(
       <Provider store={buildAuthStore(1, 1)}>
+        <ToastViewport />
         <AdminUsersView />
       </Provider>,
     );

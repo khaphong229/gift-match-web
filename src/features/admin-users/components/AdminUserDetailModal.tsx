@@ -1,40 +1,38 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, InlineAlert, Modal } from '@/components/ui';
+import { AdminDetailList } from '@/components/admin';
+import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
 import { adminUsersApi, parseAdminUserApiError } from '../services/adminUsersApi';
 import type { UserItem } from '../types';
 import { formatUserDate, formatUserGender, resolveUserDisplayName } from '../utils/userFormatters';
 import { AdminUserAvatar } from './AdminUserAvatar';
 
-const UserDetailFieldsGrid = (props: { user: UserItem }) => {
-  const fields = [
-    { label: 'Họ (Last name)', value: props.user.lastName ?? '—' },
-    { label: 'Tên (First name)', value: props.user.firstName ?? '—' },
-    { label: 'Số điện thoại', value: props.user.phone ?? '—' },
-    { label: 'Ngày sinh', value: formatUserDate(props.user.birthDate) },
-    { label: 'Giới tính', value: formatUserGender(props.user.gender) },
-    {
-      label: 'Nhà cung cấp / Onboard',
-      value: `${props.user.provider} · ${props.user.isOnboarded ? 'Đã onboard' : 'Chưa onboard'}`,
-    },
-    { label: 'Hạn mức người nhận', value: String(props.user.maxRecipientsQuota) },
-    { label: 'Mã giới thiệu', value: props.user.referredByCode ?? '—' },
-    { label: 'Ngày tạo', value: formatUserDate(props.user.createdAt) },
-    { label: 'Cập nhật lần cuối', value: formatUserDate(props.user.updatedAt) },
-  ];
-
-  return (
-    <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-      {fields.map((field) => (
-        <div key={field.label} className="rounded-xl border border-[#EFECE6] px-3.5 py-2.5">
-          <dt className="text-xs font-medium text-[#5B6170]">{field.label}</dt>
-          <dd className="mt-0.5 font-semibold text-[#1C1F26]">{field.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-};
+const UserDetailSections = (props: { user: UserItem }) => (
+  <div className="flex flex-col gap-5">
+    <AdminDetailList
+      title="Thông tin cá nhân"
+      fields={[
+        { label: 'Họ', value: props.user.lastName ?? '—' },
+        { label: 'Tên', value: props.user.firstName ?? '—' },
+        { label: 'Số điện thoại', value: props.user.phone ?? '—' },
+        { label: 'Ngày sinh', value: formatUserDate(props.user.birthDate) },
+        { label: 'Giới tính', value: formatUserGender(props.user.gender) },
+        { label: 'Mã giới thiệu', value: props.user.referredByCode ?? '—' },
+      ]}
+    />
+    <AdminDetailList
+      title="Tài khoản"
+      fields={[
+        { label: 'Đăng nhập bằng', value: props.user.provider },
+        { label: 'Onboarding', value: props.user.isOnboarded ? 'Đã hoàn tất' : 'Chưa hoàn tất' },
+        { label: 'Hạn mức người nhận', value: String(props.user.maxRecipientsQuota) },
+        { label: 'Ngày tạo', value: formatUserDate(props.user.createdAt) },
+        { label: 'Cập nhật lần cuối', value: formatUserDate(props.user.updatedAt) },
+      ]}
+    />
+  </div>
+);
 
 const DetailModalBody = (props: {
   initialUser: UserItem;
@@ -91,7 +89,6 @@ const DetailModalBody = (props: {
           <Button
             variant="primary"
             size="sm"
-            className="border-[#0E7C6B]! bg-[#0E7C6B]! hover:bg-[#0A5F52]!"
             onClick={() => {
               props.onClose();
               props.onRequestEdit(detailUser);
@@ -109,13 +106,14 @@ const DetailModalBody = (props: {
       )}
 
       {isLoading && (
-        <div className="mb-4 text-xs font-semibold text-[#5B6170]">
-          Đang đồng bộ dữ liệu chi tiết từ máy chủ...
+        <div className="mb-4 flex items-center gap-2 text-xs font-medium text-[#7C8293]">
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-gm-primary border-t-transparent" />
+          Đang tải dữ liệu mới nhất...
         </div>
       )}
 
-      <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-3.5 rounded-2xl border border-[#EFECE6] bg-[#FAF9F5] p-4">
+      <div className="flex flex-col gap-6">
+        <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-gm-primary-soft to-gm-canvas p-4 sm:p-5">
           <AdminUserAvatar user={detailUser} sizePx={56} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-base font-bold text-[#1C1F26]">
@@ -123,28 +121,20 @@ const DetailModalBody = (props: {
             </div>
             <div className="truncate text-xs text-[#5B6170]">{detailUser.email ?? '—'}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  isAdminRole ? 'bg-[#ECEEFB] text-[#3B44B0]' : 'bg-[#EFECE6] text-[#5B6170]'
-                }`}
-              >
-                {isAdminRole ? 'Admin (1)' : 'User (2)'}
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  isActiveStatus ? 'bg-[#E2F1EE] text-[#0A5F52]' : 'bg-[#FCE8E2] text-[#B5432C]'
-                }`}
-              >
-                {isActiveStatus ? 'Active (1)' : 'Inactive (2)'}
-              </span>
-              <span className="rounded-full bg-[#ECEEFB] px-2.5 py-0.5 text-[11px] font-semibold text-[#3B44B0]">
+              <Badge variant={isAdminRole ? 'primary' : 'neutral'}>
+                {isAdminRole ? 'Admin' : 'User'}
+              </Badge>
+              <Badge variant={isActiveStatus ? 'success' : 'error'}>
+                {isActiveStatus ? 'Hoạt động' : 'Ngưng hoạt động'}
+              </Badge>
+              <Badge variant={detailUser.subscriptionTier === 'FREE' ? 'neutral' : 'warning'}>
                 {detailUser.subscriptionTier}
-              </span>
+              </Badge>
             </div>
           </div>
         </div>
 
-        <UserDetailFieldsGrid user={detailUser} />
+        <UserDetailSections user={detailUser} />
       </div>
     </Modal>
   );
