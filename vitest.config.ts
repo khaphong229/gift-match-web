@@ -32,7 +32,7 @@ export default defineConfig({
             enabled: true,
             headless: true,
             provider: playwright(),
-            screenshotDirectory: 'vitest-test-results',
+            screenshotFailures: false,
             instances: [{ browser: 'chromium' }],
           },
         },
