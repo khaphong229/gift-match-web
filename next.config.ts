@@ -55,6 +55,7 @@ const baseConfig: NextConfig = {
       { protocol: 'https', hostname: '*.tiktokcdn.com' },
       { protocol: 'https', hostname: '*.byteoversea.com' },
       { protocol: 'https', hostname: '*.lazada.vn' },
+      { protocol: 'https', hostname: '*.googleusercontent.com' },
     ],
   },
 };

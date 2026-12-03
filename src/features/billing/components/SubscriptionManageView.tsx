@@ -22,7 +22,7 @@ import { SubscriptionManageContent } from './SubscriptionManageModal';
 export const SubscriptionManageView = () => (
   <div className={CLIENT_BILLING_CONTAINER_CLASS}>
     <Link
-      href="/dashboard/user-profile"
+      href="/tai-khoan"
       className="inline-flex h-10 items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white pr-4 pl-3 text-sm font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
     >
       <ArrowLeftIcon size={18} />

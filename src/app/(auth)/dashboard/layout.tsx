@@ -29,10 +29,7 @@ export default function DashboardLayout(props: { children: React.ReactNode }) {
             </Link>
           </li>
           <li>
-            <Link
-              href="/dashboard/user-profile/"
-              className="border-none text-[#7D828A] hover:text-[#23272D]"
-            >
+            <Link href="/tai-khoan" className="border-none text-[#7D828A] hover:text-[#23272D]">
               Tài khoản của tôi
             </Link>
           </li>

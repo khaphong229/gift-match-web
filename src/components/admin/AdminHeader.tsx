@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BellIcon } from '@/components/icons';
+import { InitialsAvatar } from '@/components/ui';
 import { fetchAdminNotificationLogs } from '@/features/admin/services/adminNotificationApi';
 import type { AdminNotificationLogItem } from '@/features/admin/types/notificationLog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -275,9 +276,7 @@ export const AdminHeader = (props: AdminHeaderProps) => {
         <div className="mx-1 h-6 w-px bg-[#E2DED6]" />
 
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gm-primary text-xs font-bold text-white">
-            {adminInitials}
-          </div>
+          <InitialsAvatar initials={adminInitials} imageUrl={user?.avatarUrl} alt={adminName} />
           <div className="hidden flex-col leading-tight md:flex">
             <span className="text-sm font-bold text-[#1C1F26]">{adminName}</span>
             <span className="text-[11px] text-[#7C8293]">{adminRoleLabel}</span>
