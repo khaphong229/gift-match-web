@@ -19,6 +19,7 @@ import type {
   LoginResponse,
   RegisterPayload,
   ResendOtpPayload,
+  UpdateProfilePayload,
   VerifyOtpPayload,
 } from '../types';
 
@@ -53,22 +54,36 @@ const initialState: AuthState = {
   pendingEmail: null,
 };
 
+const toAuthUser = (rawUser: ApiUserEntity, previous: AuthUser | null): AuthUser => {
+  const name = resolveUserName(rawUser);
+  return {
+    ...rawUser,
+    name,
+    initials: resolveUserInitials(rawUser, name),
+    coinBalance: previous?.coinBalance ?? 0,
+    tier: previous?.tier ?? rawUser.subscriptionTier ?? 'FREE',
+    notificationsCount: previous?.notificationsCount ?? 0,
+  };
+};
+
+const persistAuthUser = (user: AuthUser) => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('auth_user', JSON.stringify(user));
+  }
+};
+
+const handleProfileFulfilled = (state: AuthState, rawUser: ApiUserEntity) => {
+  if (!state.user) {
+    return;
+  }
+  state.user = toAuthUser(rawUser, state.user);
+  persistAuthUser(state.user);
+};
+
 const handleAuthLoginFulfilled = (state: AuthState, payload: LoginResponse) => {
   state.status = 'idle';
   state.isAuthenticated = true;
-
-  const rawUser = payload.user;
-  const fullName = resolveUserName(rawUser);
-  const initials = resolveUserInitials(rawUser, fullName);
-
-  state.user = {
-    ...rawUser,
-    name: fullName,
-    initials,
-    coinBalance: 0,
-    tier: rawUser.subscriptionTier ?? 'FREE',
-    notificationsCount: 0,
-  };
+  state.user = toAuthUser(payload.user, null);
   state.errorMessage = null;
 
   if (typeof window !== 'undefined') {
@@ -175,6 +190,35 @@ export const resendRegisterOtp = createAsyncThunk<
       return rejectWithValue(error.message);
     }
     return rejectWithValue(error instanceof Error ? error.message : 'Gửi lại mã OTP thất bại');
+  }
+});
+
+/**
+ * Thunk bất đồng bộ tải lại hồ sơ của tài khoản đang đăng nhập (GET /auth/me).
+ */
+export const fetchMyProfile = createAsyncThunk<ApiUserEntity, undefined, { rejectValue: string }>(
+  'auth/fetchMyProfile',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await authApi.getMe();
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : 'Không tải được hồ sơ');
+    }
+  },
+);
+
+/**
+ * Thunk bất đồng bộ cập nhật hồ sơ của tài khoản đang đăng nhập (PATCH /auth/me).
+ */
+export const updateMyProfile = createAsyncThunk<
+  ApiUserEntity,
+  UpdateProfilePayload,
+  { rejectValue: string }
+>('auth/updateMyProfile', async (payload, { rejectWithValue }) => {
+  try {
+    return await authApi.updateMe(payload);
+  } catch (error) {
+    return rejectWithValue(error instanceof Error ? error.message : 'Cập nhật hồ sơ thất bại');
   }
 });
 
@@ -361,6 +405,13 @@ const authSlice = createSlice({
       .addCase(resendRegisterOtp.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? 'Không thể gửi lại mã OTP';
+      })
+      // Đồng bộ hồ sơ mới nhất sau khi tải lại hoặc cập nhật qua /auth/me
+      .addCase(fetchMyProfile.fulfilled, (state, action) => {
+        handleProfileFulfilled(state, action.payload);
+      })
+      .addCase(updateMyProfile.fulfilled, (state, action) => {
+        handleProfileFulfilled(state, action.payload);
       })
       // Đồng bộ hạng gói thành viên mới nhất từ SVC-5 (sau thanh toán QR, dùng thử hoặc hạ cấp hết hạn)
       .addCase(fetchMySubscription.fulfilled, (state, action) => {

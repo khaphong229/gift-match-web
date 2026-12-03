@@ -1,10 +1,8 @@
-import { AccountProfileView } from '@/features/auth/components';
+import { redirect } from 'next/navigation';
 
 /**
- * Renders the user account profile dashboard page using GiftMatch auth state.
- *
- * @returns User profile overview page.
+ * Chuyển đường dẫn hồ sơ cũ sang trang "Tài khoản của tôi".
  */
 export default function UserProfilePage() {
-  return <AccountProfileView />;
+  redirect('/tai-khoan');
 }

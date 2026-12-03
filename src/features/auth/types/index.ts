@@ -37,6 +37,7 @@ export type ApiUserEntity = {
   updatedAt?: string;
   deletedAt?: string | null;
   photo?: string | null;
+  avatarUrl?: string | null;
   role?: RoleEntity;
   status?: StatusEntity;
   __entity?: string;
@@ -68,7 +69,7 @@ export type AuthUser = {
   updatedAt?: string;
   deletedAt?: string | null;
   photo?: string | null;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
   role?: RoleEntity | string;
   status?: StatusEntity | string;
   __entity?: string;
@@ -140,6 +141,17 @@ export type VerifyOtpPayload = {
 };
 export type ResendOtpPayload = {
   email: string;
+};
+
+/** Dữ liệu gửi lên khi cập nhật hồ sơ cá nhân qua PATCH /auth/me */
+export type UpdateProfilePayload = {
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
+  gender?: string | null;
+  phone?: string | null;
+  /** Ngày sinh dạng `YYYY-MM-DD`. */
+  birthDate?: string | null;
 };
 
 /** Dữ liệu gửi lên khi yêu cầu liên kết đặt lại mật khẩu */
