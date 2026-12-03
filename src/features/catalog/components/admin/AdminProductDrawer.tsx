@@ -1,0 +1,547 @@
+/**
+ * Slide-over Drawer tạo/sửa sản phẩm 2 cột kèm Live ProductCard Preview thời gian thực (M03 Admin).
+ */
+
+'use client';
+
+import { useState } from 'react';
+import { CheckIcon, CloseIcon, SparkleIcon } from '@/components/icons';
+import { InlineAlert, ProductCard } from '@/components/ui';
+import { ProductFormSchema } from '@/validations/CatalogValidation';
+import type {
+  CatalogMeaningSummary,
+  CatalogProductItem,
+  CatalogTagSummary,
+  CreateProductPayload,
+  MerchantSource,
+  ProductStatus,
+  UpdateProductPayload,
+} from '../../types';
+import {
+  computeDiscountPercent,
+  formatMerchantDisplayName,
+  isSafeHttpsUrl,
+  resolveCatalogErrorMessage,
+} from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
+
+const t = createCatalogTranslator('AdminCatalog');
+
+const MERCHANT_CHOICES: MerchantSource[] = ['SHOPEE', 'TIKTOK', 'LAZADA'];
+const STATUS_CHOICES: ProductStatus[] = ['ACTIVE', 'OUT_OF_STOCK', 'HIDDEN'];
+
+type ProductDraftState = {
+  sku: string;
+  name: string;
+  priceText: string;
+  originalPriceText: string;
+  merchantSource: MerchantSource;
+  affiliateUrl: string;
+  thumbnailUrl: string;
+  customMeaningText: string;
+  description: string;
+  status: ProductStatus;
+  meaningSlugs: string[];
+  tagSlugs: string[];
+};
+
+const toggleSlug = (current: string[], slug: string): string[] =>
+  current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug];
+
+const parseMerchantSource = (raw?: string): MerchantSource => {
+  const upper = (raw ?? 'SHOPEE').toUpperCase();
+  if (upper === 'TIKTOK' || upper === 'LAZADA') {
+    return upper;
+  }
+  return 'SHOPEE';
+};
+
+const parseProductStatus = (raw: string): ProductStatus => {
+  if (raw === 'OUT_OF_STOCK' || raw === 'HIDDEN') {
+    return raw;
+  }
+  return 'ACTIVE';
+};
+
+const DEFAULT_PRODUCT_DRAFT: ProductDraftState = {
+  sku: '',
+  name: '',
+  priceText: '290000',
+  originalPriceText: '350000',
+  merchantSource: 'SHOPEE',
+  affiliateUrl: 'https://shopee.vn/',
+  thumbnailUrl: '',
+  customMeaningText: '',
+  description: '',
+  status: 'ACTIVE',
+  meaningSlugs: ['yeu-thuong'],
+  tagSlugs: [],
+};
+
+const buildInitialDraft = (editing: CatalogProductItem | null): ProductDraftState => {
+  if (!editing) {
+    return DEFAULT_PRODUCT_DRAFT;
+  }
+  return {
+    sku: editing.sku,
+    name: editing.name,
+    priceText: String(editing.price),
+    originalPriceText: editing.originalPrice ? String(editing.originalPrice) : '',
+    merchantSource: parseMerchantSource(editing.merchantSource),
+    affiliateUrl: editing.affiliateUrl,
+    thumbnailUrl: editing.thumbnailUrl,
+    customMeaningText: editing.customMeaningText,
+    description: editing.description ?? '',
+    status: editing.status,
+    meaningSlugs: editing.meaningSlugs,
+    tagSlugs: editing.tagSlugs,
+  };
+};
+
+const resolveSubmitLabel = (options: {
+  submitting: boolean;
+  isEditing: boolean;
+  savingLabel: string;
+  saveChangesLabel: string;
+  createLabel: string;
+}): string => {
+  if (options.submitting) {
+    return options.savingLabel;
+  }
+  return options.isEditing ? options.saveChangesLabel : options.createLabel;
+};
+
+const AdminProductPreviewColumn = (props: {
+  editingProduct: CatalogProductItem | null;
+  draft: ProductDraftState;
+  meanings: CatalogMeaningSummary[];
+}) => {
+  const parsedPrice = Number(props.draft.priceText);
+  const parsedOriginal =
+    props.draft.originalPriceText.trim().length > 0
+      ? Number(props.draft.originalPriceText)
+      : undefined;
+  const priceValid = Number.isInteger(parsedPrice) && parsedPrice > 0;
+  const urlValid = isSafeHttpsUrl(props.draft.affiliateUrl);
+  const meaningValid =
+    props.draft.customMeaningText.trim().length > 0 &&
+    props.draft.customMeaningText.trim().length <= 300;
+  const previewTitle = props.draft.name.trim() || t('drawer_preview_default_title');
+  const previewPrice = Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : 0;
+  const previewOriginal =
+    parsedOriginal && Number.isFinite(parsedOriginal) ? parsedOriginal : undefined;
+  const previewMeaningBadge = props.meanings.find((m) =>
+    props.draft.meaningSlugs.includes(m.slug),
+  )?.name;
+
+  return (
+    <div className="flex flex-col gap-4 lg:col-span-5">
+      <div className="sticky top-0 flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-extrabold tracking-wide text-[#7D828A] uppercase">
+            {t('drawer_live_preview_title')}
+          </span>
+          <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-extrabold text-[#15803D]">
+            Realtime
+          </span>
+        </div>
+
+        <ProductCard
+          id={props.editingProduct ? String(props.editingProduct.id) : 'preview'}
+          href="#preview"
+          title={previewTitle}
+          price={previewPrice}
+          originalPrice={previewOriginal}
+          imageUrl={
+            isSafeHttpsUrl(props.draft.thumbnailUrl) ? props.draft.thumbnailUrl.trim() : undefined
+          }
+          discountPercent={computeDiscountPercent(previewPrice, previewOriginal)}
+          badgeLabel={previewMeaningBadge}
+          meaningQuote={
+            props.draft.customMeaningText.trim()
+              ? `“${props.draft.customMeaningText.trim()}”`
+              : undefined
+          }
+          merchantName={formatMerchantDisplayName(props.draft.merchantSource)}
+          deliveryBadge={
+            props.editingProduct ? `${props.editingProduct.clickCount} lượt mua` : 'Sản phẩm mới'
+          }
+        />
+
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 text-xs">
+          <p className="font-extrabold text-[#23272D]">{t('drawer_checklist_title')}</p>
+          <div
+            className={`flex items-center gap-2 font-semibold ${priceValid ? 'text-[#15803D]' : 'text-[#C83E3B]'}`}
+          >
+            <CheckIcon size={14} />
+            <span>{t('drawer_rule_price')}</span>
+          </div>
+          <div
+            className={`flex items-center gap-2 font-semibold ${urlValid ? 'text-[#15803D]' : 'text-[#C83E3B]'}`}
+          >
+            <CheckIcon size={14} />
+            <span>{t('drawer_rule_https')}</span>
+          </div>
+          <div
+            className={`flex items-center gap-2 font-semibold ${meaningValid ? 'text-[#15803D]' : 'text-[#C83E3B]'}`}
+          >
+            <CheckIcon size={14} />
+            <span>{t('drawer_rule_meaning')}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const AdminProductFormFields = (props: {
+  draft: ProductDraftState;
+  isEditing: boolean;
+  tags: CatalogTagSummary[];
+  meanings: CatalogMeaningSummary[];
+  formError: string | null;
+  onPatch: (patch: Partial<ProductDraftState>) => void;
+  onSubmit: (e: React.SyntheticEvent<HTMLFormElement>) => void;
+}) => (
+  <form
+    id="admin-product-drawer-form"
+    onSubmit={props.onSubmit}
+    className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5 lg:col-span-7"
+  >
+    {props.formError && <InlineAlert variant="error" message={props.formError} />}
+
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <span>{t('field_sku')}</span>
+        <input
+          type="text"
+          value={props.draft.sku}
+          disabled={props.isEditing}
+          onChange={(e) => {
+            props.onPatch({ sku: e.target.value });
+          }}
+          placeholder="GM-TEA-2026"
+          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white disabled:opacity-60"
+        />
+      </label>
+
+      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <span>{t('field_merchant')}</span>
+        <select
+          value={props.draft.merchantSource}
+          onChange={(e) => {
+            props.onPatch({ merchantSource: parseMerchantSource(e.target.value) });
+          }}
+          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-semibold outline-none focus:border-[#EF6B5B] focus:bg-white"
+        >
+          {MERCHANT_CHOICES.map((choice) => (
+            <option key={choice} value={choice}>
+              {formatMerchantDisplayName(choice)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <span>{t('field_name')}</span>
+      <input
+        type="text"
+        value={props.draft.name}
+        onChange={(e) => {
+          props.onPatch({ name: e.target.value });
+        }}
+        placeholder={t('field_name_placeholder')}
+        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </label>
+
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <span>{t('field_price')}</span>
+        <input
+          type="number"
+          min={1}
+          value={props.draft.priceText}
+          onChange={(e) => {
+            props.onPatch({ priceText: e.target.value });
+          }}
+          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+        />
+      </label>
+
+      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <span>{t('field_original_price')}</span>
+        <input
+          type="number"
+          min={0}
+          value={props.draft.originalPriceText}
+          onChange={(e) => {
+            props.onPatch({ originalPriceText: e.target.value });
+          }}
+          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+        />
+      </label>
+    </div>
+
+    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <span>{t('field_affiliate_url')}</span>
+      <input
+        type="url"
+        value={props.draft.affiliateUrl}
+        onChange={(e) => {
+          props.onPatch({ affiliateUrl: e.target.value });
+        }}
+        placeholder="https://shopee.vn/..."
+        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </label>
+
+    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <span>{t('field_thumbnail_url')}</span>
+      <input
+        type="url"
+        value={props.draft.thumbnailUrl}
+        onChange={(e) => {
+          props.onPatch({ thumbnailUrl: e.target.value });
+        }}
+        placeholder="https://images.unsplash.com/..."
+        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </label>
+
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between text-xs font-bold text-[#23272D]">
+        <label htmlFor="admin-product-meaning-input">{t('field_meaning_text')}</label>
+        <span className="text-[11px] font-semibold text-[#7D828A]">
+          {props.draft.customMeaningText.length}/300
+        </span>
+      </div>
+      <textarea
+        id="admin-product-meaning-input"
+        rows={2}
+        value={props.draft.customMeaningText}
+        onChange={(e) => {
+          props.onPatch({ customMeaningText: e.target.value });
+        }}
+        placeholder={t('field_meaning_placeholder')}
+        className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </div>
+
+    {props.isEditing && (
+      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <span>{t('field_status')}</span>
+        <select
+          value={props.draft.status}
+          onChange={(e) => {
+            props.onPatch({ status: parseProductStatus(e.target.value) });
+          }}
+          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-semibold outline-none focus:border-[#EF6B5B] focus:bg-white"
+        >
+          {STATUS_CHOICES.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </select>
+      </label>
+    )}
+
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-bold text-[#23272D]">{t('field_meanings_select')}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {props.meanings.map((meaning) => {
+          const picked = props.draft.meaningSlugs.includes(meaning.slug);
+          return (
+            <button
+              key={meaning.id}
+              type="button"
+              onClick={() => {
+                props.onPatch({
+                  meaningSlugs: toggleSlug(props.draft.meaningSlugs, meaning.slug),
+                });
+              }}
+              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                picked
+                  ? 'bg-[#EF6B5B] text-white'
+                  : 'bg-[#FDE8E1]/60 text-[#D95D4C] hover:bg-[#FDE8E1]'
+              }`}
+            >
+              {meaning.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-bold text-[#23272D]">{t('field_tags_select')}</span>
+      <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
+        {props.tags.map((tag) => {
+          const picked = props.draft.tagSlugs.includes(tag.slug);
+          return (
+            <button
+              key={tag.id}
+              type="button"
+              onClick={() => {
+                props.onPatch({ tagSlugs: toggleSlug(props.draft.tagSlugs, tag.slug) });
+              }}
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                picked ? 'bg-[#23272D] text-white' : 'bg-white text-[#4B5058] hover:bg-[#F3EFE6]'
+              }`}
+            >
+              #{tag.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <span>{t('field_description')}</span>
+      <textarea
+        rows={2}
+        value={props.draft.description}
+        onChange={(e) => {
+          props.onPatch({ description: e.target.value });
+        }}
+        className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </label>
+  </form>
+);
+
+/**
+ * Hiển thị Slide-over Drawer 2 cột (Form nhập liệu bên trái + Live ProductCard Preview bên phải).
+ *
+ * @param props - Sản phẩm đang sửa (null nếu tạo mới), danh mục Tag/Ý nghĩa và callbacks lưu/đóng.
+ * @returns Ngăn kéo tạo/sửa sản phẩm chuẩn Warm-Cream & Coral.
+ */
+export const AdminProductDrawer = (props: {
+  editingProduct: CatalogProductItem | null;
+  tags: CatalogTagSummary[];
+  meanings: CatalogMeaningSummary[];
+  onClose: () => void;
+  onCreate: (payload: CreateProductPayload) => Promise<void>;
+  onUpdate: (id: number, payload: UpdateProductPayload) => Promise<void>;
+}) => {
+  const editing = props.editingProduct;
+
+  const [draft, setDraft] = useState<ProductDraftState>(() => buildInitialDraft(editing));
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const handlePatch = (patch: Partial<ProductDraftState>) => {
+    setDraft((prev) => ({ ...prev, ...patch }));
+  };
+
+  const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const parsed = ProductFormSchema.safeParse({
+      sku: editing ? editing.sku : draft.sku,
+      name: draft.name,
+      price: Number(draft.priceText),
+      originalPrice:
+        draft.originalPriceText.trim().length > 0 ? Number(draft.originalPriceText) : undefined,
+      merchantSource: draft.merchantSource,
+      affiliateUrl: draft.affiliateUrl,
+      thumbnailUrl: draft.thumbnailUrl.trim() || undefined,
+      customMeaningText: draft.customMeaningText,
+      description: draft.description.trim() || undefined,
+      tagSlugs: draft.tagSlugs,
+      meaningSlugs: draft.meaningSlugs,
+    });
+
+    if (!parsed.success) {
+      setFormError(parsed.error.issues[0]?.message ?? t('drawer_validation_error'));
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await (editing
+        ? props.onUpdate(editing.id, { ...parsed.data, status: draft.status })
+        : props.onCreate(parsed.data));
+      props.onClose();
+    } catch (error) {
+      const resolved = resolveCatalogErrorMessage(error, t('drawer_submit_error'));
+      setFormError(resolved.code ? `[${resolved.code}] ${resolved.message}` : resolved.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submitButtonLabel = resolveSubmitLabel({
+    submitting,
+    isEditing: Boolean(editing),
+    savingLabel: t('saving_button'),
+    saveChangesLabel: t('save_changes_button'),
+    createLabel: t('create_product_button'),
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+      <div className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-[#FCF9F2] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#ECE6DA] bg-white px-6 py-4">
+          <div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-[11px] font-extrabold text-[#D95D4C]">
+              <SparkleIcon size={12} />
+              {editing ? `SKU: ${editing.sku}` : t('drawer_new_badge')}
+            </span>
+            <h2 className="mt-1 text-lg font-black text-[#23272D]">
+              {editing ? t('drawer_edit_title') : t('drawer_create_title')}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={props.onClose}
+            aria-label={t('drawer_close_aria')}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#4B5058] hover:bg-[#FCF9F2]"
+          >
+            <CloseIcon size={18} />
+          </button>
+        </div>
+
+        <div className="grid flex-1 grid-cols-1 gap-6 overflow-y-auto p-6 lg:grid-cols-12">
+          <AdminProductFormFields
+            draft={draft}
+            isEditing={Boolean(editing)}
+            tags={props.tags}
+            meanings={props.meanings}
+            formError={formError}
+            onPatch={handlePatch}
+            onSubmit={(e) => {
+              void handleSubmit(e);
+            }}
+          />
+          <AdminProductPreviewColumn
+            editingProduct={editing}
+            draft={draft}
+            meanings={props.meanings}
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-3 border-t border-[#ECE6DA] bg-white px-6 py-4">
+          <button
+            type="button"
+            onClick={props.onClose}
+            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-5 py-2.5 text-xs font-bold text-[#23272D] hover:bg-[#FCF9F2]"
+          >
+            {t('cancel_button')}
+          </button>
+          <button
+            type="submit"
+            form="admin-product-drawer-form"
+            disabled={submitting}
+            className="cursor-pointer rounded-full bg-[#EF6B5B] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-[#D95D4C] disabled:opacity-60"
+          >
+            {submitButtonLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -90,6 +90,28 @@ describe('AxiosClient', () => {
       expect(result.message).toBe('SKU đã tồn tại trong catalog');
       expect(result.details).toStrictEqual({ sku: 'GM-TEA-101' });
     });
+
+    it('extracts top-level errorCode when error envelope is flat', () => {
+      const fakeAxiosError = {
+        isAxiosError: true,
+        message: 'Request failed with status code 422',
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            errorCode: 'INVALID_PRODUCT_PRICE',
+            message: 'Giá bán sản phẩm phải là số nguyên dương.',
+          },
+        },
+      };
+
+      const result = normalizeApiError(fakeAxiosError);
+
+      expect(result).toBeInstanceOf(ApiError);
+      expect(result.status).toBe(422);
+      expect(result.code).toBe('INVALID_PRODUCT_PRICE');
+      expect(result.message).toBe('Giá bán sản phẩm phải là số nguyên dương.');
+    });
   });
 
   describe(normalizeBaseUrl, () => {

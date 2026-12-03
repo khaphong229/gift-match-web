@@ -199,7 +199,7 @@ export const ProductCard = (props: {
   className?: string;
 }) => {
   const bgClass = pastelBgList[(props.bgIndex ?? 0) % pastelBgList.length] ?? 'bg-[#FDF3D8]';
-  const targetHref = props.href ?? `/dashboard/products/${props.id}`;
+  const targetHref = props.href ?? `/products/${props.id}`;
 
   return (
     <article

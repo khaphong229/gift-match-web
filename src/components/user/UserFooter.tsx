@@ -35,25 +35,25 @@ export const UserFooter = (props: { className?: string }) => {
           <div className="flex flex-col gap-2.5">
             <span className="text-sm font-bold tracking-wide text-[#23272D]">Sản phẩm</span>
             <Link
-              href="/dashboard/recipients/form"
+              href="/goi-y-qua"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               Gợi ý quà
             </Link>
             <Link
-              href="/dashboard/nguoi-nhan"
+              href="/nguoi-nhan"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               Gift CRM
             </Link>
             <Link
-              href="/dashboard/calendar"
+              href="/lich"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               Lịch nhắc
             </Link>
             <Link
-              href="/dashboard/price-scan"
+              href="/products"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               Soi giá
@@ -82,7 +82,7 @@ export const UserFooter = (props: { className?: string }) => {
               Tarot
             </Link>
             <Link
-              href="/dashboard/seasons"
+              href="/discover"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
               Mùa 20/10
