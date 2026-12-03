@@ -16,6 +16,7 @@
    |---|---|
    | `<div className="fixed inset-0 ...">` làm popup | `Modal` |
    | `<select>` gốc của trình duyệt | `Select` |
+   | `<input type="date">` gốc | `DatePicker` |
    | `<table>` trong màn Admin | `AdminTable` |
    | Nút "Trang trước / Trang sau" tự viết | `AdminPagination` |
    | State `isOpen` riêng chỉ để hiện thông báo | `toast.success(...)` |
@@ -33,7 +34,7 @@ src/components/
 ├── ui/          ← Component dùng cho MỌI màn (người dùng + admin)
 │   ├── Button, IconButton, BackButton
 │   ├── Badge, CoinBadge, InitialsAvatar
-│   ├── Modal, Select, SearchInput
+│   ├── Modal, Select, DatePicker, SearchInput
 │   ├── Toast (toast, ToastViewport), InlineAlert, EmptyState
 │   ├── BrandLoadingScreen, ProductCard
 │   └── index.ts          → import từ '@/components/ui'
@@ -174,7 +175,24 @@ const STATUS_OPTIONS = [
 
 `value` luôn là `string`. Giá trị số thì chuyển: `value={String(limit)}`, `onChange={(v) => setLimit(Number(v))}`.
 
-### 3.8. `toast`: thông báo nổi
+### 3.8. `DatePicker`: ô chọn ngày
+
+Thay cho `<input type="date">` gốc: lịch theo tháng, chọn nhanh tháng và năm, nút "Hôm nay" và "Xoá".
+
+| Prop | Ghi chú |
+|---|---|
+| `value`, `onChange` | Ngày dạng `YYYY-MM-DD`, chuỗi rỗng khi chưa chọn |
+| `disableFuture` | Không cho chọn ngày sau hôm nay (ngày sinh) |
+| `minYear`, `maxYear` | Khoảng năm trong ô chọn năm (mặc định 1920 → năm nay + 10) |
+| `id`, `isInvalid`, `placeholder` | Dùng trong form có kiểm tra lỗi |
+
+```tsx
+<AdminFormField id="birthdate" label="Ngày sinh" error={errors.birthDate}>
+  <DatePicker id="birthdate" value={birthDate} disableFuture onChange={setBirthDate} />
+</AdminFormField>
+```
+
+### 3.9. `toast`: thông báo nổi
 
 Gọi trực tiếp ở bất cứ đâu, không cần state:
 
@@ -197,7 +215,7 @@ toast.dismiss(id);
 - Thông báo sau khi chuyển trang: lưu vào `sessionStorage` key `giftmatch_toast`, `GlobalToastListener` sẽ tự hiện.
 - Code cũ dùng `<Toast isOpen ... onClose />` vẫn chạy, nhưng code mới nên dùng `toast(...)`.
 
-### 3.9. `InlineAlert`: thông báo ngay trong trang
+### 3.10. `InlineAlert`: thông báo ngay trong trang
 
 Dùng khi lỗi cần nằm cố định trong trang, ví dụ lỗi tải danh sách hoặc lỗi chung của form:
 
@@ -211,7 +229,7 @@ Dùng khi lỗi cần nằm cố định trong trang, ví dụ lỗi tải danh 
 />
 ```
 
-### 3.10. `EmptyState`: trạng thái trống
+### 3.11. `EmptyState`: trạng thái trống
 
 ```tsx
 <EmptyState
@@ -223,7 +241,7 @@ Dùng khi lỗi cần nằm cố định trong trang, ví dụ lỗi tải danh 
 />
 ```
 
-### 3.11. `SearchInput`: ô tìm kiếm (trang người dùng)
+### 3.12. `SearchInput`: ô tìm kiếm (trang người dùng)
 
 ```tsx
 <SearchInput value={query} placeholder="Tìm quà..." onChange={(e) => setQuery(e.target.value)} />
@@ -231,7 +249,7 @@ Dùng khi lỗi cần nằm cố định trong trang, ví dụ lỗi tải danh 
 
 Trong Admin thì dùng `AdminSearchInput` (mục 4.2).
 
-### 3.12. `BrandLoadingScreen`: màn chờ toàn trang
+### 3.13. `BrandLoadingScreen`: màn chờ toàn trang
 
 ```tsx
 <BrandLoadingScreen tone="client" message="Đang tải dữ liệu" />
@@ -239,7 +257,7 @@ Trong Admin thì dùng `AdminSearchInput` (mục 4.2).
 
 Có logo GiftMatch, vòng tròn tự điền và chấm nhảy. `tone`: `client` (trang người dùng) hoặc `admin`.
 
-### 3.13. `ProductCard`: thẻ sản phẩm gợi ý
+### 3.14. `ProductCard`: thẻ sản phẩm gợi ý
 
 Thẻ quà ở trang người dùng: ảnh, giá, điểm phù hợp, giảm giá, yêu thích. Xem đủ props trong `src/components/ui/ProductCard.tsx`.
 
@@ -524,7 +542,7 @@ Khi không còn màn nào import `src/features/admin-billing/components/shared/A
 
 ## 9. Checklist Trước Khi Tạo Pull Request
 
-- [ ] Không còn `<select>`, popup `fixed inset-0` hay `<table>` tự dựng (trong Admin).
+- [ ] Không còn `<select>`, `<input type="date">`, popup `fixed inset-0` hay `<table>` tự dựng (trong Admin).
 - [ ] Thông báo dùng `toast`, xác nhận xoá dùng `AdminConfirmDialog` / `Modal`.
 - [ ] Không ghi đè màu nút. Màu lấy từ token `gm-*`.
 - [ ] Sửa component chung thì đã chạy lại test: `npx vitest run --project ui`.

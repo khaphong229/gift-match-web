@@ -4,6 +4,7 @@ export { Badge } from './Badge';
 export { BrandLoadingScreen } from './BrandLoadingScreen';
 export { Button } from './Button';
 export { CoinBadge } from './CoinBadge';
+export { DatePicker } from './DatePicker';
 export { EmptyState } from './EmptyState';
 export { GlobalToastListener } from './GlobalToastListener';
 export { IconButton } from './IconButton';
