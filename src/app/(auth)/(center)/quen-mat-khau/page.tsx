@@ -1,14 +1,11 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ForgotPasswordCard } from '@/features/auth/components';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('ForgotPasswordPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Quên mật khẩu',
+    description: 'Khôi phục mật khẩu tài khoản GiftMatch của bạn.',
   };
 }
 

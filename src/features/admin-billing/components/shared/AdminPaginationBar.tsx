@@ -4,7 +4,6 @@
  * Thanh phân trang dùng chung cho các bảng quản trị Admin Billing & Gift Coin (`M09` & `M10`).
  */
 
-import { useTranslations } from 'next-intl';
 import { AppIcon } from '@/components/icons';
 import { Button } from '@/components/ui';
 import type { AdminPaginationMetaDto } from '@/features/admin-billing/types/adminCommon.types';
@@ -20,17 +19,12 @@ export const AdminPaginationBar = (props: {
   isLoading: boolean;
   onPageChange: (nextPage: number) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const safeTotalPages = Math.max(1, props.meta.totalPages);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE6DA] bg-[#FCF9F2]/60 px-4 py-3 sm:px-5">
       <span className="text-xs font-semibold text-[#7D828A]">
-        {t('pagination_summary', {
-          page: props.meta.page,
-          totalPages: safeTotalPages,
-          total: props.meta.total,
-        })}
+        {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} bản ghi`}
       </span>
 
       <div className="flex items-center gap-2">
@@ -43,7 +37,7 @@ export const AdminPaginationBar = (props: {
             props.onPageChange(Math.max(1, props.meta.page - 1));
           }}
         >
-          {t('pagination_prev')}
+          Trang trước
         </Button>
 
         <Button
@@ -55,7 +49,7 @@ export const AdminPaginationBar = (props: {
             props.onPageChange(props.meta.page + 1);
           }}
         >
-          {t('pagination_next')}
+          Trang sau
         </Button>
       </div>
     </div>

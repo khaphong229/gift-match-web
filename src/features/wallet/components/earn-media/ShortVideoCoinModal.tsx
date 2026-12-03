@@ -9,7 +9,6 @@
  * - Không tự động cộng xu khi hết video: người dùng nhấn trực tiếp vào linh vật khi đủ 100%.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { CloseIcon, GigiMascot } from '@/components/icons';
 import { Button } from '@/components/ui';
@@ -297,10 +296,7 @@ const resolveVideoEarnFlags = (video: VideoEarnState) => {
  * @param video - Current video sub-state.
  * @returns Short localized message, or `null` when no error is active.
  */
-const resolveShortVideoErrorHint = (
-  t: ReturnType<typeof useTranslations<'Wallet'>>,
-  video: VideoEarnState,
-): string | null => {
+const resolveShortVideoErrorHint = (video: VideoEarnState): string | null => {
   const errorCode = video.claimErrorCode ?? video.heartbeatErrorCode ?? video.sessionErrorCode;
   const fallbackMessage = video.claimError ?? video.heartbeatError ?? video.sessionError;
   if (!errorCode && !fallbackMessage) {
@@ -308,16 +304,17 @@ const resolveShortVideoErrorHint = (
   }
 
   const messageByCode: Partial<Record<EarnMediaErrorCode, string>> = {
-    DAILY_VIDEO_REWARD_QUOTA_EXCEEDED: t('video_err_quota'),
-    VIDEO_SESSION_ALREADY_REWARDED: t('video_err_already_rewarded'),
-    VIDEO_REPEAT_REWARD_NOT_ALLOWED: t('video_err_repeat_not_allowed'),
-    VIDEO_WATCH_DURATION_TOO_SHORT: t('video_err_too_short'),
-    SYNTHETIC_WATCH_PROGRESS_LEAP: t('video_err_progress_rejected'),
-    VIDEO_HEARTBEAT_NON_MONOTONIC: t('video_err_progress_rejected'),
+    DAILY_VIDEO_REWARD_QUOTA_EXCEEDED: 'Bạn đã hết lượt nhận xu miễn phí hôm nay.',
+    VIDEO_SESSION_ALREADY_REWARDED: 'Phiên xem này đã được thưởng.',
+    VIDEO_REPEAT_REWARD_NOT_ALLOWED:
+      'Bạn đã nhận xu cho video này hôm nay. Sang ngày mới có thể xem lại và nhận xu.',
+    VIDEO_WATCH_DURATION_TOO_SHORT: 'Thời lượng xem chưa đủ theo ghi nhận của hệ thống.',
+    SYNTHETIC_WATCH_PROGRESS_LEAP: 'Tiến độ xem không hợp lệ, hãy xem tiếp và không tua.',
+    VIDEO_HEARTBEAT_NON_MONOTONIC: 'Tiến độ xem không hợp lệ, hãy xem tiếp và không tua.',
   };
   const mapped = errorCode ? messageByCode[errorCode] : undefined;
 
-  return mapped ?? fallbackMessage ?? t('video_err_title');
+  return mapped ?? fallbackMessage ?? 'Chưa thể nhận xu';
 };
 
 /**
@@ -327,25 +324,22 @@ const resolveShortVideoErrorHint = (
  * @param options - Reward/quota flags and remaining watch seconds.
  * @returns Localized status hint text.
  */
-const resolveMascotTapHint = (
-  t: ReturnType<typeof useTranslations<'Wallet'>>,
-  options: {
-    isVideoRewarded: boolean;
-    isFeatureEnabled: boolean;
-    isCapReached: boolean;
-    remainingSeconds: number;
-  },
-): string => {
+const resolveMascotTapHint = (options: {
+  isVideoRewarded: boolean;
+  isFeatureEnabled: boolean;
+  isCapReached: boolean;
+  remainingSeconds: number;
+}): string => {
   if (options.isVideoRewarded) {
-    return t('video_status_rewarded');
+    return 'Đã nhận xu hôm nay · Mai xem lại nhận tiếp';
   }
   if (!options.isFeatureEnabled) {
-    return t('video_disabled_title');
+    return 'Tính năng xem video đang tạm dừng';
   }
   if (options.isCapReached) {
-    return t('video_cap_reached_short');
+    return 'Đã hết lượt nhận xu hôm nay';
   }
-  return t('video_status_remaining', { seconds: options.remainingSeconds });
+  return `Còn ${options.remainingSeconds} giây`;
 };
 
 /**
@@ -400,13 +394,11 @@ const useVideoModalKeysAndLock = (options: {
  * @returns Centered state view inside the 9:16 container.
  */
 const ShortVideoEmptyOrLoadingState = (props: { video: VideoEarnState; onReload: () => void }) => {
-  const t = useTranslations('Wallet');
-
   if (props.video.feedStatus === 'loading') {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="h-12 w-12 animate-spin rounded-full border-3 border-white/20 border-t-[#F2B544]" />
-        <p className="text-sm font-semibold text-white/80">{t('video_loading_feed')}</p>
+        <p className="text-sm font-semibold text-white/80">Đang tải video...</p>
       </div>
     );
   }
@@ -415,9 +407,9 @@ const ShortVideoEmptyOrLoadingState = (props: { video: VideoEarnState; onReload:
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
         <GigiMascot variant="thinking" size={96} />
-        <p className="text-base font-extrabold text-white">{t('video_disabled_title')}</p>
+        <p className="text-base font-extrabold text-white">Tính năng xem video đang tạm dừng</p>
         <p className="text-xs leading-relaxed font-medium text-white/70">
-          {t('video_disabled_desc')}
+          Quay lại sau để tiếp tục nhận xu nhé.
         </p>
       </div>
     );
@@ -427,13 +419,13 @@ const ShortVideoEmptyOrLoadingState = (props: { video: VideoEarnState; onReload:
     <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
       <GigiMascot variant="empty" size={96} />
       <div>
-        <p className="text-base font-extrabold text-white">{t('video_empty_title')}</p>
+        <p className="text-base font-extrabold text-white">Chưa có video mới</p>
         <p className="mt-1 text-xs leading-relaxed font-medium text-white/70">
-          {props.video.feedError ?? t('video_empty_desc')}
+          {props.video.feedError ?? 'Video từ thương hiệu đối tác sẽ sớm được cập nhật.'}
         </p>
       </div>
       <Button variant="accent" size="sm" onClick={props.onReload}>
-        {t('video_reload_action')}
+        Tải lại
       </Button>
     </div>
   );
@@ -530,8 +522,6 @@ const TikTokVideoFeedTrack = (props: {
  * @returns Full-bleed 9:16 vertical video feed modal.
  */
 const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: () => void }) => {
-  const t = useTranslations('Wallet');
-  const tCommon = useTranslations('CommonUI');
   const dispatch = useAppDispatch();
 
   const video = useAppSelector((state) => state.earnMedia.video);
@@ -694,7 +684,7 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
     }
 
     showTransientHint(
-      resolveMascotTapHint(t, {
+      resolveMascotTapHint({
         isVideoRewarded,
         isFeatureEnabled: flags.isFeatureEnabled,
         isCapReached: flags.isCapReached,
@@ -805,7 +795,7 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
     goToVideoIndex(activeIndex - 1);
   };
 
-  const errorHint = resolveShortVideoErrorHint(t, video);
+  const errorHint = resolveShortVideoErrorHint(video);
   const activeCelebration =
     celebration && activeVideo && celebration.videoId === activeVideo.videoId ? celebration : null;
 
@@ -814,7 +804,7 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
       <button
         type="button"
         tabIndex={-1}
-        aria-label={tCommon('close')}
+        aria-label="Đóng"
         onClick={props.onClose}
         className="fixed inset-0 cursor-pointer bg-black/85 backdrop-blur-sm"
       />
@@ -822,7 +812,7 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
       <dialog
         open
         aria-modal="true"
-        aria-label={t('video_modal_title')}
+        aria-label="Xem video, nhận xu"
         className="relative z-10 m-0 h-dvh w-screen overflow-hidden border-0 bg-black p-0 text-white select-none sm:aspect-9/16 sm:h-[min(92dvh,860px)] sm:w-auto sm:rounded-[28px] sm:border sm:border-white/15 sm:shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
       >
         <button
@@ -831,7 +821,7 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
             event.stopPropagation();
           }}
           onClick={props.onClose}
-          aria-label={tCommon('close')}
+          aria-label="Đóng"
           className="absolute top-3.5 right-3.5 z-30 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/75 active:scale-95"
         >
           <CloseIcon size={18} />

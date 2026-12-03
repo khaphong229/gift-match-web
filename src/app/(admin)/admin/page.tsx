@@ -1,23 +1,18 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { CoinIcon, GiftIcon, SparkleIcon, UsersIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('AdminDashboardPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Quản trị hệ thống — GiftMatch Admin',
+    description: 'Bảng điều khiển quản trị GiftMatch',
   };
 }
 
-export default async function AdminDashboardPage() {
-  const t = await getTranslations('AdminDashboardPage');
-
+export default function AdminDashboardPage() {
   const kpis = [
     {
-      label: t('stat_total_matches'),
+      label: 'Tổng lượt Match quà',
       value: '12,450',
       change: '+14% tuần này',
       isPositive: true,
@@ -25,7 +20,7 @@ export default async function AdminDashboardPage() {
       color: 'bg-[#FDE8E1] text-[#EF6B5B]',
     },
     {
-      label: t('stat_active_users'),
+      label: 'Người dùng hoạt động',
       value: '3,280',
       change: '+8% tháng này',
       isPositive: true,
@@ -33,7 +28,7 @@ export default async function AdminDashboardPage() {
       color: 'bg-[#FDE8E1] text-[#D95D4C]',
     },
     {
-      label: t('stat_affiliate_clicks'),
+      label: 'Lượt click sàn TMĐT',
       value: '8,920',
       change: '+22% tuần này',
       isPositive: true,
@@ -41,7 +36,7 @@ export default async function AdminDashboardPage() {
       color: 'bg-[#FDF3D8] text-[#D95D4C]',
     },
     {
-      label: t('stat_estimated_revenue'),
+      label: 'Hoa hồng ước tính',
       value: '15,680,000 đ',
       change: '+18% so với kỳ trước',
       isPositive: true,
@@ -90,9 +85,12 @@ export default async function AdminDashboardPage() {
       {/* Page Title */}
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
-          {t('title')}
+          Bảng điều khiển quản trị
         </h1>
-        <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-base">{t('subtitle')}</p>
+        <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-base">
+          Theo dõi hoạt động gợi ý quà, lưu lượng affiliate và tương tác người dùng theo thời gian
+          thực.
+        </p>
       </div>
 
       {/* KPI Cards */}
@@ -129,7 +127,7 @@ export default async function AdminDashboardPage() {
       {/* Top Products Table */}
       <div className="rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-sm">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-[#23272D]">{t('top_products_title')}</h2>
+          <h2 className="text-lg font-bold text-[#23272D]">Top sản phẩm được click nhiều nhất</h2>
           <Badge variant="tag">Top tuần</Badge>
         </div>
 

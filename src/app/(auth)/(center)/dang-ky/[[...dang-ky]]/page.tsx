@@ -1,13 +1,10 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { SignUpCard } from '@/features/auth/components';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('SignUp');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Đăng ký',
+    description: 'Tạo tài khoản GiftMatch nhanh chóng để lưu hồ sơ người nhận và lịch nhắc quà.',
   };
 }
 

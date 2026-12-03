@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { AppIcon, CheckIcon, FeatureIcon } from '@/components/icons';
 import { Badge, Button, Modal, Toast } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
@@ -109,47 +108,37 @@ const CalendarSummaryStats = (props: {
   nextStreakDay: number;
   todayRewardCoins: number;
   checkedCountInMonth: number;
-}) => {
-  const t = useTranslations('Wallet');
-
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
-        <span className="text-[11px] font-bold text-[#7D828A]">
-          {t('calendar_stat_current_streak')}
-        </span>
-        <p className="mt-1 text-base font-extrabold text-[#23272D]">
-          {t('calendar_days_unit', { count: props.currentStreak })}
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
-        <span className="text-[11px] font-bold text-[#7D828A]">{t('calendar_stat_next_day')}</span>
-        <p className="mt-1 text-base font-extrabold text-[#EF6B5B]">
-          {t('schedule_day_label', { day: props.nextStreakDay })}
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-[#F2B544]/50 bg-[#FDF3D8]/70 p-3">
-        <span className="text-[11px] font-bold text-[#7A5300]">
-          {t('calendar_stat_today_reward')}
-        </span>
-        <p className="mt-1 text-base font-extrabold text-[#23272D]">
-          +{formatCoinAmount(props.todayRewardCoins)}
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
-        <span className="text-[11px] font-bold text-[#7D828A]">
-          {t('calendar_stat_checked_count')}
-        </span>
-        <p className="mt-1 text-base font-extrabold text-[#23272D]">
-          {t('calendar_days_unit', { count: props.checkedCountInMonth })}
-        </p>
-      </div>
+}) => (
+  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
+      <span className="text-[11px] font-bold text-[#7D828A]">Chuỗi hiện tại</span>
+      <p className="mt-1 text-base font-extrabold text-[#23272D]">
+        {`${props.currentStreak} ngày`}
+      </p>
     </div>
-  );
-};
+
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
+      <span className="text-[11px] font-bold text-[#7D828A]">Mốc kế tiếp</span>
+      <p className="mt-1 text-base font-extrabold text-[#EF6B5B]">
+        {`Ngày ${props.nextStreakDay}`}
+      </p>
+    </div>
+
+    <div className="rounded-2xl border border-[#F2B544]/50 bg-[#FDF3D8]/70 p-3">
+      <span className="text-[11px] font-bold text-[#7A5300]">Thưởng hôm nay</span>
+      <p className="mt-1 text-base font-extrabold text-[#23272D]">
+        +{formatCoinAmount(props.todayRewardCoins)}
+      </p>
+    </div>
+
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
+      <span className="text-[11px] font-bold text-[#7D828A]">Đã điểm danh tháng này</span>
+      <p className="mt-1 text-base font-extrabold text-[#23272D]">
+        {`${props.checkedCountInMonth} ngày`}
+      </p>
+    </div>
+  </div>
+);
 
 /**
  * Renders the month navigation bar (`prev`, `MM/YYYY`, `next`, and `This month` shortcut).
@@ -161,53 +150,49 @@ const CalendarMonthSwitcher = (props: {
   activeMonth: string;
   currentHcmMonth: string;
   onSelectMonth: (month: string) => void;
-}) => {
-  const t = useTranslations('Wallet');
+}) => (
+  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2.5">
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        aria-label="Tháng trước"
+        onClick={() => {
+          props.onSelectMonth(shiftWalletMonth(props.activeMonth, -1));
+        }}
+        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
+      >
+        <AppIcon name="chevron-left" size={16} />
+      </button>
 
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2.5">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-label={t('calendar_prev_month')}
-          onClick={() => {
-            props.onSelectMonth(shiftWalletMonth(props.activeMonth, -1));
-          }}
-          className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
-        >
-          <AppIcon name="chevron-left" size={16} />
-        </button>
+      <span className="min-w-24 text-center text-sm font-extrabold text-[#23272D] sm:text-base">
+        {formatMonthDisplay(props.activeMonth)}
+      </span>
 
-        <span className="min-w-24 text-center text-sm font-extrabold text-[#23272D] sm:text-base">
-          {formatMonthDisplay(props.activeMonth)}
-        </span>
-
-        <button
-          type="button"
-          aria-label={t('calendar_next_month')}
-          onClick={() => {
-            props.onSelectMonth(shiftWalletMonth(props.activeMonth, 1));
-          }}
-          className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
-        >
-          <AppIcon name="chevron-right" size={16} />
-        </button>
-      </div>
-
-      {props.activeMonth !== props.currentHcmMonth && (
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            props.onSelectMonth(props.currentHcmMonth);
-          }}
-        >
-          {t('calendar_current_month')}
-        </Button>
-      )}
+      <button
+        type="button"
+        aria-label="Tháng sau"
+        onClick={() => {
+          props.onSelectMonth(shiftWalletMonth(props.activeMonth, 1));
+        }}
+        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
+      >
+        <AppIcon name="chevron-right" size={16} />
+      </button>
     </div>
-  );
-};
+
+    {props.activeMonth !== props.currentHcmMonth && (
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => {
+          props.onSelectMonth(props.currentHcmMonth);
+        }}
+      >
+        Tháng này
+      </Button>
+    )}
+  </div>
+);
 
 /**
  * Renders an individual day cell inside the 7-column monthly check-in grid.
@@ -268,17 +253,8 @@ const CalendarMonthGrid = (props: {
   cells: readonly CalendarGridCell[];
   showSkeleton: boolean;
 }) => {
-  const t = useTranslations('Wallet');
-  const todayLabel = t('calendar_legend_today');
-  const weekdayHeaders = [
-    t('calendar_weekday_mon'),
-    t('calendar_weekday_tue'),
-    t('calendar_weekday_wed'),
-    t('calendar_weekday_thu'),
-    t('calendar_weekday_fri'),
-    t('calendar_weekday_sat'),
-    t('calendar_weekday_sun'),
-  ];
+  const todayLabel = 'Hôm nay';
+  const weekdayHeaders = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   return (
     <div className="rounded-2xl border border-[#ECE6DA] bg-white p-3.5 sm:p-4">
@@ -322,8 +298,6 @@ const CalendarMilestonePanel = (props: {
   milestoneDay: number;
   streakBroken: boolean;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.schedule.length === 0) {
     return null;
   }
@@ -332,9 +306,11 @@ const CalendarMilestonePanel = (props: {
     <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h4 className="text-xs font-extrabold tracking-wide text-[#23272D] uppercase">
-          {t('calendar_milestone_title')}
+          Lộ trình mốc thưởng chuỗi ngày
         </h4>
-        {props.streakBroken && <Badge variant="warning">{t('streak_broken_badge')}</Badge>}
+        {props.streakBroken && (
+          <Badge variant="warning">Chuỗi vừa đặt lại — bắt đầu chu kỳ mới hôm nay</Badge>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -348,7 +324,7 @@ const CalendarMilestonePanel = (props: {
 
           return (
             <Badge key={item.streakDay} variant={badgeVariant}>
-              {t('schedule_day_label', { day: item.streakDay })}: +{formatCoinAmount(item.coins)}
+              {`Ngày ${item.streakDay}`}: +{formatCoinAmount(item.coins)}
             </Badge>
           );
         })}
@@ -409,8 +385,6 @@ export const DailyCheckinCalendarModal = (props: {
   onCheckin: () => void;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const currentHcmMonth = getCurrentHoChiMinhMonth();
   const activeMonth = isValidWalletMonth(props.selectedMonth)
     ? props.selectedMonth
@@ -437,11 +411,11 @@ export const DailyCheckinCalendarModal = (props: {
       <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#7D828A]">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full bg-[#EF6B5B]" />
-          {t('calendar_legend_checked')}
+          Đã điểm danh
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full border-2 border-[#F2B544] bg-[#FDF3D8]" />
-          {t('calendar_legend_today')}
+          Hôm nay
         </span>
       </div>
 
@@ -449,7 +423,7 @@ export const DailyCheckinCalendarModal = (props: {
         variant={stats.todayCheckedIn ? 'secondary' : 'primary'}
         size="md"
         isLoading={props.isSubmittingCheckin}
-        loadingText={t('checkin_btn_loading')}
+        loadingText="Đang điểm danh..."
         disabled={stats.todayCheckedIn}
         leftIcon={
           stats.todayCheckedIn ? (
@@ -461,8 +435,8 @@ export const DailyCheckinCalendarModal = (props: {
         onClick={props.onCheckin}
       >
         {stats.todayCheckedIn
-          ? t('checkin_btn_done')
-          : t('checkin_btn_now', { coins: formatCoinAmount(stats.todayRewardCoins) })}
+          ? 'Đã điểm danh hôm nay'
+          : `Điểm danh nhận +${formatCoinAmount(stats.todayRewardCoins)} Xu`}
       </Button>
     </div>
   );
@@ -472,15 +446,15 @@ export const DailyCheckinCalendarModal = (props: {
       isOpen={props.isOpen}
       onClose={props.onClose}
       size="lg"
-      title={t('calendar_modal_title')}
-      subtitle={t('calendar_modal_subtitle')}
+      title="Lịch điểm danh tháng"
+      subtitle="Múi giờ chuẩn Việt Nam (Asia/Ho_Chi_Minh) · Cộng xu tự động từ hệ thống"
       footer={modalFooter}
     >
       <div className="flex flex-col gap-5">
         <Toast
           isOpen={Boolean(props.calendarError)}
           variant="error"
-          title={t('checkin_error_title')}
+          title="Chưa thể điểm danh"
           message={props.calendarError ?? ''}
           onActionClick={props.onRetryLoad}
           onClose={props.onDismissError}

@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import type { FeatureIconName } from '@/components/icons';
 import { FeatureIcon } from '@/components/icons';
 import { Badge, Button } from '@/components/ui';
@@ -38,51 +37,50 @@ export const WalletQuestCardsGrid = (props: {
   onCheckin: () => void;
   onOpenModal: (slug: WalletModalType) => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const secondaryQuests: SecondaryQuestItem[] = [
     {
       slug: 'lucky-spin',
       icon: 'lucky-spin',
       iconBgClass: 'bg-[#FDF3D8]',
-      title: t('quest_spin_title'),
-      description: t('quest_spin_desc'),
-      badgeText: t('quest_spin_badge', { count: props.todaySpinsLeft }),
+      title: 'Vòng quay may mắn GiGi',
+      description: 'Thử vận may mỗi ngày để săn xu thưởng và mã giảm giá đối tác độc quyền.',
+      badgeText: `Còn ${props.todaySpinsLeft} lượt hôm nay`,
       badgeVariant: props.todaySpinsLeft > 0 ? 'success' : 'primary',
-      actionLabel: t('quest_spin_action'),
+      actionLabel: 'Mở vòng quay',
       buttonVariant: 'accent',
     },
     {
       slug: 'swipe',
       icon: 'swipe',
       iconBgClass: 'bg-[#FDE8E1]',
-      title: t('quest_swipe_title'),
-      description: t('quest_swipe_desc'),
-      badgeText: t('quest_swipe_badge'),
+      title: 'Lướt quà nhận xu',
+      description: 'Khám phá gợi ý quà tặng hợp gu và nhận xu thưởng cho mỗi lượt tương tác.',
+      badgeText: 'Nhiệm vụ tương tác',
       badgeVariant: 'discount',
-      actionLabel: t('quest_swipe_action'),
+      actionLabel: 'Bắt đầu lướt quà',
       buttonVariant: 'secondary',
     },
     {
       slug: 'video',
       icon: 'video',
       iconBgClass: 'bg-[#FDF3D8]',
-      title: t('quest_video_title'),
-      description: t('quest_video_desc'),
-      badgeText: t('quest_video_badge'),
+      title: 'Xem video nhận xu',
+      description: 'Xem trọn vẹn clip ngắn từ thương hiệu đối tác để cộng thêm Gift Coin vào ví.',
+      badgeText: 'Tối đa 5 lượt/ngày',
       badgeVariant: 'warning',
-      actionLabel: t('quest_video_action'),
+      actionLabel: 'Xem video ngay',
       buttonVariant: 'secondary',
     },
     {
       slug: 'referral',
       icon: 'people',
       iconBgClass: 'bg-[#ECFDF5]',
-      title: t('quest_referral_title'),
-      description: t('quest_referral_desc'),
-      badgeText: t('quest_referral_badge'),
+      title: 'Mời bạn bè nhận xu',
+      description:
+        'Chia sẻ mã giới thiệu của bạn để cả hai cùng nhận thưởng Gift Coin khi đăng ký.',
+      badgeText: 'Thưởng đôi +50 Xu',
       badgeVariant: 'success',
-      actionLabel: t('quest_referral_action'),
+      actionLabel: 'Lấy mã giới thiệu',
       buttonVariant: 'primary',
     },
   ];
@@ -91,10 +89,10 @@ export const WalletQuestCardsGrid = (props: {
     <section className="flex flex-col gap-5">
       <div>
         <h2 className="text-xl font-extrabold text-[#23272D] sm:text-2xl">
-          {t('quests_section_title')}
+          Nhiệm vụ nhận xu mỗi ngày
         </h2>
         <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-base">
-          {t('quests_section_subtitle')}
+          Hoàn thành các hoạt động tương tác cùng GiGi để tích lũy thêm Gift Coin.
         </p>
       </div>
 

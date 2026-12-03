@@ -1,12 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { NextIntlClientProvider } from 'next-intl';
 import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { adminBillingService } from '@/features/admin-billing/services/adminBillingService';
 import { adminBillingReducer } from '@/features/admin-billing/slices/adminBillingSlice';
-import messages from '@/locales/vi.json';
 import { AdminBanksView } from './AdminBanksView';
 
 const buildStore = () =>
@@ -45,15 +43,13 @@ describe('Billing table UI modernization', () => {
     const store = buildStore();
     const screen = await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <AdminBanksView />
-        </NextIntlClientProvider>
+        <AdminBanksView />
       </Provider>,
     );
 
     const heading = page.getByRole('heading', {
       level: 1,
-      name: messages.AdminBilling.banks_page_title,
+      name: 'Quản lý ngân hàng hỗ trợ',
     });
     await expect.element(heading).toBeVisible();
 
@@ -62,13 +58,13 @@ describe('Billing table UI modernization', () => {
 
     // Outside-table header buttons remain text buttons
     await expect
-      .element(page.getByRole('button', { name: messages.AdminBilling.banks_add_single_btn }))
-      .toHaveTextContent(messages.AdminBilling.banks_add_single_btn);
+      .element(page.getByRole('button', { name: 'Thêm ngân hàng' }))
+      .toHaveTextContent('Thêm ngân hàng');
 
     // Table action buttons are icon-only with aria-label and hover tooltip
-    const toggleBtn = page.getByRole('button', { name: messages.AdminBilling.common_turn_off });
-    const editBtn = page.getByRole('button', { name: messages.AdminBilling.common_edit });
-    const deleteBtn = page.getByRole('button', { name: messages.AdminBilling.common_delete });
+    const toggleBtn = page.getByRole('button', { name: 'Tắt' });
+    const editBtn = page.getByRole('button', { name: 'Chỉnh sửa' });
+    const deleteBtn = page.getByRole('button', { name: 'Xóa' });
 
     await expect.element(toggleBtn).toBeVisible();
     await expect.element(toggleBtn).toHaveTextContent('');
@@ -76,9 +72,7 @@ describe('Billing table UI modernization', () => {
     await expect.element(deleteBtn).toHaveTextContent('');
 
     await editBtn.hover();
-    await expect
-      .element(page.getByRole('tooltip'))
-      .toHaveTextContent(messages.AdminBilling.common_edit);
+    await expect.element(page.getByRole('tooltip')).toHaveTextContent('Chỉnh sửa');
 
     // Shell uses full remaining content width without max-w cap, and table sits inside an overflow-x-auto wrapper
     const shellRoot = screen.container.firstElementChild;

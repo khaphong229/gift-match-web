@@ -2,7 +2,7 @@
  * Component hiển thị tùy chọn ghi nhớ đăng nhập và liên kết quên mật khẩu.
  */
 
-import { Link } from '@/libs/I18nNavigation';
+import Link from 'next/link';
 
 /**
  * Hiển thị checkbox ghi nhớ đăng nhập và liên kết quên mật khẩu.

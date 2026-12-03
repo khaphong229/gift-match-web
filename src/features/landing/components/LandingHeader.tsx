@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRightIcon, GigiMark } from '@/components/icons';
@@ -9,7 +8,6 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 // Landing page navigation header matching Main-xepf.html.
 // Features translucent white links over emerald hero and quick auth triggers.
 export const LandingHeader = (props: { className?: string }) => {
-  const t = useTranslations('LandingPage');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { isAuthenticated, user } = useAuth();
 
@@ -22,7 +20,7 @@ export const LandingHeader = (props: { className?: string }) => {
       {/* Brand Logo */}
       <Link
         href="/"
-        aria-label={t('brand_name')}
+        aria-label="GiftMatch"
         className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[#23272D] no-underline select-none"
       >
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#ECE6DA] bg-white p-1 shadow-xs">
@@ -34,30 +32,30 @@ export const LandingHeader = (props: { className?: string }) => {
       </Link>
 
       {/* Desktop Navigation Links */}
-      <nav aria-label={t('nav_features')} className="hidden items-center gap-1 md:flex">
+      <nav aria-label="Tính năng" className="hidden items-center gap-1 md:flex">
         <a
           href="#features"
           className="rounded-full px-3.5 py-2 text-[15px] font-bold text-[#23272D] no-underline transition-colors hover:bg-[#F3EFE6]"
         >
-          {t('nav_features')}
+          Tính năng
         </a>
         <a
           href="#fate"
           className="rounded-full px-3.5 py-2 text-[15px] font-bold text-[#23272D] no-underline transition-colors hover:bg-[#F3EFE6]"
         >
-          {t('nav_destiny')}
+          Vận mệnh
         </a>
         <a
           href="#price-scan"
           className="rounded-full px-3.5 py-2 text-[15px] font-bold text-[#23272D] no-underline transition-colors hover:bg-[#F3EFE6]"
         >
-          {t('nav_price_scan')}
+          Soi giá
         </a>
         <a
           href="#business"
           className="rounded-full px-3.5 py-2 text-[15px] font-bold text-[#23272D] no-underline transition-colors hover:bg-[#F3EFE6]"
         >
-          {t('nav_enterprise')}
+          Doanh nghiệp
         </a>
       </nav>
 
@@ -77,13 +75,13 @@ export const LandingHeader = (props: { className?: string }) => {
               href="/dang-nhap"
               className="text-[15px] font-bold text-[#23272D] no-underline transition-opacity hover:text-[#EF6B5B]"
             >
-              {t('sign_in')}
+              Đăng nhập
             </Link>
             <Link
               href="/dang-ky"
               className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-4 text-sm font-bold text-white no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-colors hover:bg-[#D95D4C]"
             >
-              <span>{t('start_free')}</span>
+              <span>Bắt đầu miễn phí</span>
               <ArrowRightIcon size={16} />
             </Link>
           </>
@@ -127,7 +125,7 @@ export const LandingHeader = (props: { className?: string }) => {
             }}
             className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
           >
-            {t('nav_features')}
+            Tính năng
           </a>
           <a
             href="#fate"
@@ -136,7 +134,7 @@ export const LandingHeader = (props: { className?: string }) => {
             }}
             className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
           >
-            {t('nav_destiny')}
+            Vận mệnh
           </a>
           <a
             href="#price-scan"
@@ -145,7 +143,7 @@ export const LandingHeader = (props: { className?: string }) => {
             }}
             className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
           >
-            {t('nav_price_scan')}
+            Soi giá
           </a>
           <a
             href="#business"
@@ -154,7 +152,7 @@ export const LandingHeader = (props: { className?: string }) => {
             }}
             className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
           >
-            {t('nav_enterprise')}
+            Doanh nghiệp
           </a>
           <div className="my-1 border-t border-[#ECE6DA]" />
           <div className="flex flex-col gap-2 pt-1">
@@ -165,7 +163,7 @@ export const LandingHeader = (props: { className?: string }) => {
               }}
               className="py-1.5 text-center font-bold text-[#23272D]"
             >
-              {t('sign_in')}
+              Đăng nhập
             </Link>
             <Link
               href="/dang-ky"
@@ -174,7 +172,7 @@ export const LandingHeader = (props: { className?: string }) => {
               }}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-4 text-sm font-bold text-white"
             >
-              <span>{t('start_free')}</span>
+              <span>Bắt đầu miễn phí</span>
               <ArrowRightIcon size={16} />
             </Link>
           </div>

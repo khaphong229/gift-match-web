@@ -1,28 +1,23 @@
 import { SignOutButton } from '@clerk/nextjs';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { BaseTemplate } from '@/templates/BaseTemplate';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('DashboardLayout');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Bảng điều khiển',
+    description: 'Quản lý tài khoản và dữ liệu cá nhân của bạn.',
   };
 }
 
-export default async function DashboardLayout(props: { children: React.ReactNode }) {
-  const t = await getTranslations('DashboardLayout');
-
+export default function DashboardLayout(props: { children: React.ReactNode }) {
   return (
     <BaseTemplate
       leftNav={
         <>
           <li>
             <Link href="/dashboard/" className="border-none text-[#7D828A] hover:text-[#23272D]">
-              {t('dashboard_link')}
+              Tổng quan
             </Link>
           </li>
           <li>
@@ -30,7 +25,7 @@ export default async function DashboardLayout(props: { children: React.ReactNode
               href="/dashboard/nguoi-nhan/"
               className="border-none text-[#7D828A] hover:text-[#23272D]"
             >
-              {t('recipients_link')}
+              Người nhận quà
             </Link>
           </li>
           <li>
@@ -38,7 +33,7 @@ export default async function DashboardLayout(props: { children: React.ReactNode
               href="/dashboard/user-profile/"
               className="border-none text-[#7D828A] hover:text-[#23272D]"
             >
-              {t('user_profile_link')}
+              Tài khoản của tôi
             </Link>
           </li>
         </>
@@ -47,7 +42,7 @@ export default async function DashboardLayout(props: { children: React.ReactNode
         <li>
           <SignOutButton>
             <button className="border-none text-[#7D828A] hover:text-[#23272D]" type="button">
-              {t('sign_out')}
+              Đăng xuất
             </button>
           </SignOutButton>
         </li>

@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import type * as React from 'react';
 import { useEffect, useId } from 'react';
 import { ArrowLeftIcon, CloseIcon } from '@/components/icons';
@@ -154,7 +153,6 @@ const ModalHeader = (props: ModalHeaderProps) => {
 };
 
 const OpenModalOverlay = (props: ModalProps) => {
-  const t = useTranslations('CommonUI');
   const titleId = useId();
   const subtitleId = useId();
 
@@ -167,7 +165,7 @@ const OpenModalOverlay = (props: ModalProps) => {
   const isNavy = surface === 'navy';
   const hasTitle = props.title !== undefined && props.title !== null;
   const hasSubtitle = props.subtitle !== undefined && props.subtitle !== null;
-  const closeLabel = t('close');
+  const closeLabel = 'Đóng';
 
   return (
     <div
@@ -205,7 +203,7 @@ const OpenModalOverlay = (props: ModalProps) => {
           headerExtra={props.headerExtra}
           onBack={props.onBack}
           backLabel={props.backLabel}
-          defaultBackAriaLabel={t('back')}
+          defaultBackAriaLabel="Quay lại"
           closeAriaLabel={closeLabel}
           onClose={props.onClose}
           isNavy={isNavy}

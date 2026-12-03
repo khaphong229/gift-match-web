@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { AppIcon, ArrowLeftIcon, SettingsIcon, SparkleIcon, UsersIcon } from '@/components/icons';
@@ -19,7 +18,6 @@ const emptySubscribe = () => () => {};
  * @returns Client account profile card and quick navigation links.
  */
 export const AccountProfileView = () => {
-  const t = useTranslations('AccountProfile');
   const auth = useAuth();
   const [bankAccountsModalOpen, setBankAccountsModalOpen] = useState(false);
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
@@ -30,7 +28,7 @@ export const AccountProfileView = () => {
   );
 
   const currentUser = isMounted ? auth.user : null;
-  const displayName = currentUser?.name ?? t('guest_name');
+  const displayName = currentUser?.name ?? 'Thành viên GiftMatch';
   const displayEmail = currentUser?.email ?? '';
   const initials = currentUser?.initials ?? 'GM';
   const tier = currentUser?.tier ?? 'FREE';
@@ -43,15 +41,15 @@ export const AccountProfileView = () => {
         className="inline-flex h-10 items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white pr-4 pl-3 text-sm font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
       >
         <ArrowLeftIcon size={18} />
-        <span>{t('action_home')}</span>
+        <span>Về trang chủ</span>
       </Link>
 
       <div>
         <span className="text-xs font-extrabold tracking-[0.12em] text-[#EF6B5B] uppercase sm:text-[13px]">
-          {t('eyebrow')}
+          TÀI KHOẢN
         </span>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl">
-          {t('title')}
+          Hồ sơ tài khoản
         </h1>
       </div>
 
@@ -68,7 +66,7 @@ export const AccountProfileView = () => {
                 tier === 'PRO' ? 'bg-[#FDE8E1] text-[#EF6B5B]' : 'bg-[#FDF3D8] text-[#7A5300]'
               }`}
             >
-              {tier === 'PRO' ? t('tier_pro') : t('tier_free')}
+              {tier === 'PRO' ? 'Thành viên Premium' : 'Gói Miễn phí'}
             </span>
           </div>
         </div>
@@ -82,8 +80,10 @@ export const AccountProfileView = () => {
           className="flex min-w-0 flex-col gap-2.5 rounded-3xl border border-[#ECE6DA] bg-white p-6 transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]"
         >
           <SparkleIcon size={24} className="text-[#D95D4C]" />
-          <h3 className="text-lg font-bold text-[#23272D]">{t('action_premium_title')}</h3>
-          <p className="text-sm leading-relaxed text-[#7D828A]">{t('action_premium_desc')}</p>
+          <h3 className="text-lg font-bold text-[#23272D]">Gói cao cấp</h3>
+          <p className="text-sm leading-relaxed text-[#7D828A]">
+            So sánh quyền lợi gói Miễn phí, Tháng và Năm.
+          </p>
         </Link>
 
         <button
@@ -94,8 +94,10 @@ export const AccountProfileView = () => {
           className="flex min-w-0 cursor-pointer flex-col gap-2.5 rounded-3xl border border-[#ECE6DA] bg-white p-6 text-left transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]"
         >
           <AppIcon name="wallet" size={24} className="text-[#EF6B5B]" />
-          <h3 className="text-lg font-bold text-[#23272D]">{t('action_bank_accounts_title')}</h3>
-          <p className="text-sm leading-relaxed text-[#7D828A]">{t('action_bank_accounts_desc')}</p>
+          <h3 className="text-lg font-bold text-[#23272D]">Tài khoản ngân hàng</h3>
+          <p className="text-sm leading-relaxed text-[#7D828A]">
+            Quản lý và thêm tài khoản ngân hàng thụ hưởng nhận tiền chi trả.
+          </p>
         </button>
 
         <button
@@ -106,8 +108,10 @@ export const AccountProfileView = () => {
           className="flex min-w-0 cursor-pointer flex-col gap-2.5 rounded-3xl border border-[#ECE6DA] bg-white p-6 text-left transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]"
         >
           <SettingsIcon size={24} className="text-[#EF6B5B]" />
-          <h3 className="text-lg font-bold text-[#23272D]">{t('action_subscription_title')}</h3>
-          <p className="text-sm leading-relaxed text-[#7D828A]">{t('action_subscription_desc')}</p>
+          <h3 className="text-lg font-bold text-[#23272D]">Quản lý gói & gia hạn</h3>
+          <p className="text-sm leading-relaxed text-[#7D828A]">
+            Kiểm tra trạng thái gói, gia hạn tự động và hóa đơn.
+          </p>
         </button>
 
         <Link
@@ -115,8 +119,10 @@ export const AccountProfileView = () => {
           className="flex min-w-0 flex-col gap-2.5 rounded-3xl border border-[#ECE6DA] bg-white p-6 transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]"
         >
           <UsersIcon size={24} className="text-[#EF6B5B]" />
-          <h3 className="text-lg font-bold text-[#23272D]">{t('action_recipients_title')}</h3>
-          <p className="text-sm leading-relaxed text-[#7D828A]">{t('action_recipients_desc')}</p>
+          <h3 className="text-lg font-bold text-[#23272D]">Người nhận quà</h3>
+          <p className="text-sm leading-relaxed text-[#7D828A]">
+            Quản lý hồ sơ và sở thích người nhận đã lưu.
+          </p>
         </Link>
       </section>
 

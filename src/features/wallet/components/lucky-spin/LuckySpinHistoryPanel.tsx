@@ -5,7 +5,6 @@
  * (`surface="navy"`), gồm thẻ tóm tắt hạn mức hôm nay, bộ lọc đa tiêu chí và danh sách phân trang.
  */
 
-import { useTranslations } from 'next-intl';
 import type { FeatureIconName } from '@/components/icons';
 import { AppIcon, FeatureIcon } from '@/components/icons';
 import { Badge, Button, EmptyState, Toast } from '@/components/ui';
@@ -63,8 +62,6 @@ const resolveRewardFeatureIcon = (rewardType: LuckySpinRewardType): FeatureIconN
  * @returns Responsive 4-column quota summary grid.
  */
 const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | null }) => {
-  const t = useTranslations('Wallet');
-
   const usedFree = props.todayQuota?.usedFreeSpinsToday ?? 0;
   const totalFree = props.todayQuota?.totalDailyFreeSpins ?? 0;
   const remainingFree = props.todayQuota?.remainingFreeSpinsToday ?? 0;
@@ -73,19 +70,19 @@ const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | nu
   const metrics = [
     {
       id: 'free-used',
-      label: t('spin_quota_free_used'),
+      label: 'Miễn phí đã dùng',
       value: `${usedFree}/${totalFree}`,
       accentClass: 'text-white',
     },
     {
       id: 'free-left',
-      label: t('spin_quota_free_left'),
+      label: 'Miễn phí còn lại',
       value: String(remainingFree),
       accentClass: 'text-[#F2B544]',
     },
     {
       id: 'extra-won',
-      label: t('spin_quota_extra_won'),
+      label: 'Lượt thưởng thêm',
       value: `+${extraWon}`,
       accentClass: 'text-[#FDE8E1]',
     },
@@ -118,11 +115,9 @@ const HistoryFilterBar = (props: {
   filters: LuckySpinHistoryFiltersState;
   onUpdateFilters: (next: Partial<LuckySpinHistoryFiltersState>) => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const modeTabs: { value: LuckySpinHistoryModeFilter; label: string }[] = [
-    { value: 'ALL', label: t('spin_filter_mode_all') },
-    { value: 'FREE', label: t('spin_filter_mode_free') },
+    { value: 'ALL', label: 'Tất cả lượt' },
+    { value: 'FREE', label: 'Miễn phí' },
   ];
 
   const hasDateFilter = props.filters.fromDate.length > 0 || props.filters.toDate.length > 0;
@@ -153,7 +148,7 @@ const HistoryFilterBar = (props: {
         </div>
 
         <select
-          aria-label={t('spin_filter_reward_all')}
+          aria-label="Mọi loại giải"
           value={props.filters.rewardType}
           onChange={(event) => {
             const raw = event.target.value;
@@ -163,18 +158,18 @@ const HistoryFilterBar = (props: {
           }}
           className="h-8 cursor-pointer rounded-full border border-white/18 bg-[#23272D] px-3 text-xs font-bold text-white focus:outline-none"
         >
-          <option value="ALL">{t('spin_filter_reward_all')}</option>
-          <option value="COIN">{t('spin_filter_reward_coin')}</option>
-          <option value="VOUCHER">{t('spin_filter_reward_voucher')}</option>
-          <option value="EXTRA_SPIN">{t('spin_filter_reward_extra')}</option>
-          <option value="EMPTY">{t('spin_filter_reward_empty')}</option>
+          <option value="ALL">Mọi loại giải</option>
+          <option value="COIN">Trúng Coin</option>
+          <option value="VOUCHER">Trúng Voucher</option>
+          <option value="EXTRA_SPIN">Thêm lượt</option>
+          <option value="EMPTY">Không trúng</option>
         </select>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#23272D]/80 px-3 py-1 text-xs font-semibold text-white">
           <AppIcon name="calendar" size={13} className="text-[#F2B544]" />
-          <span className="text-[#ECE6DA]">{t('spin_filter_from_date')}:</span>
+          <span className="text-[#ECE6DA]">Từ:</span>
           <input
             type="date"
             value={props.filters.fromDate}
@@ -187,7 +182,7 @@ const HistoryFilterBar = (props: {
 
         <label className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#23272D]/80 px-3 py-1 text-xs font-semibold text-white">
           <AppIcon name="calendar" size={13} className="text-[#F2B544]" />
-          <span className="text-[#ECE6DA]">{t('spin_filter_to_date')}:</span>
+          <span className="text-[#ECE6DA]">Đến:</span>
           <input
             type="date"
             value={props.filters.toDate}
@@ -206,7 +201,7 @@ const HistoryFilterBar = (props: {
             }}
             className="cursor-pointer rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-white/20"
           >
-            {t('spin_filter_clear_dates')} ×
+            Xóa ngày ×
           </button>
         )}
       </div>
@@ -221,29 +216,19 @@ const HistoryFilterBar = (props: {
  * @returns Styled `Badge` describing the reward won.
  */
 const HistoryOutcomeBadge = (props: { item: LuckySpinHistoryItemDto }) => {
-  const t = useTranslations('Wallet');
-
   if (props.item.rewardType === 'COIN' && props.item.coinsWon > 0) {
-    return (
-      <Badge variant="warning">
-        {t('spin_history_outcome_coin', { coins: formatCoinAmount(props.item.coinsWon) })}
-      </Badge>
-    );
+    return <Badge variant="warning">{`+${formatCoinAmount(props.item.coinsWon)} Coin`}</Badge>;
   }
 
   if (props.item.rewardType === 'EXTRA_SPIN' && props.item.extraSpinsWon > 0) {
-    return (
-      <Badge variant="primary">
-        {t('spin_history_outcome_extra', { spins: props.item.extraSpinsWon })}
-      </Badge>
-    );
+    return <Badge variant="primary">{`+${props.item.extraSpinsWon} lượt quay`}</Badge>;
   }
 
   if (props.item.rewardType === 'VOUCHER') {
-    return <Badge variant="success">{t('spin_history_outcome_voucher')}</Badge>;
+    return <Badge variant="success">Voucher quà</Badge>;
   }
 
-  return <Badge variant="neutral">{t('spin_history_outcome_empty')}</Badge>;
+  return <Badge variant="neutral">Chúc may mắn</Badge>;
 };
 
 /**
@@ -257,8 +242,6 @@ const HistoryItemsList = (props: {
   items: readonly LuckySpinHistoryItemDto[];
   onBackToWheel: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoading) {
     return (
       <div className="flex flex-col gap-2.5">
@@ -275,11 +258,11 @@ const HistoryItemsList = (props: {
   if (props.items.length === 0) {
     return (
       <EmptyState
-        title={t('spin_history_empty_title')}
-        description={t('spin_history_empty_desc')}
+        title="Chưa có lịch sử lượt quay phù hợp"
+        description="Quay trở lại bánh xe may mắn để thử vận may săn Gift Coin và mã ưu đãi ngay hôm nay!"
         mascotVariant="empty"
         mascotSize={120}
-        actionLabel={t('spin_back_to_wheel')}
+        actionLabel="Vòng quay"
         onActionClick={props.onBackToWheel}
         className="py-8"
       />
@@ -290,9 +273,7 @@ const HistoryItemsList = (props: {
     <div className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/12 bg-white/6">
       {props.items.map((item) => {
         const isPaid = item.mode === 'PAID';
-        const modeLabel = isPaid
-          ? t('spin_history_mode_paid_badge', { cost: formatCoinAmount(item.paidCostCoin) })
-          : t('spin_history_mode_free_badge');
+        const modeLabel = isPaid ? `−${formatCoinAmount(item.paidCostCoin)} Coin` : 'Lượt miễn phí';
 
         return (
           <div
@@ -342,19 +323,13 @@ export const LuckySpinHistoryFooter = (props: {
   isLoading: boolean;
   onChangePage: (nextPage: number) => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const canGoPrev = props.page > 1 && !props.isLoading;
   const canGoNext = props.page < props.totalPages && !props.isLoading;
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <span className="text-xs font-bold text-[#ECE6DA]">
-        {t('spin_history_pagination', {
-          page: props.page,
-          totalPages: props.totalPages,
-          total: props.total,
-        })}
+        {`Trang ${props.page}/${props.totalPages} · Tổng ${props.total} lượt quay`}
       </span>
 
       <div className="flex items-center gap-2">
@@ -366,7 +341,7 @@ export const LuckySpinHistoryFooter = (props: {
             props.onChangePage(Math.max(1, props.page - 1));
           }}
         >
-          {t('ledger_prev_page')}
+          Trang trước
         </Button>
 
         <Button
@@ -377,7 +352,7 @@ export const LuckySpinHistoryFooter = (props: {
             props.onChangePage(props.page + 1);
           }}
         >
-          {t('ledger_next_page')}
+          Trang sau
         </Button>
       </div>
     </div>
@@ -400,29 +375,25 @@ export const LuckySpinHistoryPanel = (props: {
   onRetry: () => void;
   onDismissError?: () => void;
   onBackToWheel: () => void;
-}) => {
-  const t = useTranslations('Wallet');
+}) => (
+  <div className="flex flex-col gap-4">
+    <TodayQuotaSummaryStrip todayQuota={props.todayQuota} />
 
-  return (
-    <div className="flex flex-col gap-4">
-      <TodayQuotaSummaryStrip todayQuota={props.todayQuota} />
+    <HistoryFilterBar filters={props.filters} onUpdateFilters={props.onUpdateFilters} />
 
-      <HistoryFilterBar filters={props.filters} onUpdateFilters={props.onUpdateFilters} />
+    <Toast
+      isOpen={Boolean(props.errorMessage)}
+      variant="error"
+      title="Chưa thể thực hiện lượt quay"
+      message={props.errorMessage ?? ''}
+      onActionClick={props.onRetry}
+      onClose={props.onDismissError}
+    />
 
-      <Toast
-        isOpen={Boolean(props.errorMessage)}
-        variant="error"
-        title={t('spin_err_title')}
-        message={props.errorMessage ?? ''}
-        onActionClick={props.onRetry}
-        onClose={props.onDismissError}
-      />
-
-      <HistoryItemsList
-        isLoading={props.isLoading}
-        items={props.items}
-        onBackToWheel={props.onBackToWheel}
-      />
-    </div>
-  );
-};
+    <HistoryItemsList
+      isLoading={props.isLoading}
+      items={props.items}
+      onBackToWheel={props.onBackToWheel}
+    />
+  </div>
+);

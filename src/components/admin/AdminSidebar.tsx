@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -251,45 +250,80 @@ const SidebarExpandableGroup = (props: {
  */
 export const AdminSidebar = (props: AdminSidebarProps) => {
   const pathname = usePathname();
-  const t = useTranslations('AdminLayout');
 
   const paymentsGroup: GroupNavItem = {
     kind: 'group',
     groupId: 'payments',
-    label: t('nav_payments'),
+    label: 'Thanh toán & Gói cước',
     icon: WalletNavIcon,
     children: [
-      { label: t('billing_nav_banks'), href: '/admin/banks', iconName: 'home' },
-      { label: t('billing_nav_plans'), href: '/admin/subscription-plans', iconName: 'star' },
-      { label: t('billing_nav_payments'), href: '/admin/payments', iconName: 'wallet' },
+      { label: 'Ngân hàng hỗ trợ', href: '/admin/banks', iconName: 'home' },
       {
-        label: t('billing_nav_conversion'),
+        label: 'Gói đăng ký Pro',
+        href: '/admin/subscription-plans',
+        iconName: 'star',
+      },
+      {
+        label: 'Giao dịch gói cước',
+        href: '/admin/payments',
+        iconName: 'wallet',
+      },
+      {
+        label: 'Quy đổi & hạn mức rút',
         href: '/admin/withdrawal-settings',
         iconName: 'compare',
       },
-      { label: t('billing_nav_withdrawals'), href: '/admin/withdrawals', iconName: 'check' },
+      {
+        label: 'Duyệt rút tiền',
+        href: '/admin/withdrawals',
+        iconName: 'check',
+      },
     ],
   };
 
   const campaignsGroup: GroupNavItem = {
     kind: 'group',
     groupId: 'campaigns',
-    label: t('nav_campaigns'),
+    label: 'Chiến dịch & Gift Coin',
     icon: CoinIcon,
     children: [
-      { label: t('billing_nav_videos'), href: '/admin/reward-videos', iconName: 'play' },
-      { label: t('billing_nav_lucky_spin'), href: '/admin/lucky-spin', iconName: 'wheel' },
-      { label: t('billing_nav_vouchers'), href: '/admin/vouchers', iconName: 'tag' },
-      { label: t('billing_nav_wallets'), href: '/admin/wallets', iconName: 'package' },
-      { label: t('billing_nav_referrals'), href: '/admin/referrals', iconName: 'share' },
-      { label: t('billing_nav_coin_settings'), href: '/admin/coin-settings', iconName: 'settings' },
+      {
+        label: 'Video nhận xu',
+        href: '/admin/reward-videos',
+        iconName: 'play',
+      },
+      {
+        label: 'Vòng quay may mắn',
+        href: '/admin/lucky-spin',
+        iconName: 'wheel',
+      },
+      {
+        label: 'Kho voucher',
+        href: '/admin/vouchers',
+        iconName: 'tag',
+      },
+      {
+        label: 'Ví xu & sổ cái',
+        href: '/admin/wallets',
+        iconName: 'package',
+      },
+      {
+        label: 'Theo dõi giới thiệu',
+        href: '/admin/referrals',
+        iconName: 'share',
+      },
+      {
+        label: 'Cấu hình thưởng mời bạn',
+        href: '/admin/coin-settings',
+        iconName: 'settings',
+      },
     ],
   };
 
   const navEntries: SidebarNavEntry[] = [
     {
       kind: 'link',
-      label: t('nav_dashboard'),
+      label: 'Bảng điều khiển',
       href: '/admin',
       icon: SparkleIcon,
     },
@@ -303,7 +337,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
     },
     {
       kind: 'link',
-      label: t('nav_products'),
+      label: 'Quản lý sản phẩm & Quà',
       href: '/admin/products',
       icon: GiftIcon,
       badge: '1.2k',
@@ -311,17 +345,17 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
     },
     {
       kind: 'link',
-      label: t('nav_users'),
+      label: 'Quản lý người dùng',
       href: '/admin/users',
       icon: UsersIcon,
-      badge: t('badge_new'),
+      badge: 'Mới',
       badgeVariant: 'warning',
     },
     paymentsGroup,
     campaignsGroup,
     {
       kind: 'link',
-      label: t('nav_settings'),
+      label: 'Cấu hình hệ thống',
       href: '/admin/settings',
       icon: SettingsIcon,
     },
@@ -359,7 +393,10 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
     <div className="flex h-full flex-col justify-between p-5 text-[#23272D]">
       <div
         className="min-h-0 flex-1 overflow-y-auto pr-1"
-        style={{ scrollbarWidth: 'thin', scrollbarColor: '#ECE6DA transparent' }}
+        style={{
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#ECE6DA transparent',
+        }}
       >
         {/* Brand Header */}
         <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-5">
@@ -379,7 +416,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
               type="button"
               onClick={props.onClose}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D] lg:hidden"
-              aria-label={t('close_sidebar_aria')}
+              aria-label="Đóng thanh điều hướng"
             >
               <CloseIcon size={18} />
             </button>
@@ -388,7 +425,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
 
         {/* Section Label */}
         <div className="mt-5 px-3 text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-          {t('section_main')}
+          Quản lý chính
         </div>
 
         {/* Synchronized Navigation items */}
@@ -430,7 +467,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
         >
           <div className="flex items-center gap-2">
             <ArrowLeftIcon size={16} />
-            <span>{t('back_to_client')}</span>
+            <span>Về trang người dùng</span>
           </div>
           <span className="rounded bg-[#F3EFE6] px-1.5 py-0.5 text-[10px] text-[#7D828A]">
             Client
@@ -453,7 +490,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
           type="button"
           onClick={props.onClose}
           className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs transition-opacity lg:hidden"
-          aria-label={t('close_menu_aria')}
+          aria-label="Đóng menu điều hướng"
         />
       )}
 

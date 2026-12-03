@@ -1,6 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
 import Script from 'next/script';
 import { ToastViewport } from '@/components/ui/Toast';
 import { Env } from '@/libs/Env';
@@ -84,9 +82,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default async function RootLayout(props: { children: React.ReactNode }) {
-  const messages = await getMessages();
-
+export default function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="vi" suppressHydrationWarning>
       <body suppressHydrationWarning>
@@ -96,10 +92,8 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           </Script>
         )}
         <StoreProvider>
-          <NextIntlClientProvider messages={messages}>
-            {props.children}
-            <ToastViewport />
-          </NextIntlClientProvider>
+          {props.children}
+          <ToastViewport />
         </StoreProvider>
       </body>
     </html>

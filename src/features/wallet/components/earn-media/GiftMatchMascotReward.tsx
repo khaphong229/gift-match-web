@@ -6,7 +6,6 @@
  * phát sáng & nhún nhảy khi đủ điều kiện nhận thưởng, và tung hiệu ứng xu bay khi nhận thành công.
  */
 
-import { useTranslations } from 'next-intl';
 import type { GigiVariant } from '@/components/icons';
 import { AppIcon, GigiCoinIcon, GigiMascot } from '@/components/icons';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
@@ -31,35 +30,29 @@ const COIN_PARTICLE_CLASSES = [
  * @param props - Unique claim key and credited coin amount.
  * @returns Non-interactive celebration overlay anchored to the mascot.
  */
-const FlyingCoinCelebration = (props: { claimKey: string; coinsEarned: number }) => {
-  const t = useTranslations('Wallet');
-
-  return (
-    <div
-      key={props.claimKey}
-      aria-hidden="true"
-      className="pointer-events-none absolute top-0 left-0 z-40"
-    >
-      <div className="relative top-12 left-4">
-        {COIN_PARTICLE_CLASSES.map((particleClass) => (
-          <span
-            key={particleClass}
-            className={`absolute top-0 left-0 animate-gm-coin-fly opacity-0 ${particleClass}`}
-          >
-            <GigiCoinIcon size={22} className="drop-shadow-[0_4px_10px_rgba(242,181,68,0.75)]" />
-          </span>
-        ))}
-      </div>
-
-      <span className="absolute top-3 left-16 inline-flex animate-gm-plus-rise items-center gap-1 rounded-full border border-[#F2B544] bg-[#23272D]/90 px-3 py-1 text-xs font-extrabold whitespace-nowrap text-[#F2B544] shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
-        <GigiCoinIcon size={15} />
-        <span>
-          {t('video_mascot_claimed_plus', { coins: formatCoinAmount(props.coinsEarned) })}
+const FlyingCoinCelebration = (props: { claimKey: string; coinsEarned: number }) => (
+  <div
+    key={props.claimKey}
+    aria-hidden="true"
+    className="pointer-events-none absolute top-0 left-0 z-40"
+  >
+    <div className="relative top-12 left-4">
+      {COIN_PARTICLE_CLASSES.map((particleClass) => (
+        <span
+          key={particleClass}
+          className={`absolute top-0 left-0 animate-gm-coin-fly opacity-0 ${particleClass}`}
+        >
+          <GigiCoinIcon size={22} className="drop-shadow-[0_4px_10px_rgba(242,181,68,0.75)]" />
         </span>
-      </span>
+      ))}
     </div>
-  );
-};
+
+    <span className="absolute top-3 left-16 inline-flex animate-gm-plus-rise items-center gap-1 rounded-full border border-[#F2B544] bg-[#23272D]/90 px-3 py-1 text-xs font-extrabold whitespace-nowrap text-[#F2B544] shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
+      <GigiCoinIcon size={15} />
+      <span>{`+${formatCoinAmount(props.coinsEarned)} xu`}</span>
+    </span>
+  </div>
+);
 
 /**
  * Resolves the `GigiMascot` expression for the current watch/interaction and reward state.
@@ -142,7 +135,6 @@ export const GiftMatchMascotReward = (props: {
   transientHint: string | null;
   onPressMascot: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const isPaused = Boolean(props.isPaused);
 
   const dashOffset = calculateSvgCircleDashOffset(MASCOT_RING_CIRCUMFERENCE, props.ringProgress, 1);
@@ -167,8 +159,8 @@ export const GiftMatchMascotReward = (props: {
 
   const formattedCoins = formatCoinAmount(Math.max(0, props.coinReward));
   const ariaLabel = props.eligibleToClaim
-    ? t('video_mascot_aria_claim', { coins: formattedCoins })
-    : (props.watchingAriaLabel ?? t('video_mascot_aria_watching'));
+    ? `Nhấn vào linh vật để nhận +${formattedCoins} xu`
+    : (props.watchingAriaLabel ?? 'Tiến độ xem video nhận xu');
 
   return (
     <div
@@ -262,7 +254,7 @@ export const GiftMatchMascotReward = (props: {
           className="inline-flex animate-gm-mascot-ready cursor-pointer items-center gap-1 rounded-full border border-[#F2B544] bg-[#23272D]/85 px-3 py-1 text-xs font-extrabold text-[#F2B544] shadow-[0_6px_18px_rgba(0,0,0,0.4)] backdrop-blur-md active:scale-95"
         >
           <AppIcon name="sparkle" size={13} />
-          <span>{t('video_mascot_ready_pill', { coins: formattedCoins })}</span>
+          <span>{`+${formattedCoins} xu · Chạm nhận`}</span>
         </button>
       )}
 

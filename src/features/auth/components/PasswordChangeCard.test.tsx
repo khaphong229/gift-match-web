@@ -1,10 +1,8 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { authApi } from '@/features/auth/services/authApi';
 import { ApiError } from '@/libs/AxiosClient';
-import messages from '@/locales/vi.json';
 import { PasswordChangeCard } from './PasswordChangeCard';
 
 const { mockPush } = vi.hoisted(() => ({
@@ -51,20 +49,14 @@ describe('PasswordChangeCard component', () => {
   });
 
   it('displays invalid link error when hash is missing', async () => {
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <PasswordChangeCard defaultHash="" />
-      </NextIntlClientProvider>,
-    );
+    await render(<PasswordChangeCard defaultHash="" />);
 
     await expect.element(page.getByText('Đường dẫn không hợp lệ')).toBeVisible();
   });
 
   it('displays expired link warning when expires timestamp is in the past', async () => {
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <PasswordChangeCard defaultHash="valid-hash-xyz" defaultExpires="1000" currentTime={2000} />
-      </NextIntlClientProvider>,
+      <PasswordChangeCard defaultHash="valid-hash-xyz" defaultExpires="1000" currentTime={2000} />,
     );
 
     await expect
@@ -74,13 +66,11 @@ describe('PasswordChangeCard component', () => {
 
   it('renders password fields and submit button when link is valid', async () => {
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <PasswordChangeCard
-          defaultHash="valid-hash-xyz"
-          defaultExpires="9999999999999"
-          currentTime={1000}
-        />
-      </NextIntlClientProvider>,
+      <PasswordChangeCard
+        defaultHash="valid-hash-xyz"
+        defaultExpires="9999999999999"
+        currentTime={1000}
+      />,
     );
 
     await expect.element(page.getByText('Tạo mật khẩu mới').first()).toBeVisible();
@@ -90,11 +80,7 @@ describe('PasswordChangeCard component', () => {
   });
 
   it('shows validation warning when password has less than 6 characters', async () => {
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <PasswordChangeCard defaultHash="valid-hash-xyz" />
-      </NextIntlClientProvider>,
-    );
+    await render(<PasswordChangeCard defaultHash="valid-hash-xyz" />);
 
     const passwordInput = page.getByLabelText('Mật khẩu mới');
     await passwordInput.fill('12345');
@@ -103,11 +89,7 @@ describe('PasswordChangeCard component', () => {
   });
 
   it('shows password mismatch indicator when confirmation does not match', async () => {
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <PasswordChangeCard defaultHash="valid-hash-xyz" />
-      </NextIntlClientProvider>,
-    );
+    await render(<PasswordChangeCard defaultHash="valid-hash-xyz" />);
 
     const passwordInput = page.getByLabelText('Mật khẩu mới');
     const confirmInput = page.getByLabelText('Xác nhận mật khẩu');
@@ -121,11 +103,7 @@ describe('PasswordChangeCard component', () => {
   it('submits successfully and displays success message', async () => {
     const resetSpy = vi.spyOn(authApi, 'resetPassword').mockResolvedValueOnce();
 
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <PasswordChangeCard defaultHash="valid-hash-xyz" />
-      </NextIntlClientProvider>,
-    );
+    await render(<PasswordChangeCard defaultHash="valid-hash-xyz" />);
 
     const passwordInput = page.getByLabelText('Mật khẩu mới');
     const confirmInput = page.getByLabelText('Xác nhận mật khẩu');
@@ -162,11 +140,7 @@ describe('PasswordChangeCard component', () => {
       }),
     );
 
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <PasswordChangeCard defaultHash="invalid-hash" />
-      </NextIntlClientProvider>,
-    );
+    await render(<PasswordChangeCard defaultHash="invalid-hash" />);
 
     const passwordInput = page.getByLabelText('Mật khẩu mới');
     const confirmInput = page.getByLabelText('Xác nhận mật khẩu');

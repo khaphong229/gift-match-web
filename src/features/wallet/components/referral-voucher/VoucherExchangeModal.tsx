@@ -7,7 +7,6 @@
  * và xác nhận đổi Gift Coin nguyên tử kèm bước chi tiết `onBack` ngay trong cùng hộp thoại.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon, FeatureIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from '@/components/ui';
@@ -82,10 +81,8 @@ const ExchangeCatalogVoucherCard = (props: {
   availableCoin: number;
   onSelect: (voucherId: string) => void;
 }) => {
-  const t = useTranslations('Wallet');
   const targetId = props.item.voucherId || props.item.id;
-  const defaultPartner =
-    props.item.sourceType === 'INTERNAL' ? t('vou_partner_giftmatch') : t('vou_source_partner');
+  const defaultPartner = props.item.sourceType === 'INTERNAL' ? 'Ưu đãi GiftMatch' : 'Đối tác';
   const partnerLabel = props.item.partnerName ?? defaultPartner;
   const outOfStock = !props.item.inStock || props.item.availableQuantity <= 0;
   const canAfford = props.availableCoin >= props.item.costCoin;
@@ -104,9 +101,7 @@ const ExchangeCatalogVoucherCard = (props: {
                 {partnerLabel}
               </Badge>
               <Badge variant={outOfStock ? 'error' : 'success'}>
-                {outOfStock
-                  ? t('vou_out_of_stock_badge')
-                  : t('vou_stock_left', { count: props.item.availableQuantity })}
+                {outOfStock ? 'Hết suất' : `Còn ${props.item.availableQuantity} suất`}
               </Badge>
             </div>
           </div>
@@ -131,9 +126,7 @@ const ExchangeCatalogVoucherCard = (props: {
         {!outOfStock && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Badge variant={canAfford ? 'primary' : 'warning'}>
-              {canAfford
-                ? t('vou_card_can_afford')
-                : t('vou_card_need_more_coins', { missing: formatCoinAmount(missingCoins) })}
+              {canAfford ? 'Đủ xu đổi ngay' : `Thiếu ${formatCoinAmount(missingCoins)} xu`}
             </Badge>
           </div>
         )}
@@ -141,16 +134,12 @@ const ExchangeCatalogVoucherCard = (props: {
         <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#7D828A]">
           <span>
             {props.item.validUntil
-              ? t('vou_valid_until', { date: formatDateTimeVi(props.item.validUntil) })
-              : t('vou_no_expiry')}
+              ? `HSD: ${formatDateTimeVi(props.item.validUntil)}`
+              : 'Không giới hạn ngày hết hạn'}
           </span>
           {typeof props.item.remainingQuotaForMe === 'number' && (
             <span>
-              ·{' '}
-              {t('vou_quota_left', {
-                remaining: props.item.remainingQuotaForMe,
-                max: props.item.maxPerUser,
-              })}
+              · {`Còn ${props.item.remainingQuotaForMe}/${props.item.maxPerUser} lượt đổi`}
             </span>
           )}
         </div>
@@ -166,7 +155,7 @@ const ExchangeCatalogVoucherCard = (props: {
             props.onSelect(targetId);
           }}
         >
-          {outOfStock ? t('vou_card_view_detail_btn') : t('vou_card_inspect_btn')}
+          {outOfStock ? 'Xem điều kiện' : 'Xem & đổi ngay'}
         </Button>
       </div>
     </article>
@@ -186,8 +175,6 @@ const ExchangeCatalogGridContent = (props: {
   onResetFilters: () => void;
   onSelectVoucher: (voucherId: string) => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoading) {
     return (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-busy="true">
@@ -206,9 +193,9 @@ const ExchangeCatalogGridContent = (props: {
       <EmptyState
         mascotVariant="empty"
         mascotSize={96}
-        title={t('vou_catalog_empty_title')}
-        description={t('vou_catalog_empty_desc')}
-        actionLabel={t('vou_reset_filters_btn')}
+        title="Không tìm thấy voucher phù hợp"
+        description="Thử thay đổi từ khóa tìm kiếm hoặc nới lỏng bộ lọc đối tác và số xu."
+        actionLabel="Đặt lại bộ lọc"
         onActionClick={props.onResetFilters}
         className="py-8 shadow-none"
       />
@@ -241,17 +228,12 @@ const ExchangePaginationFooter = (props: {
   onChangePage: (nextPage: number) => void;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const safeTotalPages = Math.max(1, props.meta.totalPages);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span className="text-xs font-bold text-[#7D828A]">
-        {t('vou_page_summary', {
-          page: props.meta.page,
-          totalPages: safeTotalPages,
-          total: props.meta.total,
-        })}
+        {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} voucher`}
       </span>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -264,7 +246,7 @@ const ExchangePaginationFooter = (props: {
             props.onChangePage(Math.max(1, props.meta.page - 1));
           }}
         >
-          {t('ledger_prev_page')}
+          Trang trước
         </Button>
         <Button
           variant="secondary"
@@ -275,14 +257,30 @@ const ExchangePaginationFooter = (props: {
             props.onChangePage(props.meta.page + 1);
           }}
         >
-          {t('ledger_next_page')}
+          Trang sau
         </Button>
         <Button variant="ghost" size="sm" onClick={props.onClose}>
-          {t('slot_close_action')}
+          Quay lại Ví Gift Coin
         </Button>
       </div>
     </div>
   );
+};
+
+/**
+ * Maps a voucher catalog source filter option to its Vietnamese label.
+ *
+ * @param option - Voucher source type filter or `ALL`.
+ * @returns Vietnamese source filter label.
+ */
+const renderSourceLabel = (option: 'ALL' | VoucherSourceType): string => {
+  if (option === 'INTERNAL') {
+    return 'GiftMatch';
+  }
+  if (option === 'THIRD_PARTY') {
+    return 'Đối tác';
+  }
+  return 'Tất cả nguồn';
 };
 
 /**
@@ -297,7 +295,6 @@ export const VoucherExchangeModal = (props: {
   onOpenVoucherVault: () => void;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const dispatch = useAppDispatch();
 
   const voucherStep = useAppSelector((state) => state.referralVoucher.voucherStep);
@@ -345,16 +342,6 @@ export const VoucherExchangeModal = (props: {
 
   const isDetailStep = selectedCatalogVoucher !== null;
 
-  const renderSourceLabel = (option: 'ALL' | VoucherSourceType): string => {
-    if (option === 'INTERNAL') {
-      return t('vou_source_internal');
-    }
-    if (option === 'THIRD_PARTY') {
-      return t('vou_source_partner');
-    }
-    return t('vou_source_all');
-  };
-
   const handleResetFilters = () => {
     setSearchDraft('');
     dispatch(
@@ -391,13 +378,17 @@ export const VoucherExchangeModal = (props: {
             }
           : undefined
       }
-      backLabel={t('vou_back_to_catalog')}
+      backLabel="Kho đổi quà"
       size="xl"
-      title={isDetailStep ? t('vou_detail_redeem_title') : t('vou_exchange_title')}
-      subtitle={isDetailStep ? t('vou_detail_redeem_subtitle') : t('vou_exchange_subtitle')}
+      title={isDetailStep ? 'Chi tiết & xác nhận đổi voucher' : 'Đổi voucher bằng xu'}
+      subtitle={
+        isDetailStep
+          ? 'Kiểm tra điều kiện áp dụng trước khi xác nhận trừ Gift Coin.'
+          : 'Sử dụng số dư Gift Coin khả dụng để đổi ngay mã ưu đãi độc quyền từ GiftMatch và đối tác.'
+      }
       headerExtra={
         <div className="hidden items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 sm:inline-flex">
-          <span className="text-xs font-semibold text-[#7D828A]">{t('vou_balance_label')}</span>
+          <span className="text-xs font-semibold text-[#7D828A]">Khả dụng</span>
           <CoinBadge amount={props.availableCoin} size="sm" />
         </div>
       }
@@ -441,8 +432,8 @@ export const VoucherExchangeModal = (props: {
             <SearchInput
               variant="full"
               value={searchDraft}
-              placeholder={t('vou_search_placeholder')}
-              buttonText={t('vou_search_btn')}
+              placeholder="Tìm tên ưu đãi hoặc thương hiệu đối tác..."
+              buttonText="Tìm"
               onChange={(e) => {
                 setSearchDraft(e.target.value);
               }}
@@ -491,7 +482,7 @@ export const VoucherExchangeModal = (props: {
                       : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
                   }`}
                 >
-                  {t('vou_filter_affordable')}
+                  Đủ xu đổi ngay
                 </button>
 
                 <button
@@ -507,7 +498,7 @@ export const VoucherExchangeModal = (props: {
                       : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
                   }`}
                 >
-                  {t('vou_filter_include_out_of_stock')}
+                  Hiện cả mã hết hàng
                 </button>
               </div>
             </div>
@@ -516,9 +507,9 @@ export const VoucherExchangeModal = (props: {
           <Toast
             isOpen={Boolean(catalogError)}
             variant="error"
-            title={t('vou_catalog_err_title')}
+            title="Không thể tải kho đổi quà"
             message={catalogError ?? ''}
-            actionLabel={t('ref_retry_action')}
+            actionLabel="Tải lại"
             onActionClick={() => {
               void dispatch(
                 fetchPublicVouchers(buildCatalogQuery(catalogFilters, props.availableCoin)),

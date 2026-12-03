@@ -1,5 +1,4 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { Provider } from 'react-redux';
@@ -14,7 +13,6 @@ import type {
   SubscriptionMeResponseDto,
   SubscriptionPlanDto,
 } from '@/features/billing/types';
-import messages from '@/locales/vi.json';
 import { BillingPlansView } from './BillingPlansView';
 
 const mockPlans: SubscriptionPlanDto[] = [
@@ -186,25 +184,21 @@ describe(BillingPlansView, () => {
     await render(
       <AppRouterContext value={mockRouter}>
         <Provider store={store}>
-          <NextIntlClientProvider locale="vi" messages={messages}>
-            <BillingPlansView />
-          </NextIntlClientProvider>
+          <BillingPlansView />
         </Provider>
       </AppRouterContext>,
     );
 
-    const upgradeButton = page.getByRole('button', { name: messages.Billing.cta_upgrade_plan });
+    const upgradeButton = page.getByRole('button', { name: 'Nâng cấp gói này' });
     await expect.element(upgradeButton).toBeVisible();
     await upgradeButton.click();
 
     // Voucher modal opens without immediately redirecting
-    await expect
-      .element(page.getByRole('heading', { name: messages.Billing.voucher_modal_title }))
-      .toBeVisible();
+    await expect.element(page.getByRole('heading', { name: 'Nhập mã giảm giá' })).toBeVisible();
     expect(pushSpy).not.toHaveBeenCalled();
 
     // Skipping creates the payOS checkout order and routes to /thanh-toan?orderId=...
-    await page.getByRole('button', { name: messages.Billing.voucher_modal_skip_btn }).click();
+    await page.getByRole('button', { name: 'Bỏ qua' }).click();
 
     await vi.waitFor(() => {
       expect(checkoutSpy).toHaveBeenCalledOnce();
@@ -233,30 +227,24 @@ describe(BillingPlansView, () => {
     await render(
       <AppRouterContext value={mockRouter}>
         <Provider store={store}>
-          <NextIntlClientProvider locale="vi" messages={messages}>
-            <BillingPlansView />
-          </NextIntlClientProvider>
+          <BillingPlansView />
         </Provider>
       </AppRouterContext>,
     );
 
     const manageButton = page.getByRole('button', {
-      name: messages.Billing.manage_subscription_link,
+      name: 'Quản lý gói & lịch sử thanh toán',
     });
     await expect.element(manageButton).toBeVisible();
     await manageButton.click();
 
-    await expect
-      .element(page.getByRole('dialog', { name: messages.Billing.sub_title }))
-      .toBeVisible();
-    await expect
-      .element(page.getByRole('heading', { name: messages.Billing.sub_history_title }))
-      .toBeVisible();
+    await expect.element(page.getByRole('dialog', { name: 'Quản lý gói & gia hạn' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { name: 'Lịch sử thanh toán' })).toBeVisible();
     expect(pushSpy).not.toHaveBeenCalled();
 
-    await page.getByRole('button', { name: messages.CommonUI.close }).first().click();
+    await page.getByRole('button', { name: 'Đóng' }).first().click();
     await expect
-      .element(page.getByRole('dialog', { name: messages.Billing.sub_title }))
+      .element(page.getByRole('dialog', { name: 'Quản lý gói & gia hạn' }))
       .not.toBeInTheDocument();
   });
 });

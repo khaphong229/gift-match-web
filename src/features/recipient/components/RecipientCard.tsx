@@ -7,7 +7,6 @@
  * Không tự dispatch Redux action — logic đó thuộc về parent.
  */
 
-import { useTranslations } from 'next-intl';
 import type { Recipient } from '../types';
 
 /** Map mối quan hệ sang emoji để hiển thị trực quan */
@@ -79,7 +78,6 @@ type RecipientCardProps = {
  * @returns Card element hiển thị thông tin người nhận.
  */
 export const RecipientCard = (props: RecipientCardProps) => {
-  const t = useTranslations('Recipient');
   const relKey = (props.recipient.relationship ?? 'other').toLowerCase();
   const emoji =
     RELATIONSHIP_EMOJI[props.recipient.relationship] ?? RELATIONSHIP_EMOJI[relKey] ?? '🎁';
@@ -90,13 +88,13 @@ export const RecipientCard = (props: RecipientCardProps) => {
     props.recipient.relationship;
 
   if (relKey === 'friend') {
-    relationshipLabel = t('relationship_friend');
+    relationshipLabel = 'Bạn bè';
   } else if (relKey === 'family') {
-    relationshipLabel = t('relationship_family');
+    relationshipLabel = 'Gia đình';
   } else if (relKey === 'colleague') {
-    relationshipLabel = t('relationship_colleague');
+    relationshipLabel = 'Đồng nghiệp';
   } else if (relKey === 'other') {
-    relationshipLabel = t('relationship_other');
+    relationshipLabel = 'Khác';
   }
 
   return (
@@ -136,7 +134,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
             // TODO: [Team] Thêm dialog xác nhận trước khi xóa
             props.onDelete(props.recipient.id);
           }}
-          aria-label={t('delete_label', { name: props.recipient.name })}
+          aria-label={`Xóa ${props.recipient.name}`}
           className="shrink-0 rounded-lg p-1.5 text-[#7D828A] transition-colors hover:bg-[#FEF2F2] hover:text-[#C83E3B] focus:ring-2 focus:ring-[#EF6B5B]/30 focus:outline-none"
         >
           {/* Icon thùng rác đơn giản bằng SVG */}
@@ -160,9 +158,7 @@ export const RecipientCard = (props: RecipientCardProps) => {
 
       {/* Ngày sinh (nếu có) */}
       {props.recipient.birthday && (
-        <p className="mt-2 text-sm text-[#7D828A]">
-          🎂 {t('birthday_label')}: {props.recipient.birthday}
-        </p>
+        <p className="mt-2 text-sm text-[#7D828A]">🎂 Sinh nhật: {props.recipient.birthday}</p>
       )}
 
       {/* Ghi chú (nếu có) */}

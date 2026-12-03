@@ -6,7 +6,6 @@
  * hỗ trợ lọc theo trạng thái xét duyệt và phân trang `GET /referrals/history`.
  */
 
-import { useTranslations } from 'next-intl';
 import { Badge, Button, CoinBadge, EmptyState, InitialsAvatar, Toast } from '@/components/ui';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
@@ -79,36 +78,63 @@ const resolveHistoryRowCoins = (item: ReferralHistoryItemDto): number => {
 };
 
 /**
+ * Maps a referral record status to its Vietnamese badge label.
+ *
+ * @param status - Referral record status enum.
+ * @returns Vietnamese badge label.
+ */
+const resolveStatusLabel = (status: ReferralRecordStatus): string => {
+  if (status === 'REWARDED') {
+    return 'Đã thưởng xu';
+  }
+  if (status === 'PENDING_ELIGIBILITY') {
+    return 'Chờ xét duyệt';
+  }
+  if (status === 'POLICY_BLOCKED') {
+    return 'Chặn chính sách';
+  }
+  return 'Từ chối';
+};
+
+/**
+ * Maps a referral history status filter option to its Vietnamese pill label.
+ *
+ * @param option - Filter status value or `ALL`.
+ * @returns Vietnamese filter pill label.
+ */
+const renderFilterLabel = (option: 'ALL' | ReferralRecordStatus): string => {
+  if (option === 'ALL') {
+    return 'Tất cả';
+  }
+  if (option === 'PENDING_ELIGIBILITY') {
+    return 'Chờ xét duyệt';
+  }
+  if (option === 'REWARDED') {
+    return 'Đã thưởng xu';
+  }
+  if (option === 'POLICY_BLOCKED') {
+    return 'Chặn chính sách';
+  }
+  return 'Từ chối';
+};
+
+/**
  * Renders a single referral history record row inspired by `Coin-Wallet-yndy-ln09.html`.
  *
  * @param props - Referral history item DTO.
  * @returns Styled list row with `InitialsAvatar`, status `Badge`, and `CoinBadge`.
  */
 const ReferralHistoryRow = (props: { item: ReferralHistoryItemDto }) => {
-  const t = useTranslations('Wallet');
   const { item } = props;
   const counterpartId = item.role === 'REFERRER' ? item.referredUserId : item.referrerUserId;
   const palette = pickAvatarColors(counterpartId);
   const initials = item.role === 'REFERRER' ? `U${counterpartId}` : item.referralCode.slice(0, 2);
   const resolvedCoins = resolveHistoryRowCoins(item);
 
-  const resolveStatusLabel = (status: ReferralRecordStatus): string => {
-    if (status === 'REWARDED') {
-      return t('ref_status_rewarded');
-    }
-    if (status === 'PENDING_ELIGIBILITY') {
-      return t('ref_status_pending');
-    }
-    if (status === 'POLICY_BLOCKED') {
-      return t('ref_status_blocked');
-    }
-    return t('ref_status_rejected');
-  };
-
   const roleTitle =
     item.role === 'REFERRER'
-      ? t('ref_role_referrer', { userId: item.referredUserId })
-      : t('ref_role_referee', { code: item.referralCode });
+      ? `Bạn đã mời thành viên #${item.referredUserId}`
+      : `Bạn nhập mã mời ${item.referralCode}`;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ECE6DA] bg-white px-4 py-3.5 transition-colors hover:bg-[#FCF9F2]">
@@ -122,10 +148,7 @@ const ReferralHistoryRow = (props: { item: ReferralHistoryItemDto }) => {
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-[#23272D]">{roleTitle}</p>
           <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
-            {t('ref_history_item_meta', {
-              date: formatDateTimeVi(item.rewardedAt ?? item.createdAt),
-              code: item.referralCode,
-            })}
+            {`${formatDateTimeVi(item.rewardedAt ?? item.createdAt)} · Mã ${item.referralCode}`}
           </p>
         </div>
       </div>
@@ -150,8 +173,6 @@ const ReferralHistoryListContent = (props: {
   isLoading: boolean;
   items: ReferralHistoryItemDto[];
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoading) {
     return (
       <div className="flex flex-col gap-2.5" aria-busy="true">
@@ -170,8 +191,8 @@ const ReferralHistoryListContent = (props: {
       <EmptyState
         mascotVariant="coin"
         mascotSize={88}
-        title={t('ref_history_empty_title')}
-        description={t('ref_history_empty_desc')}
+        title="Chưa có lịch sử giới thiệu"
+        description="Hãy sao chép mã hoặc link mời gửi cho bạn bè để bắt đầu tích lũy Gift Coin."
       />
     );
   }
@@ -199,66 +220,46 @@ export const ReferralHistoryPanel = (props: {
   onSelectStatus: (status: 'ALL' | ReferralRecordStatus) => void;
   onRetry: () => void;
   onDismissError?: () => void;
-}) => {
-  const t = useTranslations('Wallet');
-
-  const renderFilterLabel = (option: 'ALL' | ReferralRecordStatus) => {
-    if (option === 'ALL') {
-      return t('ref_filter_all');
-    }
-    if (option === 'PENDING_ELIGIBILITY') {
-      return t('ref_status_pending');
-    }
-    if (option === 'REWARDED') {
-      return t('ref_status_rewarded');
-    }
-    if (option === 'POLICY_BLOCKED') {
-      return t('ref_status_blocked');
-    }
-    return t('ref_status_rejected');
-  };
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {STATUS_FILTER_OPTIONS.map((option) => {
-          const isActive = props.filters.status === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              onClick={() => {
-                const parsed = ReferralHistoryStatusFilterSchema.safeParse(option);
-                if (parsed.success) {
-                  props.onSelectStatus(parsed.data);
-                }
-              }}
-              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                isActive
-                  ? 'bg-[#15803D] text-white'
-                  : 'border border-[#ECE6DA] bg-[#FCF9F2] text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
-              }`}
-            >
-              {renderFilterLabel(option)}
-            </button>
-          );
-        })}
-      </div>
-
-      <Toast
-        isOpen={Boolean(props.errorMessage)}
-        variant="error"
-        title={t('ref_history_err_title')}
-        message={props.errorMessage ?? ''}
-        actionLabel={t('ref_retry_action')}
-        onActionClick={props.onRetry}
-        onClose={props.onDismissError}
-      />
-
-      <ReferralHistoryListContent isLoading={props.isLoading} items={props.items} />
+}) => (
+  <div className="flex flex-col gap-4">
+    <div className="flex flex-wrap items-center gap-2">
+      {STATUS_FILTER_OPTIONS.map((option) => {
+        const isActive = props.filters.status === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            onClick={() => {
+              const parsed = ReferralHistoryStatusFilterSchema.safeParse(option);
+              if (parsed.success) {
+                props.onSelectStatus(parsed.data);
+              }
+            }}
+            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              isActive
+                ? 'bg-[#15803D] text-white'
+                : 'border border-[#ECE6DA] bg-[#FCF9F2] text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
+            }`}
+          >
+            {renderFilterLabel(option)}
+          </button>
+        );
+      })}
     </div>
-  );
-};
+
+    <Toast
+      isOpen={Boolean(props.errorMessage)}
+      variant="error"
+      title="Không thể tải lịch sử giới thiệu"
+      message={props.errorMessage ?? ''}
+      actionLabel="Tải lại"
+      onActionClick={props.onRetry}
+      onClose={props.onDismissError}
+    />
+
+    <ReferralHistoryListContent isLoading={props.isLoading} items={props.items} />
+  </div>
+);
 
 /**
  * Renders pagination controls in the `Modal` footer when viewing Referral History.
@@ -271,17 +272,12 @@ export const ReferralHistoryFooter = (props: {
   isLoading: boolean;
   onChangePage: (nextPage: number) => void;
 }) => {
-  const t = useTranslations('Wallet');
   const safeTotalPages = Math.max(1, props.meta.totalPages);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <span className="text-xs font-semibold text-[#7D828A]">
-        {t('ref_history_page_summary', {
-          page: props.meta.page,
-          totalPages: safeTotalPages,
-          total: props.meta.total,
-        })}
+        {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} lượt`}
       </span>
 
       <div className="flex items-center gap-2">
@@ -293,7 +289,7 @@ export const ReferralHistoryFooter = (props: {
             props.onChangePage(Math.max(1, props.meta.page - 1));
           }}
         >
-          {t('ledger_prev_page')}
+          Trang trước
         </Button>
         <Button
           variant="outline"
@@ -303,7 +299,7 @@ export const ReferralHistoryFooter = (props: {
             props.onChangePage(props.meta.page + 1);
           }}
         >
-          {t('ledger_next_page')}
+          Trang sau
         </Button>
       </div>
     </div>

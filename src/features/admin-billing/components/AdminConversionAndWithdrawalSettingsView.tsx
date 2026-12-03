@@ -10,7 +10,6 @@
  */
 
 import { isFulfilled } from '@reduxjs/toolkit';
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, Toast } from '@/components/ui';
@@ -245,7 +244,6 @@ const ConversionSimulatorCard = (props: {
   sampleCoins: string;
   onSampleCoinsChange: (value: string) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const parsedCoinUnit = Math.max(1, parseFormInt(props.coinUnit, 100));
   const parsedVndUnit = Math.max(1, parseFormInt(props.vndUnit, 10_000));
   const previewBreakdown = estimateConversionBreakdown(parseFormInt(props.sampleCoins, 0), {
@@ -260,14 +258,12 @@ const ConversionSimulatorCard = (props: {
   return (
     <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[#EF6B5B]/30 bg-[#FDE8E1]/60 p-5">
       <div>
-        <Badge variant="primary">{t('conv_simulator_badge')}</Badge>
-        <h3 className="mt-2 text-base font-extrabold text-[#23272D]">
-          {t('conv_simulator_title')}
-        </h3>
+        <Badge variant="primary">Tính thử trực tiếp</Badge>
+        <h3 className="mt-2 text-base font-extrabold text-[#23272D]">Khung mô phỏng quy đổi xu</h3>
 
         <div className="mt-4">
           <label htmlFor="sim-coins" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_simulator_input_coins')}
+            Nhập số xu quy đổi mẫu
           </label>
           <input
             id="sim-coins"
@@ -283,19 +279,19 @@ const ConversionSimulatorCard = (props: {
 
         <div className="mt-4 space-y-2.5 rounded-2xl bg-white p-4 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">{t('conv_sim_gross')}</span>
+            <span className="font-semibold text-[#7D828A]">Thành tiền trước phí</span>
             <span className="font-bold text-[#23272D]">
               {formatCurrencyVnd(previewBreakdown.grossVnd)}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">{t('conv_sim_fee')}</span>
+            <span className="font-semibold text-[#7D828A]">Phí khấu trừ</span>
             <span className="font-bold text-[#C83E3B]">
               -{formatCurrencyVnd(previewBreakdown.feeVnd)}
             </span>
           </div>
           <div className="flex items-center justify-between border-t border-[#ECE6DA] pt-2.5 text-sm">
-            <span className="font-extrabold text-[#23272D]">{t('conv_sim_net')}</span>
+            <span className="font-extrabold text-[#23272D]">Thực nhận VND</span>
             <span className="font-black text-[#EF6B5B]">
               {formatCurrencyVnd(previewBreakdown.netVnd)}
             </span>
@@ -319,161 +315,159 @@ const ConversionSimulatorCard = (props: {
 const ConversionRateFieldsSection = (props: {
   draft: UnifiedConversionWithdrawalDraft;
   onPatch: (patch: Partial<UnifiedConversionWithdrawalDraft>) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
+}) => (
+  <div className="flex flex-col gap-3.5">
+    <h3 className="text-sm font-extrabold text-[#23272D]">
+      Tạo phiên bản quy tắc đổi xu sang VND mới
+    </h3>
 
-  return (
-    <div className="flex flex-col gap-3.5">
-      <h3 className="text-sm font-extrabold text-[#23272D]">{t('conv_form_heading')}</h3>
-
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <div>
-          <label htmlFor="conv-coin-unit" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_coin_unit')} *
-          </label>
-          <input
-            id="conv-coin-unit"
-            type="number"
-            min={1}
-            value={props.draft.coinUnit}
-            onChange={(e) => {
-              props.onPatch({ coinUnit: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="conv-vnd-unit" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_vnd_unit')} *
-          </label>
-          <input
-            id="conv-vnd-unit"
-            type="number"
-            min={1}
-            value={props.draft.vndUnit}
-            onChange={(e) => {
-              props.onPatch({ vndUnit: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="conv-rounding" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_rounding')}
-          </label>
-          <select
-            id="conv-rounding"
-            value={props.draft.roundingMode}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === 'FLOOR' || v === 'HALF_UP' || v === 'CEIL') {
-                props.onPatch({ roundingMode: v });
-              }
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold"
-          >
-            <option value="FLOOR">{t('conv_rounding_floor')}</option>
-            <option value="HALF_UP">{t('conv_rounding_half_up')}</option>
-            <option value="CEIL">{t('conv_rounding_ceil')}</option>
-          </select>
-        </div>
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div>
+        <label htmlFor="conv-coin-unit" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Đơn vị xu quy đổi *
+        </label>
+        <input
+          id="conv-coin-unit"
+          type="number"
+          min={1}
+          value={props.draft.coinUnit}
+          onChange={(e) => {
+            props.onPatch({ coinUnit: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <div>
-          <label htmlFor="conv-fee-type" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_fee_type')}
-          </label>
-          <select
-            id="conv-fee-type"
-            value={props.draft.feeType}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === 'FLAT' || v === 'BPS' || v === 'FLAT_PLUS_BPS') {
-                props.onPatch({ feeType: v });
-              }
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold"
-          >
-            <option value="FLAT">{t('conv_fee_type_flat')}</option>
-            <option value="BPS">{t('conv_fee_type_bps')}</option>
-            <option value="FLAT_PLUS_BPS">{t('conv_fee_type_flat_plus_bps')}</option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="conv-flat-fee" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_flat_fee')}
-          </label>
-          <input
-            id="conv-flat-fee"
-            type="number"
-            min={0}
-            value={props.draft.flatFeeVnd}
-            onChange={(e) => {
-              props.onPatch({ flatFeeVnd: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="conv-fee-bps" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_fee_bps')}
-          </label>
-          <input
-            id="conv-fee-bps"
-            type="number"
-            min={0}
-            max={5000}
-            value={props.draft.feeBps}
-            onChange={(e) => {
-              props.onPatch({ feeBps: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
+      <div>
+        <label htmlFor="conv-vnd-unit" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Đơn vị tiền quy đổi (VND) *
+        </label>
+        <input
+          id="conv-vnd-unit"
+          type="number"
+          min={1}
+          value={props.draft.vndUnit}
+          onChange={(e) => {
+            props.onPatch({ vndUnit: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="conv-min-net" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_min_net_vnd')}
-          </label>
-          <input
-            id="conv-min-net"
-            type="number"
-            min={0}
-            value={props.draft.minNetVnd}
-            onChange={(e) => {
-              props.onPatch({ minNetVnd: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="conv-ttl" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_quote_ttl')}
-          </label>
-          <input
-            id="conv-ttl"
-            type="number"
-            min={30}
-            max={1800}
-            value={props.draft.quoteTtlSeconds}
-            onChange={(e) => {
-              props.onPatch({ quoteTtlSeconds: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
+      <div>
+        <label htmlFor="conv-rounding" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Chế độ làm tròn
+        </label>
+        <select
+          id="conv-rounding"
+          value={props.draft.roundingMode}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === 'FLOOR' || v === 'HALF_UP' || v === 'CEIL') {
+              props.onPatch({ roundingMode: v });
+            }
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold"
+        >
+          <option value="FLOOR">Làm tròn xuống</option>
+          <option value="HALF_UP">Làm tròn chuẩn (từ 0,5 lên)</option>
+          <option value="CEIL">Làm tròn lên</option>
+        </select>
       </div>
     </div>
-  );
-};
+
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div>
+        <label htmlFor="conv-fee-type" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Hình thức tính phí
+        </label>
+        <select
+          id="conv-fee-type"
+          value={props.draft.feeType}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === 'FLAT' || v === 'BPS' || v === 'FLAT_PLUS_BPS') {
+              props.onPatch({ feeType: v });
+            }
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold"
+        >
+          <option value="FLAT">Phí cố định</option>
+          <option value="BPS">Phí theo tỉ lệ (điểm cơ bản)</option>
+          <option value="FLAT_PLUS_BPS">Kết hợp phí cố định và tỉ lệ</option>
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="conv-flat-fee" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Phí cố định (VND)
+        </label>
+        <input
+          id="conv-flat-fee"
+          type="number"
+          min={0}
+          value={props.draft.flatFeeVnd}
+          onChange={(e) => {
+            props.onPatch({ flatFeeVnd: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="conv-fee-bps" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Phí theo điểm cơ bản (0,01%)
+        </label>
+        <input
+          id="conv-fee-bps"
+          type="number"
+          min={0}
+          max={5000}
+          value={props.draft.feeBps}
+          onChange={(e) => {
+            props.onPatch({ feeBps: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
+    </div>
+
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div>
+        <label htmlFor="conv-min-net" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Thực nhận tối thiểu (VND)
+        </label>
+        <input
+          id="conv-min-net"
+          type="number"
+          min={0}
+          value={props.draft.minNetVnd}
+          onChange={(e) => {
+            props.onPatch({ minNetVnd: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="conv-ttl" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Hiệu lực báo giá (giây)
+        </label>
+        <input
+          id="conv-ttl"
+          type="number"
+          min={30}
+          max={1800}
+          value={props.draft.quoteTtlSeconds}
+          onChange={(e) => {
+            props.onPatch({ quoteTtlSeconds: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
+    </div>
+  </div>
+);
 
 /**
  * Renders the Withdrawal Quotas, Cooldown & Auto-Reject section inside the unified form.
@@ -485,118 +479,116 @@ const ConversionRateFieldsSection = (props: {
 const WithdrawalQuotaFieldsSection = (props: {
   draft: UnifiedConversionWithdrawalDraft;
   onPatch: (patch: Partial<UnifiedConversionWithdrawalDraft>) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
+}) => (
+  <div className="flex flex-col gap-3.5 border-t border-[#ECE6DA] pt-4">
+    <h3 className="text-sm font-extrabold text-[#23272D]">
+      Hạn mức rút xu, thời gian chờ & tự động từ chối đơn treo
+    </h3>
 
-  return (
-    <div className="flex flex-col gap-3.5 border-t border-[#ECE6DA] pt-4">
-      <h3 className="text-sm font-extrabold text-[#23272D]">{t('wd_settings_form_heading')}</h3>
-
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <div>
-          <label htmlFor="wds-min-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_min_coin')} *
-          </label>
-          <input
-            id="wds-min-coin"
-            type="number"
-            min={1}
-            value={props.draft.minCoinAmount}
-            onChange={(e) => {
-              props.onPatch({ minCoinAmount: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="wds-max-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('conv_field_max_coin')} *
-          </label>
-          <input
-            id="wds-max-coin"
-            type="number"
-            min={1}
-            value={props.draft.maxCoinAmount}
-            onChange={(e) => {
-              props.onPatch({ maxCoinAmount: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="wds-daily-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('wds_field_daily_max_coin')} *
-          </label>
-          <input
-            id="wds-daily-coin"
-            type="number"
-            min={1}
-            value={props.draft.dailyMaxCoin}
-            onChange={(e) => {
-              props.onPatch({ dailyMaxCoin: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
-          />
-        </div>
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div>
+        <label htmlFor="wds-min-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Xu tối thiểu / lệnh *
+        </label>
+        <input
+          id="wds-min-coin"
+          type="number"
+          min={1}
+          value={props.draft.minCoinAmount}
+          onChange={(e) => {
+            props.onPatch({ minCoinAmount: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <div>
-          <label htmlFor="wds-daily-cnt" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('wds_field_daily_max_count')} *
-          </label>
-          <input
-            id="wds-daily-cnt"
-            type="number"
-            min={1}
-            value={props.draft.dailyMaxCount}
-            onChange={(e) => {
-              props.onPatch({ dailyMaxCount: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
+      <div>
+        <label htmlFor="wds-max-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Xu tối đa / lệnh *
+        </label>
+        <input
+          id="wds-max-coin"
+          type="number"
+          min={1}
+          value={props.draft.maxCoinAmount}
+          onChange={(e) => {
+            props.onPatch({ maxCoinAmount: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
 
-        <div>
-          <label htmlFor="wds-cooldown" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('wds_field_cooldown_seconds')} *
-          </label>
-          <input
-            id="wds-cooldown"
-            type="number"
-            min={0}
-            max={604_800}
-            value={props.draft.cooldownSeconds}
-            onChange={(e) => {
-              props.onPatch({ cooldownSeconds: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="wds-autorej-hr" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('wds_field_auto_reject_hours')}
-          </label>
-          <input
-            id="wds-autorej-hr"
-            type="number"
-            min={1}
-            max={720}
-            disabled={!props.draft.autoRejectEnabled}
-            value={props.draft.pendingAutoRejectAfterHours}
-            onChange={(e) => {
-              props.onPatch({ pendingAutoRejectAfterHours: e.target.value });
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold disabled:bg-[#F3EFE6]"
-          />
-        </div>
+      <div>
+        <label htmlFor="wds-daily-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Tổng xu rút tối đa / ngày *
+        </label>
+        <input
+          id="wds-daily-coin"
+          type="number"
+          min={1}
+          value={props.draft.dailyMaxCoin}
+          onChange={(e) => {
+            props.onPatch({ dailyMaxCoin: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
+        />
       </div>
     </div>
-  );
-};
+
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div>
+        <label htmlFor="wds-daily-cnt" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Số lệnh rút tối đa / ngày *
+        </label>
+        <input
+          id="wds-daily-cnt"
+          type="number"
+          min={1}
+          value={props.draft.dailyMaxCount}
+          onChange={(e) => {
+            props.onPatch({ dailyMaxCount: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="wds-cooldown" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Thời gian chờ giữa 2 lần rút (giây) *
+        </label>
+        <input
+          id="wds-cooldown"
+          type="number"
+          min={0}
+          max={604_800}
+          value={props.draft.cooldownSeconds}
+          onChange={(e) => {
+            props.onPatch({ cooldownSeconds: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="wds-autorej-hr" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Tự động từ chối đơn chờ duyệt sau (giờ)
+        </label>
+        <input
+          id="wds-autorej-hr"
+          type="number"
+          min={1}
+          max={720}
+          disabled={!props.draft.autoRejectEnabled}
+          value={props.draft.pendingAutoRejectAfterHours}
+          onChange={(e) => {
+            props.onPatch({ pendingAutoRejectAfterHours: e.target.value });
+          }}
+          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold disabled:bg-[#F3EFE6]"
+        />
+      </div>
+    </div>
+  </div>
+);
 
 /**
  * Renders the unified version history card with a compact toggle between Conversion Rules history
@@ -610,7 +602,6 @@ const UnifiedVersionHistoryCard = (props: {
   settingsHistory: AdminWithdrawalSettingsDto[];
   initialTab: 'conversion' | 'settings';
 }) => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const [historyTab, setHistoryTab] = useState<'conversion' | 'settings'>(props.initialTab);
 
@@ -622,7 +613,7 @@ const UnifiedVersionHistoryCard = (props: {
     <AdminDataCard
       toolbar={
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <h3 className="text-sm font-extrabold text-[#23272D]">{t('common_version_history')}</h3>
+          <h3 className="text-sm font-extrabold text-[#23272D]">Lịch sử phiên bản cấu hình</h3>
           <div className="flex flex-wrap items-center gap-1.5">
             <Button
               variant={historyTab === 'conversion' ? 'primary' : 'outline'}
@@ -631,7 +622,7 @@ const UnifiedVersionHistoryCard = (props: {
                 setHistoryTab('conversion');
               }}
             >
-              {t('conv_tab_rules')}
+              Tỉ lệ quy đổi xu sang VND
             </Button>
             <Button
               variant={historyTab === 'settings' ? 'primary' : 'outline'}
@@ -640,7 +631,7 @@ const UnifiedVersionHistoryCard = (props: {
                 setHistoryTab('settings');
               }}
             >
-              {t('conv_tab_withdrawal_settings')}
+              Hạn mức rút & tự động từ chối
             </Button>
           </div>
         </div>
@@ -651,11 +642,11 @@ const UnifiedVersionHistoryCard = (props: {
           <table className={ADMIN_TABLE_CLASS}>
             <thead>
               <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_version')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('conv_col_rate')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('conv_field_fee_type')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_audit_reason')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_updated_at')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Phiên bản</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Tỉ lệ quy đổi</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Hình thức tính phí</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Lý do thay đổi (nhật ký kiểm toán)</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Cập nhật</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECE6DA]">
@@ -693,13 +684,11 @@ const UnifiedVersionHistoryCard = (props: {
           <table className={ADMIN_TABLE_CLASS}>
             <thead>
               <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_version')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>
-                  {t('conv_field_min_coin')} / {t('conv_field_max_coin')}
-                </th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('wds_field_daily_max_coin')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_audit_reason')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_updated_at')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Phiên bản</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Xu tối thiểu / lệnh / Xu tối đa / lệnh</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Tổng xu rút tối đa / ngày</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Lý do thay đổi (nhật ký kiểm toán)</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Cập nhật</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECE6DA]">
@@ -716,7 +705,7 @@ const UnifiedVersionHistoryCard = (props: {
                   <td
                     className={`${ADMIN_TABLE_TD_CLASS} text-xs font-bold whitespace-nowrap text-[#EF6B5B]`}
                   >
-                    {item.dailyMaxCoin} ({t('wds_daily_count_unit', { count: item.dailyMaxCount })})
+                    {item.dailyMaxCoin} ({`${item.dailyMaxCount} lệnh/ngày`})
                   </td>
                   <td className={`${ADMIN_TABLE_TD_CLASS} text-xs text-[#7D828A]`}>
                     {item.changeReason ?? '—'}
@@ -753,7 +742,6 @@ const UnifiedConversionAndWithdrawalForm = (props: {
   onDismissError: () => void;
   onSubmit: (payloads: UnifiedSubmitPayloads) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const [draft, setDraft] = useState<UnifiedConversionWithdrawalDraft>(() =>
     createInitialUnifiedDraft(props.activeRule, props.activeSettings),
   );
@@ -794,7 +782,7 @@ const UnifiedConversionAndWithdrawalForm = (props: {
     });
 
     if (!parsedRule.success) {
-      setValidationError(parsedRule.error.issues[0]?.message ?? t('form_validation_failed'));
+      setValidationError(parsedRule.error.issues[0]?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -816,7 +804,9 @@ const UnifiedConversionAndWithdrawalForm = (props: {
     });
 
     if (!parsedSettings.success) {
-      setValidationError(parsedSettings.error.issues[0]?.message ?? t('form_validation_failed'));
+      setValidationError(
+        parsedSettings.error.issues[0]?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.',
+      );
       return;
     }
 
@@ -844,13 +834,13 @@ const UnifiedConversionAndWithdrawalForm = (props: {
         className="flex flex-col gap-5 rounded-3xl border border-[#ECE6DA] bg-white p-5 shadow-xs lg:col-span-2"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE6DA] pb-3">
-          <h2 className="text-base font-extrabold text-[#23272D]">{t('conv_page_title')}</h2>
+          <h2 className="text-base font-extrabold text-[#23272D]">
+            Cấu hình tỉ lệ đổi xu & hạn mức rút tiền
+          </h2>
           <div className="flex flex-wrap items-center gap-1.5">
-            <Badge variant="primary">
-              {t('common_expected_version_badge', { version: props.ruleLatestVersion })}
-            </Badge>
+            <Badge variant="primary">{`Phiên bản đối chiếu: v${props.ruleLatestVersion}`}</Badge>
             <Badge variant="neutral">
-              {t('conv_tab_withdrawal_settings')} v{props.settingsLatestVersion}
+              Hạn mức rút & tự động từ chối v{props.settingsLatestVersion}
             </Badge>
           </div>
         </div>
@@ -858,7 +848,7 @@ const UnifiedConversionAndWithdrawalForm = (props: {
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -879,7 +869,7 @@ const UnifiedConversionAndWithdrawalForm = (props: {
               }}
               className="h-4 w-4 accent-[#EF6B5B]"
             />
-            <span>{t('wds_flag_enabled')}</span>
+            <span>Mở tính năng rút tiền từ xu</span>
           </label>
 
           <label className="flex cursor-pointer items-center gap-2">
@@ -891,7 +881,7 @@ const UnifiedConversionAndWithdrawalForm = (props: {
               }}
               className="h-4 w-4 accent-[#EF6B5B]"
             />
-            <span>{t('wds_flag_auto_reject')}</span>
+            <span>Bật tự động từ chối đơn treo quá hạn</span>
           </label>
 
           <label className="flex cursor-pointer items-center gap-2">
@@ -903,7 +893,7 @@ const UnifiedConversionAndWithdrawalForm = (props: {
               }}
               className="h-4 w-4 accent-[#EF6B5B]"
             />
-            <span>{t('conv_flag_withdrawable_policy')}</span>
+            <span>Chỉ cho rút từ nguồn xu hợp lệ</span>
           </label>
 
           <label
@@ -920,7 +910,7 @@ const UnifiedConversionAndWithdrawalForm = (props: {
               }}
               className="h-4 w-4 accent-[#EF6B5B]"
             />
-            <span>{t('conv_flag_allow_promo_cashout')}</span>
+            <span>Cho phép rút xu khuyến mãi (Điểm danh, Vòng quay, Xem video, Xem sản phẩm)</span>
           </label>
 
           <label className="flex cursor-pointer items-center gap-2">
@@ -932,13 +922,13 @@ const UnifiedConversionAndWithdrawalForm = (props: {
               }}
               className="h-4 w-4 accent-[#EF6B5B]"
             />
-            <span>{t('conv_flag_supersede_active')}</span>
+            <span>Thay thế quy tắc mở hiện hành</span>
           </label>
         </div>
 
         <div>
           <label htmlFor="unified-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('common_audit_reason')}
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="unified-reason"
@@ -959,7 +949,7 @@ const UnifiedConversionAndWithdrawalForm = (props: {
             isLoading={props.isSubmitting}
             leftIcon={<AppIcon name="check" size={15} />}
           >
-            {t('conv_save_new_rule_btn')}
+            Lưu quy tắc quy đổi mới
           </Button>
         </div>
       </form>
@@ -988,7 +978,6 @@ const UnifiedConversionAndWithdrawalForm = (props: {
 export const AdminConversionAndWithdrawalSettingsView = (props: {
   initialTab?: 'conversion' | 'settings';
 }) => {
-  const t = useTranslations('AdminBilling');
   const dispatch = useAppDispatch();
   const state = useAppSelector((s) => s.adminBilling.conversionAndWithdrawalSettings);
   const [saveSuccessOpen, setSaveSuccessOpen] = useState(false);
@@ -1021,11 +1010,11 @@ export const AdminConversionAndWithdrawalSettingsView = (props: {
   };
 
   return (
-    <AdminBillingShell title={t('conv_page_title')}>
+    <AdminBillingShell title="Cấu hình tỉ lệ đổi xu & hạn mức rút tiền">
       <Toast
         isOpen={pageError !== null}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={pageError ?? ''}
         onClose={() => {
           dispatch(clearAdminListErrors());
@@ -1035,8 +1024,8 @@ export const AdminConversionAndWithdrawalSettingsView = (props: {
       <Toast
         isOpen={saveSuccessOpen}
         variant="success"
-        title={t('conv_unified_save_success_title')}
-        message={t('conv_unified_save_success_desc')}
+        title="Đã lưu cấu hình thành công"
+        message="Tỉ lệ quy đổi xu sang VND và hạn mức rút tiền đã được cập nhật đồng bộ."
         onClose={() => {
           setSaveSuccessOpen(false);
         }}

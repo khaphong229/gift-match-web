@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { UserLayout } from '@/components/user';
 import { CLIENT_BILLING_CONTAINER_CLASS } from '@/features/billing/constants/clientLayout';
@@ -10,12 +9,11 @@ import { WalletHubView } from '@/features/wallet/components/WalletHubView';
  *
  * @returns Page title and meta description.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('WalletPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Ví Gift Coin — GiftMatch',
+    description:
+      'Quản lý Gift Coin, điểm danh chuỗi ngày nhận thưởng và đối soát sổ cái biến động số dư.',
   };
 }
 
@@ -24,13 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
  *
  * @returns Server-rendered metadata shell wrapping the interactive `WalletHubView`.
  */
-export default async function WalletPage() {
-  const t = await getTranslations('WalletPage');
-
+export default function WalletPage() {
   const fallbackView = (
     <UserLayout activeNav="coin">
       <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
-        <p className="text-base font-semibold text-[#7D828A]">{t('loading_hint')}</p>
+        <p className="text-base font-semibold text-[#7D828A]">Đang tải Trung tâm Ví Gift Coin...</p>
         <div className="h-52 animate-pulse rounded-[32px] bg-[#FDF3D8]/70" />
         <div className="h-72 animate-pulse rounded-[28px] bg-white" />
       </div>

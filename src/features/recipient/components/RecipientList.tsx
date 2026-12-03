@@ -10,7 +10,6 @@
  * - Xử lý các trạng thái: loading skeleton / error / empty / có dữ liệu
  */
 
-import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { SuccessToast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
@@ -38,7 +37,6 @@ const RecipientSkeleton = () => (
  * @returns Danh sách người nhận với các trạng thái loading/error/empty.
  */
 export const RecipientList = () => {
-  const t = useTranslations('Recipient');
   const dispatch = useAppDispatch();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -88,10 +86,10 @@ export const RecipientList = () => {
       {toastMessage && <SuccessToast message={toastMessage} onClose={closeToast} />}
       {/* Header: tiêu đề + số lượng */}
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-[#23272D]">{t('list_title')}</h2>
+        <h2 className="text-lg font-semibold text-[#23272D]">Danh sách người nhận</h2>
         {items.length > 0 && (
           <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-medium text-[#D95D4C]">
-            {t('count', { count: items.length })}
+            {`${items.length} người nhận`}
           </span>
         )}
       </div>
@@ -102,7 +100,7 @@ export const RecipientList = () => {
       {/* ── Trạng thái Lỗi ── */}
       {status === 'failed' && errorMessage && (
         <div className="rounded-lg border border-[#C83E3B]/30 bg-[#FEF2F2] px-4 py-3" role="alert">
-          <p className="text-sm font-medium text-[#C83E3B]">{t('error_title')}</p>
+          <p className="text-sm font-medium text-[#C83E3B]">Không thể tải danh sách</p>
           <p className="mt-1 text-sm text-[#C83E3B]">{errorMessage}</p>
           {/* Nút retry */}
           <button
@@ -112,7 +110,7 @@ export const RecipientList = () => {
             }}
             className="mt-2 text-sm font-medium text-[#C83E3B] underline hover:text-[#23272D]"
           >
-            {t('retry_button')}
+            Thử lại
           </button>
         </div>
       )}
@@ -123,8 +121,10 @@ export const RecipientList = () => {
           <span className="text-4xl" aria-hidden="true">
             🎁
           </span>
-          <p className="mt-3 text-sm font-medium text-[#23272D]">{t('empty_title')}</p>
-          <p className="mt-1 text-xs text-[#7D828A]">{t('empty_description')}</p>
+          <p className="mt-3 text-sm font-medium text-[#23272D]">Chưa có người nhận nào</p>
+          <p className="mt-1 text-xs text-[#7D828A]">
+            Hãy thêm người nhận đầu tiên của bạn bên trái.
+          </p>
         </div>
       )}
 

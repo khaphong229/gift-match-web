@@ -6,7 +6,6 @@
  * ngay trên cùng hộp thoại qua nút `onBack` và đồng bộ số dư trễ 4 giây giữ bất ngờ.
  */
 
-import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { AppIcon, GigiMascot } from '@/components/icons';
@@ -86,20 +85,16 @@ const StarryBackdropSvg = () => (
  * @param props - Available coin count, remaining free spins, and optional paid spin limit counters.
  * @returns Row of status pills above the wheel.
  */
-const WheelTopStatusRow = (props: { availableCoin: number; remainingFreeSpins: number }) => {
-  const t = useTranslations('Wallet');
+const WheelTopStatusRow = (props: { availableCoin: number; remainingFreeSpins: number }) => (
+  <div className="relative z-10 flex flex-wrap items-center justify-center gap-2.5">
+    <CoinBadge amount={props.availableCoin} size="md" />
 
-  return (
-    <div className="relative z-10 flex flex-wrap items-center justify-center gap-2.5">
-      <CoinBadge amount={props.availableCoin} size="md" />
-
-      <span className="inline-flex h-10.5 items-center gap-1.5 rounded-full bg-[#F2B544] px-4 text-sm font-extrabold text-[#23272D] shadow-xs">
-        <AppIcon name="star" size={15} strokeWidth={2.4} />
-        <span>{t('spin_free_pill', { count: props.remainingFreeSpins })}</span>
-      </span>
-    </div>
-  );
-};
+    <span className="inline-flex h-10.5 items-center gap-1.5 rounded-full bg-[#F2B544] px-4 text-sm font-extrabold text-[#23272D] shadow-xs">
+      <AppIcon name="star" size={15} strokeWidth={2.4} />
+      <span>{`${props.remainingFreeSpins} lượt miễn phí`}</span>
+    </span>
+  </div>
+);
 
 /**
  * Renders contextual error or policy guidance alerts mapped from `SVC-5` business error codes.
@@ -113,8 +108,6 @@ const LuckySpinErrorBanner = (props: {
   onNavigateUpgrade: () => void;
   onDismiss: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (!props.errorMessage && !props.errorCode) {
     return null;
   }
@@ -124,9 +117,9 @@ const LuckySpinErrorBanner = (props: {
       <Toast
         isOpen
         variant="warning"
-        title={t('spin_err_title')}
-        message={t('spin_err_free_quota_exceeded')}
-        actionLabel={t('spin_err_upgrade_cta')}
+        title="Chưa thể thực hiện lượt quay"
+        message="Bạn đã dùng hết lượt quay miễn phí hôm nay. Nâng cấp gói Cao cấp để nhận thêm lượt quay miễn phí mỗi ngày."
+        actionLabel="Nâng cấp gói"
         onActionClick={props.onNavigateUpgrade}
         onClose={props.onDismiss}
       />
@@ -138,9 +131,9 @@ const LuckySpinErrorBanner = (props: {
       <Toast
         isOpen
         variant="warning"
-        title={t('spin_err_title')}
-        message={t('spin_err_insufficient_coins')}
-        actionLabel={t('spin_err_upgrade_cta')}
+        title="Chưa thể thực hiện lượt quay"
+        message="Số dư Gift Coin khả dụng không đủ cho lượt quay này. Hãy hoàn thành nhiệm vụ trên Ví Xu để tích thêm xu nhé!"
+        actionLabel="Nâng cấp gói"
         onActionClick={props.onNavigateUpgrade}
         onClose={props.onDismiss}
       />
@@ -152,8 +145,8 @@ const LuckySpinErrorBanner = (props: {
       <Toast
         isOpen
         variant="info"
-        title={t('spin_err_title')}
-        message={t('spin_err_paid_not_enabled')}
+        title="Chưa thể thực hiện lượt quay"
+        message="Chính sách quay thêm bằng Gift Coin hiện đang tạm đóng trên hệ thống."
         onClose={props.onDismiss}
       />
     );
@@ -164,8 +157,8 @@ const LuckySpinErrorBanner = (props: {
       <Toast
         isOpen
         variant="warning"
-        title={t('spin_err_title')}
-        message={t('spin_err_paid_limit_exceeded')}
+        title="Chưa thể thực hiện lượt quay"
+        message="Bạn đã đạt giới hạn số lượt quay bằng xu trong ngày hôm nay. Hẹn gặp lại vào ngày mai nhé!"
         onClose={props.onDismiss}
       />
     );
@@ -176,8 +169,8 @@ const LuckySpinErrorBanner = (props: {
       <Toast
         isOpen
         variant="warning"
-        title={t('spin_err_title')}
-        message={t('spin_err_invalid_weights')}
+        title="Chưa thể thực hiện lượt quay"
+        message="Cấu hình tỷ lệ giải thưởng trên hệ thống đang được hiệu chỉnh. Vui lòng thử lại sau."
         onClose={props.onDismiss}
       />
     );
@@ -187,8 +180,11 @@ const LuckySpinErrorBanner = (props: {
     <Toast
       isOpen
       variant="error"
-      title={t('spin_err_title')}
-      message={props.errorMessage ?? t('spin_err_invalid_weights')}
+      title="Chưa thể thực hiện lượt quay"
+      message={
+        props.errorMessage ??
+        'Cấu hình tỷ lệ giải thưởng trên hệ thống đang được hiệu chỉnh. Vui lòng thử lại sau.'
+      }
       onClose={props.onDismiss}
     />
   );
@@ -204,18 +200,17 @@ const SpinResultCelebrationCard = (props: {
   result: ExecuteLuckySpinResponseDto;
   onDismiss: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const isNoPrize = props.result.rewardType === 'EMPTY' || props.result.rewardType === 'NONE';
   const mascotVariant = isNoPrize ? 'default' : 'happy';
 
-  let detailLine = t('spin_result_empty_desc');
+  let detailLine = 'Chưa trúng thưởng ở lượt này rồi — GiGi chúc bạn may mắn ở lượt tiếp theo nhé!';
   if (props.result.rewardType === 'COIN' && props.result.coinsWon > 0) {
-    detailLine = t('spin_result_coin_desc', { coins: formatCoinAmount(props.result.coinsWon) });
+    detailLine = `Đã cộng +${formatCoinAmount(props.result.coinsWon)} Gift Coin vào số dư khả dụng của bạn.`;
   } else if (props.result.rewardType === 'EXTRA_SPIN' && props.result.extraSpinsWon > 0) {
-    detailLine = t('spin_result_extra_spin_desc', { spins: props.result.extraSpinsWon });
+    detailLine = `Bạn được cộng thêm +${props.result.extraSpinsWon} lượt quay miễn phí trong hôm nay!`;
   } else if (props.result.rewardType === 'VOUCHER') {
     const voucherCode = props.result.voucherReward?.maskedCode ?? props.result.rewardName;
-    detailLine = t('spin_result_voucher_desc', { code: voucherCode });
+    detailLine = `Mã ưu đãi ${voucherCode} đã được lưu vào kho voucher của bạn.`;
   }
 
   return (
@@ -224,7 +219,7 @@ const SpinResultCelebrationCard = (props: {
 
       <div className="min-w-0 flex-1">
         <span className="text-[11px] font-extrabold tracking-widest text-[#F2B544] uppercase">
-          {isNoPrize ? t('spin_result_empty_eyebrow') : t('spin_result_win_eyebrow')}
+          {isNoPrize ? 'KẾT QUẢ LƯỢT QUAY' : 'CHÚC MỪNG BẠN VỪA TRÚNG'}
         </span>
         <div className="mt-0.5 flex flex-wrap items-center gap-2">
           <p className="text-base font-extrabold text-white">{props.result.rewardName}</p>
@@ -235,9 +230,7 @@ const SpinResultCelebrationCard = (props: {
         <p className="mt-1 text-xs font-medium text-[#ECE6DA]">{detailLine}</p>
         {props.result.voucherReward?.validUntil && (
           <p className="mt-0.5 text-[11px] font-semibold text-[#FDE8E1]">
-            {t('spin_result_voucher_expiry', {
-              date: formatDateTimeVi(props.result.voucherReward.validUntil),
-            })}
+            {`Hạn dùng: ${formatDateTimeVi(props.result.voucherReward.validUntil)}`}
           </p>
         )}
       </div>
@@ -267,13 +260,11 @@ const SpinActionButtonsPanel = (props: {
   isBusy: boolean;
   onSpinFree: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
-  let freeLabel = t('spin_btn_free_exhausted');
+  let freeLabel = 'Đã hết lượt miễn phí hôm nay';
   if (props.isBusy) {
-    freeLabel = t('spin_btn_spinning');
+    freeLabel = 'Đang quay thưởng...';
   } else if (props.remainingFreeSpins > 0) {
-    freeLabel = t('spin_btn_free', { count: props.remainingFreeSpins });
+    freeLabel = `Quay miễn phí (${props.remainingFreeSpins} lượt)`;
   }
 
   if (!props.freeSpinEnabled) {
@@ -309,14 +300,13 @@ const RecentSpinsMiniCard = (props: {
   isDisabled: boolean;
   onOpenHistory: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const recentThree = props.items.slice(0, 3);
 
   return (
     <div className="relative z-10 flex w-full flex-col gap-2.5 rounded-[18px] border border-white/10 bg-white/6 p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-extrabold tracking-wider text-[#ECE6DA] uppercase">
-          {t('spin_recent_heading')}
+          LƯỢT QUAY GẦN ĐÂY CỦA BẠN
         </span>
 
         <button
@@ -325,12 +315,14 @@ const RecentSpinsMiniCard = (props: {
           onClick={props.onOpenHistory}
           className="cursor-pointer text-xs font-bold text-[#F2B544] transition-opacity hover:underline disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {t('spin_recent_view_all', { total: props.total })}
+          {`Xem tất cả (${props.total})`}
         </button>
       </div>
 
       {recentThree.length === 0 ? (
-        <p className="text-xs font-medium text-[#ECE6DA]/80">{t('spin_recent_empty')}</p>
+        <p className="text-xs font-medium text-[#ECE6DA]/80">
+          Chưa có lượt quay nào được ghi nhận — bấm QUAY ngay để mở thưởng đầu tiên!
+        </p>
       ) : (
         <div className="flex flex-col gap-2">
           {recentThree.map((entry) => (
@@ -340,9 +332,7 @@ const RecentSpinsMiniCard = (props: {
             >
               <div className="flex min-w-0 items-center gap-2">
                 <Badge variant={entry.mode === 'FREE' ? 'primary' : 'warning'}>
-                  {entry.mode === 'FREE'
-                    ? t('spin_filter_mode_free')
-                    : `−${formatCoinAmount(entry.paidCostCoin)}`}
+                  {entry.mode === 'FREE' ? 'Miễn phí' : `−${formatCoinAmount(entry.paidCostCoin)}`}
                 </Badge>
                 <span className="truncate font-bold text-white">{entry.rewardName}</span>
               </div>
@@ -417,13 +407,11 @@ const LuckySpinWheelScreen = (props: {
   onDismissFeedback: () => void;
   onOpenHistory: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoadingConfig && !props.config) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
         <div className="h-64 w-64 animate-pulse rounded-full border-4 border-[#F2B544]/40 bg-white/8" />
-        <p className="text-sm font-bold text-[#ECE6DA]">{t('spin_config_loading')}</p>
+        <p className="text-sm font-bold text-[#ECE6DA]">Đang nạp cấu hình vòng quay...</p>
       </div>
     );
   }
@@ -435,17 +423,17 @@ const LuckySpinWheelScreen = (props: {
   ) {
     const emptyDescription =
       props.configErrorCode === 'LUCKY_SPIN_CONFIG_INVALID_WEIGHTS'
-        ? t('spin_err_invalid_weights')
-        : t('spin_config_empty_desc');
+        ? 'Cấu hình tỷ lệ giải thưởng trên hệ thống đang được hiệu chỉnh. Vui lòng thử lại sau.'
+        : 'Hệ thống đang cập nhật cơ cấu giải thưởng mới. Vui lòng thử tải lại sau ít phút.';
 
     return (
       <div className="py-4">
         <EmptyState
-          title={t('spin_config_empty_title')}
+          title="Vòng quay đang tạm bảo trì"
           description={emptyDescription}
           mascotVariant="thinking"
           mascotSize={130}
-          actionLabel={t('spin_reload_action')}
+          actionLabel="Tải lại vòng quay"
           onActionClick={props.onReloadConfig}
         />
       </div>
@@ -531,7 +519,6 @@ export const LuckySpinModal = (props: {
   fallbackTodaySpinsLeft: number;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const router = useRouter();
   const dispatch = useAppDispatch();
 
@@ -708,15 +695,15 @@ export const LuckySpinModal = (props: {
       className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 text-xs font-bold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <AppIcon name="clock" size={14} className="text-[#F2B544]" />
-      <span>{t('spin_open_history_btn')}</span>
+      <span>Lịch sử quay</span>
     </button>
   );
 
   const modalSubtitle = isHistoryView ? (
-    t('spin_history_subtitle')
+    'Theo dõi hạn mức lượt quay hôm nay và chi tiết từng phần thưởng đã nhận.'
   ) : (
     <span className="text-xs font-extrabold tracking-[0.16em] text-[#F2B544]">
-      {t('spin_modal_eyebrow')}
+      ✦ QUAY THƯỞNG MỖI NGÀY ✦
     </span>
   );
 
@@ -747,12 +734,12 @@ export const LuckySpinModal = (props: {
               }
             : undefined
         }
-        backLabel={isHistoryView ? t('spin_back_to_wheel') : undefined}
+        backLabel={isHistoryView ? 'Vòng quay' : undefined}
         headerExtra={headerHistoryTrigger}
         surface="navy"
         size="lg"
         closeOnBackdrop={!isWheelAnimating && !activeRewardModalResult}
-        title={isHistoryView ? t('spin_history_title') : t('spin_modal_title')}
+        title={isHistoryView ? 'Lịch sử lượt quay của tôi' : 'Lucky Spin'}
         subtitle={modalSubtitle}
         footer={modalFooter}
       >

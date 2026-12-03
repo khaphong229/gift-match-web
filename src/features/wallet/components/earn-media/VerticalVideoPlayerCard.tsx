@@ -6,7 +6,6 @@
  * tự lặp mượt khi hết video (không tự cộng xu), và giải phóng bộ đệm media ngay khi đóng/chuyển.
  */
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import type { VideoFeedItemDto } from '@/features/wallet/types/earnMedia.types';
@@ -120,7 +119,6 @@ const ActiveVerticalVideoSurface = (props: {
   onPlaybackChange: (isPlaying: boolean) => void;
   onReachedEnd: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const videoRef = useRef<HTMLVideoElement>(null);
   const maxReachedTimeRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -288,7 +286,7 @@ const ActiveVerticalVideoSurface = (props: {
         }}
       >
         <track kind="captions" />
-        {t('video_unsupported')}
+        Trình duyệt không hỗ trợ phát video.
       </video>
 
       {props.isPausedByUser && !isPlaying && <PausedCenterIndicator />}

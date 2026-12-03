@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { PlusIcon } from '@/components/icons';
 import { SuccessToast } from '@/components/ui';
@@ -17,7 +16,6 @@ import { EventFormModal } from './EventFormModal';
 import { UpcomingEventsSidebar } from './UpcomingEventsSidebar';
 
 export const CalendarPageClient = () => {
-  const t = useTranslations('CalendarPage');
   const dispatch = useAppDispatch();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const calendarError = useAppSelector((state) => state.calendar.errorMessage);
@@ -56,9 +54,11 @@ export const CalendarPageClient = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-[#23272D] sm:text-[28px]">
-            {t('title')}
+            Lịch nhắc ngày đặc biệt
           </h1>
-          <p className="mt-0.5 text-xs font-medium text-[#7D828A] sm:text-sm">{t('subtitle')}</p>
+          <p className="mt-0.5 text-xs font-medium text-[#7D828A] sm:text-sm">
+            Theo dõi sinh nhật, ngày kỷ niệm và dịp đặc biệt.
+          </p>
         </div>
 
         <button
@@ -67,7 +67,7 @@ export const CalendarPageClient = () => {
           className="inline-flex h-[42px] items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#EF6B5B] px-5 text-[14px] font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#D95D4C]"
         >
           <PlusIcon size={16} strokeWidth={2.4} />
-          <span>{t('add_event_button')}</span>
+          <span>Thêm ngày quan trọng</span>
         </button>
       </div>
 

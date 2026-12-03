@@ -6,7 +6,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { GigiMark, GigiMascot } from '@/components/icons';
@@ -65,7 +64,6 @@ const ForgotPasswordForm = (props: {
   onSubmit: (email: string) => Promise<void>;
   onClearError: () => void;
 }) => {
-  const t = useTranslations('ForgotPasswordPage');
   const [email, setEmail] = useState('');
 
   const handleSubmit = (e: React.SyntheticEvent) => {
@@ -78,7 +76,7 @@ const ForgotPasswordForm = (props: {
       {/* Ô nhập Email */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="forgot-email" className="sr-only">
-          {t('input_email_label')}
+          Email của bạn
         </label>
         <div className="relative flex items-center">
           <div className="pointer-events-none absolute left-4 text-[#8c94a4]">
@@ -107,7 +105,7 @@ const ForgotPasswordForm = (props: {
               setEmail(e.target.value);
               props.onClearError();
             }}
-            placeholder={t('input_email_placeholder')}
+            placeholder="Nhập email của bạn"
             className="h-12 w-full rounded-full border border-[#dad6ce] bg-white pr-4 pl-11 text-sm text-[#1c1f26] placeholder-[#8c94a4] outline-hidden transition-all focus:border-[#0b6b5d] focus:ring-3 focus:ring-[#0b6b5d]/15 disabled:bg-neutral-100"
           />
         </div>
@@ -181,11 +179,11 @@ const ForgotPasswordForm = (props: {
                 d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
               />
             </svg>
-            <span>{t('btn_submitting')}</span>
+            <span>Đang xử lý...</span>
           </>
         ) : (
           <>
-            <span>{t('btn_submit')}</span>
+            <span>Xác nhận</span>
             <svg
               className="h-4 w-4"
               viewBox="0 0 24 24"
@@ -213,8 +211,6 @@ const ForgotPasswordForm = (props: {
  * @returns Component React hiển thị màn hình quên mật khẩu.
  */
 export const ForgotPasswordCard = (props: { defaultEmail?: string }) => {
-  const t = useTranslations('ForgotPasswordPage');
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -233,7 +229,7 @@ export const ForgotPasswordCard = (props: { defaultEmail?: string }) => {
 
     if (!parseResult.success) {
       const firstIssue = parseResult.error.issues[0]?.message;
-      setValidationError(firstIssue ?? t('error_email_invalid'));
+      setValidationError(firstIssue ?? 'Email không đúng định dạng');
       return;
     }
 
@@ -243,7 +239,8 @@ export const ForgotPasswordCard = (props: { defaultEmail?: string }) => {
         email: cleanEmail,
       });
 
-      const successText = t('success_message');
+      const successText =
+        'Yêu cầu đặt lại mật khẩu đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.';
       setSuccessMessage(successText);
     } catch (error) {
       const errMsg = extractServerErrorMessage(error);
@@ -299,7 +296,7 @@ export const ForgotPasswordCard = (props: { defaultEmail?: string }) => {
               <line x1="19" y1="12" x2="5" y2="12" />
               <polyline points="12 19 5 12 12 5" />
             </svg>
-            <span>{t('btn_back')}</span>
+            <span>Quay lại</span>
           </Link>
         </header>
 
@@ -312,26 +309,26 @@ export const ForgotPasswordCard = (props: { defaultEmail?: string }) => {
                 aria-hidden="true"
                 className="absolute -top-1 -left-20 hidden rounded-[18px_18px_18px_4px] border border-[#dad6ce] bg-[#f2b544] px-3 py-1 text-xs font-bold text-[#1c1f26] shadow-xs md:block lg:-left-24 lg:text-sm"
               >
-                {t('badge_welcome')}
+                Ting ting!
               </div>
 
               <div className="text-[10px] font-bold tracking-[0.08em] text-[#0b6b5d] uppercase sm:text-xs sm:tracking-[0.1em]">
-                {t('eyebrow')}
+                GIFTMATCH · XÁC NHẬN TÀI KHOẢN
               </div>
 
               <h1 className="text-xl font-bold tracking-tight whitespace-pre-line text-[#1c1f26] sm:text-2xl sm:leading-snug md:text-3xl">
-                {t('title')}
+                GiGi xác nhận
               </h1>
 
               <div className="max-w-[480px] text-[11px] font-medium text-[#5b6170] sm:text-xs">
-                {t('subtitle')}
+                Nhập email của bạn để chúng tôi thiết lập mật khẩu mới cho bạn
               </div>
             </div>
 
             {/* Thẻ Card Form Quên mật khẩu chính */}
             <div className="relative flex w-full max-w-[420px] flex-col rounded-2xl border border-[#dad6ce] bg-white px-5 py-5 shadow-[0_8px_30px_rgba(28,31,38,0.06)] sm:rounded-3xl sm:px-7 sm:py-6">
               <h2 className="mb-4 text-center text-lg font-bold text-[#1c1f26] sm:text-xl">
-                {t('card_title')}
+                Quên mật khẩu
               </h2>
 
               <ForgotPasswordForm

@@ -6,7 +6,6 @@
  * - Tab 2: Tra cứu lịch sử đổi & sử dụng voucher của User (`GET /admin/voucher-redemptions`, Read-Only, chỉ hiện `maskedCode`).
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import {
@@ -73,7 +72,6 @@ import {
  * @returns Read-only voucher redemptions table panel.
  */
 const VoucherRedemptionsTabPanel = () => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const vouchersState = useAppSelector((state) => state.adminBilling.vouchers);
@@ -116,7 +114,7 @@ const VoucherRedemptionsTabPanel = () => {
           <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
             <SearchInput
               value={redSearch}
-              placeholder={t('vouchers_red_search_placeholder')}
+              placeholder="Tìm theo mã đã che hoặc tên chương trình..."
               className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
               onChange={(e) => {
                 setRedSearch(e.target.value);
@@ -130,30 +128,30 @@ const VoucherRedemptionsTabPanel = () => {
 
           <input
             type="text"
-            aria-label={t('vouchers_filter_voucher_id')}
+            aria-label="Mã chương trình ưu đãi"
             value={redVoucherId}
             onChange={(e) => {
               setRedVoucherId(e.target.value);
             }}
-            placeholder={t('vouchers_filter_voucher_id')}
+            placeholder="Mã chương trình ưu đãi"
             className={ADMIN_FILTER_INPUT_CLASS}
           />
 
           <input
             type="number"
             min={1}
-            aria-label={t('common_filter_user_id')}
+            aria-label="Lọc theo mã người dùng"
             value={redUserId}
             onChange={(e) => {
               setRedUserId(e.target.value);
             }}
-            placeholder={t('common_filter_user_id')}
+            placeholder="Lọc theo mã người dùng"
             className={ADMIN_FILTER_INPUT_CLASS}
           />
 
           <select
             value={redStatus}
-            aria-label={t('common_status')}
+            aria-label="Trạng thái"
             onChange={(e) => {
               const v = e.target.value;
               setRedPage(1);
@@ -165,11 +163,11 @@ const VoucherRedemptionsTabPanel = () => {
             }}
             className={ADMIN_FILTER_SELECT_CLASS}
           >
-            <option value="ALL">{t('vouchers_filter_status_all')}</option>
-            <option value="ISSUED">{t('vouchers_red_status_issued')}</option>
-            <option value="USED">{t('vouchers_red_status_used')}</option>
-            <option value="EXPIRED">{t('status_expired')}</option>
-            <option value="REVOKED">{t('vouchers_red_status_revoked')}</option>
+            <option value="ALL">Mọi trạng thái</option>
+            <option value="ISSUED">Đã cấp mã</option>
+            <option value="USED">Đã sử dụng</option>
+            <option value="EXPIRED">Hết hạn</option>
+            <option value="REVOKED">Đã thu hồi</option>
           </select>
         </div>
       }
@@ -188,8 +186,8 @@ const VoucherRedemptionsTabPanel = () => {
           <EmptyState
             mascotVariant="empty"
             mascotSize={90}
-            title={t('vouchers_red_empty_title')}
-            description={t('vouchers_red_empty_desc')}
+            title="Chưa có lịch sử đổi ưu đãi"
+            description="Chưa có lượt đổi mã ưu đãi nào khớp điều kiện lọc."
           />
         </AdminTableStateBox>
       )}
@@ -199,12 +197,12 @@ const VoucherRedemptionsTabPanel = () => {
           <table className={ADMIN_TABLE_CLASS}>
             <thead>
               <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_masked_code')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_user')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_campaign')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_field_cost_coin')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
-                <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_redeemed_at')}</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Mã đã che</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Người dùng</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Chương trình ưu đãi</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Giá đổi (xu)</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Thời điểm đổi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECE6DA]">
@@ -255,7 +253,6 @@ const VoucherRedemptionsTabPanel = () => {
  * @returns Two-tab Voucher management & Read-Only Redemptions audit view.
  */
 export const AdminVouchersView = () => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const vouchersState = useAppSelector((state) => state.adminBilling.vouchers);
@@ -317,7 +314,7 @@ export const AdminVouchersView = () => {
 
   return (
     <AdminBillingShell
-      title={t('vouchers_page_title')}
+      title="Quản lý kho ưu đãi & lịch sử sử dụng"
       onConfirmLocalDraft={handleConfirmLocalDraft}
       actions={
         activeTab === 'vouchers' ? (
@@ -331,7 +328,7 @@ export const AdminVouchersView = () => {
               setFormOpen(true);
             }}
           >
-            {t('vouchers_create_btn')}
+            Tạo ưu đãi mới
           </Button>
         ) : undefined
       }
@@ -344,7 +341,7 @@ export const AdminVouchersView = () => {
             setActiveTab('vouchers');
           }}
         >
-          {t('vouchers_tab_inventory')}
+          Danh sách chương trình ưu đãi
         </Button>
         <Button
           variant={activeTab === 'redemptions' ? 'primary' : 'outline'}
@@ -353,15 +350,15 @@ export const AdminVouchersView = () => {
             setActiveTab('redemptions');
           }}
         >
-          {t('vouchers_tab_redemptions')}
+          Lịch sử người dùng đổi & dùng (chỉ đọc)
         </Button>
       </div>
 
       <Toast
         isOpen={vouchersState.lastImportedCount !== null && activeTab === 'vouchers'}
         variant="success"
-        title={t('vouchers_import_success_title')}
-        message={t('vouchers_import_success_desc', { count: vouchersState.lastImportedCount ?? 0 })}
+        title="Hoàn tất nhập mã ưu đãi"
+        message={`Đã nạp thành công ${vouchersState.lastImportedCount ?? 0} mã ưu đãi hợp lệ vào kho.`}
         onClose={() => {
           dispatch(clearAdminVoucherImportFeedback());
         }}
@@ -370,7 +367,7 @@ export const AdminVouchersView = () => {
       <Toast
         isOpen={Boolean(vouchersState.error) && activeTab === 'vouchers'}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={vouchersState.error ?? ''}
         onClose={() => {
           dispatch(clearAdminListErrors());
@@ -384,7 +381,7 @@ export const AdminVouchersView = () => {
               <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
                 <SearchInput
                   value={search}
-                  placeholder={t('vouchers_search_placeholder')}
+                  placeholder="Tìm theo tiền tố mã hoặc tên chương trình..."
                   className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                   onChange={(e) => {
                     setSearch(e.target.value);
@@ -406,7 +403,7 @@ export const AdminVouchersView = () => {
 
               <select
                 value={statusFilter}
-                aria-label={t('common_status')}
+                aria-label="Trạng thái"
                 onChange={(e) => {
                   const v = e.target.value;
                   setPage(1);
@@ -425,18 +422,18 @@ export const AdminVouchersView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('vouchers_filter_status_all')}</option>
-                <option value="ACTIVE">{t('status_active')}</option>
-                <option value="DRAFT">{t('status_draft')}</option>
-                <option value="PAUSED">{t('status_paused')}</option>
-                <option value="EXPIRED">{t('status_expired')}</option>
-                <option value="DEPLETED">{t('status_depleted')}</option>
-                <option value="ARCHIVED">{t('status_archived')}</option>
+                <option value="ALL">Mọi trạng thái</option>
+                <option value="ACTIVE">Đang hoạt động</option>
+                <option value="DRAFT">Bản nháp</option>
+                <option value="PAUSED">Tạm dừng</option>
+                <option value="EXPIRED">Hết hạn</option>
+                <option value="DEPLETED">Hết mã</option>
+                <option value="ARCHIVED">Đã lưu trữ</option>
               </select>
 
               <select
                 value={sourceFilter}
-                aria-label={t('vouchers_field_source_type')}
+                aria-label="Nguồn phát hành"
                 onChange={(e) => {
                   const v = e.target.value;
                   setPage(1);
@@ -444,9 +441,9 @@ export const AdminVouchersView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('vouchers_filter_source_all')}</option>
-                <option value="INTERNAL">{t('vouchers_source_internal')}</option>
-                <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
+                <option value="ALL">Mọi nguồn phát hành</option>
+                <option value="INTERNAL">Nội bộ hệ thống</option>
+                <option value="THIRD_PARTY">Đối tác bên thứ ba</option>
               </select>
             </div>
           }
@@ -465,8 +462,8 @@ export const AdminVouchersView = () => {
               <EmptyState
                 mascotVariant="empty"
                 mascotSize={90}
-                title={t('vouchers_empty_title')}
-                description={t('vouchers_empty_desc')}
+                title="Chưa có chương trình ưu đãi"
+                description="Tạo chương trình ưu đãi nội bộ hoặc đối tác thứ ba để người dùng đổi bằng xu thưởng."
               />
             </AdminTableStateBox>
           )}
@@ -476,11 +473,11 @@ export const AdminVouchersView = () => {
               <table className={ADMIN_TABLE_CLASS}>
                 <thead>
                   <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                    <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_campaign')}</th>
-                    <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_field_cost_coin')}</th>
-                    <th className={ADMIN_TABLE_TH_CLASS}>{t('vouchers_col_stock')}</th>
-                    <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
-                    <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
+                    <th className={ADMIN_TABLE_TH_CLASS}>Chương trình ưu đãi</th>
+                    <th className={ADMIN_TABLE_TH_CLASS}>Giá đổi (xu)</th>
+                    <th className={ADMIN_TABLE_TH_CLASS}>Tồn kho & lượt cấp</th>
+                    <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
+                    <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#ECE6DA]">
@@ -495,9 +492,7 @@ export const AdminVouchersView = () => {
                             {labels.formatVoucherSourceType(item.sourceType)}
                           </Badge>
                           <Badge variant={item.codeMode === 'SINGLE_CODE' ? 'primary' : 'neutral'}>
-                            {item.codeMode === 'SINGLE_CODE'
-                              ? t('vouchers_badge_single_code')
-                              : t('vouchers_badge_multi_code')}
+                            {item.codeMode === 'SINGLE_CODE' ? '1 mã duy nhất' : 'Kho nhiều mã'}
                           </Badge>
                         </div>
                         <p className="mt-0.5 font-extrabold text-[#23272D]">{item.title}</p>
@@ -518,14 +513,9 @@ export const AdminVouchersView = () => {
                       <td
                         className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#23272D]`}
                       >
-                        <div>
-                          {t('vouchers_stock_summary', {
-                            available: item.availableQuantity,
-                            total: item.totalQuantity,
-                          })}
-                        </div>
+                        <div>{`Khả dụng: ${item.availableQuantity}/${item.totalQuantity}`}</div>
                         <div className="text-[11px] text-[#7D828A]">
-                          {t('vouchers_issued_count', { count: item.issuedCount })}
+                          {`Đã cấp: ${item.issuedCount}`}
                         </div>
                       </td>
                       <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
@@ -534,14 +524,14 @@ export const AdminVouchersView = () => {
                         </Badge>
                       </td>
                       <td
-                        aria-label={t('common_actions')}
+                        aria-label="Thao tác"
                         className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
                       >
                         <div className="flex flex-nowrap items-center justify-end gap-1.5">
                           <IconButton
                             icon="eye"
                             variant="neutral"
-                            label={t('common_view_detail')}
+                            label="Chi tiết"
                             onClick={() => {
                               void dispatch(fetchAdminVoucherDetail(item.id));
                             }}
@@ -550,7 +540,7 @@ export const AdminVouchersView = () => {
                             <IconButton
                               icon="upload"
                               variant="primary"
-                              label={t('vouchers_import_codes_btn')}
+                              label="Nhập kho mã"
                               onClick={() => {
                                 dispatch(clearAdminModuleErrors());
                                 setDraftCodesText('');
@@ -561,7 +551,7 @@ export const AdminVouchersView = () => {
                           <IconButton
                             icon="edit"
                             variant="primary"
-                            label={t('common_edit')}
+                            label="Chỉnh sửa"
                             onClick={() => {
                               dispatch(clearAdminModuleErrors());
                               setEditingVoucher(item);
@@ -571,7 +561,7 @@ export const AdminVouchersView = () => {
                           <IconButton
                             icon="trash"
                             variant="danger"
-                            label={t('common_delete')}
+                            label="Xóa"
                             onClick={() => {
                               dispatch(
                                 requestAdminDeleteConfirm({

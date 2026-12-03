@@ -1,9 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRightIcon } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 
 const ZODIAC_SIGNS = [
   'Bạch Dương',
@@ -23,8 +22,6 @@ const ZODIAC_SIGNS = [
 // Astrological Destiny Discovery section.
 // Deep navy starfield atmosphere with weekly horoscope meters and gift recommendations.
 export const FateDiscoverySection = (props: { className?: string }) => {
-  const t = useTranslations('LandingPage');
-
   const [activeTab, setActiveTab] = useState<'overview' | 'love' | 'career' | 'finance' | 'health'>(
     'overview',
   );
@@ -38,28 +35,29 @@ export const FateDiscoverySection = (props: { className?: string }) => {
           {/* Left: Copy & Actions */}
           <div className="flex flex-col gap-5 lg:col-span-5">
             <span className="text-xs font-bold tracking-[0.12em] text-[#EF6B5B] uppercase sm:text-sm">
-              {t('destiny_tag')}
+              KHÁM PHÁ VẬN MỆNH
             </span>
             <h2 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl lg:text-[52px] lg:leading-[54px]">
-              {t('destiny_title')}
+              Hiểu người nhận qua các vì sao.
             </h2>
             <p className="text-sm leading-relaxed font-medium text-[#7D828A] sm:text-base">
-              {t('destiny_desc')}
+              Cung hoàng đạo tuần tới, thần số học, Tarot mỗi ngày — GiGi dùng để chọn đúng món quà,
+              đúng thời điểm.
             </p>
 
             {/* Bullet list */}
             <div className="mt-1 flex flex-col gap-2.5">
               <div className="flex items-center gap-3 text-sm font-semibold text-[#23272D] sm:text-[15px]">
                 <span className="h-2 w-2 rounded-full bg-[#EF6B5B]" />
-                <span>{t('destiny_bullet_1')}</span>
+                <span>Vận trình tuần của cả 12 cung</span>
               </div>
               <div className="flex items-center gap-3 text-sm font-semibold text-[#23272D] sm:text-[15px]">
                 <span className="h-2 w-2 rounded-full bg-[#EF6B5B]" />
-                <span>{t('destiny_bullet_2')}</span>
+                <span>Thần số học cho bạn & người thân</span>
               </div>
               <div className="flex items-center gap-3 text-sm font-semibold text-[#23272D] sm:text-[15px]">
                 <span className="h-2 w-2 rounded-full bg-[#EF6B5B]" />
-                <span>{t('destiny_bullet_3')}</span>
+                <span>Rút 1 lá Tarot miễn phí mỗi ngày</span>
               </div>
             </div>
 
@@ -69,14 +67,14 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                 href="/dang-ky"
                 className="inline-flex h-12 items-center gap-2 rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white no-underline transition-colors hover:bg-[#D95D4C]"
               >
-                <span>{t('destiny_cta_12')}</span>
+                <span>Xem 12 cung tuần tới</span>
                 <ArrowRightIcon size={16} />
               </Link>
               <Link
                 href="/dang-ky"
                 className="inline-flex h-12 items-center rounded-full border border-[#ECE6DA] bg-[#FDE8E1] px-6 text-sm font-bold text-[#D95D4C] no-underline transition-colors hover:bg-[#FAD6CB]"
               >
-                <span>{t('destiny_cta_numerology')}</span>
+                <span>Thần số học</span>
               </Link>
             </div>
           </div>
@@ -136,11 +134,11 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                     {selectedZodiac}
                   </div>
                   <div className="text-xs font-semibold text-[#7D828A] sm:text-sm">
-                    {t('zodiac_capricorn_date')}
+                    22/12 – 19/1 · Tuần 5 – 11/10
                   </div>
                 </div>
                 <span className="rounded-full bg-[#FDE8E1] px-3 py-1.5 text-xs font-bold text-[#D95D4C]">
-                  {t('zodiac_recipient_tag')}
+                  Hà · bạn thân
                 </span>
               </div>
 
@@ -157,7 +155,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                       : 'bg-[#F3EFE6] text-[#23272D] hover:bg-[#FDE8E1]'
                   }`}
                 >
-                  {t('zodiac_tab_overview')}
+                  Tổng quan
                 </button>
                 <button
                   type="button"
@@ -170,7 +168,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                       : 'bg-[#F3EFE6] text-[#23272D] hover:bg-[#FDE8E1]'
                   }`}
                 >
-                  {t('zodiac_tab_love')}
+                  Tình cảm
                 </button>
                 <button
                   type="button"
@@ -183,7 +181,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                       : 'bg-[#F3EFE6] text-[#23272D] hover:bg-[#FDE8E1]'
                   }`}
                 >
-                  {t('zodiac_tab_career')}
+                  Sự nghiệp
                 </button>
                 <button
                   type="button"
@@ -196,7 +194,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                       : 'bg-[#F3EFE6] text-[#23272D] hover:bg-[#FDE8E1]'
                   }`}
                 >
-                  {t('zodiac_tab_finance')}
+                  Tài chính
                 </button>
                 <button
                   type="button"
@@ -209,22 +207,23 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                       : 'bg-[#F3EFE6] text-[#23272D] hover:bg-[#FDE8E1]'
                   }`}
                 >
-                  {t('zodiac_tab_health')}
+                  Sức khỏe
                 </button>
               </div>
 
               {/* Weekly Highlight Quote */}
               <div className="text-lg leading-snug font-bold text-[#23272D] sm:text-[22px]">
-                {t('zodiac_quote')}
+                Tăng tốc sự nghiệp — nhớ chậm lại để yêu thương.
               </div>
               <p className="text-xs leading-relaxed text-[#7D828A] sm:text-sm">
-                {t('zodiac_advice')}
+                Nửa đầu tuần dành cho công việc, nửa sau hợp để kết nối. Một lời hỏi han bất ngờ sẽ
+                được Ma Kết nhớ rất lâu.
               </p>
 
               {/* 4 Score Progress Indicators */}
               <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
                 <div className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
-                  <div className="text-xs font-bold text-[#7D828A]">{t('zodiac_tab_love')}</div>
+                  <div className="text-xs font-bold text-[#7D828A]">Tình cảm</div>
                   <div className="mt-1.5 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F3EFE6]">
                       <div className="h-full w-[60%] bg-[#EF6B5B]" />
@@ -234,7 +233,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                 </div>
 
                 <div className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
-                  <div className="text-xs font-bold text-[#7D828A]">{t('zodiac_tab_career')}</div>
+                  <div className="text-xs font-bold text-[#7D828A]">Sự nghiệp</div>
                   <div className="mt-1.5 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F3EFE6]">
                       <div className="h-full w-[100%] bg-[#EF6B5B]" />
@@ -244,7 +243,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                 </div>
 
                 <div className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
-                  <div className="text-xs font-bold text-[#7D828A]">{t('zodiac_tab_finance')}</div>
+                  <div className="text-xs font-bold text-[#7D828A]">Tài chính</div>
                   <div className="mt-1.5 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F3EFE6]">
                       <div className="h-full w-[80%] bg-[#EF6B5B]" />
@@ -254,7 +253,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                 </div>
 
                 <div className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
-                  <div className="text-xs font-bold text-[#7D828A]">{t('zodiac_tab_health')}</div>
+                  <div className="text-xs font-bold text-[#7D828A]">Sức khỏe</div>
                   <div className="mt-1.5 flex items-center gap-2">
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#F3EFE6]">
                       <div className="h-full w-[60%] bg-[#EF6B5B]" />
@@ -267,10 +266,11 @@ export const FateDiscoverySection = (props: { className?: string }) => {
               {/* GiGi Suggestion Callout */}
               <div className="flex items-start gap-3 rounded-[18px] bg-[#FDF3D8] p-3 text-[#23272D] sm:p-3.5">
                 <span className="shrink-0 text-xs font-extrabold tracking-wider text-[#7A5300] uppercase">
-                  {t('zodiac_suggestion_tag')}
+                  NƠ GỢI Ý
                 </span>
                 <span className="text-xs leading-relaxed font-semibold sm:text-sm">
-                  {t('zodiac_suggestion_text')}
+                  Tặng Hà món thư giãn mà thực tế (trà thảo mộc, nến gỗ tuyết tùng) vào Thứ Sáu 9/10
+                  — ngày đẹp nhất tuần.
                 </span>
               </div>
 
@@ -279,7 +279,7 @@ export const FateDiscoverySection = (props: { className?: string }) => {
                 href="/dang-ky"
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D95D4C] hover:underline sm:text-sm"
               >
-                <span>{t('zodiac_read_full')}</span>
+                <span>Đọc đầy đủ: từng khía cạnh, nhịp từng ngày, nên & tránh</span>
                 <ArrowRightIcon size={14} />
               </Link>
             </div>

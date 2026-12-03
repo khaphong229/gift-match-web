@@ -1,7 +1,7 @@
 'use client';
 
+import Link from 'next/link';
 import { GigiCoinIcon } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 
 const sizeClassesMap: Record<'sm' | 'md' | 'lg', string> = {
   sm: 'h-8 px-2.5 text-xs gap-1.5',

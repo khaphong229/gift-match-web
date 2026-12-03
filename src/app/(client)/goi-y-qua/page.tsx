@@ -7,16 +7,14 @@
  */
 
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { UserLayout } from '@/components/user';
 import { MatchingContainer } from '@/features/matching/components';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('MatchingPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Gợi ý quà tặng chuẩn ý | GiGi AI',
+    description:
+      'Gợi ý quà tặng thông minh dựa trên tính cách, cung mệnh và ngân sách cùng trợ lý GiGi.',
   };
 }
 
