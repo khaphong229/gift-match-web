@@ -1,9 +1,7 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import type { AdminLuckySpinWheelDto } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
-import messages from '@/locales/vi.json';
 import { AdminLuckySpinDeleteWheelModal } from './AdminLuckySpinModals';
 import { AdminLuckySpinWheelsPanel } from './AdminLuckySpinWheelsPanel';
 
@@ -39,16 +37,14 @@ describe('Lucky spin wheel deletion UI', () => {
     const onDelete = vi.fn<(wheel: AdminLuckySpinWheelDto) => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <AdminLuckySpinWheelsPanel
-          publishedWheel={publishedWheel}
-          draftWheels={[draftWheel]}
-          maxDraftWheels={4}
-          selectedVersion={1}
-          onSelect={vi.fn<(configVersion: number) => void>()}
-          onDelete={onDelete}
-        />
-      </NextIntlClientProvider>,
+      <AdminLuckySpinWheelsPanel
+        publishedWheel={publishedWheel}
+        draftWheels={[draftWheel]}
+        maxDraftWheels={4}
+        selectedVersion={1}
+        onSelect={vi.fn<(configVersion: number) => void>()}
+        onDelete={onDelete}
+      />,
     );
 
     await page.getByRole('button', { name: 'Xóa vòng quay Vòng quay v1' }).click();
@@ -62,27 +58,27 @@ describe('Lucky spin wheel deletion UI', () => {
     const onConfirm = vi.fn<() => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <AdminLuckySpinDeleteWheelModal
-          isOpen
-          wheelName="Vòng quay v1"
-          configVersion={1}
-          slotCount={4}
-          isPublished
-          isDeleting={false}
-          error={null}
-          onClose={vi.fn<() => void>()}
-          onConfirm={onConfirm}
-        />
-      </NextIntlClientProvider>,
+      <AdminLuckySpinDeleteWheelModal
+        isOpen
+        wheelName="Vòng quay v1"
+        configVersion={1}
+        slotCount={4}
+        isPublished
+        isDeleting={false}
+        error={null}
+        onClose={vi.fn<() => void>()}
+        onConfirm={onConfirm}
+      />,
     );
 
     await expect
-      .element(page.getByText(messages.AdminBilling.spin_wheels_delete_published_warning))
+      .element(
+        page.getByText(
+          'Vòng quay này đang được xuất bản cho người dùng. Sau khi xóa, người dùng sẽ tạm thời chưa thể quay cho đến khi bạn xuất bản vòng quay khác.',
+        ),
+      )
       .toBeVisible();
-    await page
-      .getByRole('button', { name: messages.AdminBilling.spin_wheels_delete_confirm })
-      .click();
+    await page.getByRole('button', { name: 'Xác nhận xóa' }).click();
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 });

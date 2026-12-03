@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import type { ChangeEvent } from 'react';
 import { ArrowRightIcon, SearchIcon } from '@/components/icons';
 
@@ -15,7 +14,6 @@ export const SearchInput = (props: {
   inputClassName?: string;
   variant?: 'minimal' | 'full';
 }) => {
-  const t = useTranslations('CommonUI');
   const variant = props.variant ?? 'minimal';
 
   if (variant === 'full') {
@@ -43,7 +41,7 @@ export const SearchInput = (props: {
           type="submit"
           className="inline-flex h-10.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4.5 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C] active:scale-95"
         >
-          <span>{props.buttonText ?? t('find_gifts')}</span>
+          <span>{props.buttonText ?? 'Tìm quà'}</span>
           <ArrowRightIcon size={16} strokeWidth={2.4} />
         </button>
       </form>

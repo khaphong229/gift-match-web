@@ -6,7 +6,6 @@
  * form áp mã giới thiệu chống gian lận (nếu `appliedReferralCode === null`) và màn Lịch sử (`onBack`).
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { AppIcon, FeatureIcon, GigiMascot } from '@/components/icons';
 import { Badge, Button, CoinBadge, InlineAlert, Modal, Toast } from '@/components/ui';
@@ -79,6 +78,22 @@ const buildReferralHistoryQuery = (filters: ReferralHistoryFiltersState) => {
 };
 
 /**
+ * Maps a referral eligibility stage to its Vietnamese description.
+ *
+ * @param stage - Referral eligibility stage enum.
+ * @returns Vietnamese description text.
+ */
+const resolveStageNote = (stage: ReferralEligibleStage): string => {
+  if (stage === 'REGISTERED') {
+    return 'Thưởng cộng ngay sau khi bạn mới đăng ký và áp mã hợp lệ.';
+  }
+  if (stage === 'BOTH') {
+    return 'Nhận thưởng theo 2 mốc: khi đăng ký và khi hoàn tất hành động hợp lệ đầu tiên.';
+  }
+  return 'Thưởng cộng khi người được mời hoàn tất hành động hợp lệ đầu tiên.';
+};
+
+/**
  * Renders the mint-green (`#ECFDF5`) referral hero banner inspired by `Coin-Wallet-yndy-ln09.html`
  * with dashed code pill, copy code, copy invite link, and native quick-share triggers.
  *
@@ -92,18 +107,7 @@ const ReferralMintHeroCard = (props: {
   onCopyLink: () => void;
   onQuickShare: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const { policy } = props.overview;
-
-  const resolveStageNote = (stage: ReferralEligibleStage): string => {
-    if (stage === 'REGISTERED') {
-      return t('ref_stage_registered');
-    }
-    if (stage === 'BOTH') {
-      return t('ref_stage_both');
-    }
-    return t('ref_stage_qualified_action');
-  };
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-[#ECE6DA] bg-[#ECFDF5] p-5 sm:p-6">
@@ -113,14 +117,11 @@ const ReferralMintHeroCard = (props: {
             <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white/80">
               <FeatureIcon name="people" size={24} />
             </div>
-            <Badge variant="success">{t('ref_hero_badge')}</Badge>
+            <Badge variant="success">Chương trình thưởng đôi</Badge>
           </div>
 
           <h3 className="font-serif text-lg leading-snug font-bold text-[#15803D] sm:text-xl">
-            {t('ref_hero_headline', {
-              referrerCoins: formatCoinAmount(policy.referrerRewardCoin),
-              refereeCoins: formatCoinAmount(policy.refereeRewardCoin),
-            })}
+            {`Bạn nhận +${formatCoinAmount(policy.referrerRewardCoin)} xu · Bạn mới nhận +${formatCoinAmount(policy.refereeRewardCoin)} xu`}
           </h3>
 
           <p className="text-xs leading-relaxed font-medium text-[#15803D] sm:text-sm">
@@ -135,7 +136,7 @@ const ReferralMintHeroCard = (props: {
 
       <div className="mt-4 rounded-2xl border-[1.5px] border-dashed border-[#ECE6DA] bg-white p-3.5 sm:p-4">
         <p className="text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-          {t('ref_your_code_label')}
+          Mã giới thiệu của bạn
         </p>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
@@ -152,7 +153,7 @@ const ReferralMintHeroCard = (props: {
               }
               onClick={props.onCopyCode}
             >
-              {props.copiedTarget === 'code' ? t('ref_copied_btn') : t('ref_copy_code_btn')}
+              {props.copiedTarget === 'code' ? 'Đã chép mã' : 'Sao chép mã'}
             </Button>
 
             <Button
@@ -163,7 +164,7 @@ const ReferralMintHeroCard = (props: {
               }
               onClick={props.onCopyLink}
             >
-              {props.copiedTarget === 'link' ? t('ref_link_copied_btn') : t('ref_copy_link_btn')}
+              {props.copiedTarget === 'link' ? 'Đã chép link' : 'Sao chép link mời'}
             </Button>
 
             <Button
@@ -172,7 +173,7 @@ const ReferralMintHeroCard = (props: {
               leftIcon={<AppIcon name="share" size={15} />}
               onClick={props.onQuickShare}
             >
-              {t('ref_share_btn')}
+              Chia sẻ nhanh
             </Button>
           </div>
         </div>
@@ -187,41 +188,37 @@ const ReferralMintHeroCard = (props: {
  * @param props - Referral overview DTO.
  * @returns Responsive 4-column stat cards grid.
  */
-const ReferralStatsGrid = (props: { overview: MyReferralOverviewResponseDto }) => {
-  const t = useTranslations('Wallet');
+const ReferralStatsGrid = (props: { overview: MyReferralOverviewResponseDto }) => (
+  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+      <p className="text-xs font-semibold text-[#7D828A]">Đã mời</p>
+      <p className="mt-1 text-xl font-extrabold text-[#23272D]">
+        {props.overview.totalInvitedCount}
+      </p>
+    </div>
 
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-        <p className="text-xs font-semibold text-[#7D828A]">{t('ref_stat_invited')}</p>
-        <p className="mt-1 text-xl font-extrabold text-[#23272D]">
-          {props.overview.totalInvitedCount}
-        </p>
-      </div>
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+      <p className="text-xs font-semibold text-[#7D828A]">Đã nhận thưởng</p>
+      <p className="mt-1 text-xl font-extrabold text-[#15803D]">
+        {props.overview.rewardedInvitedCount}
+      </p>
+    </div>
 
-      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-        <p className="text-xs font-semibold text-[#7D828A]">{t('ref_stat_rewarded')}</p>
-        <p className="mt-1 text-xl font-extrabold text-[#15803D]">
-          {props.overview.rewardedInvitedCount}
-        </p>
-      </div>
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+      <p className="text-xs font-semibold text-[#7D828A]">Chờ đủ điều kiện</p>
+      <p className="mt-1 text-xl font-extrabold text-[#7A5300]">
+        {props.overview.pendingInvitedCount}
+      </p>
+    </div>
 
-      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-        <p className="text-xs font-semibold text-[#7D828A]">{t('ref_stat_pending')}</p>
-        <p className="mt-1 text-xl font-extrabold text-[#7A5300]">
-          {props.overview.pendingInvitedCount}
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-        <p className="text-xs font-semibold text-[#7D828A]">{t('ref_stat_coins_earned')}</p>
-        <div className="mt-1.5">
-          <CoinBadge amount={props.overview.totalCoinsEarnedFromReferrals} size="sm" showPlus />
-        </div>
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+      <p className="text-xs font-semibold text-[#7D828A]">Tổng xu nhận</p>
+      <div className="mt-1.5">
+        <CoinBadge amount={props.overview.totalCoinsEarnedFromReferrals} size="sm" showPlus />
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 /**
  * Renders either the Apply Referral Code form (when `appliedReferralCode === null`)
@@ -242,28 +239,26 @@ const ReferralApplySection = (props: {
   onSubmit: () => void;
   onDismissFeedback: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const resolveDomainErrorText = (): string | null => {
     if (!props.applyErrorCode && !props.applyErrorMessage) {
       return null;
     }
     if (props.applyErrorCode === 'REFERRAL_CODE_NOT_FOUND') {
-      return t('ref_err_not_found');
+      return 'Không tìm thấy mã giới thiệu này trong hệ thống.';
     }
     if (props.applyErrorCode === 'REFERRAL_ALREADY_APPLIED') {
-      return t('ref_err_already_applied');
+      return 'Tài khoản của bạn đã áp dụng mã giới thiệu trước đó.';
     }
     if (props.applyErrorCode === 'DUPLICATE_REFERRER_FORBIDDEN') {
-      return t('ref_err_duplicate_referrer');
+      return 'Lượt giới thiệu với người dùng này đã tồn tại.';
     }
     if (props.applyErrorCode === 'SELF_REFERRAL_FORBIDDEN') {
-      return t('ref_err_self_referral');
+      return 'Bạn không thể nhập mã giới thiệu của chính mình.';
     }
     if (props.applyErrorCode === 'REFERRAL_LOOP_DETECTED') {
-      return t('ref_err_loop_detected');
+      return 'Hệ thống phát hiện vòng lặp giới thiệu chéo không hợp lệ.';
     }
-    return props.applyErrorMessage ?? t('ref_err_generic');
+    return props.applyErrorMessage ?? 'Yêu cầu áp mã chưa thể thực hiện lúc này.';
   };
 
   const domainErrorText = resolveDomainErrorText();
@@ -274,13 +269,8 @@ const ReferralApplySection = (props: {
     if (props.lastApplyResult) {
       applySuccessMessage =
         props.lastApplyResult.coinsGrantedNow > 0
-          ? t('ref_apply_success_coins_desc', {
-              code: props.lastApplyResult.referralCode,
-              coins: formatCoinAmount(props.lastApplyResult.coinsGrantedNow),
-            })
-          : t('ref_apply_success_pending_desc', {
-              code: props.lastApplyResult.referralCode,
-            });
+          ? `Đã ghi nhận mã ${props.lastApplyResult.referralCode} và cộng ngay +${formatCoinAmount(props.lastApplyResult.coinsGrantedNow)} xu vào Ví Gift Coin của bạn.`
+          : `Đã ghi nhận mã ${props.lastApplyResult.referralCode}. Phần thưởng sẽ tự động cộng khi hoàn tất điều kiện hợp lệ.`;
     }
 
     return (
@@ -288,16 +278,16 @@ const ReferralApplySection = (props: {
         <Toast
           isOpen={Boolean(props.lastApplyResult)}
           variant="success"
-          title={t('ref_apply_success_title')}
+          title="Áp dụng mã giới thiệu thành công"
           message={applySuccessMessage}
           onClose={props.onDismissFeedback}
         />
 
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-bold text-[#15803D]">{t('ref_applied_card_title')}</p>
+            <p className="text-sm font-bold text-[#15803D]">Đã liên kết người giới thiệu</p>
             <p className="mt-0.5 text-xs font-medium text-[#15803D]">
-              {t('ref_applied_card_desc', { code: props.overview.appliedReferralCode })}
+              {`Tài khoản của bạn đã áp dụng mã ${props.overview.appliedReferralCode}.`}
             </p>
           </div>
           <Badge variant="success">{props.overview.appliedReferralCode}</Badge>
@@ -308,13 +298,15 @@ const ReferralApplySection = (props: {
 
   return (
     <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:p-5">
-      <h4 className="text-sm font-bold text-[#23272D]">{t('ref_apply_section_title')}</h4>
-      <p className="mt-1 text-xs font-medium text-[#7D828A]">{t('ref_apply_section_desc')}</p>
+      <h4 className="text-sm font-bold text-[#23272D]">Bạn có mã giới thiệu từ bạn bè?</h4>
+      <p className="mt-1 text-xs font-medium text-[#7D828A]">
+        Mỗi tài khoản chỉ được áp dụng một mã giới thiệu duy nhất.
+      </p>
 
       <Toast
         isOpen={Boolean(domainErrorText)}
         variant="error"
-        title={t('ref_err_title')}
+        title="Không thể áp dụng mã giới thiệu"
         message={domainErrorText ?? ''}
         onClose={props.onDismissFeedback}
       />
@@ -334,7 +326,7 @@ const ReferralApplySection = (props: {
             onChange={(e) => {
               props.onChangeCode(e.target.value);
             }}
-            placeholder={t('ref_apply_placeholder')}
+            placeholder="Nhập mã giới thiệu (4–32 ký tự)"
             maxLength={32}
             className={`h-11 w-full rounded-full bg-[#FCF9F2] px-4 font-mono text-sm font-semibold text-[#23272D] transition-colors outline-none placeholder:font-sans placeholder:font-normal placeholder:text-[#7D828A] ${
               props.validationError
@@ -354,10 +346,10 @@ const ReferralApplySection = (props: {
           variant="primary"
           size="md"
           isLoading={props.isSubmitting}
-          loadingText={t('ref_apply_submitting')}
+          loadingText="Đang kiểm tra..."
           disabled={policyDisabled || props.codeInput.trim().length === 0}
         >
-          {t('ref_apply_submit_btn')}
+          Áp dụng mã
         </Button>
       </form>
     </div>
@@ -387,8 +379,6 @@ const ReferralOverviewContent = (props: {
   onSubmitCode: () => void;
   onDismissFeedback: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoading && !props.overview) {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
@@ -416,8 +406,8 @@ const ReferralOverviewContent = (props: {
       {isPolicyPaused && (
         <InlineAlert
           variant="warning"
-          title={t('ref_policy_paused_title')}
-          message={t('ref_policy_paused_desc')}
+          title="Chương trình giới thiệu đang tạm ngưng"
+          message="Chính sách thưởng giới thiệu hiện đang tạm khóa hoặc bảo trì từ hệ thống."
         />
       )}
 
@@ -458,7 +448,6 @@ const ReferralOverviewContent = (props: {
  * @returns Controlled `Modal` (`size="lg"`) with overview and `onBack` history screens.
  */
 export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) => {
-  const t = useTranslations('Wallet');
   const dispatch = useAppDispatch();
 
   const referralScreen = useAppSelector((state) => state.referralVoucher.referralScreen);
@@ -531,8 +520,8 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: t('quest_referral_title'),
-          text: `${t('quest_referral_title')} (${overview.referralCode})`,
+          title: 'Mời bạn bè nhận xu',
+          text: `Mời bạn bè nhận xu (${overview.referralCode})`,
           url: inviteUrl,
         });
         return;
@@ -546,13 +535,17 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
   const handleSubmitApplyCode = async () => {
     const trimmed = codeInput.trim();
     if (!isValidReferralCode(trimmed)) {
-      setValidationError(t('ref_err_invalid_format'));
+      setValidationError(
+        'Mã giới thiệu gồm 4–32 ký tự chữ, số, dấu gạch ngang (-) hoặc gạch dưới (_).',
+      );
       return;
     }
 
     const parsed = ApplyReferralValidation.safeParse({ referralCode: trimmed });
     if (!parsed.success) {
-      setValidationError(t('ref_err_invalid_format'));
+      setValidationError(
+        'Mã giới thiệu gồm 4–32 ký tự chữ, số, dấu gạch ngang (-) hoặc gạch dưới (_).',
+      );
       return;
     }
 
@@ -580,10 +573,14 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
             }
           : undefined
       }
-      backLabel={t('ref_back_to_overview')}
+      backLabel="Mã mời"
       size="lg"
-      title={isHistoryScreen ? t('ref_history_title') : t('quest_referral_title')}
-      subtitle={isHistoryScreen ? t('ref_history_subtitle') : t('ref_modal_subtitle')}
+      title={isHistoryScreen ? 'Lịch sử giới thiệu bạn bè' : 'Mời bạn bè nhận xu'}
+      subtitle={
+        isHistoryScreen
+          ? 'Theo dõi trạng thái xét duyệt và số xu nhận được từ các lượt giới thiệu.'
+          : 'Chia sẻ mã mời cá nhân để bạn và người được mời cùng nhận thưởng Gift Coin.'
+      }
       headerExtra={
         isHistoryScreen ? undefined : (
           <Button
@@ -593,7 +590,7 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
               dispatch(setReferralScreen('history'));
             }}
           >
-            {t('ref_open_history_btn')}
+            Lịch sử giới thiệu
           </Button>
         )
       }
@@ -615,10 +612,10 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
                 dispatch(setReferralScreen('history'));
               }}
             >
-              {t('ref_open_history_btn')}
+              Lịch sử giới thiệu
             </Button>
             <Button variant="primary" size="md" onClick={props.onClose}>
-              {t('slot_close_action')}
+              Quay lại Ví Gift Coin
             </Button>
           </div>
         )
@@ -643,9 +640,9 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
           <Toast
             isOpen={Boolean(overviewError)}
             variant="error"
-            title={t('ref_overview_err_title')}
+            title="Không thể tải thông tin giới thiệu"
             message={overviewError ?? ''}
-            actionLabel={t('ref_retry_action')}
+            actionLabel="Tải lại"
             onActionClick={() => {
               void dispatch(fetchMyReferralOverview());
             }}

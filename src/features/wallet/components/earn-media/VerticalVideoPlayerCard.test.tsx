@@ -1,10 +1,8 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import type { VideoFeedItemDto } from '@/features/wallet/types/earnMedia.types';
-import messages from '@/locales/vi.json';
 import { VerticalVideoPlayerCard } from './VerticalVideoPlayerCard';
 
 const buildVideoItem = (videoId: string, displayOrder: number): VideoFeedItemDto => ({
@@ -29,7 +27,7 @@ const FeedHarness = () => {
 
   return (
     <StrictMode>
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <button
           type="button"
           onClick={() => {
@@ -51,7 +49,7 @@ const FeedHarness = () => {
             onReachedEnd={vi.fn<() => void>()}
           />
         ))}
-      </NextIntlClientProvider>
+      </>
     </StrictMode>
   );
 };

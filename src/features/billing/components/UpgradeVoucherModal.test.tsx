@@ -1,9 +1,7 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import type { SubscriptionPlanDto } from '@/features/billing/types';
-import messages from '@/locales/vi.json';
 import { UpgradeVoucherModal } from './UpgradeVoucherModal';
 
 const mockYearlyPlan: SubscriptionPlanDto = {
@@ -31,41 +29,35 @@ describe(UpgradeVoucherModal, () => {
     const onContinue = vi.fn<(couponCode: string) => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <UpgradeVoucherModal
-          isOpen
-          plan={mockYearlyPlan}
-          isSubmitting={false}
-          submittingAction={null}
-          isVoucherLoading={false}
-          voucherPreview={null}
-          voucherErrorMessage={null}
-          checkoutErrorCode={null}
-          checkoutErrorMessage={null}
-          onClose={vi.fn<() => void>()}
-          onPreviewVoucher={vi
-            .fn<(couponCode: string) => Promise<boolean>>()
-            .mockResolvedValue(true)}
-          onClearVoucher={vi.fn<() => void>()}
-          onDismissCheckoutError={vi.fn<() => void>()}
-          onSkip={onSkip}
-          onContinue={onContinue}
-          onGoManageSubscription={vi.fn<() => void>()}
-        />
-      </NextIntlClientProvider>,
+      <UpgradeVoucherModal
+        isOpen
+        plan={mockYearlyPlan}
+        isSubmitting={false}
+        submittingAction={null}
+        isVoucherLoading={false}
+        voucherPreview={null}
+        voucherErrorMessage={null}
+        checkoutErrorCode={null}
+        checkoutErrorMessage={null}
+        onClose={vi.fn<() => void>()}
+        onPreviewVoucher={vi.fn<(couponCode: string) => Promise<boolean>>().mockResolvedValue(true)}
+        onClearVoucher={vi.fn<() => void>()}
+        onDismissCheckoutError={vi.fn<() => void>()}
+        onSkip={onSkip}
+        onContinue={onContinue}
+        onGoManageSubscription={vi.fn<() => void>()}
+      />,
     );
 
-    await expect
-      .element(page.getByRole('heading', { name: messages.Billing.voucher_modal_title }))
-      .toBeVisible();
+    await expect.element(page.getByRole('heading', { name: 'Nhập mã giảm giá' })).toBeVisible();
     await expect.element(page.getByText(mockYearlyPlan.name)).toBeVisible();
 
     const continueBtn = page.getByRole('button', {
-      name: messages.Billing.voucher_modal_continue_btn,
+      name: 'Tiếp tục',
     });
     await expect.element(continueBtn).toBeDisabled();
 
-    await page.getByRole('button', { name: messages.Billing.voucher_modal_skip_btn }).click();
+    await page.getByRole('button', { name: 'Bỏ qua' }).click();
 
     expect(onSkip).toHaveBeenCalledOnce();
     expect(onContinue).not.toHaveBeenCalled();
@@ -78,33 +70,31 @@ describe(UpgradeVoucherModal, () => {
     const onContinue = vi.fn<(couponCode: string) => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <UpgradeVoucherModal
-          isOpen
-          plan={mockYearlyPlan}
-          isSubmitting={false}
-          submittingAction={null}
-          isVoucherLoading={false}
-          voucherPreview={null}
-          voucherErrorMessage={null}
-          checkoutErrorCode={null}
-          checkoutErrorMessage={null}
-          onClose={vi.fn<() => void>()}
-          onPreviewVoucher={onPreviewVoucher}
-          onClearVoucher={vi.fn<() => void>()}
-          onDismissCheckoutError={vi.fn<() => void>()}
-          onSkip={vi.fn<() => void>()}
-          onContinue={onContinue}
-          onGoManageSubscription={vi.fn<() => void>()}
-        />
-      </NextIntlClientProvider>,
+      <UpgradeVoucherModal
+        isOpen
+        plan={mockYearlyPlan}
+        isSubmitting={false}
+        submittingAction={null}
+        isVoucherLoading={false}
+        voucherPreview={null}
+        voucherErrorMessage={null}
+        checkoutErrorCode={null}
+        checkoutErrorMessage={null}
+        onClose={vi.fn<() => void>()}
+        onPreviewVoucher={onPreviewVoucher}
+        onClearVoucher={vi.fn<() => void>()}
+        onDismissCheckoutError={vi.fn<() => void>()}
+        onSkip={vi.fn<() => void>()}
+        onContinue={onContinue}
+        onGoManageSubscription={vi.fn<() => void>()}
+      />,
     );
 
-    const input = page.getByRole('textbox', { name: messages.Billing.coupon_label });
+    const input = page.getByRole('textbox', { name: 'Mã giảm giá' });
     await input.fill('  vip10  ');
 
     const continueBtn = page.getByRole('button', {
-      name: messages.Billing.voucher_modal_continue_btn,
+      name: 'Tiếp tục',
     });
     await expect.element(continueBtn).toBeEnabled();
     await continueBtn.click();

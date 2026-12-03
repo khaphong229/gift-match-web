@@ -1,11 +1,9 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { Provider } from 'react-redux';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { withdrawalService } from '@/features/wallet/services/withdrawalService';
 import type { BankAccountItemDto } from '@/features/wallet/types/withdrawal.types';
-import messages from '@/locales/vi.json';
 import { makeStore } from '@/stores/store';
 import { BankAccountsManagerModal } from './BankAccountsManagerModal';
 
@@ -53,9 +51,7 @@ describe(BankAccountsManagerModal, () => {
     const store = makeStore();
     await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
-        </NextIntlClientProvider>
+        <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
       </Provider>,
     );
 
@@ -95,9 +91,7 @@ describe(BankAccountsManagerModal, () => {
     const store = makeStore();
     await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
-        </NextIntlClientProvider>
+        <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
       </Provider>,
     );
 
@@ -167,9 +161,7 @@ describe(BankAccountsManagerModal, () => {
     const store = makeStore();
     await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
-        </NextIntlClientProvider>
+        <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
       </Provider>,
     );
 
@@ -213,9 +205,7 @@ describe(BankAccountsManagerModal, () => {
     const store = makeStore();
     await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
-        </NextIntlClientProvider>
+        <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
       </Provider>,
     );
 

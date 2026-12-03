@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { Toast } from '@/components/ui';
@@ -100,8 +99,6 @@ const WalletFeedbackBanners = (props: {
   onRetryOverview: () => void;
   onDismiss: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const hasAnyBanner =
     Boolean(props.overviewError) ||
     Boolean(props.checkinSubmitError) ||
@@ -117,7 +114,7 @@ const WalletFeedbackBanners = (props: {
       <Toast
         isOpen={Boolean(props.overviewError)}
         variant="error"
-        title={t('overview_error_title')}
+        title="Không thể đồng bộ Ví Gift Coin"
         message={props.overviewError ?? ''}
         onActionClick={props.onRetryOverview}
         onClose={props.onDismiss}
@@ -126,13 +123,11 @@ const WalletFeedbackBanners = (props: {
       <Toast
         isOpen={props.lastCheckinCoinsEarned !== null}
         variant="success"
-        title={t('checkin_success_title')}
+        title="Điểm danh thành công!"
         message={
           props.lastCheckinCoinsEarned === null
             ? ''
-            : t('checkin_success_desc', {
-                coins: formatCoinAmount(props.lastCheckinCoinsEarned),
-              })
+            : `Bạn vừa nhận +${formatCoinAmount(props.lastCheckinCoinsEarned)} Xu vào số dư khả dụng.`
         }
         onClose={props.onDismiss}
       />
@@ -140,15 +135,15 @@ const WalletFeedbackBanners = (props: {
       <Toast
         isOpen={props.alreadyCheckedInNotice}
         variant="info"
-        title={t('checkin_already_title')}
-        message={t('checkin_already_desc')}
+        title="Bạn đã điểm danh hôm nay"
+        message="Quay lại vào ngày mai để tiếp tục nối dài chuỗi ngày nhận thưởng nhé!"
         onClose={props.onDismiss}
       />
 
       <Toast
         isOpen={Boolean(props.checkinSubmitError)}
         variant="error"
-        title={t('checkin_error_title')}
+        title="Chưa thể điểm danh"
         message={props.checkinSubmitError ?? ''}
         onClose={props.onDismiss}
       />
@@ -289,7 +284,6 @@ const WalletModalCoordinator = (props: {
  * @returns Complete Gift Coin Wallet Hub wrapped in `UserLayout`.
  */
 export const WalletHubView = () => {
-  const t = useTranslations('Wallet');
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
@@ -385,10 +379,11 @@ export const WalletHubView = () => {
     <UserLayout activeNav="coin" coinBalance={balances.availableCoin}>
       <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
         <div>
-          <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('hub_eyebrow')}</span>
-          <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>{t('hub_title')}</h1>
+          <span className={CLIENT_BILLING_EYEBROW_CLASS}>TRUNG TÂM GIFT COIN</span>
+          <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Ví Gift Coin của bạn</h1>
           <p className="mt-1.5 text-base font-medium text-[#7D828A] sm:text-lg">
-            {t('hub_subtitle')}
+            Điểm danh chuỗi ngày, hoàn thành nhiệm vụ hàng ngày và theo dõi minh bạch mọi biến động
+            số dư.
           </p>
         </div>
 

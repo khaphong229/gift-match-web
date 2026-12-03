@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { AppIcon, CheckIcon, CloseIcon, GigiMascot } from '@/components/icons';
 import { Button } from './Button';
@@ -53,7 +52,6 @@ export const InlineAlert = (props: {
   onClose?: () => void;
   className?: string;
 }) => {
-  const t = useTranslations('CommonUI');
   const style = alertStyles[props.variant];
 
   return (
@@ -95,7 +93,7 @@ export const InlineAlert = (props: {
           onClick={props.onActionClick}
           className="shrink-0"
         >
-          {props.actionLabel ?? (props.variant === 'error' ? t('retry') : t('view'))}
+          {props.actionLabel ?? (props.variant === 'error' ? 'Thử lại' : 'Xem')}
         </Button>
       )}
 
@@ -103,7 +101,7 @@ export const InlineAlert = (props: {
         <button
           type="button"
           onClick={props.onClose}
-          aria-label={t('cancel')}
+          aria-label="Hủy"
           className="shrink-0 cursor-pointer rounded-full p-1 text-[#7D828A] hover:text-[#23272D]"
         >
           <CloseIcon size={16} />

@@ -1,9 +1,7 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import type { SwipeCatalogProduct } from '@/features/wallet/types/earnMedia.types';
-import messages from '@/locales/vi.json';
 import { GiftMatchMascotReward } from './GiftMatchMascotReward';
 import { GiftSwipeCard } from './GiftSwipeCard';
 
@@ -24,18 +22,16 @@ describe('Gift swipe TikTok components', () => {
       const onToggleWishlist = vi.fn<(productId: number) => void>();
 
       await render(
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <div className="h-[640px] w-[360px]">
-            <GiftSwipeCard
-              product={sampleGift}
-              slideIndex={0}
-              isTracking
-              isRewarded={false}
-              isWishlisted={false}
-              onToggleWishlist={onToggleWishlist}
-            />
-          </div>
-        </NextIntlClientProvider>,
+        <div className="h-[640px] w-[360px]">
+          <GiftSwipeCard
+            product={sampleGift}
+            slideIndex={0}
+            isTracking
+            isRewarded={false}
+            isWishlisted={false}
+            onToggleWishlist={onToggleWishlist}
+          />
+        </div>,
       );
 
       await expect.element(page.getByText(sampleGift.title)).toBeVisible();
@@ -48,21 +44,19 @@ describe('Gift swipe TikTok components', () => {
       const onToggleWishlist = vi.fn<(productId: number) => void>();
 
       await render(
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <div className="h-[640px] w-[360px]">
-            <GiftSwipeCard
-              product={sampleGift}
-              slideIndex={1}
-              isTracking={false}
-              isRewarded
-              isWishlisted={false}
-              onToggleWishlist={onToggleWishlist}
-            />
-          </div>
-        </NextIntlClientProvider>,
+        <div className="h-[640px] w-[360px]">
+          <GiftSwipeCard
+            product={sampleGift}
+            slideIndex={1}
+            isTracking={false}
+            isRewarded
+            isWishlisted={false}
+            onToggleWishlist={onToggleWishlist}
+          />
+        </div>,
       );
 
-      await page.getByRole('button', { name: messages.CommonUI.save_to_wishlist }).click();
+      await page.getByRole('button', { name: 'Lưu vào wishlist' }).click();
 
       expect(onToggleWishlist).toHaveBeenCalledExactlyOnceWith(101);
       await expect.element(page.getByText('Đã nhận xu')).toBeVisible();
@@ -74,22 +68,20 @@ describe('Gift swipe TikTok components', () => {
       const onPressMascot = vi.fn<() => void>();
 
       await render(
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <div className="relative h-40 w-80 bg-black">
-            <GiftMatchMascotReward
-              ringProgress={1}
-              isAnimatingProgress={false}
-              coinReward={10}
-              eligibleToClaim
-              isRewarded={false}
-              isClaiming={false}
-              celebrationKey={null}
-              celebrationCoins={null}
-              transientHint={null}
-              onPressMascot={onPressMascot}
-            />
-          </div>
-        </NextIntlClientProvider>,
+        <div className="relative h-40 w-80 bg-black">
+          <GiftMatchMascotReward
+            ringProgress={1}
+            isAnimatingProgress={false}
+            coinReward={10}
+            eligibleToClaim
+            isRewarded={false}
+            isClaiming={false}
+            celebrationKey={null}
+            celebrationCoins={null}
+            transientHint={null}
+            onPressMascot={onPressMascot}
+          />
+        </div>,
       );
 
       expect(onPressMascot).not.toHaveBeenCalled();

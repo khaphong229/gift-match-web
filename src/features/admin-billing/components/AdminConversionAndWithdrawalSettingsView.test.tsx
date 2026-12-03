@@ -1,12 +1,10 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { NextIntlClientProvider } from 'next-intl';
 import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { adminBillingService } from '@/features/admin-billing/services/adminBillingService';
 import { adminBillingReducer } from '@/features/admin-billing/slices/adminBillingSlice';
-import messages from '@/locales/vi.json';
 import { AdminConversionAndWithdrawalSettingsView } from './AdminConversionAndWithdrawalSettingsView';
 
 const buildStore = () =>
@@ -115,14 +113,12 @@ describe('Unified AdminConversionAndWithdrawalSettingsView', () => {
     const store = buildStore();
     const screen = await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <AdminConversionAndWithdrawalSettingsView />
-        </NextIntlClientProvider>
+        <AdminConversionAndWithdrawalSettingsView />
       </Provider>,
     );
 
     // Wait for newer withdrawal settings maxCoinAmount (100000) to populate the single unified input
-    const maxCoinInput = page.getByLabelText(`${messages.AdminBilling.conv_field_max_coin} *`);
+    const maxCoinInput = page.getByLabelText(`Xu tối đa / lệnh *`);
     await expect.element(maxCoinInput).toHaveValue(100_000);
 
     // Ensure duplicate inputs do not exist (only 1 min/max coin input and 0 legacy conv-min/max inputs)
@@ -134,10 +130,8 @@ describe('Unified AdminConversionAndWithdrawalSettingsView', () => {
     ]).toStrictEqual([1, 1, 0, 0]);
 
     await maxCoinInput.fill('150000');
-    await page
-      .getByLabelText(messages.AdminBilling.common_audit_reason)
-      .fill('Đồng bộ hạn mức mới');
-    await page.getByRole('button', { name: messages.AdminBilling.conv_save_new_rule_btn }).click();
+    await page.getByLabelText('Lý do thay đổi (nhật ký kiểm toán)').fill('Đồng bộ hạn mức mới');
+    await page.getByRole('button', { name: 'Lưu quy tắc quy đổi mới' }).click();
 
     await vi.waitFor(() => {
       expect(updateSettingsSpy).toHaveBeenCalledOnce();

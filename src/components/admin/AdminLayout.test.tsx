@@ -1,9 +1,7 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { Provider } from 'react-redux';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import messages from '@/locales/vi.json';
 import { makeStore } from '@/stores/store';
 import { AdminHeader } from './AdminHeader';
 import { AdminLayout } from './AdminLayout';
@@ -25,11 +23,7 @@ vi.mock(import('next/navigation'), () => ({
 describe('Admin layout components', () => {
   describe('Sidebar element', () => {
     it('renders brand identity and main navigation links including payments and campaigns', async () => {
-      await render(
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <AdminSidebar />
-        </NextIntlClientProvider>,
-      );
+      await render(<AdminSidebar />);
 
       await expect.element(page.getByText('Bảng điều khiển').first()).toBeVisible();
       await expect.element(page.getByText('Quản lý sản phẩm & Quà').first()).toBeVisible();
@@ -58,11 +52,9 @@ describe('Admin layout components', () => {
     it('wraps children inside sidebar and header layout', async () => {
       await render(
         <Provider store={makeStore()}>
-          <NextIntlClientProvider locale="vi" messages={messages}>
-            <AdminLayout title="Tiêu đề mẫu" skipAuthCheck>
-              <div>Nội dung trang quản trị</div>
-            </AdminLayout>
-          </NextIntlClientProvider>
+          <AdminLayout title="Tiêu đề mẫu" skipAuthCheck>
+            <div>Nội dung trang quản trị</div>
+          </AdminLayout>
         </Provider>,
       );
 

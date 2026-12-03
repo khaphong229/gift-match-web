@@ -8,7 +8,6 @@
  *   bật/tắt nhanh `PUBLISHED` / `UNPUBLISHED`, cấu hình chung xem video và xóa qua `AdminDeleteConfirmModal`.
  */
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
@@ -122,7 +121,6 @@ const isUploadedThumbnailPayload = (
  * @returns Admin Reward Videos view.
  */
 export const AdminRewardVideosView = () => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const videosState = useAppSelector((state) => state.adminBilling.rewardVideos);
@@ -203,7 +201,7 @@ export const AdminRewardVideosView = () => {
 
   return (
     <AdminBillingShell
-      title={t('videos_page_title')}
+      title="Quản lý video nhận xu & cấu hình xem"
       actions={
         <>
           <Button
@@ -215,7 +213,7 @@ export const AdminRewardVideosView = () => {
               setSettingsOpen(true);
             }}
           >
-            {t('videos_open_settings_btn')}
+            Cấu hình xem video
           </Button>
           <Button
             variant="primary"
@@ -228,7 +226,7 @@ export const AdminRewardVideosView = () => {
               setFormOpen(true);
             }}
           >
-            {t('videos_create_btn')}
+            Đăng tải video mới
           </Button>
         </>
       }
@@ -236,27 +234,23 @@ export const AdminRewardVideosView = () => {
       {settings && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-            <p className="text-xs font-semibold text-[#7D828A]">
-              {t('videos_settings_enabled_label')}
-            </p>
+            <p className="text-xs font-semibold text-[#7D828A]">Bật tính năng xem video nhận xu</p>
             <div className="mt-1">
               <Badge variant={settings.enabled ? 'success' : 'neutral'}>
-                {settings.enabled ? t('common_enabled') : t('common_disabled')}
+                {settings.enabled ? 'Đang bật' : 'Đang tắt'}
               </Badge>
             </div>
           </div>
           <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-            <p className="text-xs font-semibold text-[#7D828A]">
-              {t('videos_settings_max_free_views')}
-            </p>
+            <p className="text-xs font-semibold text-[#7D828A]">Lượt nhận xu miễn phí / ngày</p>
             <p className="mt-1 text-sm font-extrabold text-[#EF6B5B]">
-              {t('videos_kpi_free_views_value', { count: settings.maxViewsPerDay })}
+              {`${settings.maxViewsPerDay} lượt / ngày`}
             </p>
           </div>
           <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-            <p className="text-xs font-semibold text-[#7D828A]">{t('videos_kpi_lifetime_rule')}</p>
+            <p className="text-xs font-semibold text-[#7D828A]">Giới hạn mỗi video</p>
             <p className="mt-1 text-sm font-extrabold text-[#EF6B5B]">
-              {t('videos_kpi_lifetime_value')}
+              1 lần / 1 tài khoản / 1 ngày
             </p>
           </div>
         </div>
@@ -265,9 +259,9 @@ export const AdminRewardVideosView = () => {
       <Toast
         isOpen={Boolean(videosState.error)}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={videosState.error ?? ''}
-        actionLabel={t('common_retry')}
+        actionLabel="Tải lại"
         onActionClick={() => {
           void dispatch(
             fetchAdminRewardVideos({
@@ -289,7 +283,7 @@ export const AdminRewardVideosView = () => {
             <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
               <SearchInput
                 value={search}
-                placeholder={t('videos_search_placeholder')}
+                placeholder="Tìm theo tiêu đề hoặc mã video..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -310,7 +304,7 @@ export const AdminRewardVideosView = () => {
 
             <select
               value={statusFilter}
-              aria-label={t('common_status')}
+              aria-label="Trạng thái"
               onChange={(e) => {
                 const v = e.target.value;
                 setPage(1);
@@ -328,12 +322,12 @@ export const AdminRewardVideosView = () => {
               }}
               className={ADMIN_FILTER_SELECT_CLASS}
             >
-              <option value="ALL">{t('videos_filter_status_all')}</option>
-              <option value="PUBLISHED">{t('status_published')}</option>
-              <option value="DRAFT">{t('status_draft')}</option>
-              <option value="PAUSED">{t('status_paused')}</option>
-              <option value="UNPUBLISHED">{t('status_unpublished')}</option>
-              <option value="ARCHIVED">{t('status_archived')}</option>
+              <option value="ALL">Tất cả trạng thái video</option>
+              <option value="PUBLISHED">Đã xuất bản</option>
+              <option value="DRAFT">Bản nháp</option>
+              <option value="PAUSED">Tạm dừng</option>
+              <option value="UNPUBLISHED">Đã gỡ xuất bản</option>
+              <option value="ARCHIVED">Đã lưu trữ</option>
             </select>
           </div>
         }
@@ -352,9 +346,9 @@ export const AdminRewardVideosView = () => {
             <EmptyState
               mascotVariant="empty"
               mascotSize={92}
-              title={t('videos_empty_title')}
-              description={t('videos_empty_desc')}
-              actionLabel={t('videos_create_btn')}
+              title="Chưa có video nhận xu"
+              description="Đăng tải các video dọc ngắn để người dùng xem hết 100% thời lượng nhận xu thưởng."
+              actionLabel="Đăng tải video mới"
               onActionClick={() => {
                 dispatch(clearUploadedRewardVideo());
                 setEditingVideo(null);
@@ -369,12 +363,12 @@ export const AdminRewardVideosView = () => {
             <table className={ADMIN_TABLE_CLASS}>
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('videos_col_video')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('videos_field_duration')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('videos_field_reward_coin')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_version')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Video nhận xu</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Thời lượng (giây)</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Xu thưởng</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Phiên bản</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECE6DA]">
@@ -391,7 +385,7 @@ export const AdminRewardVideosView = () => {
                               setPreviewVideo(video);
                             }}
                             className="relative flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#ECE6DA] bg-[#23272D] text-white"
-                            aria-label={t('videos_preview_btn')}
+                            aria-label="Xem thử"
                           >
                             {video.thumbnailUrl ? (
                               <>
@@ -441,14 +435,14 @@ export const AdminRewardVideosView = () => {
                         v{video.version}
                       </td>
                       <td
-                        aria-label={t('common_actions')}
+                        aria-label="Thao tác"
                         className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
                       >
                         <div className="flex flex-nowrap items-center justify-end gap-1.5">
                           <IconButton
                             icon="play"
                             variant="neutral"
-                            label={t('videos_preview_btn')}
+                            label="Xem thử"
                             onClick={() => {
                               setPreviewVideo(video);
                             }}
@@ -457,11 +451,7 @@ export const AdminRewardVideosView = () => {
                             <IconButton
                               icon={video.status === 'PUBLISHED' ? 'eye-off' : 'globe'}
                               variant={video.status === 'PUBLISHED' ? 'warning' : 'success'}
-                              label={
-                                video.status === 'PUBLISHED'
-                                  ? t('videos_unpublish_btn')
-                                  : t('videos_publish_btn')
-                              }
+                              label={video.status === 'PUBLISHED' ? 'Gỡ xuất bản' : 'Xuất bản'}
                               onClick={() => {
                                 handleQuickPublishToggle(video);
                               }}
@@ -470,7 +460,7 @@ export const AdminRewardVideosView = () => {
                           <IconButton
                             icon="edit"
                             variant="primary"
-                            label={t('common_edit')}
+                            label="Chỉnh sửa"
                             onClick={() => {
                               dispatch(clearAdminModuleErrors());
                               dispatch(clearUploadedRewardVideo());
@@ -481,7 +471,7 @@ export const AdminRewardVideosView = () => {
                           <IconButton
                             icon="trash"
                             variant="danger"
-                            label={t('common_delete')}
+                            label="Xóa"
                             onClick={() => {
                               dispatch(
                                 requestAdminDeleteConfirm({

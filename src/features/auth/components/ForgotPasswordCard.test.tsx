@@ -1,10 +1,8 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import { authApi } from '@/features/auth/services/authApi';
 import { ApiError } from '@/libs/AxiosClient';
-import messages from '@/locales/vi.json';
 import { ForgotPasswordCard } from './ForgotPasswordCard';
 
 describe('ForgotPasswordCard component', () => {
@@ -13,11 +11,7 @@ describe('ForgotPasswordCard component', () => {
   });
 
   it('renders heading, email field and submit button', async () => {
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <ForgotPasswordCard />
-      </NextIntlClientProvider>,
-    );
+    await render(<ForgotPasswordCard />);
 
     await expect.element(page.getByText('GiGi xác nhận').first()).toBeVisible();
     await expect.element(page.getByText('Quên mật khẩu').first()).toBeVisible();
@@ -26,11 +20,7 @@ describe('ForgotPasswordCard component', () => {
   });
 
   it('shows validation error when email is empty', async () => {
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <ForgotPasswordCard />
-      </NextIntlClientProvider>,
-    );
+    await render(<ForgotPasswordCard />);
 
     const submitBtn = page.getByRole('button', { name: 'Xác nhận' });
     await submitBtn.click();
@@ -39,11 +29,7 @@ describe('ForgotPasswordCard component', () => {
   });
 
   it('shows validation error when email format is invalid', async () => {
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <ForgotPasswordCard />
-      </NextIntlClientProvider>,
-    );
+    await render(<ForgotPasswordCard />);
 
     const input = page.getByPlaceholder('Nhập email của bạn');
     const submitBtn = page.getByRole('button', { name: 'Xác nhận' });
@@ -57,11 +43,7 @@ describe('ForgotPasswordCard component', () => {
   it('submits successfully and displays success message', async () => {
     const forgotSpy = vi.spyOn(authApi, 'forgotPassword').mockResolvedValueOnce();
 
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <ForgotPasswordCard />
-      </NextIntlClientProvider>,
-    );
+    await render(<ForgotPasswordCard />);
 
     const input = page.getByPlaceholder('Nhập email của bạn');
     const submitBtn = page.getByRole('button', { name: 'Xác nhận' });
@@ -94,11 +76,7 @@ describe('ForgotPasswordCard component', () => {
       }),
     );
 
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <ForgotPasswordCard />
-      </NextIntlClientProvider>,
-    );
+    await render(<ForgotPasswordCard />);
 
     const input = page.getByPlaceholder('Nhập email của bạn');
     const submitBtn = page.getByRole('button', { name: 'Xác nhận' });

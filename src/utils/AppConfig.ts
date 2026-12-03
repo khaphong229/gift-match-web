@@ -1,28 +1,11 @@
-import { enUS, frFR, viVN } from '@clerk/localizations';
-import type { LocalizationResource } from '@clerk/shared/types';
-import type { LocalePrefixMode } from 'next-intl/routing';
+import { viVN } from '@clerk/localizations';
 
-/** Locale prefix strategy for next-intl routing. */
-const localePrefix: LocalePrefixMode = 'as-needed';
-
-/** Centralized application configuration for GiftMatch Web. */
+/** Centralized application configuration for GiftMatch Web (Vietnamese-only). */
 export const AppConfig = {
   name: 'GiftMatch',
-  i18n: {
-    locales: ['vi', 'en', 'fr'],
-    defaultLocale: 'vi',
-    localePrefix,
-    localeDetection: false,
-  },
-};
-
-const supportedLocales: Record<string, LocalizationResource> = {
-  vi: viVN,
-  en: enUS,
-  fr: frFR,
-};
+  locale: 'vi',
+} as const;
 
 export const ClerkLocalizations = {
   defaultLocale: viVN,
-  supportedLocales,
 };

@@ -8,7 +8,6 @@
  * - `AdminLuckySpinPublishModal`: Hộp thoại xác nhận xuất bản bản nháp (`POST /admin/lucky-spin/publish`).
  */
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, InlineAlert, Modal, Toast } from '@/components/ui';
@@ -48,7 +47,6 @@ export const AdminLuckySpinConfigModal = (props: {
   onDismissError?: () => void;
   onSubmit: (input: AdminUpdateLuckySpinConfigInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const cfg = props.config;
 
   const [name, setName] = useState(cfg?.name ?? 'Vòng quay GiftMatch');
@@ -76,7 +74,7 @@ export const AdminLuckySpinConfigModal = (props: {
 
     if (!parsed.success) {
       const [issue] = parsed.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -90,14 +88,14 @@ export const AdminLuckySpinConfigModal = (props: {
       isOpen={props.isOpen}
       size="lg"
       onClose={props.onClose}
-      title={t('spin_config_modal_title')}
-      subtitle={t('spin_config_modal_subtitle', { version: cfg?.configVersion ?? 1 })}
+      title="Cấu hình chung vòng quay may mắn"
+      subtitle={`Phiên bản cấu hình v${cfg?.configVersion ?? 1}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -107,7 +105,7 @@ export const AdminLuckySpinConfigModal = (props: {
 
         <div>
           <label htmlFor="spin-cfg-name" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('spin_field_wheel_name')} *
+            Tên chiến dịch vòng quay *
           </label>
           <input
             id="spin-cfg-name"
@@ -131,7 +129,7 @@ export const AdminLuckySpinConfigModal = (props: {
                 }}
                 className="h-4 w-4 accent-[#EF6B5B]"
               />
-              <span>{t('spin_flag_free_enabled')}</span>
+              <span>Cho phép lượt quay miễn phí</span>
             </label>
 
             <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
@@ -143,7 +141,7 @@ export const AdminLuckySpinConfigModal = (props: {
                 }}
                 className="h-4 w-4 accent-[#EF6B5B]"
               />
-              <span>{t('spin_flag_expose_weights')}</span>
+              <span>Công khai tỉ lệ rơi cho người dùng</span>
             </label>
 
             <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D] sm:col-span-2">
@@ -155,15 +153,18 @@ export const AdminLuckySpinConfigModal = (props: {
                 }}
                 className="h-4 w-4 accent-[#EF6B5B]"
               />
-              <span>{t('spin_flag_clone_published')}</span>
+              <span>Sao chép ô quà đang chạy sang bản nháp</span>
             </label>
           </div>
-          <p className="text-[11px] font-medium text-[#7D828A]">{t('spin_free_only_plan_note')}</p>
+          <p className="text-[11px] font-medium text-[#7D828A]">
+            Chỉ cho phép quay bằng lượt miễn phí (không dùng xu để quay). Số lượt miễn phí/ngày đã
+            được cấu hình tại Gói đăng ký (Free / Cao cấp).
+          </p>
         </div>
 
         <div>
           <label htmlFor="spin-cfg-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('common_audit_reason')}
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="spin-cfg-reason"
@@ -178,10 +179,10 @@ export const AdminLuckySpinConfigModal = (props: {
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button type="submit" variant="primary" size="sm" isLoading={props.isSubmitting}>
-            {t('common_save')}
+            Lưu thay đổi
           </Button>
         </div>
       </form>
@@ -206,13 +207,11 @@ const RewardSlotValueField = (props: {
   onChangeExtraSpins: (next: string) => void;
   onChangeVoucherId: (next: string) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
-
   if (props.rewardType === 'COIN') {
     return (
       <div>
         <label htmlFor="spin-slot-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
-          {t('spin_slot_field_coin_amount')} *
+          Số xu thưởng *
         </label>
         <input
           id="spin-slot-coin"
@@ -232,7 +231,7 @@ const RewardSlotValueField = (props: {
     return (
       <div>
         <label htmlFor="spin-slot-extra" className="mb-1 block text-xs font-bold text-[#23272D]">
-          {t('spin_slot_field_extra_spins')} *
+          Số lượt quay cộng thêm *
         </label>
         <input
           id="spin-slot-extra"
@@ -252,7 +251,7 @@ const RewardSlotValueField = (props: {
     return (
       <div>
         <label htmlFor="spin-slot-voucher" className="mb-1 block text-xs font-bold text-[#23272D]">
-          {t('spin_slot_field_voucher')} *
+          Chọn phiếu ưu đãi đang hoạt động *
         </label>
         <select
           id="spin-slot-voucher"
@@ -262,7 +261,7 @@ const RewardSlotValueField = (props: {
           }}
           className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
         >
-          <option value="">{t('spin_slot_select_voucher_placeholder')}</option>
+          <option value="">Chọn chương trình phiếu ưu đãi đang mở...</option>
           {props.activeVouchers.map((voucher) => (
             <option key={voucher.id} value={voucher.id}>
               {voucher.codePrefix} — {voucher.title} ({voucher.availableQuantity})
@@ -307,7 +306,6 @@ export const AdminLuckySpinRewardModal = (props: {
   onDismissError?: () => void;
   onSubmit: (input: AdminUpsertLuckySpinRewardInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const slot = props.editingSlot;
 
   const [name, setName] = useState(slot?.name ?? '');
@@ -353,7 +351,7 @@ export const AdminLuckySpinRewardModal = (props: {
 
     if (!parsed.success) {
       const [issue] = parsed.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -363,7 +361,7 @@ export const AdminLuckySpinRewardModal = (props: {
       ).toFixed(2),
     );
     if (nextTotalPct > MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT) {
-      setValidationError(t('spin_wheels_slot_total_exceeded', { pct: nextTotalPct }));
+      setValidationError(`Tổng tỉ lệ các ô đang bật sẽ là ${nextTotalPct}%, vượt quá 100%.`);
       return;
     }
 
@@ -380,14 +378,14 @@ export const AdminLuckySpinRewardModal = (props: {
       isOpen={props.isOpen}
       size="lg"
       onClose={props.onClose}
-      title={slot ? t('spin_slot_edit_title') : t('spin_slot_create_title')}
-      subtitle={t('spin_slot_modal_subtitle')}
+      title={slot ? 'Chỉnh sửa ô quà bản nháp' : 'Thêm ô quà bản nháp'}
+      subtitle="Tỉ lệ của ô tính theo %, tổng các ô đang bật của một vòng quay không vượt quá 100%."
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -398,7 +396,7 @@ export const AdminLuckySpinRewardModal = (props: {
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
             <label htmlFor="spin-slot-name" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('spin_slot_field_name')} *
+              Tên ô phần thưởng *
             </label>
             <input
               id="spin-slot-name"
@@ -416,7 +414,7 @@ export const AdminLuckySpinRewardModal = (props: {
               htmlFor="spin-slot-label"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('spin_slot_field_label')}
+              Nhãn ngắn trên vòng quay
             </label>
             <input
               id="spin-slot-label"
@@ -433,7 +431,7 @@ export const AdminLuckySpinRewardModal = (props: {
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
             <label htmlFor="spin-slot-type" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('spin_slot_field_type')} *
+              Loại phần thưởng *
             </label>
             <select
               id="spin-slot-type"
@@ -446,10 +444,10 @@ export const AdminLuckySpinRewardModal = (props: {
               }}
               className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
             >
-              <option value="COIN">{t('spin_reward_type_coin')}</option>
-              <option value="VOUCHER">{t('spin_reward_type_voucher')}</option>
-              <option value="EXTRA_SPIN">{t('spin_reward_type_extra_spin')}</option>
-              <option value="NONE">{t('spin_reward_type_none')}</option>
+              <option value="COIN">Xu thưởng</option>
+              <option value="VOUCHER">Phiếu ưu đãi</option>
+              <option value="EXTRA_SPIN">Thêm lượt quay</option>
+              <option value="NONE">Không trúng thưởng</option>
             </select>
           </div>
 
@@ -458,7 +456,7 @@ export const AdminLuckySpinRewardModal = (props: {
               htmlFor="spin-slot-weight"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('spin_slot_field_weight')} *
+              Tỉ lệ rơi (%) *
             </label>
             <input
               id="spin-slot-weight"
@@ -479,7 +477,7 @@ export const AdminLuckySpinRewardModal = (props: {
               htmlFor="spin-slot-order"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('banks_field_display_order')}
+              Thứ tự hiển thị
             </label>
             <input
               id="spin-slot-order"
@@ -514,12 +512,12 @@ export const AdminLuckySpinRewardModal = (props: {
             }}
             className="h-4 w-4 accent-[#EF6B5B]"
           />
-          <span>{t('plans_field_is_active')}</span>
+          <span>Mở bán cho người dùng</span>
         </label>
 
         <div>
           <label htmlFor="spin-slot-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('common_audit_reason')}
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="spin-slot-reason"
@@ -534,10 +532,10 @@ export const AdminLuckySpinRewardModal = (props: {
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button type="submit" variant="primary" size="sm" isLoading={props.isSubmitting}>
-            {t('common_save')}
+            Lưu thay đổi
           </Button>
         </div>
       </form>
@@ -564,7 +562,6 @@ export const AdminLuckySpinPublishModal = (props: {
   onDismissError?: () => void;
   onConfirmPublish: (input: AdminPublishLuckySpinInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const [reason, setReason] = useState('');
 
   return (
@@ -572,14 +569,14 @@ export const AdminLuckySpinPublishModal = (props: {
       isOpen={props.isOpen}
       size="md"
       onClose={props.onClose}
-      title={t('spin_publish_modal_title')}
-      subtitle={t('spin_publish_modal_subtitle')}
+      title="Xuất bản cấu hình vòng quay"
+      subtitle="Vòng quay này sẽ trở thành vòng quay chính thức cho người dùng, vòng quay đang chạy sẽ được lưu trữ."
     >
       <div className="flex flex-col gap-4">
         <Toast
           isOpen={Boolean(props.publishError)}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={props.publishError ?? ''}
           onClose={props.onDismissError}
         />
@@ -588,23 +585,21 @@ export const AdminLuckySpinPublishModal = (props: {
           {props.wheelName !== undefined && (
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="truncate font-extrabold text-[#23272D]">{props.wheelName}</span>
-              <Badge variant="neutral">
-                {t('spin_wheels_version', { version: props.draftVersion ?? 0 })}
-              </Badge>
+              <Badge variant="neutral">{`v${props.draftVersion ?? 0}`}</Badge>
             </div>
           )}
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">{t('spin_kpi_active_slots')}</span>
+            <span className="font-semibold text-[#7D828A]">Số ô nháp đang bật</span>
             <Badge variant="primary">{props.activeSlotCount}</Badge>
           </div>
           {props.totalPct !== undefined && (
             <div className="mt-2 flex items-center justify-between">
-              <span className="font-semibold text-[#7D828A]">{t('spin_wheels_total_label')}</span>
+              <span className="font-semibold text-[#7D828A]">Tổng tỉ lệ đang bật</span>
               <span className="font-extrabold text-[#23272D]">{props.totalPct}%</span>
             </div>
           )}
           <div className="mt-2 flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">{t('spin_kpi_coin_drop_rate')}</span>
+            <span className="font-semibold text-[#7D828A]">Tổng tỉ lệ rơi xu</span>
             <span className="font-extrabold text-[#EF6B5B]">{props.totalCoinProbabilityPct}%</span>
           </div>
         </div>
@@ -614,7 +609,7 @@ export const AdminLuckySpinPublishModal = (props: {
             htmlFor="spin-publish-reason"
             className="mb-1 block text-xs font-bold text-[#23272D]"
           >
-            {t('common_audit_reason')}
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="spin-publish-reason"
@@ -623,14 +618,14 @@ export const AdminLuckySpinPublishModal = (props: {
             onChange={(e) => {
               setReason(e.target.value);
             }}
-            placeholder={t('common_audit_reason_placeholder')}
+            placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
             className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isPublishing}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button
             variant="primary"
@@ -644,7 +639,7 @@ export const AdminLuckySpinPublishModal = (props: {
               });
             }}
           >
-            {t('spin_publish_confirm_btn')}
+            Xác nhận xuất bản
           </Button>
         </div>
       </div>
@@ -669,53 +664,40 @@ export const AdminLuckySpinDeleteWheelModal = (props: {
   onClose: () => void;
   onDismissError?: () => void;
   onConfirm: () => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <Modal
-      isOpen={props.isOpen}
-      size="sm"
-      onClose={props.onClose}
-      title={t('spin_wheels_delete_title')}
-    >
-      <div className="flex flex-col gap-4">
-        <Toast
-          isOpen={props.error !== null}
-          variant="error"
-          title={t('common_error_title')}
-          message={props.error ?? ''}
-          onClose={props.onDismissError}
+}) => (
+  <Modal isOpen={props.isOpen} size="sm" onClose={props.onClose} title="Xóa vòng quay">
+    <div className="flex flex-col gap-4">
+      <Toast
+        isOpen={props.error !== null}
+        variant="error"
+        title="Thao tác không thành công"
+        message={props.error ?? ''}
+        onClose={props.onDismissError}
+      />
+      {props.isPublished && (
+        <InlineAlert
+          variant="warning"
+          title="Đang xuất bản"
+          message="Vòng quay này đang được xuất bản cho người dùng. Sau khi xóa, người dùng sẽ tạm thời chưa thể quay cho đến khi bạn xuất bản vòng quay khác."
         />
-        {props.isPublished && (
-          <InlineAlert
-            variant="warning"
-            title={t('spin_wheels_status_published')}
-            message={t('spin_wheels_delete_published_warning')}
-          />
-        )}
-        <p className="text-sm font-medium text-[#23272D]">
-          {t('spin_wheels_delete_desc', {
-            name: props.wheelName,
-            version: props.configVersion,
-            count: props.slotCount,
-          })}
-        </p>
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
-          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isDeleting}>
-            {t('common_cancel')}
-          </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            isLoading={props.isDeleting}
-            leftIcon={<AppIcon name="trash" size={15} />}
-            onClick={props.onConfirm}
-          >
-            {t('spin_wheels_delete_confirm')}
-          </Button>
-        </div>
+      )}
+      <p className="text-sm font-medium text-[#23272D]">
+        {`Vòng quay "${props.wheelName}" (v${props.configVersion}) cùng ${props.slotCount} ô thưởng sẽ bị xóa vĩnh viễn.`}
+      </p>
+      <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
+        <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isDeleting}>
+          Hủy
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          isLoading={props.isDeleting}
+          leftIcon={<AppIcon name="trash" size={15} />}
+          onClick={props.onConfirm}
+        >
+          Xác nhận xóa
+        </Button>
       </div>
-    </Modal>
-  );
-};
+    </div>
+  </Modal>
+);

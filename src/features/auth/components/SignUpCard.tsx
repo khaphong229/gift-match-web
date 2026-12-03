@@ -5,14 +5,13 @@
 'use client';
 
 import { googleLogo } from '@assets';
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
-import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { requestGoogleAuthCode } from '@/features/auth/utils/googleAuth';
 import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
-import { Link, useRouter } from '@/libs/I18nNavigation';
 import { useAppDispatch } from '@/stores/hooks';
 import { isValidReferralCode } from '@/validations/ReferralValidation';
 import type { AuthEmailFormData } from './AuthEmailForm';
@@ -42,7 +41,6 @@ const resolveInitialReferralCode = (rawQueryRef: string | null): string => {
  * @returns Component giao diện đăng ký GiftMatch kèm bước OTP.
  */
 export const SignUpCard = () => {
-  const t = useTranslations('AuthPage');
   const router = useRouter();
   const dispatch = useAppDispatch();
   const searchParams: { get: (name: string) => string | null } | null = useSearchParams();
@@ -188,9 +186,13 @@ export const SignUpCard = () => {
 
   return (
     <AuthLayoutWrapper
-      eyebrow={isOtpStep ? 'BƯỚC 2/3 · XÁC THỰC' : t('signup_eyebrow')}
-      title={isOtpStep ? 'Nhập mã GiGi vừa gửi' : t('signup_title')}
-      subtitle={isOtpStep ? otpSubtitle : t('signup_subtitle')}
+      eyebrow={isOtpStep ? 'BƯỚC 2/3 · XÁC THỰC' : 'GIFTMATCH · ĐĂNG KÝ TÀI KHOẢN MỚI'}
+      title={isOtpStep ? 'Nhập mã GiGi vừa gửi' : 'Tạo tài khoản mới\nnhận quà bất ngờ'}
+      subtitle={
+        isOtpStep
+          ? otpSubtitle
+          : 'Tạo tài khoản GiftMatch nhanh chóng để lưu hồ sơ người nhận và lịch nhắc quà.'
+      }
       cardClassName={isOtpStep ? 'max-w-[460px] sm:max-w-[500px]' : 'max-w-[420px]'}
     >
       {isOtpStep ? (
@@ -208,7 +210,7 @@ export const SignUpCard = () => {
       ) : (
         <>
           <h2 className="mb-3 text-center text-lg font-bold tracking-tight text-[#23272D] sm:mb-4 sm:text-xl">
-            {t('signup_heading')}
+            Đăng ký
           </h2>
 
           <AuthEmailForm
@@ -227,7 +229,7 @@ export const SignUpCard = () => {
               <div className="w-full border-t border-[#ECE6DA]" />
             </div>
             <span className="relative bg-white px-3 text-[11px] font-medium text-[#7D828A] sm:px-3.5 sm:text-xs">
-              {t('divider_or_quick')}
+              hoặc đăng nhập nhanh
             </span>
           </div>
 
@@ -255,24 +257,24 @@ export const SignUpCard = () => {
                   />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                 </svg>
-                <span>{t('btn_logging_in')}</span>
+                <span>Đang đăng nhập...</span>
               </span>
             ) : (
               <>
                 <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
-                <span>{t('btn_google')}</span>
+                <span>Google</span>
               </>
             )}
           </button>
 
           {/* Chuyển hướng sang route đăng nhập */}
           <div className="mt-3.5 text-center text-xs font-medium text-[#23272D] sm:mt-4 sm:text-sm">
-            <span className="text-[#7D828A]">{t('has_account_prompt')} </span>
+            <span className="text-[#7D828A]">Bạn đã có tài khoản? </span>
             <Link
               href="/dang-nhap"
               className="font-bold text-[#D95D4C] underline underline-offset-2 transition-colors hover:text-[#EF6B5B]"
             >
-              {t('login_now')}
+              Đăng nhập ngay
             </Link>
           </div>
         </>

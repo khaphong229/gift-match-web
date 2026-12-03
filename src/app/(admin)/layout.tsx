@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { AdminLayout } from '@/components/admin';
 
 /**
@@ -7,12 +6,10 @@ import { AdminLayout } from '@/components/admin';
  *
  * @returns Localized metadata object for Admin routes.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('AdminDashboardPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Quản trị hệ thống — GiftMatch Admin',
+    description: 'Bảng điều khiển quản trị GiftMatch',
   };
 }
 

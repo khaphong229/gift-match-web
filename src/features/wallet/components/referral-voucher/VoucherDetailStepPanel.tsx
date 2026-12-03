@@ -7,7 +7,6 @@
  *    (`GET /vouchers/:voucherId?userVoucherId=<id>&revealCode=true`).
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { AppIcon, FeatureIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, InlineAlert, Toast } from '@/components/ui';
@@ -76,7 +75,6 @@ const OwnedCodeSecurityBox = (props: {
   onRevealCode: (params: { voucherId: string; userVoucherId: string }) => void;
   onDismissError?: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const [copiedCode, setCopiedCode] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -114,7 +112,7 @@ const OwnedCodeSecurityBox = (props: {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-            {t('vou_code_box_label')}
+            Mã ưu đãi voucher
           </p>
           <p className="mt-1.5 font-mono text-lg font-extrabold tracking-widest text-[#23272D] sm:text-xl">
             {displayedCode}
@@ -131,14 +129,14 @@ const OwnedCodeSecurityBox = (props: {
                 void handleCopyCode();
               }}
             >
-              {copiedCode ? t('vou_code_copied_btn') : t('vou_copy_code_btn')}
+              {copiedCode ? 'Đã chép mã' : 'Sao chép mã'}
             </Button>
           ) : (
             <Button
               variant="secondary"
               size="sm"
               isLoading={props.isRevealing}
-              loadingText={t('vou_revealing_loading')}
+              loadingText="Đang giải mã..."
               leftIcon={<AppIcon name="eye" size={16} />}
               onClick={() => {
                 props.onRevealCode({
@@ -147,20 +145,22 @@ const OwnedCodeSecurityBox = (props: {
                 });
               }}
             >
-              {t('vou_reveal_code_btn')}
+              Hiện mã thật
             </Button>
           )}
         </div>
       </div>
 
       {!isUnmasked && (
-        <p className="mt-2.5 text-xs font-medium text-[#7D828A]">{t('vou_masked_security_hint')}</p>
+        <p className="mt-2.5 text-xs font-medium text-[#7D828A]">
+          Vì lý do bảo mật, hệ thống chỉ hiển thị mã đầy đủ khi bạn bấm nút Hiện mã thật.
+        </p>
       )}
 
       <Toast
         isOpen={Boolean(props.revealError)}
         variant="error"
-        title={t('vou_reveal_err_title')}
+        title="Không thể hiển thị mã thật"
         message={props.revealError ?? ''}
         onClose={props.onDismissError}
       />
@@ -180,36 +180,35 @@ const VoucherTermsMetadata = (props: {
   validFrom: string | null;
   validUntil: string | null;
 }) => {
-  const t = useTranslations('Wallet');
-
   const resolveValidityText = (): string => {
     if (!props.validUntil) {
-      return t('vou_no_expiry');
+      return 'Không giới hạn ngày hết hạn';
     }
     if (props.validFrom) {
       return `${formatDateTimeVi(props.validFrom)} → ${formatDateTimeVi(props.validUntil)}`;
     }
-    return t('vou_valid_until', { date: formatDateTimeVi(props.validUntil) });
+    return `HSD: ${formatDateTimeVi(props.validUntil)}`;
   };
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {props.benefit && (
         <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-          <p className="text-xs font-bold text-[#7D828A]">{t('vou_benefit_label')}</p>
+          <p className="text-xs font-bold text-[#7D828A]">Quyền lợi ưu đãi</p>
           <p className="mt-1 text-sm font-semibold text-[#23272D]">{props.benefit}</p>
         </div>
       )}
 
       <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-        <p className="text-xs font-bold text-[#7D828A]">{t('vou_validity_label')}</p>
+        <p className="text-xs font-bold text-[#7D828A]">Thời hạn hiệu lực</p>
         <p className="mt-1 text-sm font-semibold text-[#23272D]">{resolveValidityText()}</p>
       </div>
 
       <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:col-span-2">
-        <p className="text-xs font-bold text-[#7D828A]">{t('vou_conditions_label')}</p>
+        <p className="text-xs font-bold text-[#7D828A]">Điều kiện áp dụng</p>
         <p className="mt-1 text-sm leading-relaxed font-medium text-[#7D828A]">
-          {props.conditions ?? t('vou_conditions_default')}
+          {props.conditions ??
+            'Áp dụng theo điều khoản chương trình của GiftMatch và đối tác phát hành.'}
         </p>
       </div>
     </div>
@@ -228,21 +227,22 @@ const CatalogPrecheckAlert = (props: {
   insufficientCoins: boolean;
   missingCoins: number;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.outOfStock) {
-    return <InlineAlert variant="warning" message={t('vou_err_out_of_stock')} />;
+    return <InlineAlert variant="warning" message="Voucher này vừa hết suất phát hành." />;
   }
   if (props.quotaExceeded) {
-    return <InlineAlert variant="warning" message={t('vou_err_quota_exceeded')} />;
+    return (
+      <InlineAlert
+        variant="warning"
+        message="Bạn đã đạt giới hạn số lần đổi tối đa cho voucher này."
+      />
+    );
   }
   if (props.insufficientCoins) {
     return (
       <InlineAlert
         variant="warning"
-        message={t('vou_insufficient_hint', {
-          missing: formatCoinAmount(props.missingCoins),
-        })}
+        message={`Bạn cần tích lũy thêm ${formatCoinAmount(props.missingCoins)} xu để đổi voucher này.`}
       />
     );
   }
@@ -264,7 +264,6 @@ const CatalogPreConfirmSection = (props: {
   onConfirmRedeem: () => void;
   onDismissError: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const { voucher } = props;
 
   const outOfStock = !voucher.inStock || voucher.availableQuantity <= 0;
@@ -279,16 +278,16 @@ const CatalogPreConfirmSection = (props: {
       return null;
     }
     const errorMap: Partial<Record<VoucherErrorCode, string>> = {
-      INSUFFICIENT_COIN_BALANCE: t('vou_err_insufficient_balance'),
-      VOUCHER_NOT_ACTIVE: t('vou_err_not_active'),
-      VOUCHER_EXPIRED: t('vou_err_expired'),
-      VOUCHER_OUT_OF_STOCK: t('vou_err_out_of_stock'),
-      VOUCHER_USER_QUOTA_EXCEEDED: t('vou_err_quota_exceeded'),
+      INSUFFICIENT_COIN_BALANCE: 'Số dư Gift Coin khả dụng không đủ để đổi voucher này.',
+      VOUCHER_NOT_ACTIVE: 'Chương trình voucher này hiện chưa mở hoặc đã tạm dừng.',
+      VOUCHER_EXPIRED: 'Đợt phát hành voucher này đã hết thời hạn.',
+      VOUCHER_OUT_OF_STOCK: 'Voucher này vừa hết suất phát hành.',
+      VOUCHER_USER_QUOTA_EXCEEDED: 'Bạn đã đạt giới hạn số lần đổi tối đa cho voucher này.',
     };
     if (props.redeemErrorCode && errorMap[props.redeemErrorCode]) {
       return errorMap[props.redeemErrorCode] ?? null;
     }
-    return props.redeemErrorMessage ?? t('vou_err_generic');
+    return props.redeemErrorMessage ?? 'Không thể hoàn tất giao dịch đổi voucher lúc này.';
   };
 
   const domainErrorText = resolveRedeemErrorText();
@@ -298,7 +297,7 @@ const CatalogPreConfirmSection = (props: {
       <Toast
         isOpen={Boolean(domainErrorText)}
         variant="error"
-        title={t('vou_redeem_err_title')}
+        title="Chưa thể đổi voucher"
         message={domainErrorText ?? ''}
         onClose={props.onDismissError}
       />
@@ -306,21 +305,21 @@ const CatalogPreConfirmSection = (props: {
       <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <p className="text-xs font-semibold text-[#7D828A]">{t('vou_confirm_cost_label')}</p>
+            <p className="text-xs font-semibold text-[#7D828A]">Mức xu quy đổi</p>
             <div className="mt-1">
               <CoinBadge amount={voucher.costCoin} size="sm" />
             </div>
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-[#7D828A]">{t('vou_confirm_balance_label')}</p>
+            <p className="text-xs font-semibold text-[#7D828A]">Số dư khả dụng hiện tại</p>
             <div className="mt-1">
               <CoinBadge amount={props.availableCoin} size="sm" />
             </div>
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-[#7D828A]">{t('vou_confirm_after_label')}</p>
+            <p className="text-xs font-semibold text-[#7D828A]">Số dư dự kiến sau khi đổi</p>
             <p className="mt-1.5 text-sm font-extrabold text-[#23272D]">
               {insufficientCoins
                 ? '—'
@@ -330,14 +329,9 @@ const CatalogPreConfirmSection = (props: {
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F3EFE6] pt-3 text-xs font-semibold text-[#7D828A]">
-          <span>{t('vou_max_per_user_label', { max: voucher.maxPerUser })}</span>
+          <span>{`Giới hạn tối đa ${voucher.maxPerUser} lượt/tài khoản`}</span>
           {typeof voucher.remainingQuotaForMe === 'number' && (
-            <span>
-              {t('vou_quota_left', {
-                remaining: voucher.remainingQuotaForMe,
-                max: voucher.maxPerUser,
-              })}
-            </span>
+            <span>{`Còn ${voucher.remainingQuotaForMe}/${voucher.maxPerUser} lượt đổi`}</span>
           )}
         </div>
       </div>
@@ -356,12 +350,12 @@ const CatalogPreConfirmSection = (props: {
           variant="primary"
           size="lg"
           isLoading={props.isRedeeming}
-          loadingText={t('vou_redeeming_loading')}
+          loadingText="Đang đổi voucher..."
           disabled={!canSubmitRedeem}
           leftIcon={<AppIcon name="gift" size={18} />}
           onClick={props.onConfirmRedeem}
         >
-          {t('vou_confirm_redeem_btn', { coins: formatCoinAmount(voucher.costCoin) })}
+          {`Xác nhận đổi ${formatCoinAmount(voucher.costCoin)} xu`}
         </Button>
       </div>
     </>
@@ -388,12 +382,10 @@ export const CatalogRedeemStepPanel = (props: {
   onOpenMyVoucherBag: () => void;
   onDismissError: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const { voucher } = props;
   const [dismissedRedeemedId, setDismissedRedeemedId] = useState<string | null>(null);
 
-  const defaultPartner =
-    voucher.sourceType === 'INTERNAL' ? t('vou_partner_giftmatch') : t('vou_source_partner');
+  const defaultPartner = voucher.sourceType === 'INTERNAL' ? 'Ưu đãi GiftMatch' : 'Đối tác';
   const partnerLabel = voucher.partnerName ?? defaultPartner;
   const outOfStock = !voucher.inStock || voucher.availableQuantity <= 0;
 
@@ -412,9 +404,7 @@ export const CatalogRedeemStepPanel = (props: {
                   {partnerLabel}
                 </Badge>
                 <Badge variant={outOfStock ? 'error' : 'success'}>
-                  {outOfStock
-                    ? t('vou_out_of_stock_badge')
-                    : t('vou_stock_left', { count: voucher.availableQuantity })}
+                  {outOfStock ? 'Hết suất' : `Còn ${voucher.availableQuantity} suất`}
                 </Badge>
               </div>
 
@@ -436,10 +426,8 @@ export const CatalogRedeemStepPanel = (props: {
           <Toast
             isOpen={dismissedRedeemedId !== props.lastRedeemedVoucher.userVoucherId}
             variant="success"
-            title={t('vou_redeem_success_title')}
-            message={t('vou_redeem_success_desc', {
-              balance: formatCoinAmount(props.lastRedeemedVoucher.walletBalance.availableCoin),
-            })}
+            title="Đổi voucher thành công!"
+            message={`Số dư khả dụng mới của bạn là ${formatCoinAmount(props.lastRedeemedVoucher.walletBalance.availableCoin)} xu. Bấm Hiện mã thật bên dưới khi sẵn sàng sử dụng.`}
             onClose={() => {
               if (props.lastRedeemedVoucher) {
                 setDismissedRedeemedId(props.lastRedeemedVoucher.userVoucherId);
@@ -466,7 +454,7 @@ export const CatalogRedeemStepPanel = (props: {
               leftIcon={<AppIcon name="gift" size={16} />}
               onClick={props.onOpenMyVoucherBag}
             >
-              {t('vou_open_my_bag_btn')}
+              Mở kho voucher của tôi
             </Button>
           </div>
         </div>
@@ -493,6 +481,25 @@ export const CatalogRedeemStepPanel = (props: {
 };
 
 /**
+ * Maps owned voucher status to its Vietnamese text label.
+ *
+ * @param status - Owned voucher status enum.
+ * @returns Vietnamese status text.
+ */
+const resolveStatusText = (status: OwnedVoucherStatus): string => {
+  if (status === 'ISSUED') {
+    return 'Chưa dùng';
+  }
+  if (status === 'REDEEMED') {
+    return 'Đã dùng';
+  }
+  if (status === 'EXPIRED') {
+    return 'Hết hạn';
+  }
+  return 'Đã thu hồi';
+};
+
+/**
  * Renders the inline Owned Voucher Detail & Real Code Reveal step.
  *
  * @param props - Selected owned voucher item, reveal loading/error states, and reveal callback.
@@ -505,21 +512,7 @@ export const OwnedVoucherDetailStepPanel = (props: {
   onRevealCode: (params: { voucherId: string; userVoucherId: string }) => void;
   onDismissError?: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const { ownedVoucher } = props;
-
-  const resolveStatusText = (status: OwnedVoucherStatus): string => {
-    if (status === 'ISSUED') {
-      return t('vou_owned_status_issued');
-    }
-    if (status === 'REDEEMED') {
-      return t('vou_owned_status_redeemed');
-    }
-    if (status === 'EXPIRED') {
-      return t('vou_owned_status_expired');
-    }
-    return t('vou_owned_status_revoked');
-  };
 
   const isRewardWon = isRewardWonVoucher(ownedVoucher);
 
@@ -545,7 +538,7 @@ export const OwnedVoucherDetailStepPanel = (props: {
                   variant={isRewardWon ? 'warning' : 'primary'}
                   icon={<AppIcon name={isRewardWon ? 'sparkle' : 'coin'} size={12} />}
                 >
-                  {isRewardWon ? t('vou_origin_reward_badge') : t('vou_origin_exchanged_badge')}
+                  {isRewardWon ? 'Trúng thưởng' : 'Đổi bằng xu'}
                 </Badge>
                 {ownedVoucher.partnerName && (
                   <Badge variant="tag" icon={<AppIcon name="tag" size={11} />}>
@@ -554,8 +547,8 @@ export const OwnedVoucherDetailStepPanel = (props: {
                 )}
                 <Badge variant="neutral">
                   {isRewardWon
-                    ? t('vou_won_free_label')
-                    : t('vou_paid_coins', { coins: formatCoinAmount(ownedVoucher.costCoinPaid) })}
+                    ? 'Trúng thưởng · Miễn phí'
+                    : `Đã đổi ${formatCoinAmount(ownedVoucher.costCoinPaid)} xu`}
                 </Badge>
               </div>
 
@@ -569,8 +562,8 @@ export const OwnedVoucherDetailStepPanel = (props: {
               )}
               <p className="mt-1 text-xs font-medium text-[#7D828A]">
                 {isRewardWon
-                  ? t('vou_won_at', { date: formatDateTimeVi(ownedVoucher.issuedAt) })
-                  : t('vou_issued_at', { date: formatDateTimeVi(ownedVoucher.issuedAt) })}
+                  ? `Nhận thưởng lúc ${formatDateTimeVi(ownedVoucher.issuedAt)}`
+                  : `Đổi lúc ${formatDateTimeVi(ownedVoucher.issuedAt)}`}
               </p>
             </div>
           </div>

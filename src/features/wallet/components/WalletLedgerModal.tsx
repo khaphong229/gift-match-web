@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, EmptyState, Modal, Toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
@@ -31,62 +30,58 @@ type NormalizedLedgerRow = {
 const LedgerEntriesList = (props: {
   rows: readonly NormalizedLedgerRow[];
   resolveReasonLabel: (reasonCode: string, isCredit: boolean) => string;
-}) => {
-  const t = useTranslations('Wallet');
-
-  return (
-    <div className="overflow-hidden rounded-2xl border border-[#ECE6DA] bg-white">
-      <div className="hidden grid-cols-12 gap-3 border-b border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3 text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase sm:grid">
-        <span className="col-span-5">{t('ledger_col_reason')}</span>
-        <span className="col-span-3">{t('ledger_col_time')}</span>
-        <span className="col-span-2 text-right">{t('ledger_col_amount')}</span>
-        <span className="col-span-2 text-right">{t('ledger_col_balance_after')}</span>
-      </div>
-
-      <div className="divide-y divide-[#F3EFE6]">
-        {props.rows.map((row) => {
-          const title =
-            row.description && row.description.trim().length > 0
-              ? row.description.trim()
-              : props.resolveReasonLabel(row.reasonCode, row.isCredit);
-          const signedAmount = `${row.isCredit ? '+' : '−'}${formatCoinAmount(row.absAmount)}`;
-
-          return (
-            <div
-              key={row.id}
-              className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-[#FCF9F2]/55 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3"
-            >
-              <div className="min-w-0 sm:col-span-5">
-                <p className="truncate text-sm font-bold text-[#23272D]">{title}</p>
-                <span className="mt-0.5 inline-block rounded-md bg-[#FCF9F2] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#7D828A]">
-                  {row.reasonCode}
-                </span>
-              </div>
-
-              <div className="text-xs font-medium text-[#7D828A] sm:col-span-3">
-                {formatDateTimeVi(row.createdAt)}
-              </div>
-
-              <div className="flex items-center justify-between sm:col-span-4 sm:grid sm:grid-cols-2 sm:items-center">
-                <span
-                  className={`text-sm font-extrabold sm:text-right ${
-                    row.isCredit ? 'text-[#D95D4C]' : 'text-[#D95D4C]'
-                  }`}
-                >
-                  {signedAmount}
-                </span>
-
-                <span className="text-xs font-bold text-[#23272D] sm:text-right">
-                  {formatCoinAmount(row.balanceAfter)}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+}) => (
+  <div className="overflow-hidden rounded-2xl border border-[#ECE6DA] bg-white">
+    <div className="hidden grid-cols-12 gap-3 border-b border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3 text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase sm:grid">
+      <span className="col-span-5">Nội dung giao dịch</span>
+      <span className="col-span-3">Thời gian</span>
+      <span className="col-span-2 text-right">Biến động</span>
+      <span className="col-span-2 text-right">Số dư sau GD</span>
     </div>
-  );
-};
+
+    <div className="divide-y divide-[#F3EFE6]">
+      {props.rows.map((row) => {
+        const title =
+          row.description && row.description.trim().length > 0
+            ? row.description.trim()
+            : props.resolveReasonLabel(row.reasonCode, row.isCredit);
+        const signedAmount = `${row.isCredit ? '+' : '−'}${formatCoinAmount(row.absAmount)}`;
+
+        return (
+          <div
+            key={row.id}
+            className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-[#FCF9F2]/55 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3"
+          >
+            <div className="min-w-0 sm:col-span-5">
+              <p className="truncate text-sm font-bold text-[#23272D]">{title}</p>
+              <span className="mt-0.5 inline-block rounded-md bg-[#FCF9F2] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#7D828A]">
+                {row.reasonCode}
+              </span>
+            </div>
+
+            <div className="text-xs font-medium text-[#7D828A] sm:col-span-3">
+              {formatDateTimeVi(row.createdAt)}
+            </div>
+
+            <div className="flex items-center justify-between sm:col-span-4 sm:grid sm:grid-cols-2 sm:items-center">
+              <span
+                className={`text-sm font-extrabold sm:text-right ${
+                  row.isCredit ? 'text-[#D95D4C]' : 'text-[#D95D4C]'
+                }`}
+              >
+                {signedAmount}
+              </span>
+
+              <span className="text-xs font-bold text-[#23272D] sm:text-right">
+                {formatCoinAmount(row.balanceAfter)}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
 
 /**
  * Renders loading skeletons, empty state, or ledger rows without nested ternaries.
@@ -102,8 +97,6 @@ const LedgerContentState = (props: {
   emptyActionLabel?: string;
   onEmptyActionClick?: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoading) {
     return (
       <div className="flex flex-col gap-2.5">
@@ -120,8 +113,8 @@ const LedgerContentState = (props: {
   if (props.rows.length === 0) {
     return (
       <EmptyState
-        title={t('ledger_empty_title')}
-        description={t('ledger_empty_desc')}
+        title="Chưa có biến động số dư nào"
+        description="Hãy bấm Điểm danh chuỗi ngày ngay phía trên để nhận những đồng Gift Coin đầu tiên!"
         mascotSize={115}
         actionLabel={props.emptyActionLabel}
         onActionClick={props.onEmptyActionClick}
@@ -138,40 +131,38 @@ const LedgerContentState = (props: {
  *
  * @returns Pure resolver function `(reasonCode, isCredit) => localizedLabel`.
  */
-const useWalletReasonLabel = () => {
-  const t = useTranslations('Wallet');
-
-  return (reasonCode: string, isCredit: boolean): string => {
+const useWalletReasonLabel =
+  () =>
+  (reasonCode: string, isCredit: boolean): string => {
     const upper = reasonCode.toUpperCase();
 
     if (upper.includes('CHECKIN') || upper.includes('STREAK')) {
-      return t('reason_daily_checkin');
+      return 'Thưởng điểm danh chuỗi ngày';
     }
     if (upper.includes('SPIN')) {
-      return t('reason_lucky_spin');
+      return 'Vòng quay may mắn';
     }
     if (upper.includes('VOUCHER') || upper.includes('REDEEM')) {
-      return t('reason_voucher_redeem');
+      return 'Đổi voucher ưu đãi';
     }
     if (upper.includes('WITHDRAW') || upper.includes('PAYOUT')) {
-      return t('reason_withdrawal');
+      return 'Yêu cầu rút thưởng';
     }
     if (upper.includes('REFER') || upper.includes('INVITE')) {
-      return t('reason_referral');
+      return 'Thưởng giới thiệu bạn bè';
     }
     if (upper.includes('SUBSCRIPTION') || upper.includes('PLAN') || upper.includes('TRIAL')) {
-      return t('reason_subscription_bonus');
+      return 'Xu thưởng gói thành viên';
     }
     if (upper.includes('VIDEO')) {
-      return t('reason_video_reward');
+      return 'Thưởng xem video đối tác';
     }
     if (upper.includes('SWIPE')) {
-      return t('reason_swipe_reward');
+      return 'Thưởng lướt khám phá quà';
     }
 
-    return isCredit ? t('reason_default_credit') : t('reason_default_debit');
+    return isCredit ? 'Cộng Gift Coin vào ví' : 'Sử dụng Gift Coin';
   };
-};
 
 /**
  * Renders the filter toolbar inside `WalletLedgerModal` (type tabs, `YYYY-MM` month input, and sort select).
@@ -183,12 +174,10 @@ const LedgerFilterToolbar = (props: {
   filters: WalletLedgerFiltersState;
   onUpdateFilters: (next: Partial<WalletLedgerFiltersState>) => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const filterTabs: { value: WalletLedgerFilterType; label: string }[] = [
-    { value: 'ALL', label: t('ledger_filter_all') },
-    { value: 'CREDIT', label: t('ledger_filter_credit') },
-    { value: 'DEBIT', label: t('ledger_filter_debit') },
+    { value: 'ALL', label: 'Tất cả' },
+    { value: 'CREDIT', label: 'Cộng xu (+)' },
+    { value: 'DEBIT', label: 'Trừ xu (−)' },
   ];
 
   const handleMonthChange = (rawValue: string) => {
@@ -233,7 +222,7 @@ const LedgerFilterToolbar = (props: {
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 py-1 text-xs font-semibold text-[#23272D]">
           <AppIcon name="calendar" size={14} className="text-[#7D828A]" />
-          <span className="text-[#7D828A]">{t('ledger_month_label')}:</span>
+          <span className="text-[#7D828A]">Tháng:</span>
           <input
             type="month"
             min="2020-01"
@@ -255,23 +244,23 @@ const LedgerFilterToolbar = (props: {
               }}
               className="cursor-pointer text-[11px] font-bold"
             >
-              {t('ledger_month_clear')} ×
+              Tất cả tháng ×
             </button>
           </Badge>
         )}
 
         <select
-          aria-label={t('ledger_col_time')}
+          aria-label="Thời gian"
           value={props.filters.sort}
           onChange={(event) => {
             handleSortChange(event.target.value);
           }}
           className="h-8 cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] focus:outline-none"
         >
-          <option value="createdAt:desc">{t('ledger_sort_newest')}</option>
-          <option value="createdAt:asc">{t('ledger_sort_oldest')}</option>
-          <option value="amount:desc">{t('ledger_sort_amount_desc')}</option>
-          <option value="amount:asc">{t('ledger_sort_amount_asc')}</option>
+          <option value="createdAt:desc">Mới nhất trước</option>
+          <option value="createdAt:asc">Cũ nhất trước</option>
+          <option value="amount:desc">Giá trị giảm dần</option>
+          <option value="amount:asc">Giá trị tăng dần</option>
         </select>
       </div>
     </div>
@@ -299,7 +288,6 @@ export const WalletLedgerModal = (props: {
   onDismissError?: () => void;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const resolveReasonLabel = useWalletReasonLabel();
 
   const rows: NormalizedLedgerRow[] = props.items.map((item) => ({
@@ -318,11 +306,7 @@ export const WalletLedgerModal = (props: {
   const modalFooter = (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <span className="text-xs font-bold text-[#7D828A]">
-        {t('ledger_pagination_summary', {
-          page: props.page,
-          totalPages: props.totalPages,
-          total: props.total,
-        })}
+        {`Trang ${props.page}/${props.totalPages} · Tổng ${props.total} giao dịch`}
       </span>
 
       <div className="flex items-center gap-2">
@@ -334,7 +318,7 @@ export const WalletLedgerModal = (props: {
             props.onUpdateFilters({ page: Math.max(1, props.page - 1) });
           }}
         >
-          {t('ledger_prev_page')}
+          Trang trước
         </Button>
 
         <Button
@@ -345,7 +329,7 @@ export const WalletLedgerModal = (props: {
             props.onUpdateFilters({ page: props.page + 1 });
           }}
         >
-          {t('ledger_next_page')}
+          Trang sau
         </Button>
       </div>
     </div>
@@ -356,8 +340,8 @@ export const WalletLedgerModal = (props: {
       isOpen={props.isOpen}
       onClose={props.onClose}
       size="lg"
-      title={t('ledger_modal_title')}
-      subtitle={t('ledger_modal_subtitle')}
+      title="Sổ cái biến động số dư"
+      subtitle="Đối soát chi tiết toàn bộ lịch sử cộng xu và tiêu xu theo thời gian thực."
       footer={modalFooter}
     >
       <div className="flex flex-col gap-4">
@@ -366,7 +350,7 @@ export const WalletLedgerModal = (props: {
         <Toast
           isOpen={Boolean(props.errorMessage)}
           variant="error"
-          title={t('overview_error_title')}
+          title="Không thể đồng bộ Ví Gift Coin"
           message={props.errorMessage ?? ''}
           onActionClick={props.onRetry}
           onClose={props.onDismissError}

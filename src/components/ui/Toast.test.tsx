@@ -1,8 +1,6 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import messages from '@/locales/vi.json';
 import { TOAST_VIEWPORT_ID, Toast, ToastViewport } from './Toast';
 
 describe('Toast & ToastViewport', () => {
@@ -12,7 +10,7 @@ describe('Toast & ToastViewport', () => {
 
   it('portals and stacks multiple open toasts inside ToastViewport', async () => {
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <ToastViewport />
         <Toast
           isOpen
@@ -28,7 +26,7 @@ describe('Toast & ToastViewport', () => {
           message="Dữ liệu mới nhất đã được tải lại."
           autoHideMs={null}
         />
-      </NextIntlClientProvider>,
+      </>,
     );
 
     const viewport = document.querySelector(`#${TOAST_VIEWPORT_ID}`);
@@ -43,7 +41,7 @@ describe('Toast & ToastViewport', () => {
     const onClose = vi.fn<() => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <ToastViewport />
         <Toast
           isOpen
@@ -53,7 +51,7 @@ describe('Toast & ToastViewport', () => {
           autoHideMs={2500}
           onClose={onClose}
         />
-      </NextIntlClientProvider>,
+      </>,
     );
 
     vi.advanceTimersByTime(2499);
@@ -68,7 +66,7 @@ describe('Toast & ToastViewport', () => {
     const onClose = vi.fn<() => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <ToastViewport />
         <Toast
           isOpen
@@ -80,13 +78,13 @@ describe('Toast & ToastViewport', () => {
           onActionClick={onActionClick}
           onClose={onClose}
         />
-      </NextIntlClientProvider>,
+      </>,
     );
 
     await page.getByRole('button', { name: 'Thử lại' }).click();
     expect(onActionClick).toHaveBeenCalledOnce();
 
-    await page.getByRole('button', { name: messages.CommonUI.cancel }).click();
+    await page.getByRole('button', { name: 'Hủy' }).click();
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -95,7 +93,7 @@ describe('Toast & ToastViewport', () => {
     const onClose = vi.fn<() => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <ToastViewport />
         <Toast
           isOpen
@@ -105,7 +103,7 @@ describe('Toast & ToastViewport', () => {
           autoHideMs={null}
           onClose={onClose}
         />
-      </NextIntlClientProvider>,
+      </>,
     );
 
     vi.advanceTimersByTime(15_000);

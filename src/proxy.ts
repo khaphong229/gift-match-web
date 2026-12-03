@@ -12,15 +12,12 @@ import type { NextFetchEvent, NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 /**
- * Chuẩn hóa pathname bằng cách loại bỏ locale prefix nếu có (ví dụ: /vi, /en, /fr).
+ * Chuẩn hóa pathname mặc định (đảm bảo luôn bắt đầu với `/`).
  *
  * @param pathname - Đường dẫn URL ban đầu.
  * @returns Đường dẫn đã chuẩn hóa.
  */
-const normalizePathname = (pathname: string): string => {
-  const stripped = pathname.replace(/^\/(vi|en|fr)(?=\/|$)/u, '');
-  return stripped === '' ? '/' : stripped;
-};
+const normalizePathname = (pathname: string): string => (pathname === '' ? '/' : pathname);
 
 /**
  * Kiểm tra xem pathname có phải là trang xác thực hay không.

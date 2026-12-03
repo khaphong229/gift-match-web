@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { UserLayout } from '@/components/user';
 import { BillingPlansView } from '@/features/billing/components';
 
@@ -8,12 +7,11 @@ import { BillingPlansView } from '@/features/billing/components';
  *
  * @returns Cấu hình tiêu đề và mô tả trang theo ngôn ngữ hiện tại.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('BillingPlansPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'GiftMatch Premium — Gói thành viên',
+    description:
+      'Nâng cấp GiftMatch Premium để tắt quảng cáo, mở khóa gợi ý quà AI chuyên sâu và nhận thêm 500 Gift Coin mỗi tháng.',
   };
 }
 
