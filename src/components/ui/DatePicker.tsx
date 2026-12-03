@@ -1,0 +1,254 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { AppIcon, CalendarIcon } from '@/components/icons';
+import { Select } from './Select';
+
+export type DatePickerProps = {
+  /** Ngày dạng `YYYY-MM-DD`, hoặc chuỗi rỗng khi chưa chọn. */
+  value: string;
+  onChange: (value: string) => void;
+  id?: string;
+  placeholder?: string;
+  isInvalid?: boolean;
+  /** Không cho chọn ngày sau hôm nay, ví dụ ngày sinh. */
+  disableFuture?: boolean;
+  minYear?: number;
+  maxYear?: number;
+};
+
+const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
+  value: String(index),
+  label: `Tháng ${index + 1}`,
+}));
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+const toDateString = (year: number, month: number, day: number) =>
+  `${year}-${pad(month + 1)}-${pad(day)}`;
+
+const getTodayString = () => {
+  const today = new Date();
+  return toDateString(today.getFullYear(), today.getMonth(), today.getDate());
+};
+
+const parseDateString = (value: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value);
+  if (!match) {
+    return null;
+  }
+  return { year: Number(match[1]), month: Number(match[2]) - 1, day: Number(match[3]) };
+};
+
+const formatDisplay = (value: string) => {
+  const parsed = parseDateString(value);
+  return parsed ? `${pad(parsed.day)}/${pad(parsed.month + 1)}/${parsed.year}` : '';
+};
+
+/**
+ * Ô chọn ngày tuỳ biến thay cho `<input type="date">`: lịch theo tháng,
+ * chọn nhanh tháng/năm, nút "Hôm nay" và "Xoá". Tự đóng khi bấm ra ngoài hoặc nhấn Esc.
+ *
+ * @param props - Giá trị `YYYY-MM-DD`, hàm đổi giá trị và các giới hạn ngày.
+ * @returns Ô chọn ngày kèm lịch.
+ */
+export const DatePicker = (props: DatePickerProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const todayString = getTodayString();
+  const initial = parseDateString(props.value) ?? parseDateString(todayString);
+  const [isOpen, setIsOpen] = useState(false);
+  const [viewYear, setViewYear] = useState(initial?.year ?? 2000);
+  const [viewMonth, setViewMonth] = useState(initial?.month ?? 0);
+
+  const maxYear = props.maxYear ?? new Date().getFullYear() + (props.disableFuture ? 0 : 10);
+  const minYear = props.minYear ?? 1920;
+  const yearOptions = Array.from({ length: maxYear - minYear + 1 }, (_, index) => {
+    const year = maxYear - index;
+    return { value: String(year), label: String(year) };
+  });
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !containerRef.current?.contains(event.target)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('pointerdown', handlePointerDown);
+      document.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const openCalendar = () => {
+    const selected = parseDateString(props.value) ?? parseDateString(todayString);
+    if (selected) {
+      setViewYear(selected.year);
+      setViewMonth(selected.month);
+    }
+    setIsOpen(true);
+  };
+
+  const shiftMonth = (step: number) => {
+    const next = new Date(viewYear, viewMonth + step, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
+  const selectDate = (value: string) => {
+    props.onChange(value);
+    setIsOpen(false);
+  };
+
+  const firstWeekdayOffset = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const dayCells = [
+    ...Array.from({ length: firstWeekdayOffset }, (_, index) => ({
+      key: `blank-${index}`,
+      day: null,
+    })),
+    ...Array.from({ length: daysInMonth }, (_, index) => ({ key: `day-${index}`, day: index + 1 })),
+  ];
+
+  const displayValue = formatDisplay(props.value);
+  const borderClass = props.isInvalid
+    ? 'border-gm-error bg-[#FEF6F5]'
+    : `border-[#DAD6CE] bg-[#FAF9F5] hover:border-[#C9C5BD] ${isOpen ? 'border-gm-primary! bg-white ring-4 ring-gm-primary/10' : ''}`;
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        id={props.id}
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => {
+          if (isOpen) {
+            setIsOpen(false);
+          } else {
+            openCalendar();
+          }
+        }}
+        className={`flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 text-left text-sm transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 ${borderClass}`}
+      >
+        <span className={displayValue ? 'text-gm-ink' : 'text-[#A9AEB8]'}>
+          {displayValue || (props.placeholder ?? 'dd/mm/yyyy')}
+        </span>
+        <CalendarIcon size={16} className="shrink-0 text-gm-ink-muted" />
+      </button>
+
+      {isOpen && (
+        <div className="absolute top-full left-0 z-40 mt-1.5 w-72 animate-gm-dropdown-in rounded-2xl border border-[#E2DED6] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none">
+          <div className="flex items-center justify-between gap-1">
+            <button
+              type="button"
+              aria-label="Tháng trước"
+              onClick={() => {
+                shiftMonth(-1);
+              }}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
+            >
+              <AppIcon name="chevron-left" size={16} />
+            </button>
+            <div className="flex items-center gap-1">
+              <Select
+                size="sm"
+                ariaLabel="Chọn tháng"
+                value={String(viewMonth)}
+                options={MONTH_OPTIONS}
+                onChange={(value) => {
+                  setViewMonth(Number(value));
+                }}
+              />
+              <Select
+                size="sm"
+                ariaLabel="Chọn năm"
+                value={String(viewYear)}
+                options={yearOptions}
+                onChange={(value) => {
+                  setViewYear(Number(value));
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              aria-label="Tháng sau"
+              onClick={() => {
+                shiftMonth(1);
+              }}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
+            >
+              <AppIcon name="chevron-right" size={16} />
+            </button>
+          </div>
+
+          <div className="mt-3 grid grid-cols-7 gap-1 text-center">
+            {WEEKDAY_LABELS.map((label) => (
+              <span key={label} className="py-1 text-[11px] font-semibold text-gm-ink-muted">
+                {label}
+              </span>
+            ))}
+            {dayCells.map((cell) => {
+              if (cell.day === null) {
+                return <span key={cell.key} />;
+              }
+              const dateString = toDateString(viewYear, viewMonth, cell.day);
+              const isSelected = dateString === props.value;
+              const isToday = dateString === todayString;
+              const isDisabled = Boolean(props.disableFuture && dateString > todayString);
+              return (
+                <button
+                  key={cell.key}
+                  type="button"
+                  disabled={isDisabled}
+                  aria-pressed={isSelected}
+                  aria-label={formatDisplay(dateString)}
+                  onClick={() => {
+                    selectDate(dateString);
+                  }}
+                  className={`flex h-8 cursor-pointer items-center justify-center rounded-lg text-sm transition-colors disabled:cursor-not-allowed disabled:text-[#C9C5BD] ${
+                    isSelected
+                      ? 'bg-gm-primary font-semibold text-white'
+                      : `text-gm-ink hover:bg-gm-primary-soft ${isToday ? 'font-semibold ring-1 ring-gm-primary/50' : ''}`
+                  }`}
+                >
+                  {cell.day}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between border-t border-gm-outline pt-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                selectDate('');
+              }}
+              className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
+            >
+              Xoá
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                selectDate(todayString);
+              }}
+              className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-gm-primary-ink hover:bg-gm-primary-soft"
+            >
+              Hôm nay
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

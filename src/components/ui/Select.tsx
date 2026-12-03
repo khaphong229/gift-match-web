@@ -132,7 +132,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
       {isOpen && (
         <div
           id={panelId}
-          className={`absolute right-0 z-40 flex min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-hidden rounded-xl border border-[#E2DED6] bg-white p-1 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none ${
+          className={`absolute right-0 z-40 flex max-h-64 min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-xl border border-[#E2DED6] bg-white p-1 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none ${
             props.placement === 'top'
               ? 'bottom-full mb-1.5 origin-bottom'
               : 'top-full mt-1.5 origin-top'
