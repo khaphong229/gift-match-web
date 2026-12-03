@@ -1,16 +1,21 @@
 /**
- * Component Toast & ToastViewport: Hệ thống thông báo nổi xếp chồng tự động ẩn chuẩn GiftMatch States Kit.
+ * Hệ thống Toast dùng chung của GiftMatch.
+ *
+ * - Gọi trực tiếp: `toast.success('Đã lưu', { message: 'Cập nhật thành công.' })`.
+ * - Khai báo: `<Toast isOpen variant="error" title="..." message="..." onClose={...} />`.
+ * - `ToastViewport` được đặt một lần ở `RootLayout`.
  */
 
 'use client';
 
 import type * as React from 'react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { InlineAlert } from './InlineAlert';
+import { useEffect, useId, useRef, useSyncExternalStore } from 'react';
+import type { AppIconName } from '@/components/icons';
+import { AppIcon } from '@/components/icons';
 
 export const TOAST_VIEWPORT_ID = 'giftmatch-toast-viewport';
 
-export type ToastVariant = 'success' | 'error' | 'warning' | 'info' | 'reminder';
+export type ToastVariant = 'success' | 'error' | 'warning' | 'info' | 'reminder' | 'reward';
 
 export type ToastProps = {
   isOpen: boolean;
@@ -20,79 +25,147 @@ export type ToastProps = {
   actionLabel?: string;
   onActionClick?: () => void;
   onClose?: () => void;
+  /** Thời gian tự ẩn (ms). `null` hoặc `0` để không tự ẩn. */
   autoHideMs?: number | null;
   className?: string;
 };
 
-type RegisteredToastEntry = {
+type ToastOptions = {
+  title?: string;
+  message?: React.ReactNode;
+  variant?: ToastVariant;
+  actionLabel?: string;
+  onActionClick?: () => void;
+  autoHideMs?: number | null;
+};
+
+type ToastEntry = {
   id: string;
   variant: ToastVariant;
   title?: string;
-  message: React.ReactNode;
+  message?: React.ReactNode;
   actionLabel?: string;
-  hasActionClick: boolean;
-  hasOnClose: boolean;
-  getActionClick: () => (() => void) | undefined;
-  getOnClose: () => (() => void) | undefined;
-  autoHideMs?: number | null;
+  durationMs: number | null;
+  isImperative: boolean;
+  isLeaving: boolean;
   className?: string;
+  onAction?: () => void;
+  onClose?: () => void;
 };
 
 const DEFAULT_AUTO_HIDE_MS = 4500;
 const ERROR_AUTO_HIDE_MS = 6500;
+const LEAVE_ANIMATION_MS = 200;
+const MAX_IMPERATIVE_TOASTS = 3;
 
+const variantStyles: Record<
+  ToastVariant,
+  { icon: AppIconName; iconBox: string; action: string; bar: string }
+> = {
+  success: {
+    icon: 'check',
+    iconBox: 'bg-[#E7F8EE] text-[#16A34A]',
+    action: 'text-[#15803D]',
+    bar: 'bg-[#22C55E]',
+  },
+  error: {
+    icon: 'x',
+    iconBox: 'bg-[#FDE8E6] text-[#B42318]',
+    action: 'text-[#B42318]',
+    bar: 'bg-[#E5483B]',
+  },
+  warning: {
+    icon: 'alert',
+    iconBox: 'bg-[#FDF1D3] text-[#8A5A00]',
+    action: 'text-[#8A5A00]',
+    bar: 'bg-[#F2B33D]',
+  },
+  info: {
+    icon: 'info',
+    iconBox: 'bg-[#ECECFF] text-[#4047B8]',
+    action: 'text-[#4047B8]',
+    bar: 'bg-[#6B74E6]',
+  },
+  reminder: {
+    icon: 'bell',
+    iconBox: 'bg-[#FDE8E1] text-[#D95D4C]',
+    action: 'text-[#D95D4C]',
+    bar: 'bg-[#EF6B5B]',
+  },
+  reward: {
+    icon: 'coin',
+    iconBox: 'bg-[#F2B33D] text-[#3A2800]',
+    action: 'text-[#8A5A00]',
+    bar: 'bg-[#F2B33D]',
+  },
+};
+
+/* ---------- Store ---------- */
+
+let entries: ToastEntry[] = [];
 let activeViewportCount = 0;
-let toastEntriesSnapshot: RegisteredToastEntry[] = [];
-const toastStoreListeners = new Set<() => void>();
+let nextImperativeId = 1;
+const listeners = new Set<() => void>();
+const EMPTY_ENTRIES: ToastEntry[] = [];
 
-const emitToastStoreChange = () => {
-  for (const listener of toastStoreListeners) {
+const emitChange = () => {
+  for (const listener of listeners) {
     listener();
   }
 };
 
-const subscribeToastStore = (listener: () => void): (() => void) => {
-  toastStoreListeners.add(listener);
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
   return () => {
-    toastStoreListeners.delete(listener);
+    listeners.delete(listener);
   };
 };
 
-const getToastEntriesSnapshot = (): RegisteredToastEntry[] => toastEntriesSnapshot;
-const EMPTY_TOAST_ENTRIES: RegisteredToastEntry[] = [];
-const getServerToastEntriesSnapshot = (): RegisteredToastEntry[] => EMPTY_TOAST_ENTRIES;
+const getEntries = () => entries;
+const getServerEntries = () => EMPTY_ENTRIES;
+const getHasViewport = () => activeViewportCount > 0;
+const getServerHasViewport = () => false;
 
-const getHasViewportSnapshot = (): boolean => activeViewportCount > 0;
-const getServerHasViewportSnapshot = (): boolean => false;
-
-const upsertToastEntry = (entry: RegisteredToastEntry) => {
-  const existingIndex = toastEntriesSnapshot.findIndex((item) => item.id === entry.id);
-  toastEntriesSnapshot =
-    existingIndex === -1
-      ? [...toastEntriesSnapshot, entry]
-      : toastEntriesSnapshot.map((item, index) => (index === existingIndex ? entry : item));
-  emitToastStoreChange();
+const upsertEntry = (entry: ToastEntry) => {
+  const exists = entries.some((item) => item.id === entry.id);
+  entries = exists
+    ? entries.map((item) => (item.id === entry.id ? entry : item))
+    : [...entries, entry];
+  emitChange();
 };
 
-const removeToastEntry = (id: string) => {
-  if (!toastEntriesSnapshot.some((item) => item.id === id)) {
+const removeEntry = (id: string) => {
+  if (!entries.some((item) => item.id === id)) {
     return;
   }
-  toastEntriesSnapshot = toastEntriesSnapshot.filter((item) => item.id !== id);
-  emitToastStoreChange();
+  entries = entries.filter((item) => item.id !== id);
+  emitChange();
 };
 
 /**
- * Resolves the effective auto-dismiss timeout in milliseconds for a toast.
+ * Đóng một toast đã mở bằng `toast(...)`, có hiệu ứng thoát.
  *
- * @param autoHideMs - Caller-provided timeout override (`null` or `0` disables auto-dismiss).
- * @param variant - Active visual variant of the toast.
- * @returns Timeout in ms, or `null` when auto-dismiss is disabled.
+ * @param id - Mã toast do `toast(...)` trả về.
  */
-const resolveAutoHideDuration = (
-  autoHideMs: number | null | undefined,
-  variant: ToastVariant,
-): number | null => {
+const dismissToast = (id: string) => {
+  if (!entries.some((item) => item.id === id && !item.isLeaving)) {
+    return;
+  }
+  entries = entries.map((item) => (item.id === id ? { ...item, isLeaving: true } : item));
+  emitChange();
+  window.setTimeout(() => {
+    removeEntry(id);
+  }, LEAVE_ANIMATION_MS);
+};
+
+/**
+ * Tính thời gian tự ẩn của toast.
+ *
+ * @param autoHideMs - Giá trị truyền vào (`null` hoặc `0` để không tự ẩn).
+ * @param variant - Loại toast.
+ * @returns Số ms, hoặc `null` khi không tự ẩn.
+ */
+const resolveDuration = (autoHideMs: number | null | undefined, variant: ToastVariant) => {
   if (autoHideMs === null || autoHideMs === 0) {
     return null;
   }
@@ -103,167 +176,267 @@ const resolveAutoHideDuration = (
 };
 
 /**
- * Renders a single toast card with auto-dismiss timer and hover-to-pause behavior.
+ * Hiển thị một toast mới, giữ tối đa 3 toast cùng lúc.
  *
- * @param props - Visual configuration, callbacks, and standalone positioning flag.
- * @returns Accessible `<output>` toast element.
+ * @param options - Nội dung và cấu hình toast.
+ * @returns Mã toast, dùng cho `toast.dismiss(id)`.
  */
-const ToastCardItem = (props: {
-  variant: ToastVariant;
-  title?: string;
-  message: React.ReactNode;
-  actionLabel?: string;
-  hasActionClick: boolean;
-  hasOnClose: boolean;
-  getActionClick: () => (() => void) | undefined;
-  getOnClose: () => (() => void) | undefined;
-  autoHideMs?: number | null;
-  className?: string;
-  standalone: boolean;
-}) => {
-  const [isPaused, setIsPaused] = useState(false);
-  const outputRef = useRef<HTMLOutputElement | null>(null);
-  const getOnCloseRef = useRef(props.getOnClose);
+const showToast = (options: ToastOptions) => {
+  const id = `toast-${nextImperativeId}`;
+  nextImperativeId += 1;
+  const variant = options.variant ?? 'info';
 
-  const durationMs = resolveAutoHideDuration(props.autoHideMs, props.variant);
+  const visible = entries.filter((item) => item.isImperative && !item.isLeaving);
+  for (const item of visible.slice(0, Math.max(0, visible.length - MAX_IMPERATIVE_TOASTS + 1))) {
+    dismissToast(item.id);
+  }
+
+  upsertEntry({
+    id,
+    variant,
+    title: options.title,
+    message: options.message,
+    actionLabel: options.actionLabel,
+    durationMs: resolveDuration(options.autoHideMs, variant),
+    isImperative: true,
+    isLeaving: false,
+    onAction: options.onActionClick,
+    onClose: () => {
+      dismissToast(id);
+    },
+  });
+  return id;
+};
+
+type QuickToast = (title: string, options?: Omit<ToastOptions, 'title' | 'variant'>) => string;
+
+const createQuickToast =
+  (variant: ToastVariant): QuickToast =>
+  (title, options) =>
+    showToast({ ...options, title, variant });
+
+/**
+ * API gọi toast trực tiếp, không cần quản lý state.
+ *
+ * @example toast.success('Đã lưu', { message: 'Cập nhật thành công.' })
+ */
+export const toast = Object.assign(showToast, {
+  success: createQuickToast('success'),
+  error: createQuickToast('error'),
+  warning: createQuickToast('warning'),
+  info: createQuickToast('info'),
+  reminder: createQuickToast('reminder'),
+  reward: createQuickToast('reward'),
+  dismiss: dismissToast,
+});
+
+/* ---------- UI ---------- */
+
+/**
+ * Một thẻ toast có tự ẩn, tạm dừng khi hover/focus và thanh đếm ngược.
+ *
+ * @param props - Dữ liệu toast.
+ * @returns Thẻ toast.
+ */
+const ToastCard = (props: { entry: ToastEntry }) => {
+  const style = variantStyles[props.entry.variant];
+  const outputRef = useRef<HTMLOutputElement | null>(null);
+  const onCloseRef = useRef(props.entry.onClose);
+  const durationRef = useRef(props.entry.durationMs);
 
   useEffect(() => {
-    getOnCloseRef.current = props.getOnClose;
+    onCloseRef.current = props.entry.onClose;
   });
 
   useEffect(() => {
     const node = outputRef.current;
-    const handleEnter = () => {
-      setIsPaused(true);
-    };
-    const handleLeave = () => {
-      setIsPaused(false);
+    let timer: number | null = null;
+    let startedAt = 0;
+    let remaining = durationRef.current;
+
+    const startTimer = () => {
+      if (timer !== null || remaining === null || !onCloseRef.current) {
+        return;
+      }
+      startedAt = Date.now();
+      timer = window.setTimeout(() => {
+        timer = null;
+        onCloseRef.current?.();
+      }, remaining);
     };
 
-    node?.addEventListener('mouseenter', handleEnter);
-    node?.addEventListener('mouseleave', handleLeave);
+    const pauseTimer = () => {
+      if (timer === null || remaining === null) {
+        return;
+      }
+      window.clearTimeout(timer);
+      timer = null;
+      remaining -= Date.now() - startedAt;
+    };
+
+    node?.addEventListener('mouseenter', pauseTimer);
+    node?.addEventListener('mouseleave', startTimer);
+    node?.addEventListener('focusin', pauseTimer);
+    node?.addEventListener('focusout', startTimer);
+    startTimer();
 
     return () => {
-      node?.removeEventListener('mouseenter', handleEnter);
-      node?.removeEventListener('mouseleave', handleLeave);
-    };
-  }, []);
-
-  useEffect(() => {
-    const timer =
-      durationMs === null || !props.hasOnClose || isPaused
-        ? null
-        : window.setTimeout(() => {
-            getOnCloseRef.current()?.();
-          }, durationMs);
-
-    return () => {
+      node?.removeEventListener('mouseenter', pauseTimer);
+      node?.removeEventListener('mouseleave', startTimer);
+      node?.removeEventListener('focusin', pauseTimer);
+      node?.removeEventListener('focusout', startTimer);
       if (timer !== null) {
         window.clearTimeout(timer);
       }
     };
-  }, [durationMs, props.hasOnClose, isPaused, props.variant, props.title, props.message]);
+  }, []);
 
-  const positioningClass = props.standalone
-    ? 'fixed top-4 right-4 z-[99999] w-[calc(100%-2rem)] max-w-md sm:top-6 sm:right-6'
-    : 'w-full';
+  const animationClass = props.entry.isLeaving
+    ? 'animate-gm-toast-out-down sm:animate-gm-toast-out motion-reduce:opacity-0'
+    : 'animate-gm-toast-in-up sm:animate-gm-toast-in';
+  const showProgress = props.entry.durationMs !== null && Boolean(props.entry.onClose);
 
   return (
     <output
       ref={outputRef}
-      aria-live={props.variant === 'error' ? 'assertive' : 'polite'}
-      className={`pointer-events-auto block animate-gm-toast-in ${positioningClass} ${
-        props.className ?? ''
-      }`}
+      aria-live={props.entry.variant === 'error' ? 'assertive' : 'polite'}
+      className={`group pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-2xl border border-[#E7E2D6] bg-white py-3.5 pr-3 pb-4.5 pl-3.5 shadow-[0_10px_30px_-8px_rgba(31,42,40,0.18),0_2px_6px_rgba(31,42,40,0.06)] motion-reduce:animate-none ${animationClass} ${props.entry.className ?? ''}`}
     >
-      <InlineAlert
-        variant={props.variant}
-        title={props.title}
-        message={props.message}
-        actionLabel={props.actionLabel}
-        onActionClick={
-          props.hasActionClick
-            ? () => {
-                props.getActionClick()?.();
+      <div
+        className={`flex h-9 w-9 shrink-0 animate-gm-toast-pop items-center justify-center rounded-xl motion-reduce:animate-none ${style.iconBox}`}
+      >
+        <AppIcon name={style.icon} size={20} strokeWidth={2.25} />
+      </div>
+
+      <div className="min-w-0 flex-1">
+        {props.entry.title && (
+          <p className="text-sm leading-5 font-bold text-[#1F2A28]">{props.entry.title}</p>
+        )}
+        {props.entry.message && (
+          <div className="mt-0.5 text-[13px] leading-[18px] text-[#55625F]">
+            {props.entry.message}
+          </div>
+        )}
+        {props.entry.onAction && (
+          <button
+            type="button"
+            onClick={() => {
+              props.entry.onAction?.();
+              if (props.entry.isImperative) {
+                dismissToast(props.entry.id);
               }
-            : undefined
-        }
-        onClose={
-          props.hasOnClose
-            ? () => {
-                props.getOnClose()?.();
-              }
-            : undefined
-        }
-        className="shadow-[0_12px_36px_rgba(28,31,38,0.2),0_2px_8px_rgba(28,31,38,0.08)] backdrop-blur-xs"
-      />
+            }}
+            className={`mt-2 cursor-pointer py-0.5 text-[13px] font-bold underline underline-offset-3 focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A34A] ${style.action}`}
+          >
+            {props.entry.actionLabel ?? (props.entry.variant === 'error' ? 'Thử lại' : 'Xem')}
+          </button>
+        )}
+      </div>
+
+      {props.entry.onClose && (
+        <button
+          type="button"
+          onClick={() => {
+            props.entry.onClose?.();
+          }}
+          aria-label="Đóng thông báo"
+          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#55625F] hover:bg-[#F3EFE6] hover:text-[#1F2A28] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A34A]"
+        >
+          <AppIcon name="x" size={16} strokeWidth={2.25} />
+        </button>
+      )}
+
+      {showProgress && (
+        <span
+          aria-hidden="true"
+          style={{ animationDuration: `${props.entry.durationMs}ms` }}
+          className={`absolute inset-x-0 bottom-0 h-1 origin-left animate-gm-toast-bar group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused] motion-reduce:hidden ${style.bar}`}
+        />
+      )}
     </output>
   );
 };
 
 /**
- * Renders the shared floating container that vertically stacks all active `Toast` notifications.
+ * Vùng hiển thị toast: góc trên phải trên desktop, phía dưới trên mobile.
  *
- * @returns Fixed top-right toast stack viewport mounted once in `RootLayout`.
+ * @returns Container chứa các toast, đặt một lần ở `RootLayout`.
  */
 export const ToastViewport = () => {
-  const entries = useSyncExternalStore(
-    subscribeToastStore,
-    getToastEntriesSnapshot,
-    getServerToastEntriesSnapshot,
-  );
+  const list = useSyncExternalStore(subscribe, getEntries, getServerEntries);
 
   useEffect(() => {
     activeViewportCount += 1;
-    emitToastStoreChange();
+    emitChange();
     return () => {
       activeViewportCount = Math.max(0, activeViewportCount - 1);
-      emitToastStoreChange();
+      emitChange();
     };
   }, []);
 
   return (
     <div
       id={TOAST_VIEWPORT_ID}
-      className="pointer-events-none fixed top-4 right-4 z-[99999] flex w-[calc(100%-2rem)] max-w-md flex-col gap-2.5 sm:top-6 sm:right-6"
+      className="pointer-events-none fixed inset-x-4 bottom-4 z-[99999] flex flex-col-reverse gap-2.5 sm:inset-x-auto sm:top-20 sm:right-5 sm:bottom-auto sm:w-95 sm:flex-col"
     >
-      {entries.map((entry) => (
-        <ToastCardItem
-          key={entry.id}
-          variant={entry.variant}
-          title={entry.title}
-          message={entry.message}
-          actionLabel={entry.actionLabel}
-          hasActionClick={entry.hasActionClick}
-          hasOnClose={entry.hasOnClose}
-          getActionClick={entry.getActionClick}
-          getOnClose={entry.getOnClose}
-          autoHideMs={entry.autoHideMs}
-          className={entry.className}
-          standalone={false}
-        />
+      {list.map((entry) => (
+        <ToastCard key={entry.id} entry={entry} />
       ))}
     </div>
   );
 };
 
 /**
- * Registers an active toast in `ToastViewport` or renders standalone when no viewport is mounted.
+ * Tạo dữ liệu toast cho component `<Toast>` khai báo.
  *
- * @param props - Active toast configuration while `isOpen` is `true`.
- * @returns Standalone toast card when no viewport is mounted, otherwise `null`.
+ * @param args - Thuộc tính toast và hàm lấy callback mới nhất.
+ * @returns Dữ liệu toast để lưu vào store.
+ */
+const createDeclarativeEntry = (args: {
+  id: string;
+  variant: ToastVariant;
+  title?: string;
+  message: React.ReactNode;
+  actionLabel?: string;
+  autoHideMs?: number | null;
+  className?: string;
+  getActionClick?: () => (() => void) | undefined;
+  getOnClose?: () => (() => void) | undefined;
+}): ToastEntry => ({
+  id: args.id,
+  variant: args.variant,
+  title: args.title,
+  message: args.message,
+  actionLabel: args.actionLabel,
+  durationMs: resolveDuration(args.autoHideMs, args.variant),
+  isImperative: false,
+  isLeaving: false,
+  className: args.className,
+  onAction: args.getActionClick
+    ? () => {
+        args.getActionClick?.()?.();
+      }
+    : undefined,
+  onClose: args.getOnClose
+    ? () => {
+        args.getOnClose?.()?.();
+      }
+    : undefined,
+});
+
+/**
+ * Đăng ký toast khai báo vào `ToastViewport`, hoặc tự hiển thị khi chưa có viewport.
+ *
+ * @param props - Cấu hình toast đang mở.
+ * @returns Toast độc lập khi không có viewport, ngược lại `null`.
  */
 const OpenToastItem = (props: Omit<ToastProps, 'isOpen'>) => {
   const toastId = useId();
-  const hasViewport = useSyncExternalStore(
-    subscribeToastStore,
-    getHasViewportSnapshot,
-    getServerHasViewportSnapshot,
-  );
+  const hasViewport = useSyncExternalStore(subscribe, getHasViewport, getServerHasViewport);
   const actionClickRef = useRef(props.onActionClick);
   const onCloseRef = useRef(props.onClose);
 
-  const variant: ToastVariant = props.variant ?? 'success';
+  const variant = props.variant ?? 'success';
   const hasActionClick = typeof props.onActionClick === 'function';
   const hasOnClose = typeof props.onClose === 'function';
 
@@ -274,23 +447,22 @@ const OpenToastItem = (props: Omit<ToastProps, 'isOpen'>) => {
 
   useEffect(() => {
     if (!hasViewport) {
-      removeToastEntry(toastId);
+      removeEntry(toastId);
       return;
     }
-
-    upsertToastEntry({
-      id: toastId,
-      variant,
-      title: props.title,
-      message: props.message,
-      actionLabel: props.actionLabel,
-      hasActionClick,
-      hasOnClose,
-      getActionClick: () => actionClickRef.current,
-      getOnClose: () => onCloseRef.current,
-      autoHideMs: props.autoHideMs,
-      className: props.className,
-    });
+    upsertEntry(
+      createDeclarativeEntry({
+        id: toastId,
+        variant,
+        title: props.title,
+        message: props.message,
+        actionLabel: props.actionLabel,
+        autoHideMs: props.autoHideMs,
+        className: props.className,
+        getActionClick: hasActionClick ? () => actionClickRef.current : undefined,
+        getOnClose: hasOnClose ? () => onCloseRef.current : undefined,
+      }),
+    );
   }, [
     hasViewport,
     toastId,
@@ -306,7 +478,7 @@ const OpenToastItem = (props: Omit<ToastProps, 'isOpen'>) => {
 
   useEffect(
     () => () => {
-      removeToastEntry(toastId);
+      removeEntry(toastId);
     },
     [toastId],
   );
@@ -316,27 +488,29 @@ const OpenToastItem = (props: Omit<ToastProps, 'isOpen'>) => {
   }
 
   return (
-    <ToastCardItem
-      variant={variant}
-      title={props.title}
-      message={props.message}
-      actionLabel={props.actionLabel}
-      hasActionClick={hasActionClick}
-      hasOnClose={hasOnClose}
-      getActionClick={() => actionClickRef.current}
-      getOnClose={() => onCloseRef.current}
-      autoHideMs={props.autoHideMs}
-      className={props.className}
-      standalone
-    />
+    <div className="fixed inset-x-4 bottom-4 z-[99999] sm:inset-x-auto sm:top-20 sm:right-5 sm:bottom-auto sm:w-95">
+      <ToastCard
+        entry={createDeclarativeEntry({
+          id: toastId,
+          variant,
+          title: props.title,
+          message: props.message,
+          actionLabel: props.actionLabel,
+          autoHideMs: props.autoHideMs,
+          className: props.className,
+          getActionClick: hasActionClick ? () => props.onActionClick : undefined,
+          getOnClose: hasOnClose ? () => props.onClose : undefined,
+        })}
+      />
+    </div>
   );
 };
 
 /**
- * Hiển thị thông báo nổi Toast cố định góc trên phải, tự động xếp chồng và tự động ẩn.
+ * Toast khai báo: hiển thị khi `isOpen` là `true`, tự ẩn bằng cách gọi `onClose`.
  *
- * @param props - Thuộc tính cấu hình thông báo Toast.
- * @returns Component React hiển thị Toast nổi hoặc null khi đóng.
+ * @param props - Cấu hình toast.
+ * @returns Toast hoặc `null` khi đóng.
  */
 export const Toast = (props: ToastProps) => {
   if (!props.isOpen) {

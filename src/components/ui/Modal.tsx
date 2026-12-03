@@ -179,10 +179,13 @@ const OpenModalOverlay = (props: ModalProps) => {
           tabIndex={-1}
           aria-label={closeLabel}
           onClick={props.onClose}
-          className="fixed inset-0 cursor-pointer bg-[#23272D]/55 backdrop-blur-xs"
+          className="fixed inset-0 animate-gm-fade-in cursor-pointer bg-[#23272D]/55 backdrop-blur-xs motion-reduce:animate-none"
         />
       ) : (
-        <div aria-hidden="true" className="fixed inset-0 bg-[#23272D]/55 backdrop-blur-xs" />
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 animate-gm-fade-in bg-[#23272D]/55 backdrop-blur-xs motion-reduce:animate-none"
+        />
       )}
 
       <dialog
@@ -190,7 +193,7 @@ const OpenModalOverlay = (props: ModalProps) => {
         aria-modal="true"
         aria-labelledby={hasTitle ? titleId : undefined}
         aria-describedby={hasSubtitle ? subtitleId : undefined}
-        className={`relative z-10 m-0 flex flex-col overflow-hidden p-0 ${sizeClasses[size]} ${getPanelSurfaceClasses(
+        className={`relative z-10 m-0 flex animate-gm-modal-in flex-col overflow-hidden p-0 motion-reduce:animate-none ${sizeClasses[size]} ${getPanelSurfaceClasses(
           surface,
           isFullscreen,
         )}`}
