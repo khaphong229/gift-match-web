@@ -110,20 +110,21 @@ const SidebarLeafLink = (props: { item: LeafNavItem; active: boolean; onClose?: 
     <Link
       href={props.item.href}
       onClick={props.onClose}
-      className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all ${
-        props.active ? 'bg-[#FDE8E1] text-[#D95D4C]' : 'text-[#23272D] hover:bg-[#FCF9F2]'
+      aria-current={props.active ? 'page' : undefined}
+      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm leading-snug transition-colors ${
+        props.active
+          ? 'bg-gm-surface-muted font-semibold text-gm-ink'
+          : 'font-medium text-gm-ink-secondary hover:bg-[#F7F5F0] hover:text-gm-ink'
       }`}
     >
-      <div className="flex items-center gap-3">
-        <Icon
-          size={20}
-          strokeWidth={props.active ? 2.4 : 2}
-          className={`shrink-0 transition-colors ${
-            props.active ? 'text-[#D95D4C]' : 'text-[#7D828A] group-hover:text-[#23272D]'
-          }`}
-        />
-        <span>{props.item.label}</span>
-      </div>
+      <Icon
+        size={19}
+        strokeWidth={props.active ? 2.3 : 2}
+        className={`shrink-0 transition-colors ${
+          props.active ? 'text-gm-primary' : 'text-gm-ink-muted group-hover:text-gm-ink'
+        }`}
+      />
+      <span className="min-w-0">{props.item.label}</span>
     </Link>
   );
 };
@@ -150,63 +151,66 @@ const SidebarExpandableGroup = (props: {
         type="button"
         aria-expanded={props.expanded}
         onClick={props.onToggle}
-        className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
+        className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm leading-snug transition-colors hover:bg-[#F7F5F0] ${
           props.hasActiveChild
-            ? 'bg-[#FDE8E1]/60 text-[#D95D4C] ring-1 ring-[#EF6B5B]/30'
-            : 'text-[#23272D] hover:bg-[#FCF9F2]'
+            ? 'font-semibold text-gm-ink'
+            : 'font-medium text-gm-ink-secondary hover:text-gm-ink'
         }`}
       >
-        <div className="flex items-center gap-3">
-          <Icon
-            size={20}
-            strokeWidth={props.hasActiveChild ? 2.3 : 2}
-            className={`shrink-0 transition-colors ${
-              props.hasActiveChild ? 'text-[#EF6B5B]' : 'text-[#7D828A] group-hover:text-[#23272D]'
-            }`}
-          />
-          <span>{props.group.label}</span>
-        </div>
-
+        <Icon
+          size={19}
+          strokeWidth={props.hasActiveChild ? 2.3 : 2}
+          className={`shrink-0 transition-colors ${
+            props.hasActiveChild ? 'text-gm-primary' : 'text-gm-ink-muted group-hover:text-gm-ink'
+          }`}
+        />
+        <span className="min-w-0 flex-1">{props.group.label}</span>
         <ChevronDownIcon
           size={16}
-          className={`shrink-0 transition-transform duration-200 ${
-            props.expanded
-              ? 'rotate-180 text-[#23272D]'
-              : 'text-[#7D828A] group-hover:text-[#23272D]'
+          className={`shrink-0 text-gm-ink-muted transition-transform duration-200 ${
+            props.expanded ? 'rotate-180' : ''
           }`}
         />
       </button>
 
-      {props.expanded && (
-        <div className="mt-1 ml-5 flex flex-col gap-1 border-l border-[#ECE6DA] pl-3">
-          {props.group.children.map((sub) => {
-            const subActive = isNavHrefActive(props.pathname, sub.href);
+      <div
+        inert={!props.expanded}
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+          props.expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="flex flex-col gap-0.5 pt-0.5 pl-4">
+            {props.group.children.map((sub) => {
+              const subActive = isNavHrefActive(props.pathname, sub.href);
 
-            return (
-              <Link
-                key={sub.href}
-                href={sub.href}
-                onClick={props.onClose}
-                className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-all ${
-                  subActive
-                    ? 'bg-[#FDE8E1] text-[#D95D4C]'
-                    : 'text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D]'
-                }`}
-              >
-                <AppIcon
-                  name={sub.iconName}
-                  size={16}
-                  strokeWidth={subActive ? 2.3 : 1.9}
-                  className={`shrink-0 transition-colors ${
-                    subActive ? 'text-[#D95D4C]' : 'text-[#7D828A] group-hover:text-[#23272D]'
+              return (
+                <Link
+                  key={sub.href}
+                  href={sub.href}
+                  onClick={props.onClose}
+                  aria-current={subActive ? 'page' : undefined}
+                  className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] leading-snug transition-colors ${
+                    subActive
+                      ? 'bg-gm-surface-muted font-semibold text-gm-ink'
+                      : 'font-medium text-gm-ink-muted hover:bg-[#F7F5F0] hover:text-gm-ink'
                   }`}
-                />
-                <span>{sub.label}</span>
-              </Link>
-            );
-          })}
+                >
+                  <AppIcon
+                    name={sub.iconName}
+                    size={16}
+                    strokeWidth={subActive ? 2.3 : 1.9}
+                    className={`shrink-0 transition-colors ${
+                      subActive ? 'text-gm-primary' : 'text-gm-ink-muted group-hover:text-gm-ink'
+                    }`}
+                  />
+                  <span className="min-w-0">{sub.label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };
@@ -392,7 +396,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
         </div>
 
         {/* Synchronized Navigation items */}
-        <nav aria-label="Admin Navigation" className="mt-2.5 flex flex-col gap-1 pb-3">
+        <nav aria-label="Admin Navigation" className="mt-2.5 flex flex-col gap-0.5 pb-3">
           {navEntries.map((entry) => {
             if (entry.kind === 'group') {
               return (

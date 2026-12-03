@@ -1,3 +1,4 @@
+import { CheckIcon } from '@/components/icons';
 import { ADMIN_LABEL_CLASS } from './adminFormClasses';
 
 export type AdminOptionCard<T extends string | number> = {
@@ -32,10 +33,10 @@ export const AdminOptionCards = <T extends string | number>(props: {
         return (
           <label
             key={option.value}
-            className={`flex cursor-pointer flex-col gap-0.5 rounded-xl border px-3.5 py-2.5 transition-all has-focus-visible:ring-4 has-focus-visible:ring-gm-primary/20 ${
+            className={`flex cursor-pointer items-start gap-2.5 rounded-xl border bg-white px-3.5 py-3 transition-all has-focus-visible:ring-4 has-focus-visible:ring-gm-primary/20 ${
               isChecked
-                ? 'border-gm-primary bg-gm-primary-soft'
-                : 'border-[#DAD6CE] bg-white hover:border-[#C9C5BD] hover:bg-[#FAF9F5]'
+                ? 'border-gm-primary ring-1 ring-gm-primary'
+                : 'border-[#DAD6CE] hover:border-[#C9C5BD] hover:bg-[#FAF9F5]'
             }`}
           >
             <input
@@ -49,13 +50,21 @@ export const AdminOptionCards = <T extends string | number>(props: {
               className="sr-only"
             />
             <span
-              className={`text-sm font-semibold ${isChecked ? 'text-gm-primary-ink' : 'text-gm-ink'}`}
+              aria-hidden="true"
+              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors ${
+                isChecked
+                  ? 'border-gm-primary bg-gm-primary text-white'
+                  : 'border-[#C9C5BD] bg-white'
+              }`}
             >
-              {option.label}
+              {isChecked && <CheckIcon size={12} strokeWidth={3} />}
             </span>
-            {option.description && (
-              <span className="text-[11px] text-gm-ink-muted">{option.description}</span>
-            )}
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-semibold text-gm-ink">{option.label}</span>
+              {option.description && (
+                <span className="text-[11px] text-gm-ink-muted">{option.description}</span>
+              )}
+            </span>
           </label>
         );
       })}
