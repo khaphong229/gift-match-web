@@ -6,7 +6,6 @@ import { useState } from 'react';
 import type { AppIconName } from '@/components/icons';
 import {
   AppIcon,
-  ArrowLeftIcon,
   ChevronDownIcon,
   CloseIcon,
   CoinIcon,
@@ -41,8 +40,6 @@ type LeafNavItem = {
   label: string;
   href: string;
   icon: (props: IconComponentProps) => React.ReactNode;
-  badge?: string;
-  badgeVariant?: 'primary' | 'warning' | 'neutral';
 };
 
 type GroupNavItem = {
@@ -63,23 +60,6 @@ const WalletNavIcon = (props: IconComponentProps) => (
     strokeWidth={props.strokeWidth}
   />
 );
-
-/**
- * Resolves badge color classes for top-level sidebar items.
- *
- * @param active - Whether the item is currently active.
- * @param variant - Optional badge tone variant.
- * @returns Tailwind class string for the badge pill.
- */
-const getBadgeClasses = (active: boolean, variant?: 'primary' | 'warning' | 'neutral'): string => {
-  if (active) {
-    return 'bg-[#EF6B5B] text-white';
-  }
-  if (variant === 'warning') {
-    return 'bg-[#FDF3D8] text-[#7A5300]';
-  }
-  return 'bg-[#F3EFE6] text-[#7D828A]';
-};
 
 /**
  * Checks whether the current pathname matches a sidebar navigation route.
@@ -144,17 +124,6 @@ const SidebarLeafLink = (props: { item: LeafNavItem; active: boolean; onClose?: 
         />
         <span>{props.item.label}</span>
       </div>
-
-      {props.item.badge && (
-        <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${getBadgeClasses(
-            props.active,
-            props.item.badgeVariant,
-          )}`}
-        >
-          {props.item.badge}
-        </span>
-      )}
     </Link>
   );
 };
@@ -332,24 +301,18 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       label: 'Gợi ý & AI Matching',
       href: '/admin/matching',
       icon: SparkleIcon,
-      badge: 'SVC-3',
-      badgeVariant: 'primary',
     },
     {
       kind: 'link',
       label: 'Quản lý sản phẩm & Quà',
       href: '/admin/products',
       icon: GiftIcon,
-      badge: '1.2k',
-      badgeVariant: 'primary',
     },
     {
       kind: 'link',
       label: 'Quản lý người dùng',
       href: '/admin/users',
       icon: UsersIcon,
-      badge: 'Mới',
-      badgeVariant: 'warning',
     },
     paymentsGroup,
     campaignsGroup,
@@ -457,22 +420,6 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
             );
           })}
         </nav>
-      </div>
-
-      {/* Footer link: Return to public client */}
-      <div className="border-t border-[#ECE6DA] pt-4">
-        <Link
-          href="/"
-          className="flex items-center justify-between rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2.5 text-xs font-semibold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1]/50 hover:text-[#EF6B5B]"
-        >
-          <div className="flex items-center gap-2">
-            <ArrowLeftIcon size={16} />
-            <span>Về trang người dùng</span>
-          </div>
-          <span className="rounded bg-[#F3EFE6] px-1.5 py-0.5 text-[10px] text-[#7D828A]">
-            Client
-          </span>
-        </Link>
       </div>
     </div>
   );
