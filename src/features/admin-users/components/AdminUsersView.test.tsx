@@ -1,0 +1,204 @@
+import { configureStore } from '@reduxjs/toolkit';
+import { Provider } from 'react-redux';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-react';
+import { page } from 'vitest/browser';
+import { adminUsersApi } from '@/features/admin-users/services/adminUsersApi';
+import type { UserItem } from '@/features/admin-users/types';
+import { authReducer } from '@/features/auth/slices/authSlice';
+import type { AuthState, AuthUser } from '@/features/auth/types';
+import { ApiError } from '@/libs/AxiosClient';
+import { AdminUsersView } from './AdminUsersView';
+
+const buildAuthStore = (roleId: 1 | 2, userId = 1) => {
+  const user: AuthUser = {
+    id: userId,
+    email: roleId === 1 ? 'admin@giftmatch.vn' : 'user@giftmatch.vn',
+    name: roleId === 1 ? 'Admin Master' : 'Regular User',
+    initials: roleId === 1 ? 'AM' : 'RU',
+    coinBalance: 0,
+    tier: 'FREE',
+    notificationsCount: 0,
+    role: { id: roleId, name: roleId === 1 ? 'Admin' : 'User' },
+  };
+
+  const preloadedAuth: AuthState = {
+    user,
+    isAuthenticated: true,
+    notifications: [],
+    status: 'idle',
+    errorMessage: null,
+    pendingEmail: null,
+  };
+
+  return configureStore({
+    reducer: {
+      auth: authReducer,
+    },
+    preloadedState: {
+      auth: preloadedAuth,
+    },
+  });
+};
+
+const SECOND_USER_FIXTURE: UserItem = {
+  id: 2,
+  email: 'thuminh@gmail.com',
+  provider: 'google',
+  firstName: 'Minh',
+  lastName: 'Thu',
+  fullName: 'Thu Minh',
+  photo: null,
+  role: { id: 2, name: 'User' },
+  status: { id: 2, name: 'Inactive' },
+  phone: null,
+  birthDate: null,
+  gender: 'female',
+  isOnboarded: false,
+  subscriptionTier: 'PLUS',
+  maxRecipientsQuota: 10,
+  createdAt: '2026-11-10T08:00:00.000Z',
+  updatedAt: '2026-11-10T08:00:00.000Z',
+};
+
+const USERS_FIXTURE: UserItem[] = [
+  {
+    id: 1,
+    email: 'admin@giftmatch.vn',
+    provider: 'email',
+    firstName: 'Master',
+    lastName: 'Admin',
+    fullName: 'Admin Master',
+    photo: null,
+    role: { id: 1, name: 'Admin' },
+    status: { id: 1, name: 'Active' },
+    phone: '0900000001',
+    birthDate: '1990-01-01',
+    gender: 'male',
+    isOnboarded: true,
+    subscriptionTier: 'PRO',
+    maxRecipientsQuota: 50,
+    createdAt: '2026-11-01T08:00:00.000Z',
+    updatedAt: '2026-11-01T08:00:00.000Z',
+  },
+  SECOND_USER_FIXTURE,
+];
+
+describe('Admin user CRUD view', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('blocks access when authenticated user does not have role.id === 1', async () => {
+    const getSpy = vi.spyOn(adminUsersApi, 'getUsers');
+
+    await render(
+      <Provider store={buildAuthStore(2, 2)}>
+        <AdminUsersView />
+      </Provider>,
+    );
+
+    await expect
+      .element(page.getByText('Yêu cầu tài khoản Quản trị viên (role.id = 1)'))
+      .toBeVisible();
+    expect(getSpy).not.toHaveBeenCalled();
+  });
+
+  it('renders users, filters by role, paginates, and disables self-delete', async () => {
+    const getUsersSpy = vi.spyOn(adminUsersApi, 'getUsers').mockResolvedValue({
+      data: USERS_FIXTURE,
+      hasNextPage: true,
+    });
+
+    await render(
+      <Provider store={buildAuthStore(1, 1)}>
+        <AdminUsersView />
+      </Provider>,
+    );
+
+    await expect.element(page.getByText('#1', { exact: true })).toBeVisible();
+    await expect.element(page.getByText('Admin Master', { exact: true })).toBeVisible();
+    await expect.element(page.getByText('Thu Minh', { exact: true })).toBeVisible();
+
+    const deleteButtons = page.getByRole('button', { name: 'Xoá', exact: true });
+    await expect.element(deleteButtons.first()).toBeDisabled();
+    await expect.element(deleteButtons.nth(1)).toBeEnabled();
+
+    await page.getByRole('button', { name: 'Admin (1)', exact: true }).click();
+    expect(getUsersSpy).toHaveBeenLastCalledWith({
+      page: 1,
+      limit: 10,
+      roleId: 1,
+      sortOrder: 'DESC',
+    });
+
+    await page.getByRole('button', { name: 'Trang sau' }).click();
+    expect(getUsersSpy).toHaveBeenLastCalledWith({
+      page: 2,
+      limit: 10,
+      roleId: 1,
+      sortOrder: 'DESC',
+    });
+  });
+
+  it('validates create form and maps 422 emailAlreadyExists error under email input', async () => {
+    vi.spyOn(adminUsersApi, 'getUsers').mockResolvedValue({
+      data: USERS_FIXTURE,
+      hasNextPage: false,
+    });
+    vi.spyOn(adminUsersApi, 'createUser').mockRejectedValue(
+      new ApiError('Unprocessable Entity', {
+        status: 422,
+        details: { errors: { email: 'emailAlreadyExists' } },
+      }),
+    );
+
+    await render(
+      <Provider store={buildAuthStore(1, 1)}>
+        <AdminUsersView />
+      </Provider>,
+    );
+
+    await page.getByRole('button', { name: 'Tạo người dùng' }).click();
+
+    await page.getByPlaceholder('user@example.com').fill('existing@example.com');
+    await page.getByPlaceholder('Tối thiểu 8 ký tự (chữ + số)').fill('Password123');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Tạo người dùng', exact: true })
+      .click();
+
+    await expect.element(page.getByText('Email đã tồn tại').first()).toBeVisible();
+  });
+
+  it('views detail and soft-deletes a non-self user', async () => {
+    vi.spyOn(adminUsersApi, 'getUsers').mockResolvedValue({
+      data: USERS_FIXTURE,
+      hasNextPage: false,
+    });
+    const detailSpy = vi.spyOn(adminUsersApi, 'getUserById').mockResolvedValue(SECOND_USER_FIXTURE);
+    const deleteSpy = vi.spyOn(adminUsersApi, 'deleteUser').mockResolvedValue();
+
+    await render(
+      <Provider store={buildAuthStore(1, 1)}>
+        <AdminUsersView />
+      </Provider>,
+    );
+
+    await page.getByRole('button', { name: 'Xem', exact: true }).nth(1).click();
+    expect(detailSpy).toHaveBeenCalledWith(2);
+    await expect
+      .element(page.getByRole('heading', { level: 2, name: 'Chi tiết người dùng #2' }))
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Đóng', exact: true }).first().click();
+
+    await page.getByRole('button', { name: 'Xoá', exact: true }).nth(1).click();
+    await expect
+      .element(page.getByRole('heading', { level: 2, name: 'Xác nhận xoá người dùng' }))
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Xoá người dùng', exact: true }).click();
+
+    expect(deleteSpy).toHaveBeenCalledWith(2);
+    await expect.element(page.getByText('Đã xoá người dùng').first()).toBeVisible();
+  });
+});
