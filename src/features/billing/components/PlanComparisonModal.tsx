@@ -7,7 +7,6 @@
  * các chỉ số định lượng (`maxRecipients`, `dailyFreeSpins`, `bonusCoins`) cùng các cờ mở rộng.
  */
 
-import { useTranslations } from 'next-intl';
 import type * as React from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, Modal } from '@/components/ui';
@@ -108,6 +107,25 @@ const FeatureValueCell = (props: { value: unknown }): React.ReactNode => {
 };
 
 /**
+ * Maps subscription plan cycle days to its Vietnamese label.
+ *
+ * @param plan - Subscription plan DTO.
+ * @returns Vietnamese billing cycle label.
+ */
+const renderCycleText = (plan: SubscriptionPlanDto): string => {
+  if (plan.tier === 'FREE' || plan.billingCycleDays <= 0) {
+    return 'Trọn đời';
+  }
+  if (plan.billingCycleDays === 30) {
+    return '30 ngày / tháng';
+  }
+  if (plan.billingCycleDays === 365) {
+    return '365 ngày / năm';
+  }
+  return `${plan.billingCycleDays} ngày`;
+};
+
+/**
  * Hộp thoại bảng so sánh chi tiết quyền lợi giữa các gói thành viên.
  *
  * @param props - Danh sách gói, gói đang dùng, điều kiện dùng thử và các callback hành động.
@@ -122,29 +140,15 @@ export const PlanComparisonModal = (props: {
   onUpgradePlan: (plan: SubscriptionPlanDto) => void;
   onOpenTrial: (plan: SubscriptionPlanDto) => void;
 }) => {
-  const t = useTranslations('Billing');
   const extraKeys = collectExtraFeatureKeys(props.plans);
-
-  const renderCycleText = (plan: SubscriptionPlanDto): string => {
-    if (plan.tier === 'FREE' || plan.billingCycleDays <= 0) {
-      return t('compare_cycle_forever');
-    }
-    if (plan.billingCycleDays === 30) {
-      return t('compare_cycle_30_days');
-    }
-    if (plan.billingCycleDays === 365) {
-      return t('compare_cycle_365_days');
-    }
-    return t('compare_cycle_days', { days: plan.billingCycleDays });
-  };
 
   return (
     <Modal
       isOpen={props.isOpen}
       onClose={props.onClose}
       size="xl"
-      title={t('compare_modal_title')}
-      subtitle={t('compare_modal_subtitle')}
+      title="Bảng đối chiếu chi tiết quyền lợi"
+      subtitle="So sánh đầy đủ hạn mức và tính năng giữa các gói FREE, PLUS và PRO."
     >
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-sm">
@@ -154,7 +158,7 @@ export const PlanComparisonModal = (props: {
                 scope="col"
                 className="w-1/4 py-3 pr-4 text-xs font-bold text-[#7D828A] uppercase"
               >
-                {t('compare_col_feature')}
+                Quyền lợi & tính năng
               </th>
               {props.plans.map((plan) => {
                 const isCurrent = plan.code === props.currentPlanCode;
@@ -168,7 +172,7 @@ export const PlanComparisonModal = (props: {
                     <div className="flex flex-col gap-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <Badge variant={resolveTierBadgeVariant(plan.tier)}>{plan.tier}</Badge>
-                        {isCurrent && <Badge variant="success">{t('cta_current_plan')}</Badge>}
+                        {isCurrent && <Badge variant="success">Đang dùng</Badge>}
                       </div>
                       <span className="text-base font-extrabold text-[#23272D]">{plan.name}</span>
                       <span className="text-lg font-bold text-[#EF6B5B]">
@@ -183,7 +187,7 @@ export const PlanComparisonModal = (props: {
 
           <tbody className="divide-y divide-[#ECE6DA]">
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">{t('compare_row_cycle')}</td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">Chu kỳ gói</td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5 font-medium text-[#7D828A]">
                   {renderCycleText(plan)}
@@ -193,28 +197,32 @@ export const PlanComparisonModal = (props: {
 
             <tr>
               <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
-                {t('compare_row_recipients')}
+                Số hồ sơ người nhận tối đa
               </td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5 font-bold text-[#23272D]">
                   {plan.features.maxRecipients < 0 || plan.features.maxRecipients >= 9999
-                    ? t('compare_unlimited')
+                    ? 'Không giới hạn'
                     : plan.features.maxRecipients}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">{t('compare_row_spins')}</td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
+                Lượt Vòng quay miễn phí/ngày
+              </td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5 font-bold text-[#23272D]">
-                  {t('entitlement_spins_value', { count: plan.features.dailyFreeSpins })}
+                  {`${plan.features.dailyFreeSpins} lượt/ngày`}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">{t('compare_row_coins')}</td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
+                Gift Coin thưởng mỗi chu kỳ
+              </td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5">
                   {plan.features.bonusCoins > 0 ? (
@@ -227,9 +235,7 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
-                {t('compare_row_ad_free')}
-              </td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">Không quảng cáo</td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.adFree === 'boolean'
@@ -244,9 +250,7 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
-                {t('compare_row_ai_deep')}
-              </td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">Gợi ý AI chuyên sâu</td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.aiDeepInsights === 'boolean'
@@ -261,9 +265,7 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
-                {t('compare_row_priority_support')}
-              </td>
+              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">Hỗ trợ ưu tiên VIP</td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.prioritySupport === 'boolean'
@@ -292,7 +294,7 @@ export const PlanComparisonModal = (props: {
 
             {/* Dòng thao tác nhanh từng gói */}
             <tr>
-              <td className="pt-4 pr-4 font-bold text-[#7D828A]">{t('compare_row_action')}</td>
+              <td className="pt-4 pr-4 font-bold text-[#7D828A]">Lựa chọn</td>
               {props.plans.map((plan) => {
                 const isCurrent = plan.code === props.currentPlanCode;
                 const isFree = plan.tier === 'FREE' || plan.price <= 0;
@@ -300,7 +302,7 @@ export const PlanComparisonModal = (props: {
                 if (isCurrent) {
                   return (
                     <td key={plan.code} className="px-3 pt-4">
-                      <Badge variant="neutral">{t('cta_current_plan')}</Badge>
+                      <Badge variant="neutral">Đang dùng</Badge>
                     </td>
                   );
                 }
@@ -308,9 +310,7 @@ export const PlanComparisonModal = (props: {
                 if (isFree) {
                   return (
                     <td key={plan.code} className="px-3 pt-4">
-                      <span className="text-xs font-semibold text-[#7D828A]">
-                        {t('plan_free_name')}
-                      </span>
+                      <span className="text-xs font-semibold text-[#7D828A]">Miễn phí</span>
                     </td>
                   );
                 }
@@ -326,7 +326,7 @@ export const PlanComparisonModal = (props: {
                           props.onUpgradePlan(plan);
                         }}
                       >
-                        {t('cta_upgrade_plan')}
+                        Nâng cấp gói này
                       </Button>
 
                       {props.canStartTrial && (
@@ -339,7 +339,7 @@ export const PlanComparisonModal = (props: {
                             props.onOpenTrial(plan);
                           }}
                         >
-                          {t('cta_start_trial')}
+                          Dùng thử miễn phí
                         </Button>
                       )}
                     </div>

@@ -2,12 +2,10 @@
  * Browser UI test cho màn hình Kho quà tặng ProductCatalogView (M03).
  */
 
-import { NextIntlClientProvider } from 'next-intl';
 import { Provider } from 'react-redux';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import messages from '@/locales/vi.json';
 import { makeStore } from '@/stores/store';
 import { catalogApi } from '../services/catalogApi';
 import { ProductCatalogView } from './ProductCatalogView';
@@ -64,9 +62,7 @@ describe(ProductCatalogView, () => {
 
     await render(
       <Provider store={makeStore()}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <ProductCatalogView />
-        </NextIntlClientProvider>
+        <ProductCatalogView />
       </Provider>,
     );
 

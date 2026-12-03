@@ -272,6 +272,7 @@ const UserProfileDropdown = (props: {
     >
       <InitialsAvatar
         initials={props.user.initials}
+        imageUrl={props.user.avatarUrl}
         size="sm"
         bgColor="#EF6B5B"
         textColor="#FFFFFF"
@@ -310,7 +311,7 @@ const UserProfileDropdown = (props: {
 
         <div className="my-2 flex flex-col gap-1 text-sm font-semibold text-[#23272D]">
           <Link
-            href="/dashboard/user-profile"
+            href="/tai-khoan"
             onClick={props.onClose}
             className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[#FCF9F2]"
           >
@@ -430,7 +431,7 @@ type UserHeaderProps = {
  */
 const UserHeaderMobileDrawer = (props: {
   isAuthenticated: boolean;
-  displayUser: { initials: string; name: string; tier: string } | null;
+  displayUser: { initials: string; name: string; tier: string; avatarUrl?: string | null } | null;
   coinBalance: number;
   effectiveTier: string;
   pathname: string;
@@ -445,6 +446,7 @@ const UserHeaderMobileDrawer = (props: {
         <div className="flex items-center gap-3">
           <InitialsAvatar
             initials={props.displayUser.initials}
+            imageUrl={props.displayUser.avatarUrl}
             size="sm"
             bgColor="#EF6B5B"
             textColor="#FFFFFF"

@@ -9,7 +9,6 @@
  * - `AdminWithdrawalDetailModal`: Xem chi tiết tài chính, đối soát payOS và `timeline` bất biến.
  */
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, InlineAlert, Modal, Toast } from '@/components/ui';
@@ -54,7 +53,6 @@ export const AdminApproveWithdrawalModal = (props: {
   onDismissError?: () => void;
   onConfirmApprove: (input: AdminApproveWithdrawalInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -82,7 +80,7 @@ export const AdminApproveWithdrawalModal = (props: {
     });
 
     if (!parsed.success) {
-      setValidationError(parsed.error.issues[0]?.message ?? t('form_validation_failed'));
+      setValidationError(parsed.error.issues[0]?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -100,22 +98,22 @@ export const AdminApproveWithdrawalModal = (props: {
       isOpen
       size="md"
       onClose={props.onClose}
-      title={t('wd_approve_modal_title')}
-      subtitle={`${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`}
+      title="Duyệt yêu cầu & kích hoạt chi hộ payOS"
+      subtitle={`${props.order.withdrawalId} · Người dùng #${props.order.userId}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {isPayosUnconfigured && (
           <InlineAlert
             variant="warning"
-            title={t('wd_payos_not_configured_title')}
-            message={t('wd_payos_not_configured_desc')}
+            title="Chưa cấu hình cổng chi hộ payOS"
+            message="Máy chủ chưa cấu hình thông tin kết nối chi hộ tự động payOS. Vui lòng hoàn tất cấu hình cổng chi hộ trước khi duyệt đơn."
           />
         )}
 
         <Toast
           isOpen={errorMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={errorMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -125,17 +123,17 @@ export const AdminApproveWithdrawalModal = (props: {
 
         <div className="space-y-2 rounded-2xl border border-[#EF6B5B]/30 bg-[#FDE8E1]/60 p-4 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">{t('wd_col_coins')}</span>
+            <span className="font-semibold text-[#7D828A]">Số xu rút</span>
             <CoinBadge amount={props.order.coinAmount} size="sm" />
           </div>
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">{t('conv_sim_net')}</span>
+            <span className="font-semibold text-[#7D828A]">Thực nhận VND</span>
             <span className="text-sm font-black text-[#EF6B5B]">
               {formatCurrencyVnd(props.order.netVnd)}
             </span>
           </div>
           <div className="flex items-center justify-between border-t border-[#ECE6DA] pt-2">
-            <span className="font-semibold text-[#7D828A]">{t('wd_col_beneficiary')}</span>
+            <span className="font-semibold text-[#7D828A]">Tài khoản thụ hưởng</span>
             <span className="font-bold text-[#23272D]">
               {formatBeneficiaryLine(props.order.bankAccountSnapshot)}
             </span>
@@ -144,13 +142,13 @@ export const AdminApproveWithdrawalModal = (props: {
 
         <InlineAlert
           variant="info"
-          title={t('wd_approve_payout_notice_title')}
-          message={t('wd_approve_payout_notice_desc')}
+          title="Chi trả tự động qua cổng chi hộ payOS"
+          message="Ngay khi xác nhận duyệt, hệ thống gọi cổng chi hộ payOS chuyển khoản tự động về tài khoản thụ hưởng. Nếu chi hộ xác nhận thất bại, hệ thống sẽ tự động hoàn xu về ví người dùng."
         />
 
         <div>
           <label htmlFor="wd-app-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('common_audit_reason')}
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="wd-app-reason"
@@ -165,7 +163,7 @@ export const AdminApproveWithdrawalModal = (props: {
 
         <div>
           <label htmlFor="wd-app-note" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('banks_field_note')}
+            Ghi chú quản trị
           </label>
           <input
             id="wd-app-note"
@@ -180,7 +178,7 @@ export const AdminApproveWithdrawalModal = (props: {
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -189,7 +187,7 @@ export const AdminApproveWithdrawalModal = (props: {
             isLoading={props.isSubmitting}
             leftIcon={<AppIcon name="check" size={15} />}
           >
-            {t('wd_confirm_approve_btn')}
+            Xác nhận duyệt & chi trả
           </Button>
         </div>
       </form>
@@ -212,7 +210,6 @@ export const AdminRejectWithdrawalModal = (props: {
   onDismissError?: () => void;
   onConfirmReject: (input: AdminRejectWithdrawalInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -238,7 +235,7 @@ export const AdminRejectWithdrawalModal = (props: {
     });
 
     if (!parsed.success) {
-      setValidationError(parsed.error.issues[0]?.message ?? t('form_validation_failed'));
+      setValidationError(parsed.error.issues[0]?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -256,14 +253,14 @@ export const AdminRejectWithdrawalModal = (props: {
       isOpen
       size="md"
       onClose={props.onClose}
-      title={t('wd_reject_modal_title')}
-      subtitle={`${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`}
+      title="Từ chối yêu cầu rút tiền"
+      subtitle={`${props.order.withdrawalId} · Người dùng #${props.order.userId}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -273,13 +270,13 @@ export const AdminRejectWithdrawalModal = (props: {
 
         <InlineAlert
           variant="warning"
-          title={t('wd_reject_unlock_notice_title')}
-          message={t('wd_reject_unlock_notice_desc', { coins: props.order.coinAmount })}
+          title="Hoàn trả xu tạm khóa về ví người dùng"
+          message={`Khi từ chối, ${props.order.coinAmount} xu đang tạm khóa sẽ được giải phóng ngay về số dư khả dụng của người dùng.`}
         />
 
         <div>
           <label htmlFor="wd-rej-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('wd_reject_reason_label')} *
+            Lý do từ chối (tối thiểu 3 ký tự) *
           </label>
           <textarea
             id="wd-rej-reason"
@@ -288,14 +285,14 @@ export const AdminRejectWithdrawalModal = (props: {
             onChange={(e) => {
               setReason(e.target.value);
             }}
-            placeholder={t('wd_reject_reason_placeholder')}
+            placeholder="Nhập rõ lý do từ chối để thông báo cho người dùng..."
             className="w-full rounded-xl border border-[#ECE6DA] bg-white p-3 text-xs font-medium text-[#23272D]"
           />
         </div>
 
         <div>
           <label htmlFor="wd-rej-note" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('banks_field_note')}
+            Ghi chú quản trị
           </label>
           <input
             id="wd-rej-note"
@@ -310,10 +307,10 @@ export const AdminRejectWithdrawalModal = (props: {
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button type="submit" variant="danger" size="sm" isLoading={props.isSubmitting}>
-            {t('wd_confirm_reject_btn')}
+            Từ chối & hoàn xu
           </Button>
         </div>
       </form>
@@ -331,7 +328,6 @@ export const AdminWithdrawalDetailModal = (props: {
   order: AdminWithdrawalItemDto | null;
   onClose: () => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
 
   return (
@@ -339,36 +335,34 @@ export const AdminWithdrawalDetailModal = (props: {
       isOpen={Boolean(props.order)}
       size="lg"
       onClose={props.onClose}
-      title={t('wd_detail_modal_title')}
+      title="Chi tiết đối soát & tiến trình đơn rút tiền"
       subtitle={
-        props.order
-          ? `${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`
-          : ''
+        props.order ? `${props.order.withdrawalId} · Người dùng #${props.order.userId}` : ''
       }
     >
       {props.order && (
         <div className="flex flex-col gap-4 text-xs">
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-4">
             <div>
-              <p className="font-semibold text-[#7D828A]">{t('wd_col_coins')}</p>
+              <p className="font-semibold text-[#7D828A]">Số xu rút</p>
               <div className="mt-1">
                 <CoinBadge amount={props.order.coinAmount} size="sm" />
               </div>
             </div>
             <div>
-              <p className="font-semibold text-[#7D828A]">{t('conv_sim_gross')}</p>
+              <p className="font-semibold text-[#7D828A]">Thành tiền trước phí</p>
               <p className="mt-1 font-bold text-[#23272D]">
                 {formatCurrencyVnd(props.order.grossVnd)}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-[#7D828A]">{t('conv_sim_fee')}</p>
+              <p className="font-semibold text-[#7D828A]">Phí khấu trừ</p>
               <p className="mt-1 font-bold text-[#C83E3B]">
                 {formatCurrencyVnd(props.order.feeVnd)}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-[#7D828A]">{t('conv_sim_net')}</p>
+              <p className="font-semibold text-[#7D828A]">Thực nhận VND</p>
               <p className="mt-1 text-sm font-black text-[#EF6B5B]">
                 {formatCurrencyVnd(props.order.netVnd)}
               </p>
@@ -377,7 +371,7 @@ export const AdminWithdrawalDetailModal = (props: {
 
           <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ECE6DA] p-4 sm:grid-cols-2">
             <div>
-              <p className="font-extrabold text-[#23272D]">{t('wd_col_beneficiary')}</p>
+              <p className="font-extrabold text-[#23272D]">Tài khoản thụ hưởng</p>
               <p className="mt-1 font-semibold text-[#7D828A]">
                 {props.order.bankAccountSnapshot?.bankName ?? '—'} (BIN:{' '}
                 {props.order.bankAccountSnapshot?.bankBIN ??
@@ -392,7 +386,7 @@ export const AdminWithdrawalDetailModal = (props: {
             </div>
 
             <div>
-              <p className="font-extrabold text-[#23272D]">{t('wd_col_payout_tx')}</p>
+              <p className="font-extrabold text-[#23272D]">Giao dịch chi hộ payOS</p>
               {props.order.payoutTransaction ? (
                 <div className="mt-1 space-y-0.5 text-[#7D828A]">
                   <p className="font-bold text-[#23272D]">
@@ -400,7 +394,7 @@ export const AdminWithdrawalDetailModal = (props: {
                     {labels.formatWithdrawalStatus(props.order.payoutTransaction.status)}
                   </p>
                   <p className="font-mono">
-                    {t('wd_payout_ref_prefix')}:{' '}
+                    Mã TC:{' '}
                     {props.order.payoutTransaction.bankTransferReference ??
                       props.order.payoutTransaction.providerTxId ??
                       '—'}
@@ -418,14 +412,14 @@ export const AdminWithdrawalDetailModal = (props: {
           {props.order.status === 'FAILED' && !props.order.coinLocked && (
             <InlineAlert
               variant="success"
-              title={t('wd_failed_refunded_title')}
-              message={t('wd_failed_refunded_desc', { coins: props.order.coinAmount })}
+              title="Đã tự động hoàn xu do chi hộ thất bại"
+              message={`Chi hộ payOS thất bại nên hệ thống đã tự động mở khóa và hoàn lại ${props.order.coinAmount} xu về số dư khả dụng của người dùng.`}
             />
           )}
 
           {props.order.timeline.length > 0 && (
             <div>
-              <p className="mb-2 font-extrabold text-[#23272D]">{t('wd_timeline_heading')}</p>
+              <p className="mb-2 font-extrabold text-[#23272D]">Nhật ký tiến trình xử lý</p>
               <div className="space-y-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
                 {props.order.timeline.map((entry, idx) => (
                   <div

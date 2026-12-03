@@ -6,7 +6,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -158,7 +157,6 @@ const PasswordResetForm = (props: {
   onSubmit: (password: string, confirmPassword: string) => Promise<void>;
   onClearError: () => void;
 }) => {
-  const t = useTranslations('PasswordChangePage');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -177,7 +175,7 @@ const PasswordResetForm = (props: {
       {/* Ô nhập Mật khẩu mới */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="new-password" className="px-1 text-xs font-bold text-[#1c1f26]">
-          {t('input_password_label')}
+          Mật khẩu mới
         </label>
         <AuthPasswordField
           id="new-password"
@@ -192,18 +190,20 @@ const PasswordResetForm = (props: {
           onToggleShow={() => {
             setShowPassword(!showPassword);
           }}
-          placeholder={t('input_password_placeholder')}
+          placeholder="Mật khẩu mới"
           borderClass={resolvePasswordBorderClass(password.length)}
         />
         {password.length > 0 && password.length < 6 && (
-          <p className="px-3 text-[11px] leading-tight text-red-500">{t('error_password_min')}</p>
+          <p className="px-3 text-[11px] leading-tight text-red-500">
+            Mật khẩu phải có tối thiểu 6 ký tự
+          </p>
         )}
       </div>
 
       {/* Ô nhập Xác nhận mật khẩu */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="confirm-password" className="px-1 text-xs font-bold text-[#1c1f26]">
-          {t('input_confirm_password_label')}
+          Xác nhận mật khẩu
         </label>
         <AuthPasswordField
           id="confirm-password"
@@ -218,7 +218,7 @@ const PasswordResetForm = (props: {
           onToggleShow={() => {
             setShowConfirmPassword(!showConfirmPassword);
           }}
-          placeholder={t('input_confirm_password_placeholder')}
+          placeholder="Nhập lại mật khẩu"
           borderClass={resolveConfirmBorderClass(isConfirmEntered, isConfirmMatch)}
         />
         <ConfirmPasswordIndicator isEntered={isConfirmEntered} isMatch={isConfirmMatch} />
@@ -275,10 +275,10 @@ const PasswordResetForm = (props: {
         {props.isSubmitting ? (
           <>
             <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent sm:h-4 sm:w-4" />
-            <span>{t('btn_submitting')}</span>
+            <span>Đang xử lý...</span>
           </>
         ) : (
-          <span>{t('btn_submit')}</span>
+          <span>Đặt lại mật khẩu</span>
         )}
       </button>
     </form>
@@ -296,7 +296,6 @@ export const PasswordChangeCard = (props: {
   defaultExpires?: string;
   currentTime?: number;
 }) => {
-  const t = useTranslations('PasswordChangePage');
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -315,9 +314,9 @@ export const PasswordChangeCard = (props: {
   const urlErrorCode = resolveUrlErrorCode(hash, expires, currentTime);
   let urlError: string | null = null;
   if (urlErrorCode === 'invalid') {
-    urlError = t('error_invalid_link');
+    urlError = 'Đường dẫn không hợp lệ';
   } else if (urlErrorCode === 'expired') {
-    urlError = t('error_expired_link');
+    urlError = 'Liên kết này đã hết hạn, vui lòng yêu cầu gửi lại email khôi phục';
   }
 
   const handleFormSubmit = async (newPasswordInput: string, confirmPasswordInput: string) => {
@@ -334,7 +333,7 @@ export const PasswordChangeCard = (props: {
 
     if (!parseResult.success) {
       const firstIssue = parseResult.error.issues[0]?.message;
-      setValidationError(firstIssue ?? t('error_password_mismatch'));
+      setValidationError(firstIssue ?? 'Mật khẩu xác nhận không khớp');
       return;
     }
 
@@ -345,7 +344,7 @@ export const PasswordChangeCard = (props: {
         hash: hash.trim(),
       });
 
-      const successText = t('success_message');
+      const successText = 'Đặt lại mật khẩu thành công!';
       setSuccessMessage(successText);
 
       // Chuyển hướng về trang /dang-nhap sau 2 giây theo yêu cầu
@@ -412,7 +411,7 @@ export const PasswordChangeCard = (props: {
               <line x1="19" y1="12" x2="5" y2="12" />
               <polyline points="12 19 5 12 12 5" />
             </svg>
-            <span>{t('btn_back')}</span>
+            <span>Quay lại</span>
           </Link>
         </header>
 
@@ -425,30 +424,30 @@ export const PasswordChangeCard = (props: {
                 aria-hidden="true"
                 className="absolute -top-1 -left-20 hidden rounded-[18px_18px_18px_4px] border border-[#dad6ce] bg-[#f2b544] px-3 py-1 text-xs font-bold text-[#1c1f26] shadow-xs md:block lg:-left-24 lg:text-sm"
               >
-                {t('badge_welcome')}
+                Ting ting!
               </div>
 
               <div className="text-[10px] font-bold tracking-[0.08em] text-[#0b6b5d] uppercase sm:text-xs sm:tracking-[0.1em]">
-                {t('eyebrow')}
+                GIFTMATCH · BẢO MẬT TÀI KHOẢN
               </div>
 
               <h1 className="text-xl font-bold tracking-tight whitespace-pre-line text-[#1c1f26] sm:text-2xl sm:leading-snug md:text-3xl">
-                {t('title')}
+                GiGi tạo mật khẩu mới
               </h1>
 
               <div className="max-w-[480px] text-[11px] font-medium text-[#5b6170] sm:text-xs">
-                {t('subtitle')}
+                Hãy nhập mật khẩu mới cho tài khoản của bạn
               </div>
             </div>
 
             {/* Thẻ Card Form đổi mật khẩu chính */}
             <div className="relative flex w-full max-w-[420px] flex-col rounded-2xl border border-[#dad6ce] bg-white px-5 py-5 shadow-[0_8px_30px_rgba(28,31,38,0.06)] sm:rounded-3xl sm:px-7 sm:py-6">
               <h2 className="mb-4 text-center text-lg font-bold text-[#1c1f26] sm:text-xl">
-                {t('card_title')}
+                Tạo mật khẩu mới
               </h2>
 
               {urlError ? (
-                <InvalidLinkNotice errorMessage={urlError} backLabel={t('btn_back')} />
+                <InvalidLinkNotice errorMessage={urlError} backLabel="Quay lại" />
               ) : (
                 <PasswordResetForm
                   isSubmitting={isSubmitting}

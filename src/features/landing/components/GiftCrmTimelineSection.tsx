@@ -1,16 +1,14 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRightIcon, CheckIcon } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 
 type RecipientKey = 'lan' | 'minh' | 'me';
 
 // Gift CRM & Smart Reminder Timeline Section.
 // Exact replication of Main-xepf.html's T-14 to T-0 planning stepper and recipient dossiers.
 export const GiftCrmTimelineSection = (props: { className?: string }) => {
-  const t = useTranslations('LandingPage');
   const [activeRecipient, setActiveRecipient] = useState<RecipientKey>('lan');
 
   return (
@@ -20,13 +18,14 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
           {/* Left Column: Heading & 3 Feature Bullets */}
           <div className="flex flex-col gap-5 lg:col-span-5">
             <span className="text-xs font-bold tracking-[0.12em] text-[#D95D4C] uppercase sm:text-sm">
-              {t('crm_tag')}
+              GIFT CRM & LỊCH NHẮC
             </span>
             <h2 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl lg:text-[52px] lg:leading-[54px]">
-              {t('crm_title')}
+              GiGi nhớ giùm. Bạn chỉ việc trao tay.
             </h2>
             <p className="text-sm leading-relaxed font-medium text-[#7D828A] sm:text-base">
-              {t('crm_desc')}
+              Mỗi người thân có một hồ sơ riêng. Trước mỗi dịp, GiGi lên kế hoạch từ 2 tuần trước và
+              nhắc bạn từng bước.
             </p>
 
             {/* 3 Cards */}
@@ -76,7 +75,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   />
                 </svg>
                 <span className="text-sm font-bold text-[#23272D] sm:text-base">
-                  {t('crm_feature_1')}
+                  Lịch âm & dương, lặp hằng năm
                 </span>
               </div>
 
@@ -146,7 +145,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   />
                 </svg>
                 <span className="text-sm font-bold text-[#23272D] sm:text-base">
-                  {t('crm_feature_2')}
+                  Sở thích, size, điều cần tránh
                 </span>
               </div>
 
@@ -191,7 +190,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   <path d="M46 40v8M42 44h8" stroke="#23272D" strokeWidth="2" />
                 </svg>
                 <span className="text-sm font-bold text-[#23272D] sm:text-base">
-                  {t('crm_feature_3')}
+                  Nhắc qua email & thông báo — miễn phí
                 </span>
               </div>
             </div>
@@ -202,7 +201,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                 href="/dang-ky"
                 className="inline-flex h-13 items-center gap-2 rounded-full bg-[#EF6B5B] px-7 text-sm font-bold text-white no-underline transition-transform hover:scale-105"
               >
-                <span>{t('crm_cta')}</span>
+                <span>Tạo hồ sơ đầu tiên</span>
                 <ArrowRightIcon size={16} />
               </Link>
             </div>
@@ -231,7 +230,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EF6B5B] text-[10px] font-bold text-white ring-2 ring-white">
                     LN
                   </span>
-                  <span>{t('crm_tab_lan')}</span>
+                  <span>Chị Lan</span>
                 </button>
 
                 <button
@@ -248,7 +247,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EF6B5B] text-[10px] font-bold text-white ring-2 ring-white">
                     MI
                   </span>
-                  <span>{t('crm_tab_minh')}</span>
+                  <span>Minh</span>
                 </button>
 
                 <button
@@ -265,7 +264,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FDF3D8] text-[10px] font-bold text-[#7A5300] ring-2 ring-white">
                     MẸ
                   </span>
-                  <span>{t('crm_tab_me')}</span>
+                  <span>Mẹ</span>
                 </button>
               </div>
 
@@ -273,31 +272,25 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
               <div className="flex items-center gap-4 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 text-[#23272D] sm:p-5">
                 {/* 3 Days Circle Badge */}
                 <div className="flex h-18 w-18 shrink-0 flex-col items-center justify-center rounded-full bg-[#FDF3D8] text-[#7A5300] sm:h-20 sm:w-20">
-                  <span className="text-2xl leading-none font-extrabold sm:text-3xl">
-                    {t('crm_countdown_days')}
-                  </span>
-                  <span className="text-[10px] font-bold tracking-wider">
-                    {t('crm_countdown_unit')}
-                  </span>
+                  <span className="text-2xl leading-none font-extrabold sm:text-3xl">3</span>
+                  <span className="text-[10px] font-bold tracking-wider">NGÀY</span>
                 </div>
 
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] font-bold tracking-[0.12em] text-[#EF6B5B] uppercase sm:text-xs">
-                    {t('crm_event_title')}
+                    SINH NHẬT · 03/10
                   </div>
                   <div className="truncate text-lg font-bold text-[#23272D] sm:text-xl">
-                    {t('crm_event_recipient')}
+                    Chị Lan · Sếp
                   </div>
                   <div className="truncate text-xs text-[#7D828A] sm:text-sm">
-                    {t('crm_event_notes')}
+                    Thích trà, cây cảnh · tránh nước hoa
                   </div>
                 </div>
 
                 <div className="text-right">
                   <div className="text-xl font-bold text-[#23272D] sm:text-2xl">4/5</div>
-                  <div className="text-[11px] text-[#7D828A] sm:text-xs">
-                    {t('crm_event_progress')}
-                  </div>
+                  <div className="text-[11px] text-[#7D828A] sm:text-xs">việc đã xong</div>
                 </div>
               </div>
 
@@ -311,11 +304,9 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   </div>
                   <div className="flex flex-1 items-center justify-between">
                     <div>
-                      <div className="text-sm font-bold text-[#23272D]">
-                        {t('crm_step_t14_title')}
-                      </div>
+                      <div className="text-sm font-bold text-[#23272D]">Chọn hướng quà</div>
                       <div className="text-xs font-semibold text-[#7D828A]">
-                        {t('crm_step_t14_desc')}
+                        Thư giãn + thăng tiến
                       </div>
                     </div>
                     <span className="text-xs font-bold text-[#7D828A]">T-14</span>
@@ -330,11 +321,9 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   </div>
                   <div className="flex flex-1 items-center justify-between">
                     <div>
-                      <div className="text-sm font-bold text-[#23272D]">
-                        {t('crm_step_t7_title')}
-                      </div>
+                      <div className="text-sm font-bold text-[#23272D]">Đặt hàng</div>
                       <div className="text-xs font-semibold text-[#7D828A]">
-                        {t('crm_step_t7_desc')}
+                        Trà Shan Tuyết · Shopee Mall
                       </div>
                     </div>
                     <span className="text-xs font-bold text-[#7D828A]">T-7</span>
@@ -347,11 +336,9 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   <div className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full bg-[#F2B544] ring-4 ring-[#F2B544]/25" />
                   <div className="flex flex-1 items-center justify-between rounded-xl bg-[#FDF3D8] p-2.5">
                     <div>
-                      <div className="text-sm font-bold text-[#23272D]">
-                        {t('crm_step_t3_title')}
-                      </div>
+                      <div className="text-sm font-bold text-[#23272D]">Kiểm tra giao hàng</div>
                       <div className="text-xs font-semibold text-[#7D828A]">
-                        {t('crm_step_t3_desc')}
+                        Hôm nay · đang giao
                       </div>
                     </div>
                     <span className="text-xs font-bold text-[#7D828A]">T-3</span>
@@ -364,11 +351,9 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   <div className="relative z-10 h-7 w-7 rounded-full border-2 border-[#ECE6DA] bg-white" />
                   <div className="flex flex-1 items-center justify-between">
                     <div>
-                      <div className="text-sm font-bold text-[#7D828A]">
-                        {t('crm_step_t1_title')}
-                      </div>
+                      <div className="text-sm font-bold text-[#7D828A]">Viết thiệp</div>
                       <div className="text-xs font-semibold text-[#7D828A]">
-                        {t('crm_step_t1_desc')}
+                        3 lời chúc gợi ý sẵn
                       </div>
                     </div>
                     <span className="text-xs font-bold text-[#7D828A]">T-1</span>
@@ -380,11 +365,9 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                   <div className="relative z-10 h-7 w-7 rounded-full border-2 border-[#ECE6DA] bg-white" />
                   <div className="flex flex-1 items-center justify-between">
                     <div>
-                      <div className="text-sm font-bold text-[#7D828A]">
-                        {t('crm_step_t0_title')}
-                      </div>
+                      <div className="text-sm font-bold text-[#7D828A]">Trao quà</div>
                       <div className="text-xs font-semibold text-[#7D828A]">
-                        {t('crm_step_t0_desc')}
+                        Nhắc 8:00 sáng 3/10
                       </div>
                     </div>
                     <span className="text-xs font-bold text-[#7D828A]">T-0</span>
@@ -411,8 +394,12 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => {
                 </svg>
               </span>
               <div>
-                <div className="text-sm font-bold text-[#23272D]">{t('crm_toast_title')}</div>
-                <div className="text-xs font-semibold text-[#7D828A]">{t('crm_toast_desc')}</div>
+                <div className="text-sm font-bold text-[#23272D]">
+                  Đơn quà của chị Lan đang giao
+                </div>
+                <div className="text-xs font-semibold text-[#7D828A]">
+                  Dự kiến chiều nay · trước 3 ngày
+                </div>
               </div>
             </div>
           </div>

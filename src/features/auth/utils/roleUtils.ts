@@ -7,7 +7,7 @@ import type { AuthUser } from '../types';
  * @param user - Thông tin người dùng hiện tại.
  * @returns true nếu người dùng có quyền Quản trị viên.
  */
-export const isAdminUser = (user?: AuthUser | null): boolean => {
+export const isAdminUser = (user?: Pick<AuthUser, 'role'> | null): boolean => {
   if (!user) {
     return false;
   }

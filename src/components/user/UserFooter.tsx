@@ -1,10 +1,8 @@
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { GigiMark } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 
 // Standard User Footer for GiftMatch pages conforming to HTML mockups. / export const
 export const UserFooter = (props: { className?: string }) => {
-  const t = useTranslations('UserFooter');
   const currentYear = new Date().getFullYear();
 
   return (
@@ -26,7 +24,8 @@ export const UserFooter = (props: { className?: string }) => {
             </span>
           </Link>
           <p className="m-0 text-xs leading-relaxed text-[#7D828A] sm:text-[13px]">
-            {t('brand_description')}
+            Gợi ý quà tặng phù hợp và có ý nghĩa. Gift Coin không quy đổi ra tiền mặt. Giá & tồn kho
+            lấy từ sàn đối tác.
           </p>
         </div>
 
@@ -34,94 +33,88 @@ export const UserFooter = (props: { className?: string }) => {
         <div className="grid w-full grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-14 md:w-auto">
           {/* Column 1: Sản phẩm */}
           <div className="flex flex-col gap-2.5">
-            <span className="text-sm font-bold tracking-wide text-[#23272D]">
-              {t('section_products')}
-            </span>
+            <span className="text-sm font-bold tracking-wide text-[#23272D]">Sản phẩm</span>
             <Link
               href="/goi-y-qua"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_gift_matching')}
+              Gợi ý quà
             </Link>
             <Link
               href="/nguoi-nhan"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_gift_crm')}
+              Gift CRM
             </Link>
             <Link
               href="/lich"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_reminders')}
+              Lịch nhắc
             </Link>
             <Link
               href="/products"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_price_scan')}
+              Soi giá
             </Link>
           </div>
 
           {/* Column 2: Khám phá */}
           <div className="flex flex-col gap-2.5">
-            <span className="text-sm font-bold tracking-wide text-[#23272D]">
-              {t('section_discover')}
-            </span>
+            <span className="text-sm font-bold tracking-wide text-[#23272D]">Khám phá</span>
             <Link
               href="/dashboard/fortune/zodiac"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_zodiac')}
+              Cung hoàng đạo
             </Link>
             <Link
               href="/dashboard/fortune/numerology"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_numerology')}
+              Thần số học
             </Link>
             <Link
               href="/dashboard/fortune/tarot"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_tarot')}
+              Tarot
             </Link>
             <Link
               href="/discover"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_season_gifts')}
+              Mùa 20/10
             </Link>
           </div>
 
           {/* Column 3: GiftMatch */}
           <div className="col-span-2 flex flex-col gap-2.5 sm:col-span-1">
-            <span className="text-sm font-bold tracking-wide text-[#23272D]">
-              {t('section_company')}
-            </span>
+            <span className="text-sm font-bold tracking-wide text-[#23272D]">GiftMatch</span>
             <Link
               href="/dashboard/wallet"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_all_features')}
+              Tất cả tính năng
             </Link>
             <Link
               href="/enterprise"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_enterprise')}
+              Doanh nghiệp
             </Link>
             <Link
               href="/terms"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_terms')}
+              Điều khoản
             </Link>
             <Link
               href="/privacy"
               className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
             >
-              {t('link_privacy')}
+              Quyền riêng tư
             </Link>
           </div>
         </div>
@@ -129,7 +122,9 @@ export const UserFooter = (props: { className?: string }) => {
 
       {/* Bottom Sub-bar */}
       <div className="mx-auto mt-10 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-[#ECE6DA] pt-6 text-xs text-[#7D828A] sm:flex-row">
-        <div suppressHydrationWarning>{t('copyright', { year: currentYear })}</div>
+        <div
+          suppressHydrationWarning
+        >{`© ${currentYear} GiftMatch. Nền tảng gợi ý quà thông minh cho người Việt.`}</div>
         <div>Made with ❤️ for Vietnam</div>
       </div>
     </footer>

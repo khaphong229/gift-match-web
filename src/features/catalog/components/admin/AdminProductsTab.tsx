@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useState } from 'react';
 import { EditIcon, GiftIcon, PlusIcon, SearchIcon, TrashIcon } from '@/components/icons';
@@ -18,7 +17,10 @@ import type {
   UpdateProductPayload,
 } from '../../types';
 import { formatMerchantDisplayName } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
 import { AdminProductDrawer } from './AdminProductDrawer';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 const STATUS_BADGE_MAP: Record<ProductStatus, string> = {
   ACTIVE: 'bg-[#ECFDF5] text-[#15803D]',
@@ -42,8 +44,6 @@ const AdminProductsTableBody = (props: {
   onRequestDelete: (id: number) => void;
   onConfirmDelete: (id: number) => void;
 }) => {
-  const t = useTranslations('AdminCatalog');
-
   if (props.isLoading && props.products.length === 0) {
     return (
       <tr>
@@ -174,7 +174,6 @@ export const AdminProductsTab = (props: {
   onDeleteProduct: (id: number) => Promise<void>;
   onOpenCsvTab: () => void;
 }) => {
-  const t = useTranslations('AdminCatalog');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | ProductStatus>('ALL');
   const [drawerOpen, setDrawerOpen] = useState(false);

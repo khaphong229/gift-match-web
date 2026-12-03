@@ -1,27 +1,23 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import messages from '@/locales/en.json';
 import { BaseTemplate } from './BaseTemplate';
 
 describe('Base template', () => {
   describe('Render method', () => {
     it('should have 3 menu items', async () => {
       await render(
-        <NextIntlClientProvider locale="en" messages={messages}>
-          <BaseTemplate
-            leftNav={
-              <>
-                <li>link 1</li>
-                <li>link 2</li>
-                <li>link 3</li>
-              </>
-            }
-          >
-            {null}
-          </BaseTemplate>
-        </NextIntlClientProvider>,
+        <BaseTemplate
+          leftNav={
+            <>
+              <li>link 1</li>
+              <li>link 2</li>
+              <li>link 3</li>
+            </>
+          }
+        >
+          {null}
+        </BaseTemplate>,
       );
 
       const menuItemList = page.getByRole('listitem');
@@ -30,11 +26,7 @@ describe('Base template', () => {
     });
 
     it('should have a link to support nextjs-boilerplate.com', async () => {
-      await render(
-        <NextIntlClientProvider locale="en" messages={messages}>
-          <BaseTemplate leftNav={<li>1</li>}>{null}</BaseTemplate>
-        </NextIntlClientProvider>,
-      );
+      await render(<BaseTemplate leftNav={<li>1</li>}>{null}</BaseTemplate>);
 
       const copyrightSection = page.getByText(/© /u);
       const copyrightLink = copyrightSection.getByRole('link');

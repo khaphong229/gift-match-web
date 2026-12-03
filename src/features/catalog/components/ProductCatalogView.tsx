@@ -6,7 +6,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon, GigiMascot, SparkleIcon } from '@/components/icons';
@@ -23,7 +22,10 @@ import {
 } from '../slices/catalogSlice';
 import type { CatalogFilterParams, ProductSortOption } from '../types';
 import { computeDiscountPercent, formatMerchantDisplayName } from '../utils/catalogHelpers';
+import { createCatalogTranslator } from '../utils/catalogText';
 import { CatalogFilterBar } from './CatalogFilterBar';
+
+const t = createCatalogTranslator('Catalog');
 
 const parseSortParam = (raw: string | null): ProductSortOption => {
   if (
@@ -52,7 +54,6 @@ export const ProductCatalogView = (props: {
   initialMaxPrice?: number;
   initialSort?: string;
 }) => {
-  const t = useTranslations('Catalog');
   const dispatch = useAppDispatch();
   const { user } = useAuth();
 

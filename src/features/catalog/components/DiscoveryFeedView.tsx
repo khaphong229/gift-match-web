@@ -6,7 +6,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon, GigiMascot, SparkleIcon } from '@/components/icons';
@@ -20,6 +19,9 @@ import {
 } from '../slices/catalogSlice';
 import type { CatalogProductItem } from '../types';
 import { computeDiscountPercent, formatMerchantDisplayName } from '../utils/catalogHelpers';
+import { createCatalogTranslator } from '../utils/catalogText';
+
+const t = createCatalogTranslator('Discovery');
 
 type BudgetTabItem = {
   id: string;
@@ -110,7 +112,6 @@ const DiscoveryGridSection = (props: {
  * @returns Màn hình Khám phá hằng ngày có tương tác chuyển tab bộ sưu tập và lưu Wishlist.
  */
 export const DiscoveryFeedView = () => {
-  const t = useTranslations('Discovery');
   const dispatch = useAppDispatch();
   const { user } = useAuth();
 

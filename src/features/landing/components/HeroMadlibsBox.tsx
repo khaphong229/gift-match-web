@@ -1,9 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRightIcon, ChevronDownIcon } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 
 const RECIPIENT_OPTIONS = ['Sếp', 'Mẹ', 'Người yêu', 'Bạn thân', 'Đồng nghiệp'];
 const OCCASION_OPTIONS = ['Sinh nhật', 'Kỷ niệm', '20/10', 'Giáng sinh', 'Tân gia'];
@@ -13,8 +12,6 @@ const BUDGET_OPTIONS = ['300 – 500K', '200 – 500K', '500K – 1Tr', 'Dưới
 // Interactive Mad-libs style gift query box for the landing hero.
 // Conforms faithfully to Main-xepf.html.
 export const HeroMadlibsBox = (props: { className?: string }) => {
-  const t = useTranslations('LandingPage');
-
   const [recipient, setRecipient] = useState('Sếp');
   const [occasion, setOccasion] = useState('Sinh nhật');
   const [meaning, setMeaning] = useState('Biết ơn');
@@ -35,7 +32,7 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
       }`}
     >
       <div className="text-xl leading-[48px] font-bold text-[#23272D] sm:text-2xl sm:leading-[58px]">
-        <span>{t('madlib_prefix')} </span>
+        <span>Mình muốn tặng </span>
 
         {/* Recipient Selector */}
         <span className="relative inline-block align-middle">
@@ -73,7 +70,7 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
           )}
         </span>
 
-        <span> {t('madlib_occasion')} </span>
+        <span> nhân dịp </span>
 
         {/* Occasion Selector */}
         <span className="relative inline-block align-middle">
@@ -111,7 +108,7 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
           )}
         </span>
 
-        <span> {t('madlib_meaning')} </span>
+        <span> gửi gắm </span>
 
         {/* Meaning Selector */}
         <span className="relative inline-block align-middle">
@@ -149,7 +146,7 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
           )}
         </span>
 
-        <span> {t('madlib_budget')} </span>
+        <span> khoảng </span>
 
         {/* Budget Selector */}
         <span className="relative inline-block align-middle">
@@ -194,10 +191,10 @@ export const HeroMadlibsBox = (props: { className?: string }) => {
           href="#features"
           className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#EF6B5B] px-8 text-[17px] font-bold text-white no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#D95D4C] hover:shadow-lg"
         >
-          <span>{t('madlib_action')}</span>
+          <span>Cho mình xem quà!</span>
           <ArrowRightIcon size={16} />
         </Link>
-        <span className="text-sm font-bold text-[#7D828A]">{t('madlib_no_signup')}</span>
+        <span className="text-sm font-bold text-[#7D828A]">Không cần đăng ký để thử</span>
       </div>
     </div>
   );

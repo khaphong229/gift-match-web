@@ -1,4 +1,3 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { useState } from 'react';
 import { Provider } from 'react-redux';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +8,6 @@ import type {
   StartProductViewResponseDto,
   SwipeCatalogProduct,
 } from '@/features/wallet/types/earnMedia.types';
-import messages from '@/locales/vi.json';
 import { makeStore } from '@/stores/store';
 import { GiftSwipeModal } from './GiftSwipeModal';
 
@@ -95,9 +93,7 @@ describe(GiftSwipeModal, () => {
 
     await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <ModalHarness />
-        </NextIntlClientProvider>
+        <ModalHarness />
       </Provider>,
     );
 
@@ -126,9 +122,7 @@ describe(GiftSwipeModal, () => {
 
     await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <ModalHarness initialOpen />
-        </NextIntlClientProvider>
+        <ModalHarness initialOpen />
       </Provider>,
     );
 
@@ -137,7 +131,7 @@ describe(GiftSwipeModal, () => {
     const firstOrder = store.getState().earnMedia.swipe.products.map((item) => item.productId);
 
     // Trigger both local wishlist update and parent re-render while open
-    await page.getByRole('button', { name: messages.CommonUI.save_to_wishlist }).first().click();
+    await page.getByRole('button', { name: 'Lưu vào wishlist' }).first().click();
     await page.getByRole('button', { name: /Trigger parent rerender/u }).click({ force: true });
 
     expect(store.getState().earnMedia.swipe.products.map((item) => item.productId)).toStrictEqual(
@@ -169,9 +163,7 @@ describe(GiftSwipeModal, () => {
 
     await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <ModalHarness initialOpen />
-        </NextIntlClientProvider>
+        <ModalHarness initialOpen />
       </Provider>,
     );
 
@@ -214,9 +206,7 @@ describe(GiftSwipeModal, () => {
 
     await render(
       <Provider store={store}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <ModalHarness initialOpen />
-        </NextIntlClientProvider>
+        <ModalHarness initialOpen />
       </Provider>,
     );
 

@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CheckIcon, CloseIcon, SparkleIcon } from '@/components/icons';
 import { InlineAlert, ProductCard } from '@/components/ui';
@@ -24,6 +23,9 @@ import {
   isSafeHttpsUrl,
   resolveCatalogErrorMessage,
 } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 const MERCHANT_CHOICES: MerchantSource[] = ['SHOPEE', 'TIKTOK', 'LAZADA'];
 const STATUS_CHOICES: ProductStatus[] = ['ACTIVE', 'OUT_OF_STOCK', 'HIDDEN'];
@@ -114,7 +116,6 @@ const AdminProductPreviewColumn = (props: {
   draft: ProductDraftState;
   meanings: CatalogMeaningSummary[];
 }) => {
-  const t = useTranslations('AdminCatalog');
   const parsedPrice = Number(props.draft.priceText);
   const parsedOriginal =
     props.draft.originalPriceText.trim().length > 0
@@ -201,219 +202,215 @@ const AdminProductFormFields = (props: {
   formError: string | null;
   onPatch: (patch: Partial<ProductDraftState>) => void;
   onSubmit: (e: React.SyntheticEvent<HTMLFormElement>) => void;
-}) => {
-  const t = useTranslations('AdminCatalog');
+}) => (
+  <form
+    id="admin-product-drawer-form"
+    onSubmit={props.onSubmit}
+    className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5 lg:col-span-7"
+  >
+    {props.formError && <InlineAlert variant="error" message={props.formError} />}
 
-  return (
-    <form
-      id="admin-product-drawer-form"
-      onSubmit={props.onSubmit}
-      className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5 lg:col-span-7"
-    >
-      {props.formError && <InlineAlert variant="error" message={props.formError} />}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-          <span>{t('field_sku')}</span>
-          <input
-            type="text"
-            value={props.draft.sku}
-            disabled={props.isEditing}
-            onChange={(e) => {
-              props.onPatch({ sku: e.target.value });
-            }}
-            placeholder="GM-TEA-2026"
-            className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white disabled:opacity-60"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-          <span>{t('field_merchant')}</span>
-          <select
-            value={props.draft.merchantSource}
-            onChange={(e) => {
-              props.onPatch({ merchantSource: parseMerchantSource(e.target.value) });
-            }}
-            className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-semibold outline-none focus:border-[#EF6B5B] focus:bg-white"
-          >
-            {MERCHANT_CHOICES.map((choice) => (
-              <option key={choice} value={choice}>
-                {formatMerchantDisplayName(choice)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_name')}</span>
+        <span>{t('field_sku')}</span>
         <input
           type="text"
-          value={props.draft.name}
+          value={props.draft.sku}
+          disabled={props.isEditing}
           onChange={(e) => {
-            props.onPatch({ name: e.target.value });
+            props.onPatch({ sku: e.target.value });
           }}
-          placeholder={t('field_name_placeholder')}
-          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+          placeholder="GM-TEA-2026"
+          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white disabled:opacity-60"
         />
       </label>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-          <span>{t('field_price')}</span>
-          <input
-            type="number"
-            min={1}
-            value={props.draft.priceText}
-            onChange={(e) => {
-              props.onPatch({ priceText: e.target.value });
-            }}
-            className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-          <span>{t('field_original_price')}</span>
-          <input
-            type="number"
-            min={0}
-            value={props.draft.originalPriceText}
-            onChange={(e) => {
-              props.onPatch({ originalPriceText: e.target.value });
-            }}
-            className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
-          />
-        </label>
-      </div>
-
       <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_affiliate_url')}</span>
+        <span>{t('field_merchant')}</span>
+        <select
+          value={props.draft.merchantSource}
+          onChange={(e) => {
+            props.onPatch({ merchantSource: parseMerchantSource(e.target.value) });
+          }}
+          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-semibold outline-none focus:border-[#EF6B5B] focus:bg-white"
+        >
+          {MERCHANT_CHOICES.map((choice) => (
+            <option key={choice} value={choice}>
+              {formatMerchantDisplayName(choice)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+
+    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <span>{t('field_name')}</span>
+      <input
+        type="text"
+        value={props.draft.name}
+        onChange={(e) => {
+          props.onPatch({ name: e.target.value });
+        }}
+        placeholder={t('field_name_placeholder')}
+        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </label>
+
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <span>{t('field_price')}</span>
         <input
-          type="url"
-          value={props.draft.affiliateUrl}
+          type="number"
+          min={1}
+          value={props.draft.priceText}
           onChange={(e) => {
-            props.onPatch({ affiliateUrl: e.target.value });
+            props.onPatch({ priceText: e.target.value });
           }}
-          placeholder="https://shopee.vn/..."
           className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
         />
       </label>
 
       <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_thumbnail_url')}</span>
+        <span>{t('field_original_price')}</span>
         <input
-          type="url"
-          value={props.draft.thumbnailUrl}
+          type="number"
+          min={0}
+          value={props.draft.originalPriceText}
           onChange={(e) => {
-            props.onPatch({ thumbnailUrl: e.target.value });
+            props.onPatch({ originalPriceText: e.target.value });
           }}
-          placeholder="https://images.unsplash.com/..."
           className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
         />
       </label>
+    </div>
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between text-xs font-bold text-[#23272D]">
-          <label htmlFor="admin-product-meaning-input">{t('field_meaning_text')}</label>
-          <span className="text-[11px] font-semibold text-[#7D828A]">
-            {props.draft.customMeaningText.length}/300
-          </span>
-        </div>
-        <textarea
-          id="admin-product-meaning-input"
-          rows={2}
-          value={props.draft.customMeaningText}
-          onChange={(e) => {
-            props.onPatch({ customMeaningText: e.target.value });
-          }}
-          placeholder={t('field_meaning_placeholder')}
-          className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
-        />
+    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <span>{t('field_affiliate_url')}</span>
+      <input
+        type="url"
+        value={props.draft.affiliateUrl}
+        onChange={(e) => {
+          props.onPatch({ affiliateUrl: e.target.value });
+        }}
+        placeholder="https://shopee.vn/..."
+        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </label>
+
+    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <span>{t('field_thumbnail_url')}</span>
+      <input
+        type="url"
+        value={props.draft.thumbnailUrl}
+        onChange={(e) => {
+          props.onPatch({ thumbnailUrl: e.target.value });
+        }}
+        placeholder="https://images.unsplash.com/..."
+        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </label>
+
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between text-xs font-bold text-[#23272D]">
+        <label htmlFor="admin-product-meaning-input">{t('field_meaning_text')}</label>
+        <span className="text-[11px] font-semibold text-[#7D828A]">
+          {props.draft.customMeaningText.length}/300
+        </span>
       </div>
+      <textarea
+        id="admin-product-meaning-input"
+        rows={2}
+        value={props.draft.customMeaningText}
+        onChange={(e) => {
+          props.onPatch({ customMeaningText: e.target.value });
+        }}
+        placeholder={t('field_meaning_placeholder')}
+        className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </div>
 
-      {props.isEditing && (
-        <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-          <span>{t('field_status')}</span>
-          <select
-            value={props.draft.status}
-            onChange={(e) => {
-              props.onPatch({ status: parseProductStatus(e.target.value) });
-            }}
-            className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-semibold outline-none focus:border-[#EF6B5B] focus:bg-white"
-          >
-            {STATUS_CHOICES.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-bold text-[#23272D]">{t('field_meanings_select')}</span>
-        <div className="flex flex-wrap gap-1.5">
-          {props.meanings.map((meaning) => {
-            const picked = props.draft.meaningSlugs.includes(meaning.slug);
-            return (
-              <button
-                key={meaning.id}
-                type="button"
-                onClick={() => {
-                  props.onPatch({
-                    meaningSlugs: toggleSlug(props.draft.meaningSlugs, meaning.slug),
-                  });
-                }}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                  picked
-                    ? 'bg-[#EF6B5B] text-white'
-                    : 'bg-[#FDE8E1]/60 text-[#D95D4C] hover:bg-[#FDE8E1]'
-                }`}
-              >
-                {meaning.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-bold text-[#23272D]">{t('field_tags_select')}</span>
-        <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
-          {props.tags.map((tag) => {
-            const picked = props.draft.tagSlugs.includes(tag.slug);
-            return (
-              <button
-                key={tag.id}
-                type="button"
-                onClick={() => {
-                  props.onPatch({ tagSlugs: toggleSlug(props.draft.tagSlugs, tag.slug) });
-                }}
-                className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                  picked ? 'bg-[#23272D] text-white' : 'bg-white text-[#4B5058] hover:bg-[#F3EFE6]'
-                }`}
-              >
-                #{tag.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
+    {props.isEditing && (
       <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_description')}</span>
-        <textarea
-          rows={2}
-          value={props.draft.description}
+        <span>{t('field_status')}</span>
+        <select
+          value={props.draft.status}
           onChange={(e) => {
-            props.onPatch({ description: e.target.value });
+            props.onPatch({ status: parseProductStatus(e.target.value) });
           }}
-          className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
-        />
+          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-semibold outline-none focus:border-[#EF6B5B] focus:bg-white"
+        >
+          {STATUS_CHOICES.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </select>
       </label>
-    </form>
-  );
-};
+    )}
+
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-bold text-[#23272D]">{t('field_meanings_select')}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {props.meanings.map((meaning) => {
+          const picked = props.draft.meaningSlugs.includes(meaning.slug);
+          return (
+            <button
+              key={meaning.id}
+              type="button"
+              onClick={() => {
+                props.onPatch({
+                  meaningSlugs: toggleSlug(props.draft.meaningSlugs, meaning.slug),
+                });
+              }}
+              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                picked
+                  ? 'bg-[#EF6B5B] text-white'
+                  : 'bg-[#FDE8E1]/60 text-[#D95D4C] hover:bg-[#FDE8E1]'
+              }`}
+            >
+              {meaning.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs font-bold text-[#23272D]">{t('field_tags_select')}</span>
+      <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
+        {props.tags.map((tag) => {
+          const picked = props.draft.tagSlugs.includes(tag.slug);
+          return (
+            <button
+              key={tag.id}
+              type="button"
+              onClick={() => {
+                props.onPatch({ tagSlugs: toggleSlug(props.draft.tagSlugs, tag.slug) });
+              }}
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                picked ? 'bg-[#23272D] text-white' : 'bg-white text-[#4B5058] hover:bg-[#F3EFE6]'
+              }`}
+            >
+              #{tag.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <span>{t('field_description')}</span>
+      <textarea
+        rows={2}
+        value={props.draft.description}
+        onChange={(e) => {
+          props.onPatch({ description: e.target.value });
+        }}
+        className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+      />
+    </label>
+  </form>
+);
 
 /**
  * Hiển thị Slide-over Drawer 2 cột (Form nhập liệu bên trái + Live ProductCard Preview bên phải).
@@ -429,7 +426,6 @@ export const AdminProductDrawer = (props: {
   onCreate: (payload: CreateProductPayload) => Promise<void>;
   onUpdate: (id: number, payload: UpdateProductPayload) => Promise<void>;
 }) => {
-  const t = useTranslations('AdminCatalog');
   const editing = props.editingProduct;
 
   const [draft, setDraft] = useState<ProductDraftState>(() => buildInitialDraft(editing));

@@ -5,14 +5,15 @@
 'use client';
 
 import { googleLogo } from '@assets';
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ApiUserEntity } from '@/features/auth/types';
 import { requestGoogleAuthCode } from '@/features/auth/utils/googleAuth';
-import { Link, useRouter } from '@/libs/I18nNavigation';
+import { isAdminUser } from '@/features/auth/utils/roleUtils';
 import type { AuthEmailFormData } from './AuthEmailForm';
 import { AuthEmailForm } from './AuthEmailForm';
 import { AuthLayoutWrapper } from './AuthLayoutWrapper';
@@ -35,13 +36,14 @@ const resolveWelcomeName = (user?: ApiUserEntity): string => {
   return user?.email ?? '';
 };
 
+const resolveHomePath = (user?: ApiUserEntity) => (isAdminUser(user) ? '/admin' : '/trang-chu');
+
 /**
  * Thẻ xác thực đăng nhập người dùng.
  *
  * @returns Component giao diện đăng nhập GiftMatch.
  */
 export const SignInCard = () => {
-  const t = useTranslations('AuthPage');
   const router = useRouter();
   const {
     loginWithEmail,
@@ -95,7 +97,7 @@ export const SignInCard = () => {
       }
 
       setTimeout(() => {
-        router.push('/trang-chu');
+        router.push(resolveHomePath(result.user));
       }, 1200);
     }
   };
@@ -133,7 +135,7 @@ export const SignInCard = () => {
         }
 
         setTimeout(() => {
-          router.push('/trang-chu');
+          router.push(resolveHomePath(result.user));
         }, 1200);
       } else {
         setGoogleError(result.message ?? 'Đăng nhập Google không thành công');
@@ -160,12 +162,12 @@ export const SignInCard = () => {
       />
 
       <AuthLayoutWrapper
-        eyebrow={t('login_eyebrow')}
-        title={t('login_title')}
-        subtitle={t('login_subtitle')}
+        eyebrow="GIFTMATCH · ĐĂNG NHẬP MỘT CHẠM"
+        title={'Mở hộp quà của bạn\ntrong 5 giây'}
+        subtitle="Không cần mật khẩu. Chưa có tài khoản? GiGi tạo tự động khi bạn đăng nhập lần đầu."
       >
         <h2 className="mb-3 text-center text-lg font-bold tracking-tight text-[#23272D] sm:mb-4 sm:text-xl">
-          {t('login_heading')}
+          Đăng nhập
         </h2>
 
         <AuthEmailForm
@@ -183,7 +185,7 @@ export const SignInCard = () => {
             <div className="w-full border-t border-[#ECE6DA]" />
           </div>
           <span className="relative bg-white px-3 text-[11px] font-medium text-[#7D828A] sm:px-3.5 sm:text-xs">
-            {t('divider_or_quick')}
+            hoặc đăng nhập nhanh
           </span>
         </div>
 
@@ -207,23 +209,23 @@ export const SignInCard = () => {
                 />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
               </svg>
-              <span>{t('btn_logging_in')}</span>
+              <span>Đang đăng nhập...</span>
             </span>
           ) : (
             <>
               <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
-              <span>{t('btn_google')}</span>
+              <span>Google</span>
             </>
           )}
         </button>
 
         <div className="mt-3.5 text-center text-xs font-medium text-[#23272D] sm:mt-4 sm:text-sm">
-          <span className="text-[#7D828A]">{t('no_account_prompt')} </span>
+          <span className="text-[#7D828A]">Bạn chưa có tài khoản? </span>
           <Link
             href="/dang-ky"
             className="font-bold text-[#D95D4C] underline underline-offset-2 transition-colors hover:text-[#EF6B5B]"
           >
-            {t('register_now')}
+            Đăng ký ngay
           </Link>
         </div>
       </AuthLayoutWrapper>

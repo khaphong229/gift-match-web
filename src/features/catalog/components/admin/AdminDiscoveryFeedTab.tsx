@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PlusIcon, TrashIcon } from '@/components/icons';
 import { InlineAlert } from '@/components/ui';
@@ -17,6 +16,9 @@ import type {
   UpdateCollectionPayload,
 } from '../../types';
 import { resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 /**
  * Hiển thị danh sách Discovery Collection kèm tạo mới, bật/tắt và đổi thứ tự hiển thị sortOrder.
@@ -31,7 +33,6 @@ export const AdminDiscoveryFeedTab = (props: {
   onUpdateCollection: (id: number, payload: UpdateCollectionPayload) => Promise<void>;
   onDeleteCollection: (id: number) => Promise<void>;
 }) => {
-  const t = useTranslations('AdminCatalog');
   const [sectionType, setSectionType] = useState('UNDER_300K');
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');

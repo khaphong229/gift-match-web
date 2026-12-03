@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import {
   FateDiscoverySection,
   FinalCtaSection,
@@ -11,12 +10,11 @@ import {
   ThreeTierMatchingSection,
 } from '@/features/landing/components';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('LandingPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'GiftMatch — Tặng gì bây giờ? Hỏi GiGi là có',
+    description:
+      'Nền tảng gợi ý quà tặng có ý nghĩa cho người Việt. GiGi hiểu người nhận, nhớ giùm mọi dịp, soi giá thay bạn.',
   };
 }
 

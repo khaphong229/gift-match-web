@@ -26,7 +26,16 @@
   --animate-gm-mascot-glow: gm-mascot-glow 1.6s ease-in-out infinite;
   --animate-gm-coin-fly: gm-coin-fly 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   --animate-gm-plus-rise: gm-plus-rise 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  --animate-gm-toast-in: gm-toast-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  --animate-gm-toast-in: gm-toast-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  --animate-gm-toast-out: gm-toast-out 0.2s ease-in both;
+  --animate-gm-toast-in-up: gm-toast-in-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  --animate-gm-toast-out-down: gm-toast-out-down 0.2s ease-in both;
+  --animate-gm-toast-pop: gm-toast-pop 0.4s 0.08s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  --animate-gm-toast-bar: gm-toast-bar linear forwards;
+  --animate-gm-fade-in: gm-fade-in 0.2s ease-out both;
+  --animate-gm-dropdown-in: gm-dropdown-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-gm-ring-fill: gm-ring-fill 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  --animate-gm-modal-in: gm-modal-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
 @keyframes gm-mascot-ready {
@@ -116,12 +125,103 @@
 }
 
 @keyframes gm-toast-in {
-  0% {
+  from {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.97);
+    transform: translateX(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gm-toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(24px) scale(0.98);
+  }
+}
+
+@keyframes gm-toast-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gm-toast-out-down {
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes gm-toast-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gm-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gm-ring-fill {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 1;
+  }
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
   }
   100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes gm-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: none;
+  }
+}
+
+@keyframes gm-toast-bar {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }

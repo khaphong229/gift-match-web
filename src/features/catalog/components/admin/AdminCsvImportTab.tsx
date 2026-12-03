@@ -4,13 +4,15 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CheckIcon, SparkleIcon } from '@/components/icons';
 import { InlineAlert } from '@/components/ui';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import type { CsvImportResponse } from '../../types';
 import { buildSampleImportCsv, resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 /**
  * Hiển thị công cụ nạp CSV hàng loạt có kiểm tra lỗi từng dòng trước khi lưu vào catalog_db.
@@ -22,7 +24,6 @@ export const AdminCsvImportTab = (props: {
   onImportCsv: (payload: { csvContent: string; dryRun: boolean }) => Promise<CsvImportResponse>;
   onImportedRefresh: () => Promise<void>;
 }) => {
-  const t = useTranslations('AdminCatalog');
   const [csvContent, setCsvContent] = useState('');
   const [previewResult, setPreviewResult] = useState<CsvImportResponse | null>(null);
   const [commitResult, setCommitResult] = useState<CsvImportResponse | null>(null);

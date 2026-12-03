@@ -9,7 +9,6 @@
  * - Hỗ trợ cả 2 thao tác: Nâng cấp gói trả phí (/thanh-toan?planCode=...) và Dùng thử miễn phí (Modal)
  */
 
-import { useTranslations } from 'next-intl';
 import { AppIcon, CheckIcon } from '@/components/icons';
 import { Badge, CoinBadge } from '@/components/ui';
 import type { SubscriptionPlanDto, SubscriptionTier } from '@/features/billing/types';
@@ -192,39 +191,36 @@ export const PricingPlanCard = (props: {
   onUpgradePlan: (plan: SubscriptionPlanDto) => void;
   onOpenTrial: (plan: SubscriptionPlanDto) => void;
 }) => {
-  const t = useTranslations('Billing');
   const isFreePlan = props.plan.tier === 'FREE' || props.plan.price <= 0;
   const isUpgradeDisabled = props.isCurrentPlan || isFreePlan;
   const showTrialButton = props.canStartTrial && !isUpgradeDisabled;
 
   const periodLabel = resolvePeriodLabel(props.plan.billingCycleDays, props.plan.tier, {
-    month: t('period_month'),
-    year: t('period_year'),
-    customDays: t('period_days', { days: props.plan.billingCycleDays }),
+    month: '/tháng',
+    year: '/năm',
+    customDays: `/${props.plan.billingCycleDays} ngày`,
   });
 
   const featureItems = buildPlanFeatureItems({
     plan: props.plan,
     labels: {
-      recipientsUnlimited: t('feat_recipients_unlimited'),
-      recipientsCount: t('feat_max_recipients', { count: props.plan.features.maxRecipients }),
-      dailySpins: t('feat_daily_spins', { count: props.plan.features.dailyFreeSpins }),
-      bonusCoins: t('feat_bonus_coins', {
-        coins: formatCoinAmount(props.plan.features.bonusCoins),
-      }),
-      noBonusCoins: t('feat_no_bonus_coins'),
-      adFree: t('feat_ad_free'),
-      adSupported: t('feat_ad_supported'),
-      aiDeep: t('feat_ai_deep'),
-      prioritySupport: t('feat_priority_support'),
+      recipientsUnlimited: 'Hồ sơ người nhận không giới hạn',
+      recipientsCount: `Tối đa ${props.plan.features.maxRecipients} hồ sơ người nhận quà`,
+      dailySpins: `${props.plan.features.dailyFreeSpins} lượt Vòng quay may mắn miễn phí/ngày`,
+      bonusCoins: `Tặng thêm ${formatCoinAmount(props.plan.features.bonusCoins)} Gift Coin mỗi chu kỳ`,
+      noBonusCoins: 'Nhận Gift Coin qua nhiệm vụ hằng ngày',
+      adFree: 'Trải nghiệm không quảng cáo',
+      adSupported: 'Có hiển thị quảng cáo',
+      aiDeep: 'Gợi ý AI chuyên sâu theo lịch sử tặng quà',
+      prioritySupport: 'Ưu tiên hỗ trợ thành viên VIP',
     },
   });
 
-  let primaryCtaLabel = t('cta_upgrade_plan');
+  let primaryCtaLabel = 'Nâng cấp gói này';
   if (props.isCurrentPlan) {
-    primaryCtaLabel = t('cta_current_plan');
+    primaryCtaLabel = 'Đang dùng';
   } else if (isFreePlan) {
-    primaryCtaLabel = t('plan_free_name');
+    primaryCtaLabel = 'Miễn phí';
   }
 
   const cardSurfaceClass = props.isHighlighted
@@ -245,9 +241,9 @@ export const PricingPlanCard = (props: {
         isCurrentPlan={props.isCurrentPlan}
         isHighlighted={props.isHighlighted}
         tier={props.plan.tier}
-        currentLabel={t('cta_current_plan')}
-        popularLabel={t('badge_popular_plan')}
-        vipLabel={t('badge_vip_plan')}
+        currentLabel="Đang dùng"
+        popularLabel="Phổ biến nhất"
+        vipLabel="Đặc quyền tối đa"
       />
 
       <div className="flex items-center justify-between gap-2">
@@ -285,9 +281,7 @@ export const PricingPlanCard = (props: {
         </div>
         {!isFreePlan && (
           <span className={`text-xs font-medium sm:text-[13px] ${mutedTextClass}`}>
-            {t('plan_price_excl_vat', {
-              percent: Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100),
-            })}
+            {`Chưa gồm ${Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100)}% thuế VAT`}
           </span>
         )}
       </div>
@@ -337,7 +331,7 @@ export const PricingPlanCard = (props: {
             className={`inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 text-sm font-bold transition-colors ${trialButtonClass}`}
           >
             <AppIcon name="sparkle" size={16} />
-            <span>{t('cta_start_trial')}</span>
+            <span>Dùng thử miễn phí</span>
           </button>
         )}
       </div>

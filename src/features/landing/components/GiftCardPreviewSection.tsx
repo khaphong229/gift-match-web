@@ -1,10 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRightIcon } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 
 type ThemeId = 'stars' | 'jade' | 'sun' | 'clay';
 
@@ -69,32 +68,37 @@ const THEMES: ThemeConfig[] = [
   },
 ];
 
+/**
+ * Maps preview gift card theme ID to its Vietnamese label.
+ *
+ * @param themeId - Gift card theme identifier.
+ * @returns Vietnamese theme name.
+ */
+const getThemeLabel = (themeId: ThemeId): string => {
+  switch (themeId) {
+    case 'stars': {
+      return 'Trời sao';
+    }
+    case 'jade': {
+      return 'Ngọc bích';
+    }
+    case 'sun': {
+      return 'Kem nắng';
+    }
+    case 'clay': {
+      return 'Hồng đất';
+    }
+    default: {
+      return 'Trời sao';
+    }
+  }
+};
+
 // Interactive Gift Card section matching Main-xepf.html with 3D tilted card preview and theme switcher.
 export const GiftCardPreviewSection = (props: { className?: string }) => {
-  const t = useTranslations('LandingPage');
   const [activeThemeId, setActiveThemeId] = useState<ThemeId>('stars');
 
   const activeTheme = THEMES.find((theme) => theme.id === activeThemeId) ?? DEFAULT_THEME;
-
-  const getThemeLabel = (themeId: ThemeId): string => {
-    switch (themeId) {
-      case 'stars': {
-        return t('giftcard_theme_stars');
-      }
-      case 'jade': {
-        return t('giftcard_theme_jade');
-      }
-      case 'sun': {
-        return t('giftcard_theme_sun');
-      }
-      case 'clay': {
-        return t('giftcard_theme_clay');
-      }
-      default: {
-        return t('giftcard_theme_stars');
-      }
-    }
-  };
 
   return (
     <section
@@ -155,18 +159,19 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
               className={`relative z-10 flex flex-col gap-3 pr-28 sm:pr-32 ${activeTheme.textColor}`}
             >
               <span className="text-[11px] font-bold tracking-[0.18em] text-[#F2B544] uppercase sm:text-xs">
-                {t('giftcard_preview_recipient')}
+                GỬI CHỊ LAN · 03.10
               </span>
               <div className="text-2xl leading-tight font-bold tracking-tight sm:text-[32px]">
-                {t('giftcard_preview_heading')}
+                Tuổi mới cân bằng & an yên, chị nhé!
               </div>
               <div
                 className={`text-xs leading-relaxed italic sm:text-sm ${activeTheme.subtextColor}`}
               >
-                {t('giftcard_preview_body')}
+                Cảm ơn chị đã luôn tin và dẫn dắt cả team. Chén trà ấm cho những ngày bận rộn của
+                chị.
               </div>
               <div className="text-xs font-bold text-[#F2B544] sm:text-sm">
-                {t('giftcard_preview_sender')}
+                — Vincent & team Marketing
               </div>
             </div>
 
@@ -188,7 +193,9 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
                   <path d="M9 7c0-1.5 1.5-1.5 1.5-3M13 7c0-1.5 1.5-1.5 1.5-3" />
                 </svg>
               </span>
-              <span className="text-xs font-bold sm:text-[13px]">{t('giftcard_preview_gift')}</span>
+              <span className="text-xs font-bold sm:text-[13px]">
+                Kèm quà: Trà Shan Tuyết hộp gỗ
+              </span>
             </div>
 
             {/* Circular Touch To Open Badge */}
@@ -215,13 +222,14 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
         {/* Right: Section Description & Theme Picker */}
         <div className="flex flex-1 flex-col gap-5">
           <span className="text-xs font-bold tracking-[0.12em] text-[#EF6B5B] uppercase sm:text-sm">
-            {t('giftcard_tag')}
+            GIFT CARD · KÈM THEO MÓN QUÀ
           </span>
           <h2 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl lg:text-[40px] lg:leading-[44px]">
-            {t('giftcard_title')}
+            Món quà nào cũng xứng đáng một tấm thiệp
           </h2>
           <p className="text-sm leading-relaxed font-medium text-[#7D828A] sm:text-base">
-            {t('giftcard_desc')}
+            Chọn mẫu, GiGi viết sẵn lời chúc hợp tính cách người nhận, gắn món quà đã mua — hẹn giờ
+            gửi qua link hoặc email, mở ra là thấy tấm lòng.
           </p>
 
           {/* Theme Palette Buttons */}
@@ -268,7 +276,7 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
               href="/dang-ky"
               className="inline-flex h-12 items-center gap-2 rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white no-underline transition-all hover:bg-[#D95D4C]"
             >
-              <span>{t('giftcard_cta')}</span>
+              <span>Tự thiết kế thiệp</span>
               <ArrowRightIcon size={16} />
             </Link>
           </div>

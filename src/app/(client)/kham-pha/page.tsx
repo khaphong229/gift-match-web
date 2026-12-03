@@ -3,20 +3,19 @@
  */
 
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { UserLayout } from '@/components/user';
 import { DiscoveryFeedView } from '@/features/catalog/components/DiscoveryFeedView';
+import { CATALOG_TEXT } from '@/features/catalog/utils/catalogText';
 
 /**
  * Khai báo SEO metadata cho alias /kham-pha.
  *
  * @returns Metadata đã quốc tế hóa.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('DiscoveryPage');
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: CATALOG_TEXT.DiscoveryPage.meta_title,
+    description: CATALOG_TEXT.DiscoveryPage.meta_description,
   };
 }
 

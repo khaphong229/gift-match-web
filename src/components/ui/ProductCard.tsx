@@ -1,9 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import Link from 'next/link';
 import { GiftIcon, HeartIcon } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { Badge } from './Badge';
 
@@ -199,7 +198,6 @@ export const ProductCard = (props: {
   bgIndex?: number;
   className?: string;
 }) => {
-  const t = useTranslations('CommonUI');
   const bgClass = pastelBgList[(props.bgIndex ?? 0) % pastelBgList.length] ?? 'bg-[#FDF3D8]';
   const targetHref = props.href ?? `/products/${props.id}`;
 
@@ -220,11 +218,9 @@ export const ProductCard = (props: {
         isWishlisted={props.isWishlisted}
         onToggleWishlist={() => props.onToggleWishlist?.(props.id)}
         onSelect={props.onSelect ? () => props.onSelect?.(props.id) : undefined}
-        wishlistLabel={t('save_to_wishlist')}
+        wishlistLabel="Lưu vào wishlist"
         matchScoreLabel={
-          typeof props.matchScore === 'number'
-            ? t('match_score_format', { score: props.matchScore })
-            : undefined
+          typeof props.matchScore === 'number' ? `${props.matchScore}/10 hợp` : undefined
         }
       />
 
@@ -238,9 +234,7 @@ export const ProductCard = (props: {
         merchantName={props.merchantName}
         deliveryBadge={props.deliveryBadge}
         onSelect={props.onSelect ? () => props.onSelect?.(props.id) : undefined}
-        giftForLabel={
-          props.recipientName ? t('gift_for', { name: props.recipientName }) : undefined
-        }
+        giftForLabel={props.recipientName ? `cho ${props.recipientName}` : undefined}
       />
     </article>
   );

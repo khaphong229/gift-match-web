@@ -1,13 +1,11 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import type { AppIconName } from '@/components/icons';
 import {
   AppIcon,
-  ArrowLeftIcon,
   ChevronDownIcon,
   CloseIcon,
   CoinIcon,
@@ -42,8 +40,6 @@ type LeafNavItem = {
   label: string;
   href: string;
   icon: (props: IconComponentProps) => React.ReactNode;
-  badge?: string;
-  badgeVariant?: 'primary' | 'warning' | 'neutral';
 };
 
 type GroupNavItem = {
@@ -64,23 +60,6 @@ const WalletNavIcon = (props: IconComponentProps) => (
     strokeWidth={props.strokeWidth}
   />
 );
-
-/**
- * Resolves badge color classes for top-level sidebar items.
- *
- * @param active - Whether the item is currently active.
- * @param variant - Optional badge tone variant.
- * @returns Tailwind class string for the badge pill.
- */
-const getBadgeClasses = (active: boolean, variant?: 'primary' | 'warning' | 'neutral'): string => {
-  if (active) {
-    return 'bg-[#EF6B5B] text-white';
-  }
-  if (variant === 'warning') {
-    return 'bg-[#FDF3D8] text-[#7A5300]';
-  }
-  return 'bg-[#F3EFE6] text-[#7D828A]';
-};
 
 /**
  * Checks whether the current pathname matches a sidebar navigation route.
@@ -131,31 +110,21 @@ const SidebarLeafLink = (props: { item: LeafNavItem; active: boolean; onClose?: 
     <Link
       href={props.item.href}
       onClick={props.onClose}
-      className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all ${
-        props.active ? 'bg-[#FDE8E1] text-[#D95D4C]' : 'text-[#23272D] hover:bg-[#FCF9F2]'
+      aria-current={props.active ? 'page' : undefined}
+      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm leading-snug transition-colors ${
+        props.active
+          ? 'bg-gm-surface-muted font-semibold text-gm-ink'
+          : 'font-medium text-gm-ink-secondary hover:bg-[#F7F5F0] hover:text-gm-ink'
       }`}
     >
-      <div className="flex items-center gap-3">
-        <Icon
-          size={20}
-          strokeWidth={props.active ? 2.4 : 2}
-          className={`shrink-0 transition-colors ${
-            props.active ? 'text-[#D95D4C]' : 'text-[#7D828A] group-hover:text-[#23272D]'
-          }`}
-        />
-        <span>{props.item.label}</span>
-      </div>
-
-      {props.item.badge && (
-        <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${getBadgeClasses(
-            props.active,
-            props.item.badgeVariant,
-          )}`}
-        >
-          {props.item.badge}
-        </span>
-      )}
+      <Icon
+        size={19}
+        strokeWidth={props.active ? 2.3 : 2}
+        className={`shrink-0 transition-colors ${
+          props.active ? 'text-gm-primary' : 'text-gm-ink-muted group-hover:text-gm-ink'
+        }`}
+      />
+      <span className="min-w-0">{props.item.label}</span>
     </Link>
   );
 };
@@ -182,63 +151,66 @@ const SidebarExpandableGroup = (props: {
         type="button"
         aria-expanded={props.expanded}
         onClick={props.onToggle}
-        className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
+        className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm leading-snug transition-colors hover:bg-[#F7F5F0] ${
           props.hasActiveChild
-            ? 'bg-[#FDE8E1]/60 text-[#D95D4C] ring-1 ring-[#EF6B5B]/30'
-            : 'text-[#23272D] hover:bg-[#FCF9F2]'
+            ? 'font-semibold text-gm-ink'
+            : 'font-medium text-gm-ink-secondary hover:text-gm-ink'
         }`}
       >
-        <div className="flex items-center gap-3">
-          <Icon
-            size={20}
-            strokeWidth={props.hasActiveChild ? 2.3 : 2}
-            className={`shrink-0 transition-colors ${
-              props.hasActiveChild ? 'text-[#EF6B5B]' : 'text-[#7D828A] group-hover:text-[#23272D]'
-            }`}
-          />
-          <span>{props.group.label}</span>
-        </div>
-
+        <Icon
+          size={19}
+          strokeWidth={props.hasActiveChild ? 2.3 : 2}
+          className={`shrink-0 transition-colors ${
+            props.hasActiveChild ? 'text-gm-primary' : 'text-gm-ink-muted group-hover:text-gm-ink'
+          }`}
+        />
+        <span className="min-w-0 flex-1">{props.group.label}</span>
         <ChevronDownIcon
           size={16}
-          className={`shrink-0 transition-transform duration-200 ${
-            props.expanded
-              ? 'rotate-180 text-[#23272D]'
-              : 'text-[#7D828A] group-hover:text-[#23272D]'
+          className={`shrink-0 text-gm-ink-muted transition-transform duration-200 ${
+            props.expanded ? 'rotate-180' : ''
           }`}
         />
       </button>
 
-      {props.expanded && (
-        <div className="mt-1 ml-5 flex flex-col gap-1 border-l border-[#ECE6DA] pl-3">
-          {props.group.children.map((sub) => {
-            const subActive = isNavHrefActive(props.pathname, sub.href);
+      <div
+        inert={!props.expanded}
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
+          props.expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="flex flex-col gap-0.5 pt-0.5 pl-4">
+            {props.group.children.map((sub) => {
+              const subActive = isNavHrefActive(props.pathname, sub.href);
 
-            return (
-              <Link
-                key={sub.href}
-                href={sub.href}
-                onClick={props.onClose}
-                className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-all ${
-                  subActive
-                    ? 'bg-[#FDE8E1] text-[#D95D4C]'
-                    : 'text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D]'
-                }`}
-              >
-                <AppIcon
-                  name={sub.iconName}
-                  size={16}
-                  strokeWidth={subActive ? 2.3 : 1.9}
-                  className={`shrink-0 transition-colors ${
-                    subActive ? 'text-[#D95D4C]' : 'text-[#7D828A] group-hover:text-[#23272D]'
+              return (
+                <Link
+                  key={sub.href}
+                  href={sub.href}
+                  onClick={props.onClose}
+                  aria-current={subActive ? 'page' : undefined}
+                  className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] leading-snug transition-colors ${
+                    subActive
+                      ? 'bg-gm-surface-muted font-semibold text-gm-ink'
+                      : 'font-medium text-gm-ink-muted hover:bg-[#F7F5F0] hover:text-gm-ink'
                   }`}
-                />
-                <span>{sub.label}</span>
-              </Link>
-            );
-          })}
+                >
+                  <AppIcon
+                    name={sub.iconName}
+                    size={16}
+                    strokeWidth={subActive ? 2.3 : 1.9}
+                    className={`shrink-0 transition-colors ${
+                      subActive ? 'text-gm-primary' : 'text-gm-ink-muted group-hover:text-gm-ink'
+                    }`}
+                  />
+                  <span className="min-w-0">{sub.label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };
@@ -251,45 +223,80 @@ const SidebarExpandableGroup = (props: {
  */
 export const AdminSidebar = (props: AdminSidebarProps) => {
   const pathname = usePathname();
-  const t = useTranslations('AdminLayout');
 
   const paymentsGroup: GroupNavItem = {
     kind: 'group',
     groupId: 'payments',
-    label: t('nav_payments'),
+    label: 'Thanh toán & Gói cước',
     icon: WalletNavIcon,
     children: [
-      { label: t('billing_nav_banks'), href: '/admin/banks', iconName: 'home' },
-      { label: t('billing_nav_plans'), href: '/admin/subscription-plans', iconName: 'star' },
-      { label: t('billing_nav_payments'), href: '/admin/payments', iconName: 'wallet' },
+      { label: 'Ngân hàng hỗ trợ', href: '/admin/banks', iconName: 'home' },
       {
-        label: t('billing_nav_conversion'),
+        label: 'Gói đăng ký Pro',
+        href: '/admin/subscription-plans',
+        iconName: 'star',
+      },
+      {
+        label: 'Giao dịch gói cước',
+        href: '/admin/payments',
+        iconName: 'wallet',
+      },
+      {
+        label: 'Quy đổi & hạn mức rút',
         href: '/admin/withdrawal-settings',
         iconName: 'compare',
       },
-      { label: t('billing_nav_withdrawals'), href: '/admin/withdrawals', iconName: 'check' },
+      {
+        label: 'Duyệt rút tiền',
+        href: '/admin/withdrawals',
+        iconName: 'check',
+      },
     ],
   };
 
   const campaignsGroup: GroupNavItem = {
     kind: 'group',
     groupId: 'campaigns',
-    label: t('nav_campaigns'),
+    label: 'Chiến dịch & Gift Coin',
     icon: CoinIcon,
     children: [
-      { label: t('billing_nav_videos'), href: '/admin/reward-videos', iconName: 'play' },
-      { label: t('billing_nav_lucky_spin'), href: '/admin/lucky-spin', iconName: 'wheel' },
-      { label: t('billing_nav_vouchers'), href: '/admin/vouchers', iconName: 'tag' },
-      { label: t('billing_nav_wallets'), href: '/admin/wallets', iconName: 'package' },
-      { label: t('billing_nav_referrals'), href: '/admin/referrals', iconName: 'share' },
-      { label: t('billing_nav_coin_settings'), href: '/admin/coin-settings', iconName: 'settings' },
+      {
+        label: 'Video nhận xu',
+        href: '/admin/reward-videos',
+        iconName: 'play',
+      },
+      {
+        label: 'Vòng quay may mắn',
+        href: '/admin/lucky-spin',
+        iconName: 'wheel',
+      },
+      {
+        label: 'Kho voucher',
+        href: '/admin/vouchers',
+        iconName: 'tag',
+      },
+      {
+        label: 'Ví xu & sổ cái',
+        href: '/admin/wallets',
+        iconName: 'package',
+      },
+      {
+        label: 'Theo dõi giới thiệu',
+        href: '/admin/referrals',
+        iconName: 'share',
+      },
+      {
+        label: 'Cấu hình thưởng mời bạn',
+        href: '/admin/coin-settings',
+        iconName: 'settings',
+      },
     ],
   };
 
   const navEntries: SidebarNavEntry[] = [
     {
       kind: 'link',
-      label: t('nav_dashboard'),
+      label: 'Bảng điều khiển',
       href: '/admin',
       icon: SparkleIcon,
     },
@@ -298,30 +305,24 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       label: 'Gợi ý & AI Matching',
       href: '/admin/matching',
       icon: SparkleIcon,
-      badge: 'SVC-3',
-      badgeVariant: 'primary',
     },
     {
       kind: 'link',
-      label: t('nav_products'),
+      label: 'Quản lý sản phẩm & Quà',
       href: '/admin/products',
       icon: GiftIcon,
-      badge: 'SVC-2',
-      badgeVariant: 'primary',
     },
     {
       kind: 'link',
-      label: t('nav_users'),
+      label: 'Quản lý người dùng',
       href: '/admin/users',
       icon: UsersIcon,
-      badge: t('badge_new'),
-      badgeVariant: 'warning',
     },
     paymentsGroup,
     campaignsGroup,
     {
       kind: 'link',
-      label: t('nav_settings'),
+      label: 'Cấu hình hệ thống',
       href: '/admin/settings',
       icon: SettingsIcon,
     },
@@ -359,7 +360,10 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
     <div className="flex h-full flex-col justify-between p-5 text-[#23272D]">
       <div
         className="min-h-0 flex-1 overflow-y-auto pr-1"
-        style={{ scrollbarWidth: 'thin', scrollbarColor: '#ECE6DA transparent' }}
+        style={{
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#ECE6DA transparent',
+        }}
       >
         {/* Brand Header */}
         <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-5">
@@ -379,7 +383,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
               type="button"
               onClick={props.onClose}
               className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D] lg:hidden"
-              aria-label={t('close_sidebar_aria')}
+              aria-label="Đóng thanh điều hướng"
             >
               <CloseIcon size={18} />
             </button>
@@ -388,11 +392,11 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
 
         {/* Section Label */}
         <div className="mt-5 px-3 text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-          {t('section_main')}
+          Quản lý chính
         </div>
 
         {/* Synchronized Navigation items */}
-        <nav aria-label="Admin Navigation" className="mt-2.5 flex flex-col gap-1 pb-3">
+        <nav aria-label="Admin Navigation" className="mt-2.5 flex flex-col gap-0.5 pb-3">
           {navEntries.map((entry) => {
             if (entry.kind === 'group') {
               return (
@@ -421,22 +425,6 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
           })}
         </nav>
       </div>
-
-      {/* Footer link: Return to public client */}
-      <div className="border-t border-[#ECE6DA] pt-4">
-        <Link
-          href="/"
-          className="flex items-center justify-between rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2.5 text-xs font-semibold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1]/50 hover:text-[#EF6B5B]"
-        >
-          <div className="flex items-center gap-2">
-            <ArrowLeftIcon size={16} />
-            <span>{t('back_to_client')}</span>
-          </div>
-          <span className="rounded bg-[#F3EFE6] px-1.5 py-0.5 text-[10px] text-[#7D828A]">
-            Client
-          </span>
-        </Link>
-      </div>
     </div>
   );
 
@@ -453,7 +441,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
           type="button"
           onClick={props.onClose}
           className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs transition-opacity lg:hidden"
-          aria-label={t('close_menu_aria')}
+          aria-label="Đóng menu điều hướng"
         />
       )}
 

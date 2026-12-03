@@ -3,20 +3,19 @@
  */
 
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { UserLayout } from '@/components/user';
 import { ProductDetailView } from '@/features/catalog/components/ProductDetailView';
+import { CATALOG_TEXT } from '@/features/catalog/utils/catalogText';
 
 /**
  * Khai báo SEO metadata cho trang Chi tiết sản phẩm.
  *
  * @returns Metadata đã quốc tế hóa.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('ProductDetailPage');
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: CATALOG_TEXT.ProductDetailPage.meta_title,
+    description: CATALOG_TEXT.ProductDetailPage.meta_description,
   };
 }
 

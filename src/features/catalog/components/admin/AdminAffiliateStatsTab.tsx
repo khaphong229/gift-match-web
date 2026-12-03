@@ -4,11 +4,13 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import type { AffiliateStatsResponse } from '../../types';
 import { formatMerchantDisplayName } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
 import { AdminAffiliateApiSyncCard } from './AdminAffiliateApiSyncCard';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 /**
  * Hiển thị 4 thẻ KPI Affiliate, phân bổ theo sàn/màn hình nguồn và bảng Top sản phẩm.
@@ -21,8 +23,6 @@ export const AdminAffiliateStatsTab = (props: {
   isLoading: boolean;
   onSynced?: () => void;
 }) => {
-  const t = useTranslations('AdminCatalog');
-
   if (props.isLoading && !props.stats) {
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

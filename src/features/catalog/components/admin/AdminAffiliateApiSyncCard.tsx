@@ -4,13 +4,15 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { RefreshIcon } from '@/components/icons';
 import { InlineAlert } from '@/components/ui';
 import { catalogApi } from '../../services/catalogApi';
 import type { AffiliateSyncResponse } from '../../types';
 import { resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 type AffiliateMerchant = 'SHOPEE' | 'TIKTOK' | 'LAZADA';
 
@@ -29,7 +31,6 @@ const parseAffiliateMerchant = (value: string): AffiliateMerchant => {
  * @returns Khối giao diện kết nối nguồn Affiliate API.
  */
 export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
-  const t = useTranslations('AdminCatalog');
   const [merchantSource, setMerchantSource] = useState<AffiliateMerchant>('SHOPEE');
   const [feedUrl, setFeedUrl] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);

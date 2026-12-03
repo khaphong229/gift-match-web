@@ -3,9 +3,9 @@
  */
 
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { UserLayout } from '@/components/user';
 import { ProductCatalogView } from '@/features/catalog/components/ProductCatalogView';
+import { CATALOG_TEXT } from '@/features/catalog/utils/catalogText';
 
 const pickFirst = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
@@ -15,11 +15,10 @@ const pickFirst = (value: string | string[] | undefined): string | undefined =>
  *
  * @returns Metadata đã quốc tế hóa.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('CatalogPage');
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: CATALOG_TEXT.CatalogPage.meta_title,
+    description: CATALOG_TEXT.CatalogPage.meta_description,
   };
 }
 

@@ -6,7 +6,6 @@
  * và nút tâm `QUAY` vàng ánh kim.
  */
 
-import { useTranslations } from 'next-intl';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type { LuckySpinPublicSlotDto } from '@/features/wallet/types/luckySpin.types';
 
@@ -103,7 +102,7 @@ const truncateSvgText = (raw: string, maxChars: number): string => {
  * Extracts concise 2-line SVG labels (`primary` headline + `secondary` unit) for a wheel wedge.
  *
  * @param slot - Public wheel slot DTO.
- * @param units - Localized unit strings from `next-intl`.
+ * @param units - Localized Vietnamese unit strings for each wedge type.
  * @returns Primary and secondary text lines for the wedge.
  */
 const resolveSlotLabels = (
@@ -264,14 +263,12 @@ export const LuckySpinSvgWheel = (props: {
   canQuickSpin: boolean;
   onQuickSpin: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const units: LocalizedSlotUnits = {
-    coinUnit: t('spin_slot_coin_unit'),
-    voucherUnit: t('spin_slot_voucher_unit'),
-    extraSpinUnit: t('spin_slot_extra_spin_unit'),
-    emptyLine1: t('spin_slot_empty_line1'),
-    emptyLine2: t('spin_slot_empty_line2'),
+    coinUnit: 'Coin',
+    voucherUnit: 'Voucher',
+    extraSpinUnit: 'Lượt quay',
+    emptyLine1: 'Chúc',
+    emptyLine2: 'may mắn',
   };
 
   const isCenterDisabled = props.isAnimating || !props.canQuickSpin || props.slots.length === 0;
@@ -281,7 +278,7 @@ export const LuckySpinSvgWheel = (props: {
       <div className="relative aspect-square w-full drop-shadow-[0_18px_40px_rgba(242,181,68,0.35)]">
         <svg
           viewBox="0 0 380 380"
-          aria-label={t('spin_wheel_aria', { count: props.slots.length })}
+          aria-label={`Vòng quay may mắn ${props.slots.length} ô thưởng`}
           className="h-full w-full origin-center will-change-transform"
           style={{
             transform: `rotate(${props.rotationDeg}deg)`,
@@ -340,7 +337,7 @@ export const LuckySpinSvgWheel = (props: {
           type="button"
           disabled={isCenterDisabled}
           onClick={props.onQuickSpin}
-          aria-label={t('spin_center_cta')}
+          aria-label="QUAY"
           style={{
             background: 'radial-gradient(circle at 35% 30%, #FFD979 0%, #F2B544 60%, #C98A12 100%)',
           }}
@@ -350,7 +347,7 @@ export const LuckySpinSvgWheel = (props: {
               : 'cursor-pointer hover:scale-105 active:scale-95'
           }`}
         >
-          {props.isAnimating ? t('spin_center_spinning') : t('spin_center_cta')}
+          {props.isAnimating ? 'ĐANG...' : 'QUAY'}
         </button>
       </div>
     </div>

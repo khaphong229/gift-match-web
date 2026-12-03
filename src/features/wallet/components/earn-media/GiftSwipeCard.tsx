@@ -6,7 +6,6 @@
  * nhãn ưu đãi / trạng thái tính giờ cùng giá bán hiển thị gọn gàng ở phần dưới.
  */
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useState } from 'react';
 import { FeatureIcon, HeartIcon } from '@/components/icons';
@@ -97,23 +96,22 @@ const GiftContextualBadges = (props: {
   isTracking: boolean;
   isRewarded: boolean;
 }) => {
-  const t = useTranslations('Wallet');
   const discount = props.product.discountPercent ?? 0;
 
   let dealLabel: string | null = null;
   if (discount >= 25) {
-    dealLabel = t('swipe_badge_flash_sale');
+    dealLabel = 'Flash sale';
   } else if (discount >= 15) {
-    dealLabel = t('swipe_badge_hot_deal');
+    dealLabel = 'Hot deal';
   }
 
   let statusLabel: string | null = null;
   let statusClass = '';
   if (props.isRewarded) {
-    statusLabel = t('swipe_badge_rewarded');
+    statusLabel = 'Đã nhận xu';
     statusClass = 'border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D]';
   } else if (props.isTracking) {
-    statusLabel = t('swipe_badge_tracking');
+    statusLabel = 'Đang tính giờ';
     statusClass = 'border-[#ECE6DA] bg-[#FDF3D8] text-[#7A5300]';
   }
 
@@ -173,7 +171,6 @@ export const GiftSwipeCard = (props: {
   isWishlisted: boolean;
   onToggleWishlist: (productId: number) => void;
 }) => {
-  const tCommon = useTranslations('CommonUI');
   const [imageFailed, setImageFailed] = useState(false);
 
   const resolvedImageUrl = resolveGiftImageUrl(props.product.imageUrl);
@@ -200,7 +197,7 @@ export const GiftSwipeCard = (props: {
 
       <button
         type="button"
-        aria-label={tCommon('save_to_wishlist')}
+        aria-label="Lưu vào wishlist"
         aria-pressed={props.isWishlisted}
         onPointerDown={(event) => {
           event.stopPropagation();

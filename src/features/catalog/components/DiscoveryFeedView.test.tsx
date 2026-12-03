@@ -2,12 +2,10 @@
  * Browser UI test cho màn hình Khám phá hằng ngày DiscoveryFeedView (M07).
  */
 
-import { NextIntlClientProvider } from 'next-intl';
 import { Provider } from 'react-redux';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import messages from '@/locales/vi.json';
 import { makeStore } from '@/stores/store';
 import { catalogApi } from '../services/catalogApi';
 import { DiscoveryFeedView } from './DiscoveryFeedView';
@@ -58,9 +56,7 @@ describe(DiscoveryFeedView, () => {
 
     await render(
       <Provider store={makeStore()}>
-        <NextIntlClientProvider locale="vi" messages={messages}>
-          <DiscoveryFeedView />
-        </NextIntlClientProvider>
+        <DiscoveryFeedView />
       </Provider>,
     );
 

@@ -6,7 +6,6 @@
  * Bảo toàn tuyệt đối chữ số `0` đầu của `bankBin` và yêu cầu xác nhận trước khi xóa dòng nháp.
  */
 
-import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Button, IconButton, Modal, Toast } from '@/components/ui';
@@ -205,7 +204,6 @@ export const AdminBankFormModal = (props: {
   onSubmitCreate: (input: AdminCreateBankInput) => void;
   onSubmitUpdate: (input: AdminUpdateBankInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const editing = props.editingBank;
 
   const [draft, setDraft] = useState<SingleBankFormDraft>(() => createInitialBankDraft(editing));
@@ -239,7 +237,7 @@ export const AdminBankFormModal = (props: {
       });
       if (!result.success) {
         const [issue] = result.error.issues;
-        setValidationError(issue?.message ?? t('form_validation_failed'));
+        setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
         return;
       }
       props.onSubmitUpdate({ id: editing.id, ...result.data });
@@ -252,7 +250,7 @@ export const AdminBankFormModal = (props: {
     });
     if (!result.success) {
       const [issue] = result.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
     props.onSubmitCreate(result.data);
@@ -260,22 +258,22 @@ export const AdminBankFormModal = (props: {
 
   const alertMessage = validationError ?? props.mutationError;
   const modalSubtitle = editing
-    ? t('banks_edit_modal_subtitle', { version: editing.version })
-    : t('banks_create_modal_subtitle');
+    ? `Phiên bản khóa lạc quan v${editing.version} (mã BIN cố định không sửa).`
+    : 'Thiết lập cờ hỗ trợ chi hộ rút tiền qua Tingee và tự động gia hạn trích nợ.';
 
   return (
     <Modal
       isOpen={props.isOpen}
       size="lg"
       onClose={props.onClose}
-      title={editing ? t('banks_edit_modal_title') : t('banks_create_modal_title')}
+      title={editing ? 'Chỉnh sửa ngân hàng hỗ trợ' : 'Thêm ngân hàng hỗ trợ'}
       subtitle={modalSubtitle}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -286,7 +284,7 @@ export const AdminBankFormModal = (props: {
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
             <label htmlFor="admin-bank-bin" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('banks_field_bin')} *
+              Mã BIN *
             </label>
             <input
               id="admin-bank-bin"
@@ -311,7 +309,7 @@ export const AdminBankFormModal = (props: {
               htmlFor="admin-bank-code"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('banks_field_code')} *
+              Mã ngân hàng *
             </label>
             <input
               id="admin-bank-code"
@@ -330,7 +328,7 @@ export const AdminBankFormModal = (props: {
               htmlFor="admin-bank-short"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('banks_field_short_name')}
+              Tên viết tắt
             </label>
             <input
               id="admin-bank-short"
@@ -351,7 +349,7 @@ export const AdminBankFormModal = (props: {
               htmlFor="admin-bank-name"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('banks_field_name')} *
+              Tên đầy đủ ngân hàng *
             </label>
             <input
               id="admin-bank-name"
@@ -369,7 +367,7 @@ export const AdminBankFormModal = (props: {
               htmlFor="admin-bank-order"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('banks_field_display_order')}
+              Thứ tự hiển thị
             </label>
             <input
               id="admin-bank-order"
@@ -394,7 +392,7 @@ export const AdminBankFormModal = (props: {
               }}
               className="h-4 w-4 accent-[#EF6B5B]"
             />
-            <span>{t('banks_flag_enabled')}</span>
+            <span>Kích hoạt chung</span>
           </label>
 
           <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
@@ -406,13 +404,13 @@ export const AdminBankFormModal = (props: {
               }}
               className="h-4 w-4 accent-[#EF6B5B]"
             />
-            <span>{t('banks_flag_withdrawal')}</span>
+            <span>Hỗ trợ rút tiền</span>
           </label>
         </div>
 
         <div>
           <label htmlFor="admin-bank-logo" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('banks_field_logo_url')}
+            Đường dẫn biểu trưng
           </label>
           <input
             id="admin-bank-logo"
@@ -432,7 +430,7 @@ export const AdminBankFormModal = (props: {
               htmlFor="admin-bank-note"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('banks_field_note')}
+              Ghi chú quản trị
             </label>
             <input
               id="admin-bank-note"
@@ -450,7 +448,7 @@ export const AdminBankFormModal = (props: {
               htmlFor="admin-bank-reason"
               className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('common_audit_reason')}
+              Lý do thay đổi (nhật ký kiểm toán)
             </label>
             <input
               id="admin-bank-reason"
@@ -459,7 +457,7 @@ export const AdminBankFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ reason: e.target.value });
               }}
-              placeholder={t('common_audit_reason_placeholder')}
+              placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
               className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
             />
           </div>
@@ -467,7 +465,7 @@ export const AdminBankFormModal = (props: {
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -476,7 +474,7 @@ export const AdminBankFormModal = (props: {
             isLoading={props.isSubmitting}
             leftIcon={<AppIcon name="check" size={15} />}
           >
-            {t('common_save')}
+            Lưu thay đổi
           </Button>
         </div>
       </form>
@@ -503,7 +501,6 @@ export const AdminBulkBanksModal = (props: {
   onRequestClearDrafts: () => void;
   onSubmitBulk: (input: AdminBulkBanksInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const nextRowSeqRef = useRef(1);
   const [pasteBuffer, setPasteBuffer] = useState('');
   const [reason, setReason] = useState('');
@@ -531,7 +528,7 @@ export const AdminBulkBanksModal = (props: {
   const handleParsePaste = () => {
     const parsed = parseBulkBankPasteText(pasteBuffer);
     if (parsed.length === 0) {
-      setValidationError(t('banks_bulk_paste_empty'));
+      setValidationError('Không tìm thấy dòng ngân hàng hợp lệ trong nội dung vừa dán.');
       return;
     }
     setValidationError(null);
@@ -566,7 +563,7 @@ export const AdminBulkBanksModal = (props: {
     const result = AdminBulkBanksValidation.safeParse(payloadCandidate);
     if (!result.success) {
       const [issue] = result.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -580,14 +577,14 @@ export const AdminBulkBanksModal = (props: {
       isOpen={props.isOpen}
       size="xl"
       onClose={props.onClose}
-      title={t('banks_bulk_modal_title')}
-      subtitle={t('banks_bulk_modal_subtitle')}
+      title="Nhập hàng loạt ngân hàng hỗ trợ"
+      subtitle="Dán dữ liệu CSV/JSON hoặc thêm dòng thủ công, bảo toàn số 0 đầu của mã BIN."
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -597,7 +594,7 @@ export const AdminBulkBanksModal = (props: {
 
         <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
           <label htmlFor="bulk-bank-paste" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('banks_bulk_paste_label')}
+            Dán dữ liệu CSV (mã BIN, mã ngân hàng, tên ngân hàng, rút tiền, gia hạn) hoặc mảng JSON
           </label>
           <textarea
             id="bulk-bank-paste"
@@ -612,7 +609,7 @@ export const AdminBulkBanksModal = (props: {
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={handleParsePaste}>
-                {t('banks_bulk_parse_btn')}
+                Tách dữ liệu
               </Button>
               <Button
                 variant="secondary"
@@ -620,7 +617,7 @@ export const AdminBulkBanksModal = (props: {
                 leftIcon={<AppIcon name="plus" size={14} />}
                 onClick={handleAddEmptyRow}
               >
-                {t('banks_bulk_add_row_btn')}
+                Thêm dòng trống
               </Button>
             </div>
 
@@ -631,7 +628,7 @@ export const AdminBulkBanksModal = (props: {
                 leftIcon={<AppIcon name="trash" size={14} />}
                 onClick={props.onRequestClearDrafts}
               >
-                {t('banks_bulk_clear_btn', { count: props.draftRows.length })}
+                {`Xóa trắng (${props.draftRows.length})`}
               </Button>
             )}
           </div>
@@ -642,11 +639,11 @@ export const AdminBulkBanksModal = (props: {
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#ECE6DA] bg-[#FCF9F2] font-bold text-[#7D828A] uppercase">
                 <tr>
-                  <th className="px-2.5 py-2">{t('banks_field_bin')}</th>
-                  <th className="px-2.5 py-2">{t('banks_field_code')}</th>
-                  <th className="px-2.5 py-2">{t('banks_field_name')}</th>
-                  <th className="px-2.5 py-2 text-center">{t('banks_flag_withdrawal')}</th>
-                  <th className="px-2.5 py-2 text-right">{t('common_actions')}</th>
+                  <th className="px-2.5 py-2">Mã BIN</th>
+                  <th className="px-2.5 py-2">Mã ngân hàng</th>
+                  <th className="px-2.5 py-2">Tên đầy đủ ngân hàng</th>
+                  <th className="px-2.5 py-2 text-center">Hỗ trợ rút tiền</th>
+                  <th className="px-2.5 py-2 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECE6DA] bg-white">
@@ -656,7 +653,7 @@ export const AdminBulkBanksModal = (props: {
                       <input
                         type="text"
                         inputMode="numeric"
-                        aria-label={t('banks_field_bin')}
+                        aria-label="Mã BIN"
                         value={row.bankBin}
                         onChange={(e) => {
                           handleUpdateRow(row.rowId, { bankBin: e.target.value });
@@ -667,7 +664,7 @@ export const AdminBulkBanksModal = (props: {
                     <td className="px-2 py-2">
                       <input
                         type="text"
-                        aria-label={t('banks_field_code')}
+                        aria-label="Mã ngân hàng"
                         value={row.bankCode}
                         onChange={(e) => {
                           handleUpdateRow(row.rowId, { bankCode: e.target.value.toUpperCase() });
@@ -678,7 +675,7 @@ export const AdminBulkBanksModal = (props: {
                     <td className="px-2 py-2">
                       <input
                         type="text"
-                        aria-label={t('banks_field_name')}
+                        aria-label="Tên đầy đủ ngân hàng"
                         value={row.bankName}
                         onChange={(e) => {
                           handleUpdateRow(row.rowId, { bankName: e.target.value });
@@ -689,7 +686,7 @@ export const AdminBulkBanksModal = (props: {
                     <td className="px-2 py-2 text-center">
                       <input
                         type="checkbox"
-                        aria-label={t('banks_flag_withdrawal')}
+                        aria-label="Hỗ trợ rút tiền"
                         checked={row.supportsWithdrawal}
                         onChange={(e) => {
                           handleUpdateRow(row.rowId, { supportsWithdrawal: e.target.checked });
@@ -702,7 +699,7 @@ export const AdminBulkBanksModal = (props: {
                         <IconButton
                           icon="trash"
                           variant="danger"
-                          label={t('common_delete')}
+                          label="Xóa"
                           onClick={() => {
                             props.onRequestRemoveDraftRow(row);
                           }}
@@ -718,7 +715,7 @@ export const AdminBulkBanksModal = (props: {
 
         <div>
           <label htmlFor="bulk-bank-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('common_audit_reason')}
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="bulk-bank-reason"
@@ -727,14 +724,14 @@ export const AdminBulkBanksModal = (props: {
             onChange={(e) => {
               setReason(e.target.value);
             }}
-            placeholder={t('common_audit_reason_placeholder')}
+            placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
             className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
           />
         </div>
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -744,7 +741,7 @@ export const AdminBulkBanksModal = (props: {
             isLoading={props.isSubmitting}
             leftIcon={<AppIcon name="check" size={15} />}
           >
-            {t('banks_bulk_submit_btn', { count: props.draftRows.length })}
+            {`Lưu ${props.draftRows.length} ngân hàng`}
           </Button>
         </div>
       </form>

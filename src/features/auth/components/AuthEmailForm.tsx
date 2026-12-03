@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import {
   evaluatePasswordStrength,
@@ -55,8 +54,6 @@ export const AuthEmailForm = (props: {
   onSubmit: (data: AuthEmailFormData) => Promise<void>;
   onClearError: () => void;
 }) => {
-  const t = useTranslations('AuthPage');
-
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -149,7 +146,7 @@ export const AuthEmailForm = (props: {
       });
     } else {
       const firstIssue = result.error.issues[0]?.message;
-      setValidationError(firstIssue ?? t('error_missing_fields'));
+      setValidationError(firstIssue ?? 'Vui lòng nhập đầy đủ thông tin');
     }
   };
 
@@ -166,7 +163,7 @@ export const AuthEmailForm = (props: {
       });
     } else {
       const firstIssue = result.error.issues[0]?.message;
-      setValidationError(firstIssue ?? t('error_missing_fields'));
+      setValidationError(firstIssue ?? 'Vui lòng nhập đầy đủ thông tin');
     }
   };
 
@@ -222,7 +219,7 @@ export const AuthEmailForm = (props: {
               }
               props.onClearError();
             }}
-            placeholder={t('input_fullname_placeholder')}
+            placeholder="Họ và tên"
             className="h-10 w-full rounded-full border border-[#ECE6DA] bg-white pr-4 pl-10 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-all outline-none focus:border-[#EF6B5B] focus:ring-3 focus:ring-[#EF6B5B]/15 sm:h-11 sm:pl-11 sm:text-sm"
           />
         </div>
@@ -235,7 +232,7 @@ export const AuthEmailForm = (props: {
         emailTouched={emailTouched}
         onChange={handleEmailChange}
         onBlur={handleEmailBlur}
-        placeholder={t('input_identifier_placeholder')}
+        placeholder="Email"
       />
 
       {/* Ô nhập Mật khẩu */}
@@ -256,7 +253,7 @@ export const AuthEmailForm = (props: {
           onToggleShow={() => {
             setShowPassword(!showPassword);
           }}
-          placeholder={t('input_password_placeholder')}
+          placeholder="Mật khẩu"
           borderClass={resolvePasswordBorderClass(
             props.isSignUp,
             password.length,
@@ -354,8 +351,8 @@ export const AuthEmailForm = (props: {
       {!props.isSignUp && (
         <AuthRememberForgotRow
           rememberMe={rememberMe}
-          rememberLabel={t('remember_me')}
-          forgotLabel={t('forgot_password')}
+          rememberLabel="Ghi nhớ đăng nhập"
+          forgotLabel="Quên mật khẩu?"
           onToggleRemember={setRememberMe}
         />
       )}
@@ -393,10 +390,10 @@ export const AuthEmailForm = (props: {
         {props.isLoading ? (
           <>
             <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent sm:h-4 sm:w-4" />
-            <span>{props.isSignUp ? 'Đang tạo tài khoản...' : t('btn_logging_in')}</span>
+            <span>{props.isSignUp ? 'Đang tạo tài khoản...' : 'Đang đăng nhập...'}</span>
           </>
         ) : (
-          <span>{props.isSignUp ? t('btn_signup') : t('btn_login')}</span>
+          <span>{props.isSignUp ? 'Đăng ký' : 'Đăng nhập'}</span>
         )}
       </button>
     </form>

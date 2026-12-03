@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { AppIcon, FeatureIcon } from '@/components/icons';
 import { Button, CoinBadge } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
@@ -26,7 +25,6 @@ export const WalletBalanceHeroCard = (props: {
   onNavigateVoucherVault: () => void;
   onOpenModal: (slug: WalletModalType) => void;
 }) => {
-  const t = useTranslations('Wallet');
   const conversionRate = props.conversionRate ?? null;
   const hasValidRate =
     conversionRate !== null &&
@@ -49,7 +47,7 @@ export const WalletBalanceHeroCard = (props: {
           <div className="flex items-center gap-2.5">
             <FeatureIcon name="coin" size={30} />
             <span className="text-xs font-extrabold tracking-wider text-[#23272D]/75 uppercase sm:text-sm">
-              {t('available_balance_label')}
+              Số dư khả dụng
             </span>
           </div>
 
@@ -69,7 +67,7 @@ export const WalletBalanceHeroCard = (props: {
                   )
                 ) : (
                   <span className="text-xl font-extrabold tracking-tight text-[#23272D]/85 sm:text-2xl">
-                    {t('conversion_hint', { vnd: formatCoinAmount(estimatedVndNumber) })}
+                    {`= ${formatCoinAmount(estimatedVndNumber)} VND`}
                   </span>
                 )}
               </>
@@ -86,7 +84,7 @@ export const WalletBalanceHeroCard = (props: {
             leftIcon={<FeatureIcon name="gift-card" size={22} />}
             onClick={props.onNavigateExchangeVoucher}
           >
-            {t('action_redeem_voucher')}
+            Đổi voucher bằng xu
           </Button>
 
           <Button
@@ -97,7 +95,7 @@ export const WalletBalanceHeroCard = (props: {
             leftIcon={<AppIcon name="tag" size={18} className="text-[#EF6B5B]" />}
             onClick={props.onNavigateVoucherVault}
           >
-            <span>{t('action_voucher_vault')}</span>
+            <span>Kho voucher</span>
             {ownedVoucherCount > 0 && (
               <span className="ml-1.5 rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
                 {ownedVoucherCount}
@@ -115,7 +113,7 @@ export const WalletBalanceHeroCard = (props: {
               props.onOpenModal('withdrawal');
             }}
           >
-            {t('action_withdraw')}
+            Rút tiền
           </Button>
 
           <Button
@@ -128,7 +126,7 @@ export const WalletBalanceHeroCard = (props: {
               props.onOpenModal('ledger');
             }}
           >
-            {t('action_open_ledger')}
+            Lịch sử nhận xu
           </Button>
         </div>
       </div>

@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon, GiftIcon } from '@/components/icons';
@@ -13,6 +12,9 @@ import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { catalogApi } from '../../services/catalogApi';
 import type { AffiliateStatsResponse } from '../../types';
 import { formatMerchantDisplayName } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 /**
  * Hiển thị số liệu thực tế lượt click Affiliate và Top sản phẩm từ GET /admin/catalog/affiliate-stats.
@@ -20,7 +22,6 @@ import { formatMerchantDisplayName } from '../../utils/catalogHelpers';
  * @returns Khu vực thống kê Affiliate thật trên /admin.
  */
 export const AdminDashboardAffiliatePanel = () => {
-  const t = useTranslations('AdminCatalog');
   const [stats, setStats] = useState<AffiliateStatsResponse | null>(null);
 
   useEffect(() => {

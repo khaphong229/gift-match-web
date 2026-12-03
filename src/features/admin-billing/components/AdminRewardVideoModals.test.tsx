@@ -1,4 +1,3 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
@@ -9,36 +8,33 @@ import type {
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
 } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
-import messages from '@/locales/vi.json';
 import { AdminRewardVideoFormModal } from './AdminRewardVideoModals';
 
 const renderFormModal = async (editingVideo: RewardVideoItemDto | null) => {
   const onSubmitCreate = vi.fn<(input: AdminCreateRewardVideoInput) => void>();
   const onSubmitUpdate = vi.fn<(input: AdminUpdateRewardVideoInput) => void>();
   const screen = await render(
-    <NextIntlClientProvider locale="vi" messages={messages}>
-      <AdminRewardVideoFormModal
-        isOpen
-        editingVideo={editingVideo}
-        uploadStatus="idle"
-        uploadError={null}
-        uploadErrorCode={null}
-        thumbnailUploadStatus="idle"
-        thumbnailUploadError={null}
-        thumbnailUploadErrorCode={null}
-        isSubmitting={false}
-        mutationError={null}
-        onClose={vi.fn<() => void>()}
-        onUploadFile={vi
-          .fn<(file: File) => Promise<CloudinaryUploadRewardVideoResponseDto | null>>()
-          .mockResolvedValue(null)}
-        onUploadThumbnailFile={vi
-          .fn<(file: File) => Promise<CloudinaryUploadRewardThumbnailResponseDto | null>>()
-          .mockResolvedValue(null)}
-        onSubmitCreate={onSubmitCreate}
-        onSubmitUpdate={onSubmitUpdate}
-      />
-    </NextIntlClientProvider>,
+    <AdminRewardVideoFormModal
+      isOpen
+      editingVideo={editingVideo}
+      uploadStatus="idle"
+      uploadError={null}
+      uploadErrorCode={null}
+      thumbnailUploadStatus="idle"
+      thumbnailUploadError={null}
+      thumbnailUploadErrorCode={null}
+      isSubmitting={false}
+      mutationError={null}
+      onClose={vi.fn<() => void>()}
+      onUploadFile={vi
+        .fn<(file: File) => Promise<CloudinaryUploadRewardVideoResponseDto | null>>()
+        .mockResolvedValue(null)}
+      onUploadThumbnailFile={vi
+        .fn<(file: File) => Promise<CloudinaryUploadRewardThumbnailResponseDto | null>>()
+        .mockResolvedValue(null)}
+      onSubmitCreate={onSubmitCreate}
+      onSubmitUpdate={onSubmitUpdate}
+    />,
   );
   return { screen, onSubmitCreate, onSubmitUpdate };
 };
@@ -56,10 +52,14 @@ describe('Reward video form modal', () => {
   it('blocks submit until duration and aspect ratio are detected', async () => {
     const { onSubmitCreate } = await renderFormModal(null);
 
-    await page.getByRole('button', { name: messages.AdminBilling.common_save }).click();
+    await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
 
     await expect
-      .element(page.getByText(messages.AdminBilling.videos_metadata_required))
+      .element(
+        page.getByText(
+          'Chưa có thời lượng và tỉ lệ khung hình của video. Hãy tải tệp video lên hoặc nhập đường dẫn video hợp lệ.',
+        ),
+      )
       .toBeVisible();
     expect(onSubmitCreate).not.toHaveBeenCalled();
   });

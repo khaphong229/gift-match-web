@@ -2,11 +2,9 @@
  * Browser UI test cho không gian quản trị 5 Tab AdminCatalogWorkspace (M03, M07, ADM04).
  */
 
-import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import messages from '@/locales/vi.json';
 import { catalogApi } from '../../services/catalogApi';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
 
@@ -50,11 +48,7 @@ describe(AdminCatalogWorkspace, () => {
       topTrendingProducts: [],
     });
 
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <AdminCatalogWorkspace />
-      </NextIntlClientProvider>,
-    );
+    await render(<AdminCatalogWorkspace />);
 
     await expect.element(page.getByText('GM-ADM-201')).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Thống kê Affiliate' })).toBeVisible();

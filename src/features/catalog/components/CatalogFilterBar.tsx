@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { CloseIcon, FilterIcon, SearchIcon } from '@/components/icons';
 import type {
   CatalogFilterParams,
@@ -12,6 +11,9 @@ import type {
   CatalogTagSummary,
   ProductSortOption,
 } from '../types';
+import { createCatalogTranslator } from '../utils/catalogText';
+
+const t = createCatalogTranslator('Catalog');
 
 const parseSortOption = (raw: string): ProductSortOption => {
   if (raw === 'price_asc' || raw === 'price_desc' || raw === 'rating' || raw === 'newest') {
@@ -37,8 +39,6 @@ export const CatalogFilterBar = (props: {
   onFilterChange: (patch: Partial<CatalogFilterParams>) => void;
   onReset: () => void;
 }) => {
-  const t = useTranslations('Catalog');
-
   const budgetPresets: { id: string; label: string; maxPrice?: number }[] = [
     { id: 'all', label: t('budget_all'), maxPrice: undefined },
     { id: '100k', label: t('budget_under_100k'), maxPrice: 100_000 },

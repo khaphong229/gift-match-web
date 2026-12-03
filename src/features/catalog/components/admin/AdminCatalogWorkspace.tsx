@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { GiftIcon, RefreshIcon } from '@/components/icons';
 import { InlineAlert } from '@/components/ui';
@@ -26,11 +25,14 @@ import type {
   UpdateTagPayload,
 } from '../../types';
 import { resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
 import { AdminAffiliateStatsTab } from './AdminAffiliateStatsTab';
 import { AdminCsvImportTab } from './AdminCsvImportTab';
 import { AdminDiscoveryFeedTab } from './AdminDiscoveryFeedTab';
 import { AdminProductsTab } from './AdminProductsTab';
 import { AdminTaxonomyTab } from './AdminTaxonomyTab';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 type AdminCatalogTabId = 'products' | 'import' | 'taxonomy' | 'feed' | 'affiliate';
 
@@ -59,7 +61,6 @@ const runCsvImport = async (payload: { csvContent: string; dryRun: boolean }) =>
  * @returns Không gian làm việc quản trị Catalog hoàn chỉnh.
  */
 export const AdminCatalogWorkspace = (props: { initialTab?: string }) => {
-  const t = useTranslations('AdminCatalog');
   const urlTab = parseTabParam(props.initialTab ?? null);
 
   const [tabOverride, setTabOverride] = useState<{
@@ -122,7 +123,7 @@ export const AdminCatalogWorkspace = (props: { initialTab?: string }) => {
     return () => {
       active = false;
     };
-  }, [reloadTick, t]);
+  }, [reloadTick]);
 
   useEffect(() => {
     const timer = noticeText

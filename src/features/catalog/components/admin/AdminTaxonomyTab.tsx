@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PlusIcon, TrashIcon } from '@/components/icons';
 import { InlineAlert } from '@/components/ui';
@@ -18,6 +17,9 @@ import type {
   UpdateTagPayload,
 } from '../../types';
 import { resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
+import { createCatalogTranslator } from '../../utils/catalogText';
+
+const t = createCatalogTranslator('AdminCatalog');
 
 const TAG_CATEGORIES = ['INTEREST', 'OCCASION', 'RECIPIENT', 'AGE_GROUP'] as const;
 
@@ -46,8 +48,6 @@ export const AdminTaxonomyTab = (props: {
   onUpdateMeaning: (id: number, payload: UpdateMeaningPayload) => Promise<void>;
   onDeleteMeaning: (id: number) => Promise<void>;
 }) => {
-  const t = useTranslations('AdminCatalog');
-
   const [tagName, setTagName] = useState('');
   const [tagCategory, setTagCategory] = useState<(typeof TAG_CATEGORIES)[number]>('INTEREST');
   const [meaningName, setMeaningName] = useState('');

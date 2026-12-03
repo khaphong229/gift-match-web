@@ -10,7 +10,6 @@
  * - `AdminVideoPreviewModal`: Xem thử video dọc 9:16 ngay trên trình duyệt.
  */
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import { AppIcon } from '@/components/icons';
@@ -143,37 +142,30 @@ const RewardVideoUploadBox = (props: {
   uploadStatus: 'idle' | 'loading' | 'succeeded' | 'failed';
   disabled: boolean;
   onSelectFile: (event: React.ChangeEvent<HTMLInputElement>) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <div className="flex flex-col justify-between rounded-2xl border border-dashed border-[#EF6B5B] bg-[#FDE8E1]/45 p-3.5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-xs font-extrabold text-[#D95D4C]">{t('videos_upload_box_title')}</p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
-            {t('videos_upload_box_hint')}
-          </p>
-        </div>
-        {props.uploadStatus === 'loading' && (
-          <Badge variant="warning">{t('videos_uploading_badge')}</Badge>
-        )}
-        {props.uploadStatus === 'succeeded' && (
-          <Badge variant="success">{t('videos_uploaded_badge')}</Badge>
-        )}
+}) => (
+  <div className="flex flex-col justify-between rounded-2xl border border-dashed border-[#EF6B5B] bg-[#FDE8E1]/45 p-3.5">
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <p className="text-xs font-extrabold text-[#D95D4C]">Tải tệp video dọc</p>
+        <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
+          Hỗ trợ MP4, WebM, MOV dọc hoặc vuông, tối đa 100 MB. Thời lượng và tỉ lệ khung hình được
+          nhận diện tự động.
+        </p>
       </div>
-
-      <input
-        type="file"
-        aria-label={t('videos_upload_box_title')}
-        accept="video/mp4,video/webm,video/quicktime"
-        disabled={props.disabled}
-        onChange={props.onSelectFile}
-        className="mt-3 block w-full text-xs font-semibold text-[#23272D] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#EF6B5B] file:px-3.5 file:py-1.5 file:text-xs file:font-bold file:text-white"
-      />
+      {props.uploadStatus === 'loading' && <Badge variant="warning">Đang tải lên...</Badge>}
+      {props.uploadStatus === 'succeeded' && <Badge variant="success">Đã tải lên</Badge>}
     </div>
-  );
-};
+
+    <input
+      type="file"
+      aria-label="Tải tệp video dọc"
+      accept="video/mp4,video/webm,video/quicktime"
+      disabled={props.disabled}
+      onChange={props.onSelectFile}
+      className="mt-3 block w-full text-xs font-semibold text-[#23272D] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#EF6B5B] file:px-3.5 file:py-1.5 file:text-xs file:font-bold file:text-white"
+    />
+  </div>
+);
 
 /**
  * Renders the custom thumbnail image file picker dropbox with live preview inside `AdminRewardVideoFormModal`.
@@ -187,7 +179,6 @@ const RewardThumbnailUploadBox = (props: {
   disabled: boolean;
   onSelectFile: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const trimmedThumb = props.thumbnailUrl.trim();
 
   return (
@@ -196,7 +187,7 @@ const RewardThumbnailUploadBox = (props: {
         {trimmedThumb.length > 0 ? (
           <Image
             src={trimmedThumb}
-            alt={t('videos_thumb_upload_title')}
+            alt="Tải ảnh bìa (Thumbnail)"
             fill
             sizes="44px"
             className="object-cover"
@@ -209,20 +200,16 @@ const RewardThumbnailUploadBox = (props: {
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <p className="text-xs font-extrabold text-[#23272D]">{t('videos_thumb_upload_title')}</p>
-          {props.uploadStatus === 'loading' && (
-            <Badge variant="warning">{t('videos_uploading_badge')}</Badge>
-          )}
-          {props.uploadStatus === 'succeeded' && (
-            <Badge variant="success">{t('videos_uploaded_badge')}</Badge>
-          )}
+          <p className="text-xs font-extrabold text-[#23272D]">Tải ảnh bìa (Thumbnail)</p>
+          {props.uploadStatus === 'loading' && <Badge variant="warning">Đang tải lên...</Badge>}
+          {props.uploadStatus === 'succeeded' && <Badge variant="success">Đã tải lên</Badge>}
         </div>
         <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
-          {t('videos_thumb_upload_hint')}
+          Hỗ trợ JPG, PNG, WebP tối đa 10 MB (ghi đè ảnh bìa mặc định).
         </p>
         <input
           type="file"
-          aria-label={t('videos_thumb_upload_title')}
+          aria-label="Tải ảnh bìa (Thumbnail)"
           accept="image/jpeg,image/png,image/webp"
           disabled={props.disabled}
           onChange={props.onSelectFile}
@@ -246,25 +233,20 @@ const DetectedVideoMetadataFields = (props: {
   videoHeight: number | null;
   status: VideoMetadataStatus;
 }) => {
-  const t = useTranslations('AdminBilling');
   const placeholder =
-    props.status === 'loading' ? t('videos_metadata_loading') : t('videos_field_duration_pending');
+    props.status === 'loading' ? 'Đang đọc thông tin video…' : 'Tự động nhận diện';
   const readOnlyClass =
     'h-10 w-full cursor-not-allowed rounded-xl border border-[#ECE6DA] bg-[#F3EFE6] px-3 text-sm font-bold text-[#23272D]';
   const aspectValue =
     props.aspectRatio.length > 0 && props.videoWidth !== null && props.videoHeight !== null
-      ? t('videos_field_aspect_ratio_value', {
-          ratio: props.aspectRatio,
-          width: props.videoWidth,
-          height: props.videoHeight,
-        })
+      ? `${props.aspectRatio} (${props.videoWidth}×${props.videoHeight})`
       : props.aspectRatio;
 
   return (
     <>
       <div>
         <label htmlFor="rv-duration" className="mb-1 block text-xs font-bold text-[#23272D]">
-          {t('videos_field_duration')} *
+          Thời lượng (giây) *
         </label>
         <input
           id="rv-duration"
@@ -280,7 +262,7 @@ const DetectedVideoMetadataFields = (props: {
 
       <div>
         <label htmlFor="rv-aspect" className="mb-1 block text-xs font-bold text-[#23272D]">
-          {t('videos_field_aspect_ratio')} *
+          Tỉ lệ khung hình *
         </label>
         <input
           id="rv-aspect"
@@ -304,28 +286,38 @@ const DetectedVideoMetadataFields = (props: {
  * @returns Hint paragraph.
  */
 const DetectedVideoMetadataHint = (props: { status: VideoMetadataStatus }) => {
-  const t = useTranslations('AdminBilling');
-
   if (props.status === 'loading') {
     return (
       <p id="rv-metadata-hint" aria-live="polite" className="text-[11px] font-bold text-[#EF6B5B]">
-        {t('videos_metadata_loading')}
+        Đang đọc thông tin video…
       </p>
     );
   }
   if (props.status === 'failed') {
     return (
       <p id="rv-metadata-hint" aria-live="polite" className="text-[11px] font-bold text-[#C83E3B]">
-        {t('videos_metadata_failed')}
+        Không đọc được thời lượng và tỉ lệ khung hình từ video này. Hãy tải tệp video lên trực tiếp
+        hoặc kiểm tra lại đường dẫn video.
       </p>
     );
   }
   return (
     <p id="rv-metadata-hint" className="text-[11px] font-medium text-[#7D828A]">
-      {t('videos_field_duration_hint')}
+      Thời lượng và tỉ lệ khung hình được nhận diện tự động từ video gốc; người dùng phải xem hết
+      video mới nhận xu.
     </p>
   );
 };
+
+/**
+ * Formats an error message explaining that horizontal reward videos are unsupported.
+ *
+ * @param width - Detected video width in pixels.
+ * @param height - Detected video height in pixels.
+ * @returns Vietnamese error message detailing the invalid aspect ratio.
+ */
+const landscapeMessage = (width: number, height: number) =>
+  `Video ngang ${width}×${height} (${deriveVideoAspectRatio(width, height)}) không được hỗ trợ. Vui lòng chọn video dọc hoặc vuông (chiều rộng ≤ chiều cao).`;
 
 /**
  * Renders the Create / Edit Reward Video modal with video and custom thumbnail upload integration.
@@ -351,7 +343,6 @@ export const AdminRewardVideoFormModal = (props: {
   onSubmitCreate: (input: AdminCreateRewardVideoInput) => void;
   onSubmitUpdate: (input: AdminUpdateRewardVideoInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const editing = props.editingVideo;
 
   const [draft, setDraft] = useState<RewardVideoFormDraft>(() =>
@@ -403,9 +394,6 @@ export const AdminRewardVideoFormModal = (props: {
   const clearDetectedMetadata = () => {
     patchDraft({ durationSeconds: '', aspectRatio: '', videoWidth: null, videoHeight: null });
   };
-
-  const landscapeMessage = (width: number, height: number) =>
-    t('videos_err_landscape', { width, height, ratio: deriveVideoAspectRatio(width, height) });
 
   const applyUploadedVideoMetadata = (uploaded: CloudinaryUploadRewardVideoResponseDto) => {
     setValidationError(null);
@@ -466,15 +454,15 @@ export const AdminRewardVideoFormModal = (props: {
     if (!check.valid) {
       if (check.errorKey === 'invalid_mime') {
         setValidationError(
-          t('videos_upload_err_mime', { formats: ALLOWED_REWARD_VIDEO_MIME_TYPES.join(', ') }),
+          `Định dạng tệp không hỗ trợ. Chỉ chấp nhận: ${ALLOWED_REWARD_VIDEO_MIME_TYPES.join(', ')}.`,
         );
         return;
       }
       const maxMb = Math.round(MAX_REWARD_VIDEO_FILE_BYTES / (1024 * 1024));
       setValidationError(
         check.errorKey === 'exceeds_max_size'
-          ? t('videos_upload_err_size', { maxMb })
-          : t('videos_upload_err_empty'),
+          ? `Dung lượng tệp vượt quá giới hạn ${maxMb} MB.`
+          : 'Tệp video được chọn đang rỗng.',
       );
       return;
     }
@@ -534,17 +522,15 @@ export const AdminRewardVideoFormModal = (props: {
     if (!check.valid) {
       if (check.errorKey === 'invalid_mime') {
         setValidationError(
-          t('videos_thumb_upload_err_mime', {
-            formats: ALLOWED_REWARD_THUMBNAIL_MIME_TYPES.join(', '),
-          }),
+          `Định dạng ảnh bìa không hỗ trợ. Chỉ chấp nhận: ${ALLOWED_REWARD_THUMBNAIL_MIME_TYPES.join(', ')}.`,
         );
         return;
       }
       const maxMb = Math.round(MAX_REWARD_THUMBNAIL_FILE_BYTES / (1024 * 1024));
       setValidationError(
         check.errorKey === 'exceeds_max_size'
-          ? t('videos_upload_err_size', { maxMb })
-          : t('videos_thumb_upload_err_empty'),
+          ? `Dung lượng tệp vượt quá giới hạn ${maxMb} MB.`
+          : 'Tệp ảnh bìa được chọn đang rỗng.',
       );
       return;
     }
@@ -558,12 +544,12 @@ export const AdminRewardVideoFormModal = (props: {
 
   const resolveMetadataBlockMessage = (): string | null => {
     if (metadataStatus === 'loading') {
-      return t('videos_metadata_wait');
+      return 'Đang đọc thông tin video, vui lòng đợi trong giây lát.';
     }
     if (draft.durationSeconds.length === 0 || draft.aspectRatio.length === 0) {
       return metadataStatus === 'failed'
-        ? t('videos_metadata_failed')
-        : t('videos_metadata_required');
+        ? 'Không đọc được thời lượng và tỉ lệ khung hình từ video này. Hãy tải tệp video lên trực tiếp hoặc kiểm tra lại đường dẫn video.'
+        : 'Chưa có thời lượng và tỉ lệ khung hình của video. Hãy tải tệp video lên hoặc nhập đường dẫn video hợp lệ.';
     }
     return null;
   };
@@ -595,7 +581,7 @@ export const AdminRewardVideoFormModal = (props: {
 
     if (!parsed.success) {
       const [issue] = parsed.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -616,30 +602,30 @@ export const AdminRewardVideoFormModal = (props: {
     : (props.uploadError ?? props.thumbnailUploadError);
   const alertMessage = validationError ?? props.mutationError ?? uploadAlertError;
   const modalSubtitle = editing
-    ? t('videos_edit_modal_subtitle', { id: editing.videoId, version: editing.version })
-    : t('videos_create_modal_subtitle');
+    ? `Video #${editing.videoId} · Khóa lạc quan v${editing.version}`
+    : 'Tải trực tiếp tệp video dọc và ảnh bìa (thumbnail) lên hệ thống hoặc nhập đường dẫn HTTPS.';
 
   return (
     <Modal
       isOpen={props.isOpen}
       size="lg"
       onClose={props.onClose}
-      title={editing ? t('videos_edit_modal_title') : t('videos_create_modal_title')}
+      title={editing ? 'Chỉnh sửa video nhận xu' : 'Thêm video nhận xu'}
       subtitle={modalSubtitle}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {isCloudinaryMissing && (
           <InlineAlert
             variant="warning"
-            title={t('videos_cloudinary_missing_title')}
-            message={t('videos_cloudinary_missing_desc')}
+            title="Chưa cấu hình kho tải lên Cloudinary"
+            message="Máy chủ chưa cấu hình kho lưu trữ Cloudinary. Có thể nhập trực tiếp đường dẫn HTTPS hợp lệ hoặc báo bộ phận vận hành cấu hình."
           />
         )}
 
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -669,7 +655,7 @@ export const AdminRewardVideoFormModal = (props: {
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
             <label htmlFor="rv-title" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('videos_field_title')} *
+              Tiêu đề *
             </label>
             <input
               id="rv-title"
@@ -684,7 +670,7 @@ export const AdminRewardVideoFormModal = (props: {
 
           <div>
             <label htmlFor="rv-status" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('common_status')} *
+              Trạng thái *
             </label>
             <select
               id="rv-status"
@@ -694,10 +680,10 @@ export const AdminRewardVideoFormModal = (props: {
               }}
               className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
             >
-              <option value="DRAFT">{t('status_draft')}</option>
-              <option value="PUBLISHED">{t('status_published')}</option>
-              <option value="PAUSED">{t('status_paused')}</option>
-              <option value="UNPUBLISHED">{t('status_unpublished')}</option>
+              <option value="DRAFT">Bản nháp</option>
+              <option value="PUBLISHED">Đã xuất bản</option>
+              <option value="PAUSED">Tạm dừng</option>
+              <option value="UNPUBLISHED">Đã gỡ xuất bản</option>
             </select>
           </div>
         </div>
@@ -705,7 +691,7 @@ export const AdminRewardVideoFormModal = (props: {
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
             <label htmlFor="rv-video-url" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('videos_field_video_url')} *
+              Đường dẫn video *
             </label>
             <input
               id="rv-video-url"
@@ -742,7 +728,7 @@ export const AdminRewardVideoFormModal = (props: {
 
           <div>
             <label htmlFor="rv-thumb-url" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('videos_field_thumb_url')} *
+              Đường dẫn ảnh bìa (Thumbnail) *
             </label>
             <input
               id="rv-thumb-url"
@@ -769,7 +755,7 @@ export const AdminRewardVideoFormModal = (props: {
 
           <div>
             <label htmlFor="rv-reward-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('videos_field_reward_coin')} *
+              Xu thưởng *
             </label>
             <input
               id="rv-reward-coin"
@@ -788,7 +774,7 @@ export const AdminRewardVideoFormModal = (props: {
 
           <div>
             <label htmlFor="rv-order" className="mb-1 block text-xs font-bold text-[#23272D]">
-              {t('banks_field_display_order')}
+              Thứ tự hiển thị
             </label>
             <input
               id="rv-order"
@@ -807,7 +793,7 @@ export const AdminRewardVideoFormModal = (props: {
 
         <div>
           <label htmlFor="rv-desc" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('plans_field_description')}
+            Mô tả
           </label>
           <textarea
             id="rv-desc"
@@ -822,7 +808,7 @@ export const AdminRewardVideoFormModal = (props: {
 
         <div>
           <label htmlFor="rv-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('common_audit_reason')}
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="rv-reason"
@@ -831,14 +817,14 @@ export const AdminRewardVideoFormModal = (props: {
             onChange={(e) => {
               patchDraft({ reason: e.target.value });
             }}
-            placeholder={t('common_audit_reason_placeholder')}
+            placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
             className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -848,7 +834,7 @@ export const AdminRewardVideoFormModal = (props: {
             isLoading={props.isSubmitting}
             leftIcon={<AppIcon name="check" size={15} />}
           >
-            {t('common_save')}
+            Lưu thay đổi
           </Button>
         </div>
       </form>
@@ -872,7 +858,6 @@ export const AdminVideoRewardSettingsModal = (props: {
   onDismissError?: () => void;
   onSubmit: (input: AdminUpdateVideoRewardSettingsInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const cfg = props.settings;
 
   const [enabled, setEnabled] = useState(cfg?.enabled ?? true);
@@ -894,7 +879,7 @@ export const AdminVideoRewardSettingsModal = (props: {
 
     if (!parsed.success) {
       const [issue] = parsed.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -908,14 +893,14 @@ export const AdminVideoRewardSettingsModal = (props: {
       isOpen={props.isOpen}
       size="md"
       onClose={props.onClose}
-      title={t('videos_settings_modal_title')}
-      subtitle={t('videos_settings_modal_subtitle', { version: cfg?.version ?? 1 })}
+      title="Cấu hình chung xem video nhận xu"
+      subtitle={`Phiên bản cấu hình v${cfg?.version ?? 1}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -932,12 +917,12 @@ export const AdminVideoRewardSettingsModal = (props: {
             }}
             className="h-4 w-4 accent-[#EF6B5B]"
           />
-          <span>{t('videos_settings_enabled_label')}</span>
+          <span>Bật tính năng xem video nhận xu</span>
         </label>
 
         <div>
           <label htmlFor="vrs-free-views" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('videos_settings_max_free_views')} *
+            Lượt nhận xu miễn phí / ngày *
           </label>
           <input
             id="vrs-free-views"
@@ -952,13 +937,14 @@ export const AdminVideoRewardSettingsModal = (props: {
             className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
           />
           <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
-            {t('videos_settings_max_free_views_hint')}
+            Số video tối đa mỗi người dùng được nhận xu miễn phí trong một ngày (1–1000). Số xu mỗi
+            lượt lấy theo Xu thưởng của từng video.
           </p>
         </div>
 
         <div>
           <label htmlFor="vrs-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            {t('common_audit_reason')}
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="vrs-reason"
@@ -973,10 +959,10 @@ export const AdminVideoRewardSettingsModal = (props: {
 
         <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button type="submit" variant="primary" size="sm" isLoading={props.isSubmitting}>
-            {t('common_save')}
+            Lưu thay đổi
           </Button>
         </div>
       </form>
@@ -993,35 +979,31 @@ export const AdminVideoRewardSettingsModal = (props: {
 export const AdminVideoPreviewModal = (props: {
   video: RewardVideoItemDto | null;
   onClose: () => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <Modal
-      isOpen={Boolean(props.video)}
-      size="sm"
-      onClose={props.onClose}
-      title={props.video?.title ?? t('videos_preview_modal_title')}
-      subtitle={props.video ? `${props.video.aspectRatio} · ${props.video.durationSeconds}s` : ''}
-    >
-      {props.video && (
-        <div className="flex flex-col items-center gap-3">
-          <div className="aspect-9/16 w-full max-w-68 overflow-hidden rounded-2xl bg-black">
-            <video
-              src={props.video.videoUrl}
-              poster={props.video.thumbnailUrl}
-              controls
-              playsInline
-              className="h-full w-full object-cover"
-            >
-              <track kind="captions" />
-            </video>
-          </div>
-          <p className="text-center text-xs font-medium text-[#7D828A]">
-            {props.video.description ?? props.video.videoUrl}
-          </p>
+}) => (
+  <Modal
+    isOpen={Boolean(props.video)}
+    size="sm"
+    onClose={props.onClose}
+    title={props.video?.title ?? 'Xem trước video dọc'}
+    subtitle={props.video ? `${props.video.aspectRatio} · ${props.video.durationSeconds}s` : ''}
+  >
+    {props.video && (
+      <div className="flex flex-col items-center gap-3">
+        <div className="aspect-9/16 w-full max-w-68 overflow-hidden rounded-2xl bg-black">
+          <video
+            src={props.video.videoUrl}
+            poster={props.video.thumbnailUrl}
+            controls
+            playsInline
+            className="h-full w-full object-cover"
+          >
+            <track kind="captions" />
+          </video>
         </div>
-      )}
-    </Modal>
-  );
-};
+        <p className="text-center text-xs font-medium text-[#7D828A]">
+          {props.video.description ?? props.video.videoUrl}
+        </p>
+      </div>
+    )}
+  </Modal>
+);

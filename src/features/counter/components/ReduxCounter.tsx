@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { decrement, increment, incrementAsync, reset } from '../slices/counterSlice';
 
@@ -11,7 +10,6 @@ import { decrement, increment, incrementAsync, reset } from '../slices/counterSl
  * @returns Counter card element with Redux dispatch actions.
  */
 export const ReduxCounter = (props: { className?: string }) => {
-  const t = useTranslations('ReduxCounter');
   const dispatch = useAppDispatch();
   const counter = useAppSelector((state) => state.counter);
 
@@ -19,19 +17,21 @@ export const ReduxCounter = (props: { className?: string }) => {
     <div
       className={`rounded-lg border border-[#ECE6DA] bg-white p-6 shadow-xs ${props.className ?? ''}`}
     >
-      <h3 className="text-lg font-semibold text-[#23272D]">{t('title')}</h3>
-      <p className="mt-1 text-sm text-[#7D828A]">{t('description')}</p>
+      <h3 className="text-lg font-semibold text-[#23272D]">Bộ đếm trạng thái Redux Toolkit</h3>
+      <p className="mt-1 text-sm text-[#7D828A]">
+        Minh họa quản lý state theo cấu trúc feature-based kết hợp Redux Toolkit và Axios.
+      </p>
 
       <div className="my-4 rounded-md bg-[#FCF9F2] p-4">
         <p className="text-base font-medium text-[#23272D]">
-          {t('current_value', { count: counter.value })}
+          {`Giá trị Redux hiện tại: ${counter.value}`}
         </p>
         {counter.status === 'loading' && (
-          <p className="mt-1 text-xs text-[#D95D4C]">{t('status_loading')}</p>
+          <p className="mt-1 text-xs text-[#D95D4C]">Đang đồng bộ với API...</p>
         )}
         {counter.status === 'failed' && (
           <p className="mt-1 text-xs text-[#C83E3B]">
-            {counter.errorMessage ?? t('status_failed')}
+            {counter.errorMessage ?? 'Đồng bộ thất bại'}
           </p>
         )}
       </div>
@@ -42,7 +42,7 @@ export const ReduxCounter = (props: { className?: string }) => {
           className="rounded-sm bg-[#F3EFE6] px-3 py-1.5 text-sm font-medium text-[#23272D] hover:bg-[#ECE6DA] focus:ring-2 focus:ring-[#ECE6DA] focus:outline-hidden"
           onClick={() => dispatch(decrement())}
         >
-          {t('button_decrement')}
+          Giảm
         </button>
 
         <button
@@ -50,7 +50,7 @@ export const ReduxCounter = (props: { className?: string }) => {
           className="rounded-sm bg-[#EF6B5B] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#D95D4C] focus:ring-2 focus:ring-[#EF6B5B]/40 focus:outline-hidden"
           onClick={() => dispatch(increment())}
         >
-          {t('button_increment')}
+          Tăng
         </button>
 
         <button
@@ -61,7 +61,7 @@ export const ReduxCounter = (props: { className?: string }) => {
             void dispatch(incrementAsync(1));
           }}
         >
-          {t('button_increment_async')}
+          Tăng bất đồng bộ (+1) qua Axios
         </button>
 
         <button
@@ -69,7 +69,7 @@ export const ReduxCounter = (props: { className?: string }) => {
           className="rounded-sm border border-[#ECE6DA] px-3 py-1.5 text-sm font-medium text-[#23272D] hover:bg-[#FCF9F2] focus:ring-2 focus:ring-[#ECE6DA] focus:outline-hidden"
           onClick={() => dispatch(reset())}
         >
-          {t('button_reset')}
+          Đặt lại
         </button>
       </div>
     </div>
