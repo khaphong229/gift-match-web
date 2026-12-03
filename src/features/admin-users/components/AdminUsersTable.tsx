@@ -2,13 +2,13 @@
 
 import type { AdminTableColumn } from '@/components/admin';
 import { AdminDataCard, AdminPagination, AdminTable } from '@/components/admin';
+import { AppIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
 import type { UserItem } from '../types';
 import { formatUserDate, resolveUserDisplayName } from '../utils/userFormatters';
-import { AdminUserAvatar } from './AdminUserAvatar';
 
 const ROW_ACTION_CLASS =
-  'inline-flex h-8 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45';
+  'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-gm-outline bg-white px-3 text-xs font-semibold whitespace-nowrap text-gm-ink transition-colors disabled:cursor-not-allowed disabled:opacity-45';
 
 /**
  * Bảng người dùng của Admin: thông tin, vai trò, trạng thái, gói, ngày tạo, thao tác và phân trang.
@@ -45,31 +45,23 @@ export const AdminUsersTable = (props: {
       header: 'Người dùng',
       className: 'min-w-[240px]',
       render: (user) => (
-        <div className="flex items-center gap-2.5">
-          <AdminUserAvatar user={user} sizePx={36} />
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate font-semibold text-gm-ink">
-                {resolveUserDisplayName(user)}
-              </span>
-              {isSelf(user) && <Badge variant="warning">Bạn</Badge>}
-            </div>
-            <div className="truncate text-xs text-gm-ink-muted">
-              {user.email ?? 'Chưa có email'}
-            </div>
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate font-semibold text-gm-ink">
+              {resolveUserDisplayName(user)}
+            </span>
+            {isSelf(user) && <Badge variant="neutral">Bạn</Badge>}
           </div>
+          <div className="truncate text-xs text-gm-ink-muted">{user.email ?? 'Chưa có email'}</div>
         </div>
       ),
     },
     {
       key: 'role',
       header: 'Vai trò',
-      render: (user) =>
-        user.role?.id === 1 ? (
-          <Badge variant="primary">Admin</Badge>
-        ) : (
-          <Badge variant="neutral">User</Badge>
-        ),
+      render: (user) => (
+        <span className="text-gm-ink">{user.role?.id === 1 ? 'Admin' : 'User'}</span>
+      ),
     },
     {
       key: 'status',
@@ -78,16 +70,18 @@ export const AdminUsersTable = (props: {
         user.status?.id === 1 ? (
           <Badge variant="success">Hoạt động</Badge>
         ) : (
-          <Badge variant="error">Ngưng hoạt động</Badge>
+          <Badge variant="neutral">Ngưng hoạt động</Badge>
         ),
     },
     {
       key: 'tier',
       header: 'Gói',
       render: (user) => (
-        <Badge variant={user.subscriptionTier === 'FREE' ? 'neutral' : 'warning'}>
+        <span
+          className={`text-xs font-bold ${user.subscriptionTier === 'FREE' ? 'text-gm-ink-muted' : 'text-gm-ink'}`}
+        >
           {user.subscriptionTier}
-        </Badge>
+        </span>
       ),
     },
     {
@@ -110,8 +104,9 @@ export const AdminUsersTable = (props: {
             onClick={() => {
               props.onView(user);
             }}
-            className={`${ROW_ACTION_CLASS} border-gm-outline bg-white text-gm-ink hover:bg-gm-canvas`}
+            className={`${ROW_ACTION_CLASS} hover:border-[#C9C5BD] hover:bg-gm-canvas`}
           >
+            <AppIcon name="eye" size={14} className="text-gm-ink-secondary" />
             Xem
           </button>
           <button
@@ -119,8 +114,9 @@ export const AdminUsersTable = (props: {
             onClick={() => {
               props.onEdit(user);
             }}
-            className={`${ROW_ACTION_CLASS} border-gm-primary/40 bg-gm-primary-soft text-gm-primary-ink hover:border-gm-primary`}
+            className={`${ROW_ACTION_CLASS} hover:border-gm-primary/40 hover:bg-gm-primary-soft/60`}
           >
+            <AppIcon name="edit" size={14} className="text-gm-primary" />
             Sửa
           </button>
           <button
@@ -134,8 +130,9 @@ export const AdminUsersTable = (props: {
             onClick={() => {
               props.onDelete(user);
             }}
-            className={`${ROW_ACTION_CLASS} border-[#FEECEC] bg-[#FEECEC] text-gm-error hover:border-gm-error/40`}
+            className={`${ROW_ACTION_CLASS} hover:border-gm-error/30 hover:bg-[#FEF2F2] disabled:hover:border-gm-outline disabled:hover:bg-white`}
           >
+            <AppIcon name="trash" size={14} className="text-gm-error" />
             Xoá
           </button>
         </div>

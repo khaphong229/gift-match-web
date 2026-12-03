@@ -30,19 +30,16 @@ export const AdminUsersKpiGrid = (props: {
       <AdminStatCard
         label="Tài khoản Admin"
         value={adminCount.toLocaleString('vi-VN')}
-        tone="primary"
         isLoading={props.isLoading}
       />
       <AdminStatCard
         label="Đang hoạt động"
         value={activeCount.toLocaleString('vi-VN')}
-        tone="success"
         isLoading={props.isLoading}
       />
       <AdminStatCard
         label="Gói PLUS / PRO"
         value={paidTierCount.toLocaleString('vi-VN')}
-        tone="warning"
         isLoading={props.isLoading}
       />
     </AdminStatGrid>

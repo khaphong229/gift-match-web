@@ -8,7 +8,7 @@ import {
   AdminFormSection,
   AdminOptionCards,
 } from '@/components/admin';
-import { Button, InlineAlert, Modal, Select } from '@/components/ui';
+import { Button, DatePicker, InlineAlert, Modal, Select } from '@/components/ui';
 import type { AdminUserFormValues } from '@/validations/AdminUserValidation';
 import {
   buildCreateUserPayload,
@@ -237,15 +237,14 @@ const UserFormFieldsGrid = (props: {
         label="Ngày sinh"
         error={props.fieldErrors.birthDate}
       >
-        <input
+        <DatePicker
           id="admin-user-birthdate"
-          type="date"
           value={props.values.birthDate}
-          aria-invalid={Boolean(props.fieldErrors.birthDate)}
-          onChange={(e) => {
-            props.onChange('birthDate', e.target.value);
+          isInvalid={Boolean(props.fieldErrors.birthDate)}
+          disableFuture
+          onChange={(value) => {
+            props.onChange('birthDate', value);
           }}
-          className={ADMIN_INPUT_CLASS}
         />
       </AdminFormField>
 
