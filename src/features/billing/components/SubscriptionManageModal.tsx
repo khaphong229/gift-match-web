@@ -4,7 +4,7 @@
  * SubscriptionManageModal & SubscriptionManageContent — Hộp thoại và nội dung dùng chung
  * cho Quản lý gói thành viên, gia hạn qua QR payOS và lịch sử thanh toán (M09).
  *
- * Dùng trực tiếp trong `Modal` trên `/goi-cao-cap`, `/dashboard/user-profile`, `/thanh-toan`,
+ * Dùng trực tiếp trong `Modal` trên `/goi-cao-cap`, `/tai-khoan`, `/thanh-toan`,
  * đồng thời tái sử dụng cho trang `/quan-ly-goi` mà không nhân bản logic.
  */
 

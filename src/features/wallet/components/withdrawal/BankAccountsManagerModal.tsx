@@ -2,7 +2,7 @@
 
 /**
  * Hộp thoại độc lập Quản lý & Thêm Tài khoản Ngân hàng Thụ hưởng (`BankAccountsManagerModal`)
- * mở trực tiếp từ menu tài khoản (`UserHeader`) hoặc trang Hồ sơ tài khoản (`/dashboard/user-profile`),
+ * mở trực tiếp từ menu tài khoản (`UserHeader`) hoặc trang Hồ sơ tài khoản (`/tai-khoan`),
  * kết nối trực tiếp bộ API `SVC-5`:
  * - `GET /wallet/bank-accounts`
  * - `GET /wallet/bank-accounts/supported-banks`
