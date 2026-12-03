@@ -13,6 +13,7 @@ import { Toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { ApiUserEntity } from '@/features/auth/types';
 import { requestGoogleAuthCode } from '@/features/auth/utils/googleAuth';
+import { isAdminUser } from '@/features/auth/utils/roleUtils';
 import type { AuthEmailFormData } from './AuthEmailForm';
 import { AuthEmailForm } from './AuthEmailForm';
 import { AuthLayoutWrapper } from './AuthLayoutWrapper';
@@ -34,6 +35,8 @@ const resolveWelcomeName = (user?: ApiUserEntity): string => {
   }
   return user?.email ?? '';
 };
+
+const resolveHomePath = (user?: ApiUserEntity) => (isAdminUser(user) ? '/admin' : '/trang-chu');
 
 /**
  * Thẻ xác thực đăng nhập người dùng.
@@ -94,7 +97,7 @@ export const SignInCard = () => {
       }
 
       setTimeout(() => {
-        router.push('/trang-chu');
+        router.push(resolveHomePath(result.user));
       }, 1200);
     }
   };
@@ -132,7 +135,7 @@ export const SignInCard = () => {
         }
 
         setTimeout(() => {
-          router.push('/trang-chu');
+          router.push(resolveHomePath(result.user));
         }, 1200);
       } else {
         setGoogleError(result.message ?? 'Đăng nhập Google không thành công');

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
+import { BrandLoadingScreen } from '@/components/ui/BrandLoadingScreen';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getAuthCookie } from '@/libs/AuthCookie';
 
@@ -60,16 +61,7 @@ export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps)
 
   // Chờ client hydrate hoặc chưa xác thực
   if (!isMounted || !isUserAuthenticated) {
-    return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-[#F4F2EB]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-3 border-[#0E7C6B] border-t-transparent" />
-          <span className="text-xs font-semibold text-[#5B6170]">
-            Đang xác thực quyền Quản trị viên...
-          </span>
-        </div>
-      </div>
-    );
+    return <BrandLoadingScreen tone="admin" message="Đang xác thực quyền Quản trị viên" />;
   }
 
   // Đã đăng nhập nhưng tài khoản KHÔNG CÓ quyền Admin
@@ -113,7 +105,7 @@ export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps)
           <div className="mt-6 flex flex-col gap-2.5">
             <Link
               href="/trang-chu"
-              className="flex h-11 w-full items-center justify-center rounded-full bg-[#0E7C6B] text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#0A5F52]"
+              className="flex h-11 w-full items-center justify-center rounded-full bg-gm-primary text-sm font-bold text-white shadow-sm transition-colors hover:bg-gm-primary-ink"
             >
               Về Trang chủ người dùng
             </Link>
