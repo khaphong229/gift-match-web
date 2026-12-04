@@ -94,7 +94,7 @@ const resolveRenewPlanCode = (options: {
  */
 const PaymentStatusBadge = (props: { paymentStatus: PaymentStatus }) => {
   if (props.paymentStatus === 'completed') {
-    return <Badge variant="primary">Thành công</Badge>;
+    return <Badge variant="success">Thành công</Badge>;
   }
   if (props.paymentStatus === 'pending') {
     return <Badge variant="warning">Chờ thanh toán</Badge>;

@@ -297,7 +297,7 @@ export const AdminWithdrawalsReviewView = () => {
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B] tabular-nums`}
                     >
                       {formatCurrencyVnd(item.netVnd)}
                     </td>

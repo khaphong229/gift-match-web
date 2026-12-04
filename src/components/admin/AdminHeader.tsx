@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BellIcon } from '@/components/icons';
 import { InitialsAvatar } from '@/components/ui';
@@ -13,6 +13,35 @@ type AdminHeaderProps = {
   title?: string;
   subtitle?: string;
   onToggleSidebar?: () => void;
+};
+
+const ADMIN_ROUTE_TITLES: { prefix: string; title: string }[] = [
+  { prefix: '/admin/matching', title: 'Gợi ý & AI Matching' },
+  { prefix: '/admin/notification-logs', title: 'Nhật ký thông báo' },
+  { prefix: '/admin/banks', title: 'Ngân hàng hỗ trợ' },
+  { prefix: '/admin/subscription-plans', title: 'Gói đăng ký' },
+  { prefix: '/admin/payments', title: 'Giao dịch gói cước' },
+  { prefix: '/admin/withdrawal-settings', title: 'Quy đổi & Hạn mức rút' },
+  { prefix: '/admin/coin-conversion-rules', title: 'Quy đổi & Hạn mức rút' },
+  { prefix: '/admin/withdrawals', title: 'Duyệt rút tiền' },
+  { prefix: '/admin/reward-videos', title: 'Video nhận xu' },
+  { prefix: '/admin/lucky-spin', title: 'Vòng quay may mắn' },
+  { prefix: '/admin/vouchers', title: 'Kho voucher' },
+  { prefix: '/admin/wallet/ledger', title: 'Ví xu & Sổ cái' },
+  { prefix: '/admin/wallets', title: 'Ví xu & Sổ cái' },
+  { prefix: '/admin/referrals', title: 'Theo dõi giới thiệu' },
+  { prefix: '/admin/coin-settings', title: 'Cấu hình thưởng mời bạn' },
+  { prefix: '/admin', title: 'Bảng điều khiển Quản trị' },
+];
+
+const resolveAdminHeaderTitle = (pathname: string | null): string => {
+  if (!pathname) {
+    return 'Bảng điều khiển Quản trị';
+  }
+  const matched = ADMIN_ROUTE_TITLES.find((entry) =>
+    entry.prefix === '/admin' ? pathname === '/admin' : pathname.startsWith(entry.prefix),
+  );
+  return matched?.title ?? 'Bảng điều khiển Quản trị';
 };
 
 const formatAdminLogTime = (createdAt?: string): string => {
@@ -42,24 +71,24 @@ const getStatusBadge = (status: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAI
   if (status === 'SENT') {
     return {
       label: 'Thành công',
-      className: 'bg-[#E2F1EE] text-[#0E7C6B]',
+      className: 'bg-[#ECFDF5] text-[#15803D]',
     };
   }
   if (status === 'SENT_WITH_FALLBACK') {
     return {
-      label: 'Fallback',
-      className: 'bg-[#FBF0D9] text-[#A46700]',
+      label: 'Gửi dự phòng',
+      className: 'bg-[#FDF3D8] text-[#7A5300]',
     };
   }
   if (status === 'FAILED') {
     return {
       label: 'Thất bại',
-      className: 'bg-[#FEECEC] text-[#E5484D]',
+      className: 'bg-[#FEF2F2] text-[#C83E3B]',
     };
   }
   return {
     label: 'Chờ gửi',
-    className: 'bg-[#F0EDE7] text-[#5B6170]',
+    className: 'bg-[#F3EFE6] text-[#7D828A]',
   };
 };
 
@@ -67,12 +96,12 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
   const safeLogs = Array.isArray(logs) ? logs : [];
   if (isLoading) {
     return (
-      <div className="py-6 text-center text-xs font-medium text-[#7C8293]">Đang tải nhật ký...</div>
+      <div className="py-6 text-center text-xs font-medium text-[#7D828A]">Đang tải nhật ký...</div>
     );
   }
   if (safeLogs.length === 0) {
     return (
-      <div className="py-6 text-center text-xs font-medium text-[#7C8293]">
+      <div className="py-6 text-center text-xs font-medium text-[#7D828A]">
         Chưa có nhật ký gửi thông báo nào trong hệ thống.
       </div>
     );
@@ -80,12 +109,12 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
   return safeLogs.map((log) => {
     const statusInfo = getStatusBadge(log.sendStatus);
     const channelBadgeClass =
-      log.channel === 'EMAIL' ? 'bg-[#EBF2FE] text-[#1D63ED]' : 'bg-[#E2F1EE] text-[#0E7C6B]';
+      log.channel === 'EMAIL' ? 'bg-[#FDF3D8] text-[#7A5300]' : 'bg-[#FDE8E1] text-[#D95D4C]';
 
     return (
       <div
         key={log.id}
-        className="flex flex-col gap-1 rounded-xl border border-[#EFECE6] bg-[#FAF9F5] p-3 text-left transition-colors hover:border-[#DAD6CE] hover:bg-white"
+        className="flex flex-col gap-1 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-left transition-colors hover:border-[#D95D4C]/40 hover:bg-white"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -100,23 +129,23 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
               {statusInfo.label}
             </span>
           </div>
-          <span className="text-[10px] font-medium text-[#7C8293]">
+          <span className="text-[10px] font-medium text-[#7D828A]">
             {formatAdminLogTime(log.createdAt)}
           </span>
         </div>
 
-        <p className="mt-1 truncate text-xs font-bold text-[#1C1F26]">{log.title}</p>
-        <div className="flex items-center justify-between text-[11px] text-[#5B6170]">
+        <p className="mt-1 truncate text-xs font-bold text-[#23272D]">{log.title}</p>
+        <div className="flex items-center justify-between text-[11px] text-[#7D828A]">
           <span className="truncate">
             Gửi tới: {log.targetEmail?.length ? log.targetEmail : 'N/A'}
           </span>
           {(log.retryCount ?? 0) > 0 && (
-            <span className="font-semibold text-[#A46700]">(Thử lại: {log.retryCount})</span>
+            <span className="font-semibold text-[#7A5300]">(Thử lại: {log.retryCount})</span>
           )}
         </div>
 
         {log.lastError && (
-          <p className="mt-0.5 line-clamp-1 text-[10px] font-medium text-[#E5484D]">
+          <p className="mt-0.5 line-clamp-1 text-[10px] font-medium text-[#C83E3B]">
             Lỗi: {log.lastError}
           </p>
         )}
@@ -132,6 +161,7 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
  * @returns Responsive admin header element.
  */
 export const AdminHeader = (props: AdminHeaderProps) => {
+  const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
   const [logs, setLogs] = useState<AdminNotificationLogItem[]>([]);
@@ -196,13 +226,13 @@ export const AdminHeader = (props: AdminHeaderProps) => {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E2DED6] bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#ECE6DA] bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
         {props.onToggleSidebar && (
           <button
             type="button"
             onClick={props.onToggleSidebar}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#1C1F26] hover:bg-[#F7F5F0] lg:hidden"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#23272D] hover:bg-[#FCF9F2] lg:hidden"
             aria-label="Mở menu quản trị"
           >
             <svg
@@ -223,11 +253,11 @@ export const AdminHeader = (props: AdminHeaderProps) => {
         )}
 
         <div className="min-w-0">
-          <h1 className="truncate text-base font-extrabold text-[#1C1F26] sm:text-lg">
-            {props.title ?? 'Bảng điều khiển Quản trị'}
+          <h1 className="truncate text-base font-extrabold text-[#23272D] sm:text-lg">
+            {props.title ?? resolveAdminHeaderTitle(pathname)}
           </h1>
           {props.subtitle && (
-            <p className="hidden truncate text-xs text-[#7C8293] sm:block">{props.subtitle}</p>
+            <p className="hidden truncate text-xs text-[#7D828A] sm:block">{props.subtitle}</p>
           )}
         </div>
       </div>
@@ -239,22 +269,22 @@ export const AdminHeader = (props: AdminHeaderProps) => {
             onClick={() => {
               setIsDropdownOpen(!isDropdownOpen);
             }}
-            className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#5B6170] transition-colors hover:bg-[#F7F5F0] hover:text-[#1C1F26]"
+            className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#7D828A] transition-colors hover:bg-[#FCF9F2] hover:text-[#23272D]"
             aria-label="Nhật ký thông báo hệ thống"
             title="Nhật ký thông báo hệ thống"
           >
             <BellIcon size={18} />
             {failedCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E5484D] px-1 text-[10px] font-bold text-white">
+              <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C83E3B] px-1 text-[10px] font-bold text-white tabular-nums">
                 {failedCount}
               </span>
             )}
           </button>
 
           {isDropdownOpen && (
-            <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-96 rounded-2xl border border-[#E2DED6] bg-white p-4 shadow-xl">
-              <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
-                <span className="text-sm font-bold text-[#1C1F26]">Nhật ký thông báo</span>
+            <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-96 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
+                <span className="text-sm font-bold text-[#23272D]">Nhật ký thông báo</span>
                 <Link
                   href="/admin/notification-logs"
                   onClick={() => {
@@ -269,24 +299,27 @@ export const AdminHeader = (props: AdminHeaderProps) => {
               <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
                 {renderLogsContent(isLoadingLogs, logs)}
               </div>
+              <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
+                {renderLogsContent(isLoadingLogs, logs)}
+              </div>
             </div>
           )}
         </div>
 
-        <div className="mx-1 h-6 w-px bg-[#E2DED6]" />
+        <div className="mx-1 h-6 w-px bg-[#ECE6DA]" />
 
         <div className="flex items-center gap-2.5">
           <InitialsAvatar initials={adminInitials} imageUrl={user?.avatarUrl} alt={adminName} />
           <div className="hidden flex-col leading-tight md:flex">
-            <span className="text-sm font-bold text-[#1C1F26]">{adminName}</span>
-            <span className="text-[11px] text-[#7C8293]">{adminRoleLabel}</span>
+            <span className="text-sm font-bold text-[#23272D]">{adminName}</span>
+            <span className="text-[11px] text-[#7D828A]">{adminRoleLabel}</span>
           </div>
           <button
             type="button"
             onClick={handleLogout}
             title="Đăng xuất"
             aria-label="Đăng xuất"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#7C8293] transition-colors hover:bg-[#FEECEC] hover:text-[#E5484D]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#7D828A] transition-colors hover:bg-[#FEF2F2] hover:text-[#C83E3B]"
           >
             <svg
               width="16"

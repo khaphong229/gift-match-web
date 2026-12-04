@@ -59,20 +59,20 @@ const LedgerEntriesList = (props: {
               </span>
             </div>
 
-            <div className="text-xs font-medium text-[#7D828A] sm:col-span-3">
+            <div className="text-xs font-medium text-[#7D828A] tabular-nums sm:col-span-3">
               {formatDateTimeVi(row.createdAt)}
             </div>
 
             <div className="flex items-center justify-between sm:col-span-4 sm:grid sm:grid-cols-2 sm:items-center">
               <span
-                className={`text-sm font-extrabold sm:text-right ${
-                  row.isCredit ? 'text-[#D95D4C]' : 'text-[#D95D4C]'
+                className={`text-sm font-extrabold tabular-nums sm:text-right ${
+                  row.isCredit ? 'text-[#15803D]' : 'text-[#D95D4C]'
                 }`}
               >
                 {signedAmount}
               </span>
 
-              <span className="text-xs font-bold text-[#23272D] sm:text-right">
+              <span className="text-xs font-bold text-[#23272D] tabular-nums sm:text-right">
                 {formatCoinAmount(row.balanceAfter)}
               </span>
             </div>

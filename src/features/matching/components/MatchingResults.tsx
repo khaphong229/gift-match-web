@@ -17,7 +17,6 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ChevronDownIcon,
-  EditIcon,
   FilterIcon,
   SparkleIcon,
 } from '@/components/icons';
@@ -110,35 +109,35 @@ export const MatchingResults = () => {
   const psychologicalChoices = [
     {
       role: 'safe' as const,
-      badgeLabel: '🌿 LỰA CHỌN AN TOÀN',
+      badgeLabel: 'Lựa chọn thiết thực',
       badgeClass: 'bg-[#ECFDF5] text-[#15803D] border-[#ECE6DA]',
       titlePrefix: 'An Toàn & Chu Đáo',
-      psychologyStrategy: 'Hài lòng 98% · Không sợ chọn sai',
+      psychologyStrategy: 'Dễ dùng mỗi ngày · Vừa ngân sách',
       psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay)
-        ? `Dựa trên tâm lý "Risk Aversion" (ngại rủi ro): Món quà trang trọng, thanh lịch và thiết thực, đảm bảo ${recipientDisplay} luôn hài lòng và trân quý khi sử dụng.`
-        : `Dựa trên tâm lý "Risk Aversion" (ngại rủi ro): Món quà thiết thực, dễ sử dụng hàng ngày và vừa vặn ngân sách, đảm bảo ${recipientDisplay} luôn đón nhận với nụ cười hài lòng và dùng được ngay.`,
+        ? `Thiết kế thanh lịch, dễ sử dụng và giữ sự chỉn chu để ${recipientDisplay} luôn thấy thoải mái khi đón nhận.`
+        : `Thiết thực, dễ dùng trong đời sống hằng ngày và vừa vặn ngân sách để ${recipientDisplay} dùng được ngay.`,
       product: safeProduct,
       isHero: false,
     },
     {
       role: 'unique' as const,
-      badgeLabel: '🏆 GIGI KHUYÊN CHỌN',
+      badgeLabel: 'GiGi khuyên chọn',
       badgeClass: 'bg-[#EF6B5B] text-white border-[#D95D4C]',
       titlePrefix: 'Độc Lạ & Bất Ngờ',
-      psychologyStrategy: '🔥 89% người mua chọn phương án này',
+      psychologyStrategy: 'Cân bằng giữa bất ngờ và tinh tế',
       psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay)
-        ? `Ứng dụng hiệu ứng đỉnh điểm (Peak-End Rule): Món quà mang tính độc bản, trang trọng và sâu sắc. Đây là "Sweet Spot" giúp tạo dấu ấn cảm xúc khó phai và bày tỏ trọn vẹn tấm lòng tri ân tới ${recipientDisplay}!`
-        : `Ứng dụng hiệu ứng đỉnh điểm (Peak-End Rule): Món quà mang tính độc bản, bất ngờ và sâu sắc. Đây là "Sweet Spot" giúp tạo dấu ấn cảm xúc khó phai và gắn kết tình cảm sâu sắc nhất cùng ${recipientDisplay}!`,
+        ? `Món quà mang nét riêng, trang trọng và sâu sắc — đủ tinh tế để lưu lại kỷ niệm đáng nhớ với ${recipientDisplay}.`
+        : `Món quà giàu dấu ấn cá nhân và tạo cảm giác bất ngờ nhẹ nhàng để ${recipientDisplay} nhớ mãi khoảnh khắc mở quà.`,
       product: heroProduct,
       isHero: true,
     },
     {
       role: 'premium' as const,
-      badgeLabel: '👑 SANG TRỌNG & TINH TẾ',
+      badgeLabel: 'Trang trọng & tinh tế',
       badgeClass: 'bg-[#FDF3D8] text-[#7A5300] border-[#ECE6DA]',
       titlePrefix: 'Đẳng Cấp & Nâng Niu',
-      psychologyStrategy: 'Mỏ neo giá trị · Tôn vinh vị thế',
-      psychologyReason: `Ứng dụng hiệu ứng mỏ neo (Price Anchoring Effect): Khẳng định sự đầu tư trân trọng cao nhất, mang lại cảm giác được nâng niu, tôn vinh vị thế cho ${recipientDisplay}.`,
+      psychologyStrategy: 'Chỉn chu & nâng tầm cảm xúc',
+      psychologyReason: `Hoàn thiện sắc sảo và chỉn chu hơn về hình thức lẫn chất liệu, thể hiện trọn vẹn sự trân trọng dành cho ${recipientDisplay}.`,
       product: premiumProduct,
       isHero: false,
     },
@@ -176,7 +175,7 @@ export const MatchingResults = () => {
           </div>
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-black text-[#23272D] sm:text-3xl">
-              3 phương án quà tặng tâm lý học cho {criteria.recipientName}
+              3 gợi ý quà dành riêng cho {criteria.recipientName}
             </h1>
             <p className="text-xs font-bold text-[#23272D]/85 sm:text-sm">
               {relationshipLabel} · {criteria.occasion}{' '}
@@ -187,41 +186,15 @@ export const MatchingResults = () => {
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={handleEditInfo}
-          className="inline-flex cursor-pointer items-center justify-center gap-1.5 self-start rounded-full border border-[#ECE6DA] bg-[#23272D] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-black sm:self-center"
-        >
-          <EditIcon size={14} />
-          <span>Sửa thông tin</span>
-        </button>
       </div>
 
-      {/* Box Giới Thiệu Kiến Trúc 3 Lựa Chọn Tâm Lý Học */}
-      <div className="rounded-[22px] border border-[#EF6B5B]/25 bg-[#FDE8E1]/50 p-4 sm:p-5">
-        <div className="flex items-start gap-3.5">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] text-white shadow-xs">
-            <SparkleIcon size={16} />
-          </div>
-          <div>
-            <h2 className="text-base font-bold text-[#D95D4C]">
-              Kiến Trúc 3 Lựa Chọn Tâm Lý Học (The Rule of Three & Goldilocks Choice)
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#7D828A] sm:text-sm">
-              Theo tâm lý học hành vi, đưa ra quá nhiều lựa chọn sẽ gây tê liệt quyết định. GiGi đã
-              tối ưu hóa thành <strong>3 chiến lược quà tặng khác biệt</strong> để bạn dễ dàng cân
-              nhắc:
-              <span className="font-semibold text-[#15803D]"> Lựa chọn An toàn</span> (thiết thực,
-              rủi ro 0%),
-              <span className="font-semibold text-[#EF6B5B]"> Lựa chọn Độc lạ</span> (tâm điểm bất
-              ngờ, GiGi khuyên dùng), và
-              <span className="font-semibold text-[#7A5300]"> Lựa chọn Sang trọng</span> (mỏ neo
-              đẳng cấp).
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* Gợi ý định hướng 3 sắc thái */}
+      <p className="rounded-2xl border border-[#ECE6DA] bg-white px-4 py-3 text-xs leading-relaxed text-[#7D828A] sm:text-sm">
+        GiGi chọn lọc sẵn <strong className="text-[#23272D]">3 sắc thái quà tặng</strong> để bạn
+        nhanh chóng cân nhắc: <span className="font-semibold text-[#15803D]">Thiết thực</span> ·{' '}
+        <span className="font-semibold text-[#D95D4C]">Độc lạ (GiGi khuyên chọn)</span> ·{' '}
+        <span className="font-semibold text-[#7A5300]">Trang trọng</span>.
+      </p>
 
       {/* Dải Nút Lọc Nhanh (Quick Tags) & Nút Mở Bộ Lọc */}
       <div className="flex flex-wrap items-center gap-2">

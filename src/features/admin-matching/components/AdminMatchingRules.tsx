@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckIcon, SettingsIcon, SparkleIcon } from '@/components/icons';
+import { CheckIcon, SettingsIcon } from '@/components/icons';
 import type { MatchingRuleConfig } from '../types';
 
 type AdminMatchingRulesProps = {
@@ -86,25 +86,18 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
             <SettingsIcon size={22} strokeWidth={2.4} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-extrabold text-[#23272D]">
-                Cấu hình Trọng số Thuật toán Matching (Playground)
-              </h3>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FDE8E1] px-2 py-0.5 text-[10px] font-bold text-[#D95D4C]">
-                <SparkleIcon size={11} />
-                Live SQL Config
-              </span>
-            </div>
+            <h3 className="text-base font-extrabold text-[#23272D]">
+              Cấu hình trọng số chấm điểm gợi ý
+            </h3>
             <p className="text-xs font-medium text-[#7D828A]">
-              Kéo thanh trượt điều chỉnh điểm số cộng/trừ và hệ số đa dạng hóa $\lambda$ theo thời
-              gian thực
+              Kéo thanh trượt để điều chỉnh điểm cộng/trừ và hệ số đa dạng hóa (λ) theo thời gian
+              thực
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-start text-xs font-bold text-[#7D828A]">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#15803D]" />
-          <span>7 Quy tắc đang kiểm soát</span>
+        <div className="self-start rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 text-xs font-bold text-[#7D828A] tabular-nums">
+          {localRules.length} quy tắc đang áp dụng
         </div>
       </div>
 

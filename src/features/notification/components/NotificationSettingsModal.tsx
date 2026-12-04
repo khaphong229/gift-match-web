@@ -67,9 +67,9 @@ const enableWebPush = async () => {
 
 const getSwitchTrackClassName = (props: { checked: boolean; disabled?: boolean }) => {
   if (props.disabled) {
-    return 'cursor-not-allowed bg-[#8FD3C7]/60 opacity-80';
+    return 'cursor-not-allowed bg-[#FDE8E1]/60 opacity-80';
   }
-  return props.checked ? 'bg-[#0E7C6B]' : 'bg-[#DAD6CE]';
+  return props.checked ? 'bg-[#EF6B5B]' : 'bg-[#ECE6DA]';
 };
 
 const SwitchToggle = (props: {
@@ -87,18 +87,18 @@ const SwitchToggle = (props: {
         <label
           htmlFor={props.id}
           className={`text-sm font-bold ${
-            props.disabled ? 'text-[#1C1F26]' : 'cursor-pointer text-[#1C1F26]'
+            props.disabled ? 'text-[#23272D]' : 'cursor-pointer text-[#23272D]'
           }`}
         >
           {props.label}
         </label>
         {props.badge && (
-          <span className="rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-extrabold text-[#A46700]">
+          <span className="rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[10px] font-extrabold text-[#7A5300]">
             {props.badge}
           </span>
         )}
       </div>
-      <p className="mt-0.5 text-xs font-medium text-[#5B6170]">{props.description}</p>
+      <p className="mt-0.5 text-xs font-medium text-[#7D828A]">{props.description}</p>
     </div>
 
     <button
@@ -196,7 +196,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
       />
 
       {/* Modal Dialog Content */}
-      <div className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[28px] border border-[#DAD6CE] bg-[#F7F5F0] p-6 shadow-2xl sm:p-8">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[28px] border border-[#ECE6DA] bg-[#FCF9F2] p-6 shadow-2xl sm:p-8">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-4">
           <div>
@@ -263,7 +263,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 badge="Khóa bắt buộc"
               />
             </div>
-            <p className="mt-2 text-[11px] font-medium text-[#7C8293] italic">
+            <p className="mt-2 text-[11px] font-medium text-[#7D828A] italic">
               * Theo chính sách an toàn của GiftMatch, hai loại thông báo trên không thể tắt để đảm
               bảo bảo vệ tài khoản và tài sản của bạn.
             </p>
@@ -337,7 +337,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                   <div className="-mt-1 flex items-center gap-2 pb-3">
                     <label
                       htmlFor="checkin-remind-time"
-                      className="text-xs font-bold text-[#1C1F26]"
+                      className="text-xs font-bold text-[#23272D]"
                     >
                       Giờ nhắc:
                     </label>
@@ -347,7 +347,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                       onChange={(e) => {
                         handleChange('dailyCheckinRemindTime', e.target.value);
                       }}
-                      className="rounded-lg border border-[#DAD6CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1F26] shadow-2xs outline-none focus:border-[#0E7C6B]"
+                      className="rounded-lg border border-[#ECE6DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#23272D] shadow-2xs outline-none focus:border-[#EF6B5B]"
                     >
                       {[
                         ...new Set([
@@ -368,14 +368,14 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
               <SwitchToggle
                 id="price-drop"
                 label="Giảm giá & Khuyến mãi quà đã lưu"
-                description="Thông báo khi món quà trong Wishlist giảm giá — tính năng đang phát triển"
+                description="Thông báo khi món quà trong Wishlist giảm giá (sắp ra mắt)"
                 checked={false}
                 disabled={true}
-                badge="Version sau"
+                badge="Sắp ra mắt"
               />
 
               {/* Cấu hình sự kiện đặc biệt & ngày lễ cả nước */}
-              <div className="mt-3 rounded-2xl border border-[#DAD6CE] bg-[#FAF9F5] p-4.5">
+              <div className="mt-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4.5">
                 <SwitchToggle
                   id="special-holidays-toggle"
                   label="Nhắc nhở ngày lễ & sự kiện đặc biệt cả nước"
@@ -388,12 +388,12 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                 />
 
                 {(formData.remindSpecialHolidays ?? true) && (
-                  <div className="mt-2.5 border-t border-[#E8E4DC] pt-3">
+                  <div className="mt-2.5 border-t border-[#ECE6DA] pt-3">
                     <div className="flex flex-wrap items-center gap-4">
                       <div className="flex items-center gap-2">
                         <label
                           htmlFor="special-holiday-days"
-                          className="text-xs font-bold text-[#1C1F26]"
+                          className="text-xs font-bold text-[#23272D]"
                         >
                           Nhắc trước:
                         </label>
@@ -403,7 +403,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                           onChange={(e) => {
                             handleChange('specialHolidayDaysBefore', Number(e.target.value));
                           }}
-                          className="rounded-lg border border-[#DAD6CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1F26] shadow-2xs outline-none focus:border-[#0E7C6B]"
+                          className="rounded-lg border border-[#ECE6DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#23272D] shadow-2xs outline-none focus:border-[#EF6B5B]"
                         >
                           <option value={0}>Đúng ngày diễn ra</option>
                           <option value={1}>Trước 1 ngày</option>
@@ -416,7 +416,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                       <div className="flex items-center gap-2">
                         <label
                           htmlFor="special-holiday-time"
-                          className="text-xs font-bold text-[#1C1F26]"
+                          className="text-xs font-bold text-[#23272D]"
                         >
                           Khung giờ nhắc:
                         </label>
@@ -426,7 +426,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                           onChange={(e) => {
                             handleChange('specialHolidayRemindTime', e.target.value);
                           }}
-                          className="rounded-lg border border-[#DAD6CE] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1F26] shadow-2xs outline-none focus:border-[#0E7C6B]"
+                          className="rounded-lg border border-[#ECE6DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#23272D] shadow-2xs outline-none focus:border-[#EF6B5B]"
                         >
                           <option value="07:00">07:00</option>
                           <option value="08:00">08:00 (Mặc định)</option>
@@ -442,7 +442,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                         </select>
                       </div>
                     </div>
-                    <p className="mt-2 text-[11px] font-medium text-[#7C8293] italic">
+                    <p className="mt-2 text-[11px] font-medium text-[#7D828A] italic">
                       * Cấu hình số ngày và khung giờ trên chỉ áp dụng riêng cho các ngày lễ và sự
                       kiện đặc biệt cả nước.
                     </p>
@@ -495,7 +495,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
         {/* Footer Actions */}
         <div className="mt-8 flex items-center justify-end gap-3 border-t border-[#ECE6DA] pt-5">
           {saveSuccess && (
-            <span className="text-xs font-bold text-[#0E7C6B]">✓ Đã lưu cài đặt thành công!</span>
+            <span className="text-xs font-bold text-[#EF6B5B]">✓ Đã lưu cài đặt thành công!</span>
           )}
           <button
             type="button"

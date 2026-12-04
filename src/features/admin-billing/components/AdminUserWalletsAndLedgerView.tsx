@@ -171,17 +171,17 @@ const UserWalletsTabPanel = (props: {
                     <CoinBadge amount={w.coinBalance} size="sm" />
                   </td>
                   <td
-                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#EF6B5B]`}
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#EF6B5B] tabular-nums`}
                   >
                     {w.availableCoin}
                   </td>
                   <td
-                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7A5300]`}
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7A5300] tabular-nums`}
                   >
                     {w.lockedCoin}
                   </td>
                   <td
-                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs whitespace-nowrap text-[#7D828A]`}
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs whitespace-nowrap text-[#7D828A] tabular-nums`}
                   >
                     +{w.totalEarned} / -{w.totalSpent}
                   </td>
@@ -416,14 +416,14 @@ const WalletLedgerTabPanel = (props: {
                       </Badge>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap ${
-                        row.type === 'CREDIT' ? 'text-[#EF6B5B]' : 'text-[#C83E3B]'
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap tabular-nums ${
+                        row.type === 'CREDIT' ? 'text-[#15803D]' : 'text-[#C83E3B]'
                       }`}
                     >
                       {row.type === 'CREDIT' ? `+${row.amount}` : `-${row.amount}`}
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#23272D] tabular-nums`}
                     >
                       {row.balanceAfter}
                     </td>

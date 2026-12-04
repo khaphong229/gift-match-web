@@ -24,17 +24,17 @@ const OCCASION_NAMES: Record<string, string> = {
 };
 
 const RELATIONSHIP_LABELS: Record<string, string> = {
-  mother: '👩 Mẹ',
-  father: '👨 Bố',
-  parent: '👪 Bố mẹ',
-  lover: '❤️ Người yêu',
-  friend: '🤝 Bạn bè',
-  colleague: '💼 Đồng nghiệp',
-  boss: '👔 Sếp',
-  partner: '🤝 Đối tác',
-  child: '👶 Bé yêu',
-  teacher: '🎓 Thầy cô',
-  other: '🎁 Khác',
+  mother: 'Mẹ',
+  father: 'Bố',
+  parent: 'Bố mẹ',
+  lover: 'Người yêu',
+  friend: 'Bạn bè',
+  colleague: 'Đồng nghiệp',
+  boss: 'Sếp',
+  partner: 'Đối tác',
+  child: 'Bé yêu',
+  teacher: 'Thầy cô',
+  other: 'Khác',
 };
 
 export const AdminMatchingSessionsTable = ({

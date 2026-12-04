@@ -125,25 +125,25 @@ const UserNotificationsDropdown = (props: {
       <button
         type="button"
         onClick={onToggle}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+        className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
         aria-label="Trung tâm thông báo"
         title="Trung tâm thông báo"
       >
         <BellIcon size={19} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E5484D] px-1 text-[10px] font-black text-white ring-2 ring-white">
+          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#EF6B5B] px-1 text-[10px] font-black text-white tabular-nums ring-2 ring-white">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-3 w-84 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-2xl sm:w-96">
-          <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
+        <div className="absolute right-0 z-50 mt-3 w-84 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-xl sm:w-96">
+          <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-black text-[#1C1F26]">Trung tâm thông báo</span>
+              <span className="text-sm font-black text-[#23272D]">Trung tâm thông báo</span>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-[#FDE8E1] px-2 py-0.5 text-[10px] font-extrabold text-[#D95D4C]">
+                <span className="rounded-full bg-[#FDE8E1] px-2 py-0.5 text-[10px] font-extrabold text-[#D95D4C] tabular-nums">
                   {unreadCount} mới
                 </span>
               )}
@@ -153,7 +153,7 @@ const UserNotificationsDropdown = (props: {
                 <button
                   type="button"
                   onClick={onReadAll}
-                  className="text-xs font-semibold text-[#0E7C6B] hover:underline"
+                  className="cursor-pointer text-xs font-semibold text-[#D95D4C] hover:underline"
                 >
                   Đã đọc tất cả
                 </button>
@@ -163,18 +163,18 @@ const UserNotificationsDropdown = (props: {
 
           <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
             {items.length === 0 ? (
-              <div className="py-8 text-center text-xs font-medium text-[#7C8293]">
+              <div className="py-8 text-center text-xs font-medium text-[#7D828A]">
                 Chưa có thông báo nào dành cho bạn.
               </div>
             ) : (
               items.map((item, idx) => {
-                let badgeClass = 'bg-[#ECEEFB] text-[#3B44B0]';
+                let badgeClass = 'bg-[#F3EFE6] text-[#4B5058]';
                 let badgeLabel = 'Hệ thống';
                 if (item.category === 'REMINDER') {
-                  badgeClass = 'bg-[#E2F1EE] text-[#0E7C6B]';
+                  badgeClass = 'bg-[#FDE8E1] text-[#D95D4C]';
                   badgeLabel = 'Nhắc quà';
                 } else if (item.category === 'COIN') {
-                  badgeClass = 'bg-[#FBF0D9] text-[#A46700]';
+                  badgeClass = 'bg-[#FDF3D8] text-[#7A5300]';
                   badgeLabel = 'Gift Coin';
                 }
 
@@ -185,10 +185,10 @@ const UserNotificationsDropdown = (props: {
                     onClick={() => {
                       onItemClick(item);
                     }}
-                    className={`flex w-full items-start gap-2.5 rounded-xl p-3 text-left transition-colors ${
+                    className={`flex w-full cursor-pointer items-start gap-2.5 rounded-xl p-3 text-left transition-colors ${
                       item.isRead
-                        ? 'bg-transparent hover:bg-[#F7F5F0]'
-                        : 'bg-[#E2F1EE]/50 hover:bg-[#E2F1EE]'
+                        ? 'bg-transparent hover:bg-[#FCF9F2]'
+                        : 'bg-[#FDE8E1]/45 hover:bg-[#FDE8E1]/75'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
@@ -198,16 +198,16 @@ const UserNotificationsDropdown = (props: {
                         >
                           {badgeLabel}
                         </span>
-                        <p className="truncate text-xs font-bold text-[#1C1F26]">{item.title}</p>
+                        <p className="truncate text-xs font-bold text-[#23272D]">{item.title}</p>
                       </div>
-                      <p className="mt-1 line-clamp-2 text-xs text-[#5B6170]">{item.body}</p>
-                      <span className="mt-1.5 block text-[10px] font-medium text-[#7C8293]">
+                      <p className="mt-1 line-clamp-2 text-xs text-[#7D828A]">{item.body}</p>
+                      <span className="mt-1.5 block text-[10px] font-medium text-[#7D828A]">
                         {formatNotificationTime(item.createdAt)}
                       </span>
                     </div>
 
                     {!item.isRead && (
-                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#0E7C6B]" />
+                      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#EF6B5B]" />
                     )}
                   </button>
                 );
@@ -215,14 +215,14 @@ const UserNotificationsDropdown = (props: {
             )}
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-[#E2DED6] pt-2.5">
+          <div className="mt-3 flex items-center justify-between border-t border-[#ECE6DA] pt-2.5">
             <button
               type="button"
               onClick={() => {
                 onToggle();
                 onOpenSettings();
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B6170] transition-colors hover:text-[#0E7C6B]"
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#7D828A] transition-colors hover:text-[#D95D4C]"
             >
               <SettingsIcon size={13} />
               <span>Cài đặt thông báo</span>
@@ -230,7 +230,7 @@ const UserNotificationsDropdown = (props: {
             <Link
               href="/thong-bao"
               onClick={onToggle}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C6B] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D95D4C] hover:underline"
             >
               <span>Xem tất cả</span>
               <svg
@@ -377,7 +377,7 @@ const UserProfileDropdown = (props: {
             <Link
               href="/admin"
               onClick={props.onClose}
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
+              className="flex items-center gap-3 rounded-xl px-3 py-2 text-[#D95D4C] transition-colors hover:bg-[#FDE8E1]/60"
             >
               <SettingsIcon size={16} />
               <span>Trang Quản trị Admin</span>
@@ -540,21 +540,31 @@ const UserHeaderMobileDrawer = (props: {
   </div>
 );
 
-const resolveEffectiveTier = (
-  subscription: { entitlement?: { tier?: string }; tier?: string } | null | undefined,
-  userTier?: string,
-): string => subscription?.entitlement?.tier ?? subscription?.tier ?? userTier ?? 'FREE';
+const UserHeaderSearchBar = (props: {
+  onSearchClick?: () => void;
+  onDefaultSearchClick: () => void;
+}) => (
+  <div className="hidden max-w-xs flex-1 lg:block">
+    <div className="relative">
+      <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7D828A]">
+        <SearchIcon size={16} />
+      </div>
+      <input
+        type="text"
+        readOnly
+        onClick={props.onSearchClick ?? props.onDefaultSearchClick}
+        placeholder="Tìm kiếm gợi ý quà, người nhận..."
+        className="h-10 w-full cursor-pointer rounded-full border border-[#ECE6DA] bg-white pr-4 pl-9 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#F3EFE6] focus:outline-hidden"
+      />
+    </div>
+  </div>
+);
 
-const resolveDisplayUser = <T extends Record<string, unknown>>(
-  user: T | null | undefined,
-  effectiveTier: string,
-) => (user ? { ...user, tier: effectiveTier, subscriptionTier: effectiveTier } : null);
-
-const checkNavItemActive = (
-  activeNav: string | undefined,
+const isNavItemActive = (
   item: NavItemConfig,
   pathname: string,
-) => {
+  activeNav?: UserNavSection,
+): boolean => {
   if (activeNav) {
     return activeNav === item.id;
   }
@@ -573,13 +583,28 @@ const checkNavItemActive = (
   return pathname.startsWith(item.href);
 };
 
-/**
- * Standard User Header for GiftMatch client pages supporting both authenticated
- * and guest states with mock auth simulation for seamless team development.
- *
- * @param props - Component parameters including active navigation section.
- * @returns Responsive client portal header bar.
- */
+const resolveHeaderUserState = (options: {
+  user: AuthUser | null;
+  subscriptionTier?: string | null;
+  entitlementTier?: string | null;
+  propCoinBalance?: number;
+  walletAvailableCoin?: number;
+}) => {
+  const effectiveTier =
+    options.entitlementTier ?? options.subscriptionTier ?? options.user?.tier ?? 'FREE';
+  const displayUser = options.user
+    ? {
+        ...options.user,
+        tier: effectiveTier,
+        subscriptionTier: effectiveTier,
+      }
+    : null;
+  const coinBalance =
+    options.propCoinBalance ?? options.walletAvailableCoin ?? options.user?.coinBalance ?? 0;
+
+  return { effectiveTier, displayUser, coinBalance };
+};
+
 export const UserHeader = (props: UserHeaderProps) => {
   const pathname = usePathname();
   const router = useRouter();
@@ -652,13 +677,15 @@ export const UserHeader = (props: UserHeaderProps) => {
     }
   }, [billingStatus, billingSubscription, dispatch, isAuthenticated]);
 
-  const effectiveTier = resolveEffectiveTier(billingSubscription, user?.tier);
-  const displayUser = resolveDisplayUser(user, effectiveTier);
+  const { effectiveTier, displayUser, coinBalance } = resolveHeaderUserState({
+    user,
+    entitlementTier: billingSubscription?.entitlement?.tier,
+    subscriptionTier: billingSubscription?.tier,
+    propCoinBalance: props.coinBalance,
+    walletAvailableCoin,
+  });
 
-  const coinBalance = props.coinBalance ?? walletAvailableCoin ?? user?.coinBalance ?? 0;
-
-  const isCurrentActive = (item: NavItemConfig) =>
-    checkNavItemActive(props.activeNav, item, pathname);
+  const isCurrentActive = (item: NavItemConfig) => isNavItemActive(item, pathname, props.activeNav);
 
   const handleNotificationItemClick = (item: NotificationItem) => {
     if (!item.isRead) {
@@ -729,25 +756,12 @@ export const UserHeader = (props: UserHeaderProps) => {
         </div>
 
         {/* 3. Center Search Input */}
-        <div className="hidden max-w-xs flex-1 lg:block">
-          <div className="relative">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#7D828A]">
-              <SearchIcon size={16} />
-            </div>
-            <input
-              type="text"
-              readOnly
-              onClick={
-                props.onSearchClick ??
-                (() => {
-                  router.push('/products');
-                })
-              }
-              placeholder="Tìm kiếm gợi ý quà, người nhận..."
-              className="h-10 w-full cursor-pointer rounded-full border border-[#ECE6DA] bg-white pr-4 pl-9 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-colors hover:border-[#EF6B5B]/50 hover:bg-[#F3EFE6] focus:outline-hidden"
-            />
-          </div>
-        </div>
+        <UserHeaderSearchBar
+          onSearchClick={props.onSearchClick}
+          onDefaultSearchClick={() => {
+            router.push('/products');
+          }}
+        />
 
         {/* 4. Right Controls */}
         <div className="flex items-center gap-2.5 sm:gap-3.5">
@@ -782,31 +796,6 @@ export const UserHeader = (props: UserHeaderProps) => {
                 onOpenBankAccounts={handleOpenBankAccountsModal}
                 onLogout={handleLogout}
               />
-
-              {/* Nút Đăng xuất nhanh trên Header Desktop */}
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Đăng xuất tài khoản"
-                className="hidden items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-xs font-bold text-[#C83E3B] shadow-2xs transition-colors hover:border-[#C83E3B]/40 hover:bg-[#FEF2F2] md:inline-flex"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-                <span>Đăng xuất</span>
-              </button>
             </>
           ) : (
             <div className="flex items-center gap-2">

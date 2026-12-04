@@ -110,11 +110,11 @@ export const MatchingProductDetailModal = ({
 
               {/* Giá và giảm giá */}
               <div className="flex items-baseline gap-2 pt-1">
-                <span className="text-2xl font-black text-[#23272D]">
+                <span className="text-2xl font-black text-[#23272D] tabular-nums">
                   {formatCurrencyVnd(product.price)}
                 </span>
                 {product.originalPrice && product.originalPrice > product.price && (
-                  <span className="text-sm font-semibold text-[#7D828A] line-through">
+                  <span className="text-sm font-semibold text-[#7D828A] tabular-nums line-through">
                     {formatCurrencyVnd(product.originalPrice)}
                   </span>
                 )}

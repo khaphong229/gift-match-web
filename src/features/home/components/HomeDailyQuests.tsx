@@ -55,7 +55,7 @@ export const HomeDailyQuests = (props: { className?: string }) => (
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-lg font-black text-[#23272D]">Vòng quay may mắn</h3>
-            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-black text-[#EF6B5B]">
+            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-black text-[#15803D]">
               1 lượt miễn phí
             </span>
           </div>

@@ -343,7 +343,7 @@ export const AdminPaymentsReadOnlyView = () => {
                       <div className="text-[11px]">{item.provider}</div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B] tabular-nums`}
                     >
                       {formatCurrencyVnd(item.amountPaid > 0 ? item.amountPaid : item.amount)}
                     </td>

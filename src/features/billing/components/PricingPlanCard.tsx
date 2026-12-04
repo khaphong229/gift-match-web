@@ -269,7 +269,7 @@ export const PricingPlanCard = (props: {
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-2">
           <span
-            className={`text-[42px] leading-[50px] font-extrabold sm:text-[48px] sm:leading-[56px] ${primaryTextClass}`}
+            className={`text-[42px] leading-[50px] font-extrabold tabular-nums sm:text-[48px] sm:leading-[56px] ${primaryTextClass}`}
           >
             {formatCurrencyVnd(props.plan.price)}
           </span>

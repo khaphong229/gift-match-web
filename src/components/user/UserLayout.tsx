@@ -37,7 +37,7 @@ export const UserLayout = (props: {
 
         {/* 2. Main Page Content */}
         <main
-          className={`flex-1 ${showFooter ? 'pb-20 lg:pb-12' : 'pb-6 lg:pb-6'} ${props.className ?? ''}`}
+          className={`flex-1 ${showFooter ? 'pb-24 lg:pb-12' : 'pb-24 lg:pb-8'} ${props.className ?? ''}`}
         >
           {props.children}
         </main>

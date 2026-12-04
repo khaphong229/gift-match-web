@@ -149,16 +149,16 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
 
   return (
     <aside className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
+      <div className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[22px] leading-6 font-bold tracking-[-0.02em] text-[#1C1F26]">
+          <h2 className="text-[22px] leading-6 font-bold tracking-[-0.02em] text-[#23272D]">
             Sắp tới
           </h2>
         </div>
 
         {items.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-4 text-center">
-            <p className="text-sm font-medium text-[#5B6170]">
+            <p className="text-sm font-medium text-[#7D828A]">
               Chưa có sự kiện nào trong tháng này.
             </p>
           </div>
@@ -186,10 +186,10 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
 
                     {/* Event Details */}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-left text-[15px] leading-[21px] font-bold break-words text-[#1C1F26]">
+                      <span className="text-left text-[15px] leading-[21px] font-bold break-words text-[#23272D]">
                         {item.recipientName || item.title}
                       </span>
-                      <div className="text-[13px] leading-[18px] font-semibold break-words text-[#5B6170]">
+                      <div className="text-[13px] leading-[18px] font-semibold break-words text-[#7D828A]">
                         {item.kind === 'special'
                           ? `${item.recipientName ? `Dành cho: ${item.recipientName} · ` : ''}${daysLeftText}`
                           : `${item.title.includes('Sinh nhật') ? 'Sinh nhật' : item.title} · ${daysLeftText}`}
@@ -205,7 +205,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                           onClick={() => {
                             handleEdit(item.event);
                           }}
-                          className="inline-flex h-8 items-center justify-center rounded-full border border-[#DAD6CE] bg-white px-3 text-[12px] font-bold text-[#1C1F26] shadow-xs transition-colors hover:border-[#0E7C6B] hover:text-[#0E7C6B] disabled:cursor-not-allowed disabled:opacity-60"
+                          className="inline-flex h-8 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-3 text-[12px] font-bold text-[#23272D] shadow-xs transition-colors hover:border-[#EF6B5B] hover:text-[#EF6B5B] disabled:cursor-not-allowed disabled:opacity-60"
                           title="Chỉnh sửa sự kiện"
                         >
                           Sửa
@@ -225,7 +225,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                               onClick={() => {
                                 setConfirmingDeleteEventId(item.event.id);
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7C8293] transition-all hover:bg-[#FCE8E2] hover:text-[#B5432C] disabled:cursor-not-allowed disabled:opacity-60"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7D828A] transition-all hover:bg-[#FDE8E1] hover:text-[#D95D4C] disabled:cursor-not-allowed disabled:opacity-60"
                               title="Xóa sự kiện"
                             >
                               <TrashIcon size={14} />
