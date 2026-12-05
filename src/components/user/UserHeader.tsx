@@ -19,6 +19,7 @@ import {
 } from '@/components/icons';
 import { CoinBadge } from '@/components/ui/CoinBadge';
 import { InitialsAvatar } from '@/components/ui/InitialsAvatar';
+import { LogoutConfirmDialog } from '@/features/auth/components/LogoutConfirmDialog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import type { AuthUser } from '@/features/auth/types';
 import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
@@ -626,6 +627,7 @@ export const UserHeader = (props: UserHeaderProps) => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [bankAccountsModalOpen, setBankAccountsModalOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   const handleOpenSettings = () => {
     void dispatch(fetchNotificationSettings());
@@ -701,10 +703,15 @@ export const UserHeader = (props: UserHeaderProps) => {
     void dispatch(markAllAsReadThunk(user?.id ? Number(user.id) : 5));
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleRequestLogout = () => {
     setProfileDropdownOpen(false);
     setMobileMenuOpen(false);
+    setIsLogoutConfirmOpen(true);
+  };
+
+  const handleLogout = () => {
+    setIsLogoutConfirmOpen(false);
+    logout();
     router.push('/dang-nhap');
   };
 
@@ -794,8 +801,33 @@ export const UserHeader = (props: UserHeaderProps) => {
                   setProfileDropdownOpen(false);
                 }}
                 onOpenBankAccounts={handleOpenBankAccountsModal}
-                onLogout={handleLogout}
+                onLogout={handleRequestLogout}
               />
+
+              {/* Nút Đăng xuất nhanh trên Header Desktop */}
+              <button
+                type="button"
+                onClick={handleRequestLogout}
+                title="Đăng xuất tài khoản"
+                className="hidden items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-xs font-bold text-[#C83E3B] shadow-2xs transition-colors hover:border-[#C83E3B]/40 hover:bg-[#FEF2F2] md:inline-flex"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+                <span>Đăng xuất</span>
+              </button>
             </>
           ) : (
             <div className="flex items-center gap-2">
@@ -856,10 +888,18 @@ export const UserHeader = (props: UserHeaderProps) => {
               setMobileMenuOpen(false);
             }}
             onOpenBankAccounts={handleOpenBankAccountsModal}
-            onLogout={handleLogout}
+            onLogout={handleRequestLogout}
           />
         )}
       </header>
+
+      <LogoutConfirmDialog
+        isOpen={isLogoutConfirmOpen}
+        onConfirm={handleLogout}
+        onCancel={() => {
+          setIsLogoutConfirmOpen(false);
+        }}
+      />
 
       <BankAccountsManagerModal
         isOpen={bankAccountsModalOpen}
