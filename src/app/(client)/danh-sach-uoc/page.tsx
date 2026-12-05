@@ -1,21 +1,16 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { EmptyState, ProductCard } from '@/components/ui';
 import { UserLayout } from '@/components/user';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('WishlistPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Danh sách mong muốn — GiftMatch',
+    description: 'Lưu lại các món quà bạn hoặc người thân yêu thích để mua vào dịp đặc biệt.',
   };
 }
 
-export default async function WishlistPage() {
-  const t = await getTranslations('WishlistPage');
-
+export default function WishlistPage() {
   const wishlistItems = [
     {
       id: 'w1',
@@ -52,11 +47,11 @@ export default async function WishlistPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 pb-20 sm:px-6">
         {/* Page Header */}
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#1C1F26] sm:text-3xl">
-            {t('title')}
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
+            Danh sách quà mong muốn
           </h1>
-          <p className="mt-1 max-w-2xl text-sm font-medium text-[#5B6170] sm:text-base">
-            {t('subtitle')}
+          <p className="mt-1 max-w-2xl text-sm font-medium text-[#7D828A] sm:text-base">
+            Tập hợp những món quà bạn ưng ý nhất để sẵn sàng khi đến dịp.
           </p>
         </div>
 
@@ -82,15 +77,15 @@ export default async function WishlistPage() {
           </div>
         ) : (
           <EmptyState
-            title={t('empty_title')}
-            description={t('empty_desc')}
-            actionLabel={t('explore_button')}
+            title="Danh sách wishlist đang trống"
+            description="Bấm vào biểu tượng trái tim ở bất kỳ sản phẩm nào để lưu lại tại đây nhé!"
+            actionLabel="Khám phá quà tặng"
             extraContent={
               <Link
                 href="/"
-                className="inline-flex items-center justify-center rounded-full bg-[#0E7C6B] px-6 py-3 font-bold text-white shadow-md hover:bg-[#0A5F52]"
+                className="inline-flex items-center justify-center rounded-full bg-[#EF6B5B] px-6 py-3 font-bold text-white shadow-md hover:bg-[#D95D4C]"
               >
-                {t('explore_button')}
+                Khám phá quà tặng
               </Link>
             }
           />

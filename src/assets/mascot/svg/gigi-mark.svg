@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-<rect x="5" y="23" width="54" height="37" rx="12" fill="#3BA99C" stroke="#1C1F26" stroke-width="3.5"></rect>
+<rect x="5" y="23" width="54" height="37" rx="12" fill="#EF6B5B" stroke="#23272D" stroke-width="3.5"></rect>
 <rect x="28.5" y="24.8" width="7" height="33.4" fill="#F2B544"></rect>
-<path d="M32 22 C 26 8 10 8 12 18 C 13 24 26 25 32 22Z" fill="#F2B544" stroke="#1C1F26" stroke-width="3" stroke-linejoin="round"></path>
-<path d="M32 22 C 38 8 54 8 52 18 C 51 24 38 25 32 22Z" fill="#F2B544" stroke="#1C1F26" stroke-width="3" stroke-linejoin="round"></path>
-<path d="M32 51 C 21 44 22 35 27.5 35 C 30.3 35 32 37 32 38.5 C 32 37 33.7 35 36.5 35 C 42 35 43 44 32 51Z" fill="#fff" stroke="#1C1F26" stroke-width="2.5" stroke-linejoin="round"></path>
+<path d="M32 22 C 26 8 10 8 12 18 C 13 24 26 25 32 22Z" fill="#F2B544" stroke="#23272D" stroke-width="3" stroke-linejoin="round"></path>
+<path d="M32 22 C 38 8 54 8 52 18 C 51 24 38 25 32 22Z" fill="#F2B544" stroke="#23272D" stroke-width="3" stroke-linejoin="round"></path>
+<path d="M32 51 C 21 44 22 35 27.5 35 C 30.3 35 32 37 32 38.5 C 32 37 33.7 35 36.5 35 C 42 35 43 44 32 51Z" fill="#fff" stroke="#23272D" stroke-width="2.5" stroke-linejoin="round"></path>
 </svg>

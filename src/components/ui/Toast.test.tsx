@@ -1,9 +1,7 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
-import messages from '@/locales/vi.json';
-import { TOAST_VIEWPORT_ID, Toast, ToastViewport } from './Toast';
+import { TOAST_VIEWPORT_ID, Toast, ToastViewport, toast } from './Toast';
 
 describe('Toast & ToastViewport', () => {
   afterEach(() => {
@@ -12,7 +10,7 @@ describe('Toast & ToastViewport', () => {
 
   it('portals and stacks multiple open toasts inside ToastViewport', async () => {
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <ToastViewport />
         <Toast
           isOpen
@@ -28,7 +26,7 @@ describe('Toast & ToastViewport', () => {
           message="Dữ liệu mới nhất đã được tải lại."
           autoHideMs={null}
         />
-      </NextIntlClientProvider>,
+      </>,
     );
 
     const viewport = document.querySelector(`#${TOAST_VIEWPORT_ID}`);
@@ -43,7 +41,7 @@ describe('Toast & ToastViewport', () => {
     const onClose = vi.fn<() => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <ToastViewport />
         <Toast
           isOpen
@@ -53,7 +51,7 @@ describe('Toast & ToastViewport', () => {
           autoHideMs={2500}
           onClose={onClose}
         />
-      </NextIntlClientProvider>,
+      </>,
     );
 
     vi.advanceTimersByTime(2499);
@@ -68,7 +66,7 @@ describe('Toast & ToastViewport', () => {
     const onClose = vi.fn<() => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <ToastViewport />
         <Toast
           isOpen
@@ -80,13 +78,13 @@ describe('Toast & ToastViewport', () => {
           onActionClick={onActionClick}
           onClose={onClose}
         />
-      </NextIntlClientProvider>,
+      </>,
     );
 
     await page.getByRole('button', { name: 'Thử lại' }).click();
     expect(onActionClick).toHaveBeenCalledOnce();
 
-    await page.getByRole('button', { name: messages.CommonUI.cancel }).click();
+    await page.getByRole('button', { name: 'Đóng thông báo' }).click();
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -95,7 +93,7 @@ describe('Toast & ToastViewport', () => {
     const onClose = vi.fn<() => void>();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
+      <>
         <ToastViewport />
         <Toast
           isOpen
@@ -105,11 +103,49 @@ describe('Toast & ToastViewport', () => {
           autoHideMs={null}
           onClose={onClose}
         />
-      </NextIntlClientProvider>,
+      </>,
     );
 
     vi.advanceTimersByTime(15_000);
     expect(onClose).not.toHaveBeenCalled();
     await expect.element(page.getByText('Không có quyền truy cập')).toBeInTheDocument();
+  });
+
+  describe('Imperative toast', () => {
+    it('shows a toast and dismisses it via toast.dismiss', async () => {
+      await render(<ToastViewport />);
+
+      const id = toast.success('Đã gửi lời mời', { message: 'Người nhận sẽ nhận email.' });
+
+      await expect.element(page.getByText('Đã gửi lời mời')).toBeInTheDocument();
+      await expect.element(page.getByText('Người nhận sẽ nhận email.')).toBeInTheDocument();
+
+      toast.dismiss(id);
+
+      await expect.element(page.getByText('Đã gửi lời mời')).not.toBeInTheDocument();
+    });
+
+    it('keeps at most three toasts visible', async () => {
+      await render(<ToastViewport />);
+
+      toast.info('Thông báo 1', { autoHideMs: null });
+      toast.info('Thông báo 2', { autoHideMs: null });
+      toast.info('Thông báo 3', { autoHideMs: null });
+      toast.info('Thông báo 4', { autoHideMs: null });
+
+      await expect.element(page.getByText('Thông báo 4')).toBeInTheDocument();
+      await expect.element(page.getByText('Thông báo 1')).not.toBeInTheDocument();
+    });
+
+    it('runs the action callback and closes the toast', async () => {
+      const onActionClick = vi.fn<() => void>();
+      await render(<ToastViewport />);
+
+      toast.reward('Nhận 50 xu', { actionLabel: 'Xem ví', onActionClick, autoHideMs: null });
+      await page.getByRole('button', { name: 'Xem ví' }).click();
+
+      expect(onActionClick).toHaveBeenCalledOnce();
+      await expect.element(page.getByText('Nhận 50 xu')).not.toBeInTheDocument();
+    });
   });
 });

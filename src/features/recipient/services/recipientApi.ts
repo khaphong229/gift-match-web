@@ -18,7 +18,7 @@ import type {
 /**
  * Lấy User ID đã lưu trong localStorage hoặc mặc định là 1.
  *
- * @returns User ID hiện tại hoặc mặc định là 1.
+ * @returns User ID đã lưu, hoặc 1 nếu không có.
  */
 export const getStoredUserId = (): number => {
   if (typeof window === 'undefined') {

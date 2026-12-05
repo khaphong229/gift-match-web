@@ -5,7 +5,6 @@
  * Mọi thao tác xóa ngân hàng hoặc xóa dòng nháp đều bắt buộc đi qua `AdminDeleteConfirmModal`.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, EmptyState, IconButton, SearchInput, Toast } from '@/components/ui';
@@ -70,7 +69,6 @@ const parseTriStateBoolean = (val: TriStateFilter): boolean | undefined => {
  * @returns Admin Banks view wrapped in `AdminBillingShell`.
  */
 export const AdminBanksView = () => {
-  const t = useTranslations('AdminBilling');
   const dispatch = useAppDispatch();
   const banksState = useAppSelector((state) => state.adminBilling.banks);
 
@@ -144,7 +142,7 @@ export const AdminBanksView = () => {
 
   return (
     <AdminBillingShell
-      title={t('banks_page_title')}
+      title="Quản lý ngân hàng hỗ trợ"
       onConfirmLocalDraft={handleConfirmLocalDraft}
       actions={
         <>
@@ -157,7 +155,7 @@ export const AdminBanksView = () => {
               setBulkOpen(true);
             }}
           >
-            {t('banks_bulk_open_btn')}
+            Nhập hàng loạt
           </Button>
           <Button
             variant="primary"
@@ -169,7 +167,7 @@ export const AdminBanksView = () => {
               setFormOpen(true);
             }}
           >
-            {t('banks_add_single_btn')}
+            Thêm ngân hàng
           </Button>
         </>
       }
@@ -177,8 +175,8 @@ export const AdminBanksView = () => {
       <Toast
         isOpen={banksState.lastBulkUpsertedCount !== null}
         variant="success"
-        title={t('banks_bulk_success_title')}
-        message={t('banks_bulk_success_desc', { count: banksState.lastBulkUpsertedCount ?? 0 })}
+        title="Hoàn tất nhập hàng loạt ngân hàng"
+        message={`Đã đồng bộ thành công ${banksState.lastBulkUpsertedCount ?? 0} bản ghi ngân hàng.`}
         onClose={() => {
           dispatch(clearAdminBanksBulkFeedback());
         }}
@@ -187,9 +185,9 @@ export const AdminBanksView = () => {
       <Toast
         isOpen={Boolean(banksState.error)}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={banksState.error ?? ''}
-        actionLabel={t('common_retry')}
+        actionLabel="Tải lại"
         onActionClick={() => {
           void dispatch(fetchAdminBanks(buildQuery()));
         }}
@@ -204,7 +202,7 @@ export const AdminBanksView = () => {
             <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
               <SearchInput
                 value={search}
-                placeholder={t('banks_search_placeholder')}
+                placeholder="Tìm theo mã BIN, mã ngân hàng, tên hoặc ghi chú..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -222,12 +220,12 @@ export const AdminBanksView = () => {
                   const v = e.target.value;
                   setEnabledFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
                 }}
-                aria-label={t('banks_flag_enabled')}
+                aria-label="Kích hoạt chung"
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('banks_filter_enabled_all')}</option>
-                <option value="TRUE">{t('banks_filter_enabled_true')}</option>
-                <option value="FALSE">{t('banks_filter_enabled_false')}</option>
+                <option value="ALL">Mọi trạng thái</option>
+                <option value="TRUE">Đang bật</option>
+                <option value="FALSE">Đang tắt</option>
               </select>
 
               <select
@@ -236,12 +234,12 @@ export const AdminBanksView = () => {
                   const v = e.target.value;
                   setWithdrawalFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
                 }}
-                aria-label={t('banks_flag_withdrawal')}
+                aria-label="Hỗ trợ rút tiền"
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('banks_filter_wd_all')}</option>
-                <option value="TRUE">{t('banks_filter_wd_true')}</option>
-                <option value="FALSE">{t('banks_filter_wd_false')}</option>
+                <option value="ALL">Mọi trạng thái rút tiền</option>
+                <option value="TRUE">Có hỗ trợ rút tiền</option>
+                <option value="FALSE">Không hỗ trợ rút tiền</option>
               </select>
             </div>
           </div>
@@ -249,7 +247,7 @@ export const AdminBanksView = () => {
       >
         {banksState.status === 'loading' && banksState.items.length === 0 && (
           <AdminTableStateBox>
-            <div className="h-40 animate-pulse rounded-2xl bg-[#EFECE6]" />
+            <div className="h-40 animate-pulse rounded-2xl bg-[#F3EFE6]" />
           </AdminTableStateBox>
         )}
 
@@ -258,9 +256,9 @@ export const AdminBanksView = () => {
             <EmptyState
               mascotVariant="empty"
               mascotSize={96}
-              title={t('banks_empty_title')}
-              description={t('banks_empty_desc')}
-              actionLabel={t('banks_add_single_btn')}
+              title="Chưa có ngân hàng hỗ trợ"
+              description="Không có ngân hàng nào khớp với bộ lọc hiện tại."
+              actionLabel="Thêm ngân hàng"
               onActionClick={() => {
                 setEditingBank(null);
                 setFormOpen(true);
@@ -274,66 +272,64 @@ export const AdminBanksView = () => {
             <table className={ADMIN_TABLE_CLASS}>
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('banks_field_bin')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('banks_col_bank')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('banks_col_capabilities')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('banks_col_source')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_version')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Mã BIN</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Ngân hàng</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Nghiệp vụ hỗ trợ</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Nguồn & cập nhật</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Phiên bản</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {banksState.items.map((bank) => (
-                  <tr key={bank.id || bank.bankBin} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={bank.id || bank.bankBin} className="hover:bg-[#FCF9F2]/60">
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
                     >
                       {bank.bankBin}
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} min-w-52`}>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-extrabold text-[#1C1F26]">{bank.bankCode}</span>
+                        <span className="font-extrabold text-[#23272D]">{bank.bankCode}</span>
                         <Badge variant={bank.enabled ? 'success' : 'neutral'}>
-                          {bank.enabled ? t('common_enabled') : t('common_disabled')}
+                          {bank.enabled ? 'Đang bật' : 'Đang tắt'}
                         </Badge>
                       </div>
-                      <p className="mt-0.5 text-xs font-medium text-[#5B6170]">
+                      <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
                         {bank.bankName}
                         {bank.shortName ? ` (${bank.shortName})` : ''}
                       </p>
                     </td>
                     <td
-                      aria-label={t('banks_col_capabilities')}
+                      aria-label="Nghiệp vụ hỗ trợ"
                       className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
                     >
                       <div className="flex flex-wrap gap-1.5">
                         <Badge variant={bank.supportsWithdrawal ? 'primary' : 'neutral'}>
-                          {bank.supportsWithdrawal
-                            ? t('banks_badge_wd_on')
-                            : t('banks_badge_wd_off')}
+                          {bank.supportsWithdrawal ? 'Rút tiền bật' : 'Rút tiền tắt'}
                         </Badge>
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#7D828A]`}
                     >
                       <div>{bank.provider || 'VIETQR'}</div>
                       <div className="text-[11px]">{formatDateTimeVi(bank.updatedAt)}</div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
                     >
                       v{bank.version}
                     </td>
                     <td
-                      aria-label={t('common_actions')}
+                      aria-label="Thao tác"
                       className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
                     >
                       <div className="flex flex-nowrap items-center justify-end gap-1.5">
                         <IconButton
                           icon="power"
                           variant={bank.enabled ? 'warning' : 'success'}
-                          label={bank.enabled ? t('common_turn_off') : t('common_turn_on')}
+                          label={bank.enabled ? 'Tắt' : 'Bật'}
                           onClick={() => {
                             handleQuickToggleEnabled(bank);
                           }}
@@ -341,7 +337,7 @@ export const AdminBanksView = () => {
                         <IconButton
                           icon="edit"
                           variant="primary"
-                          label={t('common_edit')}
+                          label="Chỉnh sửa"
                           onClick={() => {
                             dispatch(clearAdminModuleErrors());
                             setEditingBank(bank);
@@ -351,7 +347,7 @@ export const AdminBanksView = () => {
                         <IconButton
                           icon="trash"
                           variant="danger"
-                          label={t('common_delete')}
+                          label="Xóa"
                           onClick={() => {
                             dispatch(
                               requestAdminDeleteConfirm({

@@ -9,7 +9,6 @@
  * - Không tự cộng xu: người dùng nhấn trực tiếp vào linh vật sau khi đủ thời gian tương tác hợp lệ.
  */
 
-import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { CloseIcon, GigiMascot } from '@/components/icons';
@@ -332,10 +331,7 @@ const resolveSwipeEarnFlags = (swipe: SwipeEarnState) => {
  * @param swipe - Current swipe Redux sub-state.
  * @returns Short localized message, or `null` when no error is active.
  */
-const resolveGiftSwipeErrorHint = (
-  t: ReturnType<typeof useTranslations<'Wallet'>>,
-  swipe: SwipeEarnState,
-): string | null => {
+const resolveGiftSwipeErrorHint = (swipe: SwipeEarnState): string | null => {
   const errorCode = swipe.completeErrorCode ?? swipe.startErrorCode;
   const fallbackMessage = swipe.completeError ?? swipe.startError;
   if (!errorCode && !fallbackMessage) {
@@ -343,14 +339,14 @@ const resolveGiftSwipeErrorHint = (
   }
 
   const messageByCode: Partial<Record<EarnMediaErrorCode, string>> = {
-    VIEW_DURATION_TOO_SHORT: t('swipe_err_too_short'),
-    VIEW_SESSION_EXPIRED: t('swipe_err_expired'),
-    VIEW_ALREADY_REWARDED: t('swipe_err_already_rewarded'),
-    DAILY_PRODUCT_VIEW_QUOTA_EXCEEDED: t('swipe_err_quota_exceeded'),
+    VIEW_DURATION_TOO_SHORT: 'Thời gian tương tác chưa đủ theo ghi nhận của hệ thống.',
+    VIEW_SESSION_EXPIRED: 'Phiên xem quà đã hết hạn, đang mở phiên mới.',
+    VIEW_ALREADY_REWARDED: 'Món quà này đã được thưởng hôm nay.',
+    DAILY_PRODUCT_VIEW_QUOTA_EXCEEDED: 'Bạn đã dùng hết lượt thưởng lướt quà hôm nay.',
   };
   const mapped = errorCode ? messageByCode[errorCode] : undefined;
 
-  return mapped ?? fallbackMessage ?? t('swipe_err_title');
+  return mapped ?? fallbackMessage ?? 'Chưa thể cộng xu';
 };
 
 /**
@@ -360,21 +356,18 @@ const resolveGiftSwipeErrorHint = (
  * @param options - Rewarded/quota flags and remaining interaction seconds.
  * @returns Localized status hint text.
  */
-const resolveGiftMascotTapHint = (
-  t: ReturnType<typeof useTranslations<'Wallet'>>,
-  options: {
-    isRewarded: boolean;
-    isCapReached: boolean;
-    remainingSeconds: number;
-  },
-): string => {
+const resolveGiftMascotTapHint = (options: {
+  isRewarded: boolean;
+  isCapReached: boolean;
+  remainingSeconds: number;
+}): string => {
   if (options.isRewarded) {
-    return t('swipe_status_rewarded');
+    return 'Đã nhận xu cho món quà này';
   }
   if (options.isCapReached) {
-    return t('swipe_cap_reached_short');
+    return 'Đã hết lượt nhận xu hôm nay';
   }
-  return t('swipe_status_remaining', { seconds: options.remainingSeconds });
+  return `Còn ${options.remainingSeconds} giây tương tác`;
 };
 
 /**
@@ -384,15 +377,12 @@ const resolveGiftMascotTapHint = (
  * @param pauseReason - Active pause reason (`'idle'`, `'hidden'`, or `null`).
  * @returns Localized pause hint, or `null` when actively counting.
  */
-const resolveGiftPauseHint = (
-  t: ReturnType<typeof useTranslations<'Wallet'>>,
-  pauseReason: SwipePauseReason,
-): string | null => {
+const resolveGiftPauseHint = (pauseReason: SwipePauseReason): string | null => {
   if (pauseReason === 'idle') {
-    return t('swipe_status_paused_idle');
+    return 'Tạm dừng · Chạm để tiếp tục';
   }
   if (pauseReason === 'hidden') {
-    return t('swipe_status_paused_hidden');
+    return 'Tạm dừng khi rời màn hình';
   }
   return null;
 };
@@ -404,27 +394,19 @@ const resolveGiftPauseHint = (
  * @param options - Cap flag, reward coin, remaining seconds, and daily turn counters.
  * @returns Localized HUD status pill text.
  */
-const resolveGiftSwipeHudText = (
-  t: ReturnType<typeof useTranslations<'Wallet'>>,
-  options: {
-    isCapReached: boolean;
-    rewardCoin: number;
-    remainingSeconds: number;
-    rewardedTodayCount: number;
-    dailyRewardCap: number;
-  },
-): string => {
+const resolveGiftSwipeHudText = (options: {
+  isCapReached: boolean;
+  rewardCoin: number;
+  remainingSeconds: number;
+  rewardedTodayCount: number;
+  dailyRewardCap: number;
+}): string => {
   const cap = Math.max(1, options.dailyRewardCap);
   if (options.isCapReached) {
-    return t('swipe_hud_cap_reached', { cap });
+    return `Đã nhận đủ ${cap}/${cap} lượt hôm nay`;
   }
   const currentTurn = Math.min(cap, Math.max(1, options.rewardedTodayCount + 1));
-  return t('swipe_hud_counting', {
-    coins: Math.max(0, options.rewardCoin),
-    seconds: options.remainingSeconds,
-    turn: currentTurn,
-    cap,
-  });
+  return `+${Math.max(0, options.rewardCoin)} xu · ${options.remainingSeconds}s · Lượt ${currentTurn}/${cap}`;
 };
 
 /**
@@ -438,8 +420,6 @@ const GiftSwipeEmptyOrLoadingState = (props: {
   isPreparingOrder?: boolean;
   onReload: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (
     props.isPreparingOrder ||
     props.swipe.productsStatus === 'loading' ||
@@ -448,7 +428,7 @@ const GiftSwipeEmptyOrLoadingState = (props: {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
         <div className="h-12 w-12 animate-spin rounded-full border-3 border-white/20 border-t-[#F2B544]" />
-        <p className="text-sm font-semibold text-white/80">{t('swipe_loading_products')}</p>
+        <p className="text-sm font-semibold text-white/80">Đang tải gợi ý quà...</p>
       </div>
     );
   }
@@ -457,13 +437,13 @@ const GiftSwipeEmptyOrLoadingState = (props: {
     <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
       <GigiMascot variant="empty" size={96} />
       <div>
-        <p className="text-base font-extrabold text-white">{t('swipe_empty_title')}</p>
+        <p className="text-base font-extrabold text-white">Chưa có quà để lướt</p>
         <p className="mt-1 text-xs leading-relaxed font-medium text-white/70">
-          {props.swipe.productsError ?? t('swipe_empty_desc')}
+          {props.swipe.productsError ?? 'Danh mục quà đang được cập nhật.'}
         </p>
       </div>
       <Button variant="accent" size="sm" onClick={props.onReload}>
-        {t('swipe_reload_action')}
+        Tải lại
       </Button>
     </div>
   );
@@ -516,7 +496,7 @@ const GiftSwipeFeedTrack = (props: {
         const isNearby = Math.abs(index - props.activeIndex) <= 1;
 
         if (!isNearby) {
-          return <div key={product.productId} className="h-full w-full shrink-0 bg-[#0D0F14]" />;
+          return <div key={product.productId} className="h-full w-full shrink-0 bg-[#23272D]" />;
         }
 
         const isRewarded = props.rewardedProductIds.includes(product.productId);
@@ -700,8 +680,6 @@ const OpenGiftSwipeModal = (props: {
   onClose: () => void;
   onClaimSucceeded: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-  const tCommon = useTranslations('CommonUI');
   const dispatch = useAppDispatch();
 
   const [modalSessionId] = useReducer(
@@ -907,7 +885,7 @@ const OpenGiftSwipeModal = (props: {
     }
 
     showTransientHint(
-      resolveGiftMascotTapHint(t, {
+      resolveGiftMascotTapHint({
         isRewarded: isActiveRewarded,
         isCapReached,
         remainingSeconds,
@@ -931,9 +909,9 @@ const OpenGiftSwipeModal = (props: {
     );
   };
 
-  const errorHint = resolveGiftSwipeErrorHint(t, swipe);
-  const pauseHint = isPausedNow ? resolveGiftPauseHint(t, progress.pauseReason) : null;
-  const hudText = resolveGiftSwipeHudText(t, {
+  const errorHint = resolveGiftSwipeErrorHint(swipe);
+  const pauseHint = isPausedNow ? resolveGiftPauseHint(progress.pauseReason) : null;
+  const hudText = resolveGiftSwipeHudText({
     isCapReached,
     rewardCoin: swipe.rewardCoin,
     remainingSeconds,
@@ -947,7 +925,7 @@ const OpenGiftSwipeModal = (props: {
       <button
         type="button"
         tabIndex={-1}
-        aria-label={tCommon('close')}
+        aria-label="Đóng"
         onClick={props.onClose}
         className="fixed inset-0 cursor-pointer bg-black/85 backdrop-blur-sm"
       />
@@ -955,8 +933,8 @@ const OpenGiftSwipeModal = (props: {
       <dialog
         open
         aria-modal="true"
-        aria-label={t('swipe_modal_title')}
-        className="relative z-10 m-0 h-dvh w-screen overflow-hidden border-0 bg-[#0D0F14] p-0 text-white select-none sm:aspect-9/16 sm:h-[min(92dvh,860px)] sm:w-auto sm:rounded-[28px] sm:border sm:border-white/15 sm:shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
+        aria-label="Lướt quà, nhận xu"
+        className="relative z-10 m-0 h-dvh w-screen overflow-hidden border-0 bg-[#23272D] p-0 text-white select-none sm:aspect-9/16 sm:h-[min(92dvh,860px)] sm:w-auto sm:rounded-[28px] sm:border sm:border-white/15 sm:shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
       >
         <button
           type="button"
@@ -964,7 +942,7 @@ const OpenGiftSwipeModal = (props: {
             event.stopPropagation();
           }}
           onClick={props.onClose}
-          aria-label={tCommon('close')}
+          aria-label="Đóng"
           className="absolute top-3.5 right-3.5 z-30 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/75 active:scale-95"
         >
           <CloseIcon size={18} />
@@ -977,7 +955,7 @@ const OpenGiftSwipeModal = (props: {
             isPaused={isPausedNow}
             progressStepMs={SWIPE_TICK_MS}
             coinReward={swipe.rewardCoin}
-            watchingAriaLabel={t('swipe_mascot_aria_watching')}
+            watchingAriaLabel="Tiến độ lướt quà nhận xu"
             eligibleToClaim={isEligibleNow}
             isRewarded={isActiveRewarded}
             isClaiming={swipe.completeStatus === 'loading'}

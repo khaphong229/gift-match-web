@@ -1,8 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { SparkleIcon, TrashIcon } from '@/components/icons';
+import { TrashIcon } from '@/components/icons';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { deleteEventThunk, openEditModal } from '../slices/calendarSlice';
 import type { ReminderEvent } from '../types';
@@ -150,15 +149,21 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
 
   return (
     <aside className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 rounded-[24px] border border-[#DAD6CE] bg-white p-6 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
-        <h2 className="text-[22px] leading-6 font-bold tracking-[-0.02em] text-[#1C1F26]">
-          Sắp tới
-        </h2>
+      <div className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[22px] leading-6 font-bold tracking-[-0.02em] text-[#23272D]">
+            Sắp tới
+          </h2>
+        </div>
 
         {items.length === 0 ? (
-          <p className="text-sm font-medium text-[#5B6170]">Chưa có sự kiện nào trong tháng này.</p>
+          <div className="flex flex-col items-center gap-2 py-4 text-center">
+            <p className="text-sm font-medium text-[#7D828A]">
+              Chưa có sự kiện nào trong tháng này.
+            </p>
+          </div>
         ) : (
-          <div className="flex max-h-[calc(100vh-250px)] flex-col divide-y divide-[#EFECE6] overflow-y-auto pr-1">
+          <div className="flex max-h-[calc(100vh-250px)] flex-col divide-y divide-[#F3EFE6] overflow-y-auto pr-1">
             {items.map((item, index) => {
               const monthLabel = `THG ${item.month}`;
               const dayStr = String(item.day).padStart(2, '0');
@@ -172,33 +177,19 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                 <div key={item.id} className="group py-3.5 first:pt-0 last:pb-0">
                   <div className="flex items-start gap-3">
                     {/* Calendar Mini Card */}
-                    <div className="w-[60px] shrink-0 overflow-hidden rounded-[16px] border border-[#DAD6CE] bg-white text-center shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
-                      <div className="border-b border-[#DAD6CE] bg-[#8FD3C7] text-[11px] leading-5 font-bold tracking-[0.08em] text-[#1C1F26]">
+                    <div className="w-[60px] shrink-0 overflow-hidden rounded-[16px] border border-[#ECE6DA] bg-white text-center shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]">
+                      <div className="border-b border-[#ECE6DA] bg-[#FDE8E1] text-[11px] leading-5 font-bold tracking-[0.08em] text-[#23272D]">
                         {monthLabel}
                       </div>
-                      <div className="text-[26px] leading-9 font-bold text-[#1C1F26]">{dayStr}</div>
+                      <div className="text-[26px] leading-9 font-bold text-[#23272D]">{dayStr}</div>
                     </div>
 
                     {/* Event Details */}
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      {item.kind === 'event' ? (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => {
-                            handleEdit(item.event);
-                          }}
-                          title="Bấm để chỉnh sửa sự kiện"
-                          className="text-left text-[15px] leading-[21px] font-bold break-words text-[#1C1F26] transition-colors hover:text-[#0E7C6B] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {item.recipientName || item.title}
-                        </button>
-                      ) : (
-                        <span className="text-[15px] leading-[21px] font-bold break-words text-[#1C1F26]">
-                          {item.title}
-                        </span>
-                      )}
-                      <div className="text-[13px] leading-[18px] font-semibold break-words text-[#5B6170]">
+                      <span className="text-left text-[15px] leading-[21px] font-bold break-words text-[#23272D]">
+                        {item.recipientName || item.title}
+                      </span>
+                      <div className="text-[13px] leading-[18px] font-semibold break-words text-[#7D828A]">
                         {item.kind === 'special'
                           ? `${item.recipientName ? `Dành cho: ${item.recipientName} · ` : ''}${daysLeftText}`
                           : `${item.title.includes('Sinh nhật') ? 'Sinh nhật' : item.title} · ${daysLeftText}`}
@@ -208,14 +199,17 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                     {/* Action Buttons */}
                     {item.kind === 'event' && (
                       <div className="flex shrink-0 items-center gap-1.5">
-                        <Link
-                          href={`/trang-chu?recipientId=${item.event.recipientId}`}
-                          className="inline-flex h-8 items-center justify-center gap-1 rounded-full bg-[#0E7C6B] px-3 text-[12px] font-bold text-white shadow-sm transition-colors hover:bg-[#0A5F52]"
-                          title="Gợi ý quà tặng cho dịp này"
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => {
+                            handleEdit(item.event);
+                          }}
+                          className="inline-flex h-8 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-3 text-[12px] font-bold text-[#23272D] shadow-xs transition-colors hover:border-[#EF6B5B] hover:text-[#EF6B5B] disabled:cursor-not-allowed disabled:opacity-60"
+                          title="Chỉnh sửa sự kiện"
                         >
-                          <SparkleIcon size={12} />
-                          <span>Gợi ý</span>
-                        </Link>
+                          Sửa
+                        </button>
 
                         {item.event.id > 0 && (
                           <div
@@ -231,7 +225,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                               onClick={() => {
                                 setConfirmingDeleteEventId(item.event.id);
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-all group-hover:opacity-100 hover:bg-[#FCE8E2] hover:text-[#B5432C] disabled:cursor-not-allowed disabled:opacity-60"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7D828A] transition-all hover:bg-[#FDE8E1] hover:text-[#D95D4C] disabled:cursor-not-allowed disabled:opacity-60"
                               title="Xóa sự kiện"
                             >
                               <TrashIcon size={14} />
@@ -239,12 +233,12 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                             {isConfirmingDelete && (
                               <fieldset
                                 id={`delete-tooltip-${item.event.id}`}
-                                className={`absolute right-0 z-30 flex w-[228px] flex-col gap-2 rounded-2xl border border-[#F0D5D0] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)] ${
+                                className={`absolute right-0 z-30 flex w-[228px] flex-col gap-2 rounded-2xl border border-[#FDE8E1] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)] ${
                                   index === 0 ? 'top-full mt-2' : 'bottom-full mb-2'
                                 }`}
                               >
                                 <legend className="sr-only">Xác nhận xóa {item.title}</legend>
-                                <span className="text-[12px] font-semibold text-[#7C3022]">
+                                <span className="text-[12px] font-semibold text-[#D95D4C]">
                                   Xóa sự kiện này?
                                 </span>
                                 <div className="flex justify-end gap-2">
@@ -254,7 +248,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                                     onClick={() => {
                                       setConfirmingDeleteEventId(null);
                                     }}
-                                    className="rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1C1F26] disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#23272D] disabled:cursor-not-allowed disabled:opacity-60"
                                   >
                                     Hủy
                                   </button>
@@ -264,7 +258,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                                     onClick={() => {
                                       void handleConfirmDelete(item.event.id);
                                     }}
-                                    className="rounded-full bg-[#B5432C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="rounded-full bg-[#D95D4C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                                   >
                                     {isDeleting ? 'Đang xóa...' : 'Xóa'}
                                   </button>

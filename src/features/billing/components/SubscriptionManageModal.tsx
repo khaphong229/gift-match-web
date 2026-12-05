@@ -4,11 +4,10 @@
  * SubscriptionManageModal & SubscriptionManageContent — Hộp thoại và nội dung dùng chung
  * cho Quản lý gói thành viên, gia hạn qua QR payOS và lịch sử thanh toán (M09).
  *
- * Dùng trực tiếp trong `Modal` trên `/goi-cao-cap`, `/dashboard/user-profile`, `/thanh-toan`,
+ * Dùng trực tiếp trong `Modal` trên `/goi-cao-cap`, `/tai-khoan`, `/thanh-toan`,
  * đồng thời tái sử dụng cho trang `/quan-ly-goi` mà không nhân bản logic.
  */
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -94,24 +93,22 @@ const resolveRenewPlanCode = (options: {
  * @returns Styled `Badge` element.
  */
 const PaymentStatusBadge = (props: { paymentStatus: PaymentStatus }) => {
-  const t = useTranslations('Billing');
-
   if (props.paymentStatus === 'completed') {
-    return <Badge variant="primary">{t('sub_status_completed')}</Badge>;
+    return <Badge variant="success">Thành công</Badge>;
   }
   if (props.paymentStatus === 'pending') {
-    return <Badge variant="warning">{t('sub_status_pending')}</Badge>;
+    return <Badge variant="warning">Chờ thanh toán</Badge>;
   }
   if (props.paymentStatus === 'reconciling') {
-    return <Badge variant="warning">{t('sub_status_reconciling')}</Badge>;
+    return <Badge variant="warning">Chờ đối soát</Badge>;
   }
   if (props.paymentStatus === 'invalid_content') {
-    return <Badge variant="error">{t('sub_status_invalid_content')}</Badge>;
+    return <Badge variant="error">Sai nội dung</Badge>;
   }
   if (props.paymentStatus === 'rejected') {
-    return <Badge variant="error">{t('sub_status_rejected')}</Badge>;
+    return <Badge variant="error">Từ chối</Badge>;
   }
-  return <Badge variant="neutral">{t('sub_status_expired')}</Badge>;
+  return <Badge variant="neutral">Hết hạn QR</Badge>;
 };
 
 /**
@@ -127,16 +124,14 @@ const CurrentPlanPrimaryAction = (props: {
   onCloseModal?: () => void;
   onExplorePlans?: () => void;
 }) => {
-  const t = useTranslations('Billing');
-
   if (props.isExpiredForRenewal) {
     return (
       <Link
         href={`/thanh-toan?planCode=${encodeURIComponent(props.renewPlanCode)}&renew=1`}
         onClick={props.onCloseModal}
-        className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+        className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
       >
-        {t('sub_renew_qr_btn')}
+        Gia hạn gói qua QR
       </Link>
     );
   }
@@ -150,9 +145,9 @@ const CurrentPlanPrimaryAction = (props: {
       <button
         type="button"
         onClick={props.onExplorePlans}
-        className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+        className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
       >
-        {t('sub_upgrade_pro_cta')}
+        Xem các gói Premium
       </button>
     );
   }
@@ -161,9 +156,9 @@ const CurrentPlanPrimaryAction = (props: {
     <Link
       href="/goi-cao-cap"
       onClick={props.onCloseModal}
-      className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+      className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
     >
-      {t('sub_upgrade_pro_cta')}
+      Xem các gói Premium
     </Link>
   );
 };
@@ -187,14 +182,13 @@ const CurrentSubscriptionCard = (props: {
   onCloseModal?: () => void;
   onExplorePlans?: () => void;
 }) => {
-  const t = useTranslations('Billing');
   const showPaidControls =
     props.isPaidActive &&
     (props.effectiveSubscription.planId === 'monthly' ||
       props.effectiveSubscription.status === 'active');
 
   const cardSurfaceClass = props.isModal
-    ? 'rounded-2xl border border-[#E2DED6] bg-[#FAF8F4]/70 p-5 sm:p-6'
+    ? 'rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2]/70 p-5 sm:p-6'
     : CLIENT_BILLING_CARD_CLASS;
 
   return (
@@ -204,24 +198,25 @@ const CurrentSubscriptionCard = (props: {
           <FeatureIcon name="gift-card" size={60} className="shrink-0" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold tracking-[0.12em] text-[#0E7C6B] uppercase">
-                {t('sub_current_eyebrow')}
+              <span className="text-xs font-extrabold tracking-[0.12em] text-[#EF6B5B] uppercase">
+                GÓI HIỆN TẠI
               </span>
               {props.effectiveSubscription.status === 'canceled' && (
-                <Badge variant="warning">{t('sub_status_canceled_badge')}</Badge>
+                <Badge variant="warning">Đã hủy gia hạn</Badge>
               )}
             </div>
-            <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#1C1F26] sm:text-2xl">
+            <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl">
               {props.planHeading}
             </h3>
-            <p className="mt-1 text-sm font-medium text-[#5B6170] sm:text-[15px]">
-              {props.formattedExpiresAt
-                ? t.rich('sub_expires_desc', {
-                    date: () => (
-                      <b className="font-bold text-[#1C1F26]">{props.formattedExpiresAt}</b>
-                    ),
-                  })
-                : t('sub_free_desc')}
+            <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-[15px]">
+              {props.formattedExpiresAt ? (
+                <>
+                  {'Hiệu lực đến '}
+                  <b className="font-bold text-[#23272D]">{props.formattedExpiresAt}</b>
+                </>
+              ) : (
+                'Nâng cấp lên Premium để tắt quảng cáo, mở khóa gợi ý AI chuyên sâu và nhận thêm 500 Gift Coin mỗi tháng.'
+              )}
             </p>
           </div>
         </div>
@@ -241,9 +236,9 @@ const CurrentSubscriptionCard = (props: {
             <Link
               href="/thanh-toan?planCode=PRO_YEARLY"
               onClick={props.onCloseModal}
-              className="inline-flex h-10.5 items-center justify-center rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#E0A334]"
+              className="inline-flex h-10.5 items-center justify-center rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#D95D4C]"
             >
-              {t('sub_upgrade_yearly_cta')}
+              Đổi sang gói Năm · tiết kiệm 33%
             </Link>
           )}
           {props.effectiveSubscription.status === 'active' && (
@@ -253,7 +248,7 @@ const CurrentSubscriptionCard = (props: {
               isLoading={props.isLoading}
               onClick={props.onCancelPlan}
             >
-              {t('sub_cancel_btn')}
+              Hủy gói
             </Button>
           )}
         </div>
@@ -275,27 +270,26 @@ const PaymentHistoryTableCard = (props: {
   resolveMethodLabel: (method: PaymentMethod) => string;
   onExplorePlans: () => void;
 }) => {
-  const t = useTranslations('Billing');
   const cardSurfaceClass = props.isModal
-    ? 'rounded-2xl border border-[#DAD6CE] bg-white'
-    : 'rounded-[28px] border border-[#DAD6CE] bg-white shadow-[0_8px_28px_rgba(28,31,38,0.06)]';
+    ? 'rounded-2xl border border-[#ECE6DA] bg-white'
+    : 'rounded-[28px] border border-[#ECE6DA] bg-white shadow-[0_8px_28px_rgba(28,31,38,0.06)]';
 
   return (
     <section className={`w-full min-w-0 overflow-hidden ${cardSurfaceClass}`}>
-      <div className="border-b border-[#E2DED6] bg-[#FAF8F4]/60 px-5 py-4 sm:px-6">
-        <h3 className="text-lg font-extrabold tracking-tight text-[#1C1F26] sm:text-xl">
-          {t('sub_history_title')}
+      <div className="border-b border-[#ECE6DA] bg-[#FCF9F2]/60 px-5 py-4 sm:px-6">
+        <h3 className="text-lg font-extrabold tracking-tight text-[#23272D] sm:text-xl">
+          Lịch sử thanh toán
         </h3>
       </div>
 
       {props.transactions.length === 0 ? (
         <div className="p-6 sm:p-8">
           <EmptyState
-            title={t('sub_history_empty_title')}
-            description={t('sub_history_empty_desc')}
+            title="Chưa có giao dịch thanh toán"
+            description="Lịch sử nâng cấp gói Premium và hóa đơn đối soát sẽ hiển thị tại đây."
             mascotVariant="coin"
             mascotSize={120}
-            actionLabel={t('sub_upgrade_pro_cta')}
+            actionLabel="Xem các gói Premium"
             onActionClick={props.onExplorePlans}
             className="border-dashed py-8 shadow-none"
           />
@@ -304,43 +298,43 @@ const PaymentHistoryTableCard = (props: {
         <div className="w-full overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm sm:text-[15px]">
             <thead>
-              <tr className="border-b border-[#E2DED6] bg-[#F7F5F0]/85 text-xs font-bold tracking-wider text-[#5B6170] uppercase">
+              <tr className="border-b border-[#ECE6DA] bg-[#FCF9F2]/85 text-xs font-bold tracking-wider text-[#7D828A] uppercase">
                 <th scope="col" className="px-4 py-3.5 whitespace-nowrap first:pl-5 sm:first:pl-6">
-                  {t('sub_col_date')}
+                  NGÀY
                 </th>
                 <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
-                  {t('sub_col_plan')}
+                  GÓI
                 </th>
                 <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
-                  {t('sub_col_method')}
+                  PHƯƠNG THỨC
                 </th>
                 <th scope="col" className="px-4 py-3.5 text-right whitespace-nowrap">
-                  {t('sub_col_amount')}
+                  SỐ TIỀN
                 </th>
                 <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
-                  {t('sub_col_status')}
+                  TRẠNG THÁI
                 </th>
                 <th
                   scope="col"
                   className="px-4 py-3.5 text-right whitespace-nowrap last:pr-5 sm:last:pr-6"
                 >
-                  <span className="sr-only">{t('sub_invoice_link')}</span>
+                  <span className="sr-only">Hóa đơn</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFECE6]">
+            <tbody className="divide-y divide-[#F3EFE6]">
               {props.transactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-[#F7F5F0]/60">
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#1C1F26] first:pl-5 sm:first:pl-6">
+                <tr key={tx.id} className="hover:bg-[#FCF9F2]/60">
+                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#23272D] first:pl-5 sm:first:pl-6">
                     {tx.createdAt}
                   </td>
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#1C1F26]">
+                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#23272D]">
                     {props.resolvePlanHeading(tx.planId)}
                   </td>
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#5B6170]">
+                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#7D828A]">
                     {props.resolveMethodLabel(tx.method)}
                   </td>
-                  <td className="px-4 py-3.5 text-right align-middle font-bold whitespace-nowrap text-[#1C1F26]">
+                  <td className="px-4 py-3.5 text-right align-middle font-bold whitespace-nowrap text-[#23272D]">
                     {formatCurrencyVnd(tx.amountVnd)}
                   </td>
                   <td className="px-4 py-3.5 align-middle whitespace-nowrap">
@@ -352,13 +346,13 @@ const PaymentHistoryTableCard = (props: {
                         <IconButton
                           icon="file-text"
                           variant="primary"
-                          label={t('sub_invoice_link')}
+                          label="Hóa đơn"
                           href={tx.invoiceUrl}
                           target="_blank"
                         />
                       </div>
                     ) : (
-                      <span className="text-[#A9AEB8]">—</span>
+                      <span className="text-[#7D828A]">—</span>
                     )}
                   </td>
                 </tr>
@@ -369,6 +363,22 @@ const PaymentHistoryTableCard = (props: {
       )}
     </section>
   );
+};
+
+/**
+ * Maps payment method code to its Vietnamese display label.
+ *
+ * @param method - Payment method enum value.
+ * @returns Vietnamese payment method label.
+ */
+const resolveMethodLabel = (method: PaymentMethod) => {
+  if (method === 'ewallet') {
+    return 'Ví điện tử';
+  }
+  if (method === 'card') {
+    return 'Thẻ ngân hàng';
+  }
+  return 'Chuyển khoản';
 };
 
 /**
@@ -383,7 +393,6 @@ export const SubscriptionManageContent = (props: {
   onCloseModal?: () => void;
   onExplorePlans?: () => void;
 }) => {
-  const t = useTranslations('Billing');
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { user } = useAuth();
@@ -443,22 +452,12 @@ export const SubscriptionManageContent = (props: {
       return effectiveSubscription.planName;
     }
     if (planId === 'monthly') {
-      return t('sub_plan_monthly_heading');
+      return 'GiftMatch Premium · Tháng';
     }
     if (planId === 'yearly') {
-      return t('sub_plan_yearly_heading');
+      return 'GiftMatch Premium · Năm';
     }
-    return t('sub_plan_free_heading');
-  };
-
-  const resolveMethodLabel = (method: PaymentMethod) => {
-    if (method === 'ewallet') {
-      return t('sub_method_ewallet');
-    }
-    if (method === 'card') {
-      return t('sub_method_card');
-    }
-    return t('sub_method_vietqr');
+    return 'GiftMatch Miễn phí';
   };
 
   const handleCancelPlan = async () => {
@@ -478,7 +477,7 @@ export const SubscriptionManageContent = (props: {
   };
 
   const policySurfaceClass = isModal
-    ? 'rounded-2xl border border-[#E2DED6] bg-[#FAF8F4]/70 p-4 sm:p-5'
+    ? 'rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2]/70 p-4 sm:p-5'
     : CLIENT_BILLING_CARD_CLASS;
 
   return (
@@ -486,7 +485,7 @@ export const SubscriptionManageContent = (props: {
       <Toast
         isOpen={status === 'failed' && Boolean(errorMessage)}
         variant="info"
-        title={t('error_banner_title')}
+        title="Thông báo đồng bộ thanh toán"
         message={errorMessage ?? ''}
         onClose={() => {
           dispatch(clearBillingError());
@@ -519,11 +518,12 @@ export const SubscriptionManageContent = (props: {
 
       <section className={policySurfaceClass}>
         <div className="flex items-start gap-3">
-          <AppIcon name="info" size={19} className="mt-0.5 shrink-0 text-[#5B6170]" />
-          <p className="text-sm leading-relaxed font-medium text-[#5B6170]">
-            {t.rich('sub_cancel_policy', {
-              bold: (chunks) => <b className="font-bold text-[#1C1F26]">{chunks}</b>,
-            })}
+          <AppIcon name="info" size={19} className="mt-0.5 shrink-0 text-[#7D828A]" />
+          <p className="text-sm leading-relaxed font-medium text-[#7D828A]">
+            <b className="font-bold text-[#23272D]">Chính sách hết hạn &amp; hủy gói:</b>
+            {
+              ' GiftMatch không tự động trích nợ. Bạn vẫn dùng đầy đủ quyền lợi đến hết chu kỳ đã thanh toán và nhận email nhắc gia hạn trước 3 ngày; nếu chưa gia hạn khi hết hạn, tài khoản sẽ tự chuyển về gói FREE. Gift Coin đã nhận vẫn được giữ nguyên.'
+            }
           </p>
         </div>
       </section>
@@ -541,16 +541,12 @@ export const SubscriptionManageModal = (props: {
   isOpen: boolean;
   onClose: () => void;
   onExplorePlans?: () => void;
-}) => {
-  const t = useTranslations('Billing');
-
-  return (
-    <Modal isOpen={props.isOpen} onClose={props.onClose} size="xl" title={t('sub_title')}>
-      <SubscriptionManageContent
-        isModal
-        onCloseModal={props.onClose}
-        onExplorePlans={props.onExplorePlans}
-      />
-    </Modal>
-  );
-};
+}) => (
+  <Modal isOpen={props.isOpen} onClose={props.onClose} size="xl" title="Quản lý gói & gia hạn">
+    <SubscriptionManageContent
+      isModal
+      onCloseModal={props.onClose}
+      onExplorePlans={props.onExplorePlans}
+    />
+  </Modal>
+);

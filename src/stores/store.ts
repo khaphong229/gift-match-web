@@ -3,6 +3,7 @@ import { adminBillingReducer } from '@/features/admin-billing/slices/adminBillin
 import { authReducer } from '@/features/auth/slices/authSlice';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
+import { catalogReducer } from '@/features/catalog/slices/catalogSlice';
 import { counterReducer } from '@/features/counter/slices/counterSlice';
 import { matchingReducer } from '@/features/matching/slices/matchingSlice';
 import { notificationReducer } from '@/features/notification/slices/notificationSlice';
@@ -17,6 +18,7 @@ const rootReducer = combineReducers({
   auth: authReducer,
   billing: billingReducer,
   calendar: calendarReducer,
+  catalog: catalogReducer,
   counter: counterReducer,
   recipient: recipientReducer,
   matching: matchingReducer,

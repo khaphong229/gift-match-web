@@ -10,7 +10,6 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { AppIcon } from '@/components/icons';
@@ -86,13 +85,32 @@ export const BankMonogramBadge = (props: { bankName: string; isDisabled?: boolea
     <span
       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-[11px] font-extrabold ${
         props.isDisabled
-          ? 'border-[#E2DED6] bg-[#EFECE6] text-[#5B6170]'
-          : 'border-[#B5DAC3] bg-[#E2F1EE] text-[#0E7C6B]'
+          ? 'border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A]'
+          : 'border-[#ECE6DA] bg-[#FDE8E1] text-[#EF6B5B]'
       }`}
     >
       {letters}
     </span>
   );
+};
+
+/**
+ * Maps a bank verification status to its Vietnamese label.
+ *
+ * @param status - Bank verification status enum.
+ * @returns Vietnamese status label.
+ */
+const resolveVerificationLabel = (status: BankVerificationStatus): string => {
+  if (status === 'VERIFIED') {
+    return 'Đã xác minh';
+  }
+  if (status === 'PENDING_PROVIDER') {
+    return 'Chờ đối soát';
+  }
+  if (status === 'FAILED') {
+    return 'Xác minh lỗi';
+  }
+  return 'Chưa xác minh';
 };
 
 /**
@@ -113,30 +131,16 @@ const BankAccountListCard = (props: {
   onCancelDelete: () => void;
   onConfirmDelete: (input: DeleteBankAccountInput) => void;
 }) => {
-  const t = useTranslations('Wallet');
   const isDisabled = props.item.status === 'DISABLED';
   const binText = resolveBankBinDisplay(props.item);
   const canVerify =
     !isDisabled && props.onVerifyBank !== undefined && props.item.verificationStatus !== 'VERIFIED';
   const isFailedVerification = props.item.verificationStatus === 'FAILED';
 
-  const resolveVerificationLabel = (status: BankVerificationStatus): string => {
-    if (status === 'VERIFIED') {
-      return t('wd_bank_verify_verified');
-    }
-    if (status === 'PENDING_PROVIDER') {
-      return t('wd_bank_verify_pending');
-    }
-    if (status === 'FAILED') {
-      return t('wd_bank_verify_failed');
-    }
-    return t('wd_bank_verify_unverified');
-  };
-
   return (
     <div
       className={`rounded-3xl border p-4 transition-all ${
-        isDisabled ? 'border-[#E2DED6] bg-[#FAF8F4] opacity-75' : 'border-[#E2DED6] bg-white'
+        isDisabled ? 'border-[#ECE6DA] bg-[#FCF9F2] opacity-75' : 'border-[#ECE6DA] bg-white'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -145,20 +149,20 @@ const BankAccountListCard = (props: {
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h4 className="text-sm font-extrabold text-[#1C1F26] sm:text-base">
+              <h4 className="text-sm font-extrabold text-[#23272D] sm:text-base">
                 {props.item.bankName}
               </h4>
               <Badge variant={resolveBankVerificationBadgeVariant(props.item.verificationStatus)}>
                 {resolveVerificationLabel(props.item.verificationStatus)}
               </Badge>
-              {isDisabled && <Badge variant="neutral">{t('wd_bank_status_disabled')}</Badge>}
+              {isDisabled && <Badge variant="neutral">Đã ngừng dùng</Badge>}
             </div>
 
-            <p className="mt-1 font-mono text-sm font-bold tracking-wider text-[#1C1F26]">
+            <p className="mt-1 font-mono text-sm font-bold tracking-wider text-[#23272D]">
               {props.item.maskedAccount}
             </p>
-            <p className="mt-0.5 text-xs font-semibold text-[#5B6170]">
-              {props.item.accountName} · {t('wd_bank_bin_badge', { bin: binText })}
+            <p className="mt-0.5 text-xs font-semibold text-[#7D828A]">
+              {props.item.accountName} · {`BIN ${binText}`}
             </p>
           </div>
         </div>
@@ -171,13 +175,13 @@ const BankAccountListCard = (props: {
                 size="sm"
                 disabled={props.isDeleting || (props.isAnyVerifying && !props.isVerifying)}
                 isLoading={props.isVerifying}
-                loadingText={t('wd_bank_verifying_loading')}
+                loadingText="Đang xác minh..."
                 leftIcon={<AppIcon name={isFailedVerification ? 'refresh' : 'check'} size={15} />}
                 onClick={() => {
                   props.onVerifyBank?.(props.item.id);
                 }}
               >
-                {isFailedVerification ? t('wd_bank_reverify_btn') : t('wd_bank_verify_btn')}
+                {isFailedVerification ? 'Xác minh lại' : 'Xác minh'}
               </Button>
             )}
 
@@ -190,18 +194,18 @@ const BankAccountListCard = (props: {
                 props.onRequestDelete(props.item.id);
               }}
             >
-              {isDisabled ? t('wd_bank_permanent_delete_btn') : t('wd_bank_remove_btn')}
+              {isDisabled ? 'Xóa vĩnh viễn' : 'Gỡ'}
             </Button>
           </div>
         )}
       </div>
 
       {props.isConfirmingDelete && (
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#F2C6BD] bg-[#FCE8E2]/65 px-3.5 py-2.5">
-          <span className="text-xs font-semibold text-[#C2321F]">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/65 px-3.5 py-2.5">
+          <span className="text-xs font-semibold text-[#C83E3B]">
             {isDisabled
-              ? t('wd_bank_confirm_permanent_delete_prompt')
-              : t('wd_bank_confirm_remove_prompt')}
+              ? 'Xác nhận xóa vĩnh viễn tài khoản ngân hàng này khỏi danh sách?'
+              : 'Ngừng sử dụng tài khoản ngân hàng thụ hưởng này?'}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -210,31 +214,31 @@ const BankAccountListCard = (props: {
               disabled={props.isDeleting}
               onClick={props.onCancelDelete}
             >
-              {t('wd_bank_cancel_remove_btn')}
+              Giữ lại
             </Button>
             {!isDisabled && (
               <Button
                 variant="secondary"
                 size="sm"
                 isLoading={props.isDeleting}
-                loadingText={t('wd_bank_removing_loading')}
+                loadingText="Đang gỡ..."
                 onClick={() => {
                   props.onConfirmDelete({ id: props.item.id });
                 }}
               >
-                {t('wd_bank_confirm_remove_btn')}
+                Xác nhận gỡ
               </Button>
             )}
             <Button
               variant="danger"
               size="sm"
               isLoading={props.isDeleting}
-              loadingText={t('wd_bank_removing_loading')}
+              loadingText="Đang gỡ..."
               onClick={() => {
                 props.onConfirmDelete({ id: props.item.id, permanent: true });
               }}
             >
-              {t('wd_bank_confirm_permanent_delete_btn')}
+              Xóa vĩnh viễn
             </Button>
           </div>
         </div>
@@ -250,7 +254,6 @@ const BankAccountListCard = (props: {
  * @returns Localized error string, or `null` when no error is active.
  */
 const resolveBankMutationErrorText = (options: {
-  t: ReturnType<typeof useTranslations<'Wallet'>>;
   mutationError: string | null;
   mutationErrorCode: WithdrawalErrorCode | null;
 }): string | null => {
@@ -261,18 +264,18 @@ const resolveBankMutationErrorText = (options: {
     options.mutationErrorCode === 'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED' ||
     options.mutationErrorCode === 'BANK_ACCOUNT_LIMIT_EXCEEDED'
   ) {
-    return options.t('wd_err_bank_max_exceeded');
+    return 'Số lượng tài khoản ngân hàng đang hoạt động đã đạt mức tối đa.';
   }
   if (options.mutationErrorCode === 'DUPLICATE_BANK_ACCOUNT') {
-    return options.t('wd_err_bank_duplicate');
+    return 'Số tài khoản ngân hàng này đã tồn tại trong danh sách của bạn.';
   }
   if (options.mutationErrorCode === 'UNSUPPORTED_USER_BANK_BIN') {
-    return options.t('wd_err_bank_unsupported_bin');
+    return 'Ngân hàng này hiện chưa được bật hỗ trợ rút tiền chi trả.';
   }
   if (options.mutationErrorCode === 'INVALID_BANK_BIN') {
-    return options.t('wd_err_bank_invalid_bin');
+    return 'Mã BIN ngân hàng không hợp lệ hoặc chưa được hỗ trợ.';
   }
-  return options.mutationError ?? options.t('wd_err_bank_generic');
+  return options.mutationError ?? 'Không thể lưu tài khoản ngân hàng thụ hưởng.';
 };
 
 /**
@@ -291,7 +294,6 @@ const BankPresetPickerSection = (props: {
   onPickPresetBank: (bank: PopularVietnamBankOption) => void;
   onEnableCustomBank: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const trimmedSearch = props.bankSearch.trim().toLowerCase();
   const filteredBankOptions =
     trimmedSearch.length === 0
@@ -306,7 +308,7 @@ const BankPresetPickerSection = (props: {
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold text-[#1C1F26]">{t('wd_bank_preset_label')}</p>
+        <p className="text-xs font-bold text-[#23272D]">Chọn nhanh ngân hàng phổ biến</p>
         {props.bankOptions.length > 10 && (
           <input
             type="text"
@@ -314,13 +316,13 @@ const BankPresetPickerSection = (props: {
             onChange={(event) => {
               props.onChangeSearch(event.target.value);
             }}
-            placeholder={t('wd_bank_search_placeholder')}
-            aria-label={t('wd_bank_search_placeholder')}
-            className="h-8 w-48 rounded-full border border-[#DAD6CE] bg-white px-3 text-xs font-medium text-[#1C1F26] placeholder-[#9A9FA8] outline-none focus:border-[#0E7C6B]"
+            placeholder="Tìm ngân hàng hoặc mã BIN..."
+            aria-label="Tìm ngân hàng hoặc mã BIN..."
+            className="h-8 w-48 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
           />
         )}
       </div>
-      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-2.5">
+      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
         {filteredBankOptions.map((bank) => {
           const isSelected = !props.customBankMode && props.watchedBankBin === bank.bankBin;
           return (
@@ -333,8 +335,8 @@ const BankPresetPickerSection = (props: {
               }}
               className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
                 isSelected
-                  ? 'bg-[#0E7C6B] text-white'
-                  : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#EFECE6]'
+                  ? 'bg-[#EF6B5B] text-white'
+                  : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#F3EFE6]'
               }`}
             >
               {bank.shortName}
@@ -348,11 +350,11 @@ const BankPresetPickerSection = (props: {
           onClick={props.onEnableCustomBank}
           className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
             props.customBankMode
-              ? 'bg-[#1C1F26] text-white'
-              : 'border border-dashed border-[#9A958C] bg-white text-[#5B6170] hover:bg-[#EFECE6]'
+              ? 'bg-[#23272D] text-white'
+              : 'border border-dashed border-[#7D828A] bg-white text-[#7D828A] hover:bg-[#F3EFE6]'
           }`}
         >
-          {t('wd_bank_other_option')}
+          Ngân hàng khác
         </button>
       </div>
     </div>
@@ -368,29 +370,26 @@ const BankPresetPickerSection = (props: {
 const BankLookupFeedback = (props: {
   bankLookupResult?: LookupBankAccountResponseDto | null;
   bankLookupError?: string | null;
-}) => {
-  const t = useTranslations('Wallet');
-
-  return (
-    <>
-      {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
-        <p className="mt-1.5 text-xs font-semibold text-[#0E7C6B]">
-          {t('wd_bank_lookup_found', { name: props.bankLookupResult.accountName })}
-        </p>
-      )}
-      {props.bankLookupResult && !props.bankLookupResult.found && (
-        <output className="mt-1.5 block text-xs font-semibold text-[#7A5300]">
-          {props.bankLookupResult.message ?? t('wd_bank_lookup_not_found')}
-        </output>
-      )}
-      {props.bankLookupError && (
-        <p className="mt-1.5 text-xs font-semibold text-[#C2321F]" role="alert">
-          {props.bankLookupError}
-        </p>
-      )}
-    </>
-  );
-};
+}) => (
+  <>
+    {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
+      <p className="mt-1.5 text-xs font-semibold text-[#EF6B5B]">
+        {`Đã tìm thấy chủ tài khoản: ${props.bankLookupResult.accountName}`}
+      </p>
+    )}
+    {props.bankLookupResult && !props.bankLookupResult.found && (
+      <output className="mt-1.5 block text-xs font-semibold text-[#7A5300]">
+        {props.bankLookupResult.message ??
+          'Không tra cứu được tên chủ tài khoản. Bạn có thể tự nhập thủ công.'}
+      </output>
+    )}
+    {props.bankLookupError && (
+      <p className="mt-1.5 text-xs font-semibold text-[#C83E3B]" role="alert">
+        {props.bankLookupError}
+      </p>
+    )}
+  </>
+);
 
 const canLookupBankAccount = (options: {
   hasLookupHandler: boolean;
@@ -426,7 +425,6 @@ const BankAccountCreateForm = (props: {
   onDismissError: () => void;
   onSubmitAddBank: (input: CreateBankAccountInput) => void;
 }) => {
-  const t = useTranslations('Wallet');
   const [customBankMode, setCustomBankMode] = useState(false);
   const [bankSearch, setBankSearch] = useState('');
 
@@ -485,7 +483,6 @@ const BankAccountCreateForm = (props: {
   };
 
   const errorText = resolveBankMutationErrorText({
-    t,
     mutationError: props.mutationError,
     mutationErrorCode: props.mutationErrorCode,
   });
@@ -508,7 +505,7 @@ const BankAccountCreateForm = (props: {
       <Toast
         isOpen={Boolean(errorText)}
         variant="error"
-        title={t('wd_bank_err_title')}
+        title="Thông báo tài khoản ngân hàng"
         message={errorText ?? ''}
         onClose={props.onDismissError}
       />
@@ -526,8 +523,8 @@ const BankAccountCreateForm = (props: {
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <div>
-          <label htmlFor="wd-bank-bin" className="mb-1.5 block text-xs font-bold text-[#1C1F26]">
-            {t('wd_bank_bin_input_label')} <span className="text-[#C2321F]">*</span>
+          <label htmlFor="wd-bank-bin" className="mb-1.5 block text-xs font-bold text-[#23272D]">
+            Mã BIN ngân hàng <span className="text-[#C83E3B]">*</span>
           </label>
           <input
             id="wd-bank-bin"
@@ -540,29 +537,29 @@ const BankAccountCreateForm = (props: {
               void bankBinField.onChange(event);
               props.onClearBankLookup?.();
             }}
-            className="h-11 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 font-mono text-sm font-semibold text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+            className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 font-mono text-sm font-semibold text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
           />
           {form.formState.errors.bankBin?.message && (
-            <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
+            <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
               {form.formState.errors.bankBin.message}
             </p>
           )}
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="wd-bank-name" className="mb-1.5 block text-xs font-bold text-[#1C1F26]">
-            {t('wd_bank_name_input_label')} <span className="text-[#C2321F]">*</span>
+          <label htmlFor="wd-bank-name" className="mb-1.5 block text-xs font-bold text-[#23272D]">
+            Tên ngân hàng <span className="text-[#C83E3B]">*</span>
           </label>
           <input
             id="wd-bank-name"
             type="text"
-            placeholder={t('wd_bank_name_placeholder')}
+            placeholder="Ví dụ: Ngân hàng TMCP Ngoại thương Việt Nam"
             disabled={props.isMutating}
             {...form.register('bankName')}
-            className="h-11 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 text-sm font-medium text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+            className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 text-sm font-medium text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
           />
           {form.formState.errors.bankName?.message && (
-            <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
+            <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
               {form.formState.errors.bankName.message}
             </p>
           )}
@@ -572,9 +569,9 @@ const BankAccountCreateForm = (props: {
       <div>
         <label
           htmlFor="wd-account-number"
-          className="mb-1.5 block text-xs font-bold text-[#1C1F26]"
+          className="mb-1.5 block text-xs font-bold text-[#23272D]"
         >
-          {t('wd_bank_account_number_label')} <span className="text-[#C2321F]">*</span>
+          Số tài khoản nhận tiền <span className="text-[#C83E3B]">*</span>
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -582,14 +579,14 @@ const BankAccountCreateForm = (props: {
             type="text"
             inputMode="text"
             autoComplete="off"
-            placeholder={t('wd_bank_account_number_placeholder')}
+            placeholder="Nhập chính xác số tài khoản (giữ nguyên số 0 đầu)"
             disabled={props.isMutating}
             {...accountNumberField}
             onChange={(event) => {
               void accountNumberField.onChange(event);
               props.onClearBankLookup?.();
             }}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-[#C9C5BD] bg-white px-3.5 font-mono text-sm font-semibold tracking-wider text-[#1C1F26] placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-[#ECE6DA] bg-white px-3.5 font-mono text-sm font-semibold tracking-wider text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
           />
           {props.onLookupBankAccount && (
             <Button
@@ -598,17 +595,17 @@ const BankAccountCreateForm = (props: {
               size="md"
               disabled={!canLookup}
               isLoading={Boolean(props.isLookingUpBank)}
-              loadingText={t('wd_bank_lookup_loading')}
+              loadingText="Đang tra cứu..."
               onClick={() => {
                 void handleLookupAccountHolder();
               }}
             >
-              {t('wd_bank_lookup_btn')}
+              Tra cứu
             </Button>
           )}
         </div>
         {form.formState.errors.accountNumber?.message && (
-          <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
+          <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
             {form.formState.errors.accountNumber.message}
           </p>
         )}
@@ -621,15 +618,15 @@ const BankAccountCreateForm = (props: {
       <div>
         <label
           htmlFor="wd-account-holder"
-          className="mb-1.5 block text-xs font-bold text-[#1C1F26]"
+          className="mb-1.5 block text-xs font-bold text-[#23272D]"
         >
-          {t('wd_bank_account_holder_label')} <span className="text-[#C2321F]">*</span>
+          Tên chủ tài khoản (in hoa không dấu) <span className="text-[#C83E3B]">*</span>
         </label>
         <input
           id="wd-account-holder"
           type="text"
           autoComplete="name"
-          placeholder={t('wd_bank_account_holder_placeholder')}
+          placeholder="NGUYEN VAN A"
           disabled={props.isMutating}
           {...accountNameField}
           onBlur={(event) => {
@@ -639,26 +636,28 @@ const BankAccountCreateForm = (props: {
               form.setValue('accountName', normalized, { shouldValidate: true });
             }
           }}
-          className="h-11 w-full rounded-xl border border-[#C9C5BD] bg-white px-3.5 text-sm font-bold text-[#1C1F26] uppercase placeholder-[#A9AEB8] outline-none focus:border-[#0E7C6B]"
+          className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 text-sm font-bold text-[#23272D] uppercase placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
         />
-        <p className="mt-1 text-xs font-medium text-[#5B6170]">{t('wd_bank_holder_hint')}</p>
+        <p className="mt-1 text-xs font-medium text-[#7D828A]">
+          Hệ thống tự chuẩn hóa chữ in hoa không dấu khớp với tên đăng ký tại ngân hàng.
+        </p>
         {form.formState.errors.accountName?.message && (
-          <p className="mt-1 text-xs font-semibold text-[#C2321F]" role="alert">
+          <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
             {form.formState.errors.accountName.message}
           </p>
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2.5 border-t border-[#EFECE6] pt-3">
+      <div className="flex items-center justify-end gap-2.5 border-t border-[#F3EFE6] pt-3">
         <Button
           type="submit"
           variant="primary"
           size="md"
           isLoading={props.isMutating}
-          loadingText={t('wd_bank_saving_loading')}
+          loadingText="Đang lưu..."
           leftIcon={<AppIcon name="check" size={16} />}
         >
-          {t('wd_bank_save_btn')}
+          Lưu tài khoản ngân hàng
         </Button>
       </div>
     </form>
@@ -676,17 +675,13 @@ const BankVerificationFeedbackAlert = (props: {
   result: VerifyBankAccountResponseDto;
   onDismiss: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.result.verified) {
     return (
       <Toast
         isOpen
         variant="success"
-        title={t('wd_bank_verify_success_title')}
-        message={t('wd_bank_verify_success_desc', {
-          account: props.result.maskedAccount,
-        })}
+        title="Đã xác minh tài khoản ngân hàng!"
+        message={`Tên chủ tài khoản ${props.result.maskedAccount} khớp với dữ liệu tra cứu từ ngân hàng.`}
         onClose={props.onDismiss}
       />
     );
@@ -694,16 +689,18 @@ const BankVerificationFeedbackAlert = (props: {
 
   let failedMessage = props.result.verificationMessage;
   if (props.result.verificationReasonCode === 'ACCOUNT_NAME_MISMATCH') {
-    failedMessage = t('wd_bank_verify_mismatch_desc');
+    failedMessage =
+      'Tên chủ tài khoản không khớp với thông tin tại ngân hàng. Vui lòng kiểm tra lại số tài khoản và họ tên in hoa không dấu.';
   } else if (props.result.verificationReasonCode === 'BANK_ACCOUNT_NOT_FOUND') {
-    failedMessage = t('wd_bank_verify_not_found_desc');
+    failedMessage =
+      'Không tìm thấy số tài khoản hợp lệ tại ngân hàng đã chọn. Vui lòng kiểm tra lại mã BIN và số tài khoản.';
   }
 
   return (
     <Toast
       isOpen
       variant="error"
-      title={t('wd_bank_verify_failed_title')}
+      title="Xác minh tài khoản chưa khớp"
       message={failedMessage}
       onClose={props.onDismiss}
     />
@@ -729,15 +726,13 @@ const BankAccountsListContent = (props: {
   onCancelDelete: () => void;
   onConfirmDelete: (input: DeleteBankAccountInput) => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoading) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
         {[1, 2].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-24 animate-pulse rounded-3xl border border-[#E2DED6] bg-[#EFECE6]"
+            className="h-24 animate-pulse rounded-3xl border border-[#ECE6DA] bg-[#F3EFE6]"
           />
         ))}
       </div>
@@ -749,9 +744,9 @@ const BankAccountsListContent = (props: {
       <EmptyState
         mascotVariant="coin"
         mascotSize={84}
-        title={t('wd_bank_empty_title')}
-        description={t('wd_bank_empty_desc')}
-        actionLabel={props.quotaReached ? undefined : t('wd_add_bank_btn')}
+        title="Chưa liên kết ngân hàng thụ hưởng"
+        description="Lưu sẵn tài khoản ngân hàng để nhận tiền chi trả nhanh chóng khi rút xu."
+        actionLabel={props.quotaReached ? undefined : 'Thêm ngân hàng'}
         onActionClick={props.quotaReached ? undefined : props.onOpenAddForm}
       />
     );
@@ -816,7 +811,6 @@ export const WithdrawalBankAccountsStep = (props: {
   onRetryList: () => void;
   onDismissError: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const resolvedBanks =
     props.supportedBanks && props.supportedBanks.length > 0
@@ -848,31 +842,28 @@ export const WithdrawalBankAccountsStep = (props: {
       return null;
     }
     if (props.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED') {
-      return t('wd_err_bank_verify_not_configured');
+      return 'Cổng tra cứu tài khoản ngân hàng chưa được cấu hình trên hệ thống. Vui lòng liên hệ quản trị viên để kích hoạt.';
     }
     if (props.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE') {
-      return t('wd_err_bank_verify_provider_unavailable');
+      return 'Cổng xác minh ngân hàng hiện tạm dừng hoặc không khả dụng. Vui lòng thử lại sau.';
     }
     if (props.mutationErrorCode === 'BANK_ACCOUNT_DISABLED') {
-      return t('wd_err_bank_disabled');
+      return 'Tài khoản ngân hàng này đã ngừng sử dụng nên không thể xác minh.';
     }
     if (props.mutationErrorCode === 'BANK_ACCOUNT_HAS_ACTIVE_WITHDRAWAL') {
-      return t('wd_err_bank_has_active_withdrawal');
+      return 'Không thể xóa tài khoản ngân hàng đang có lệnh rút tiền chờ xử lý.';
     }
-    return props.mutationError ?? t('wd_err_bank_generic');
+    return props.mutationError ?? 'Không thể lưu tài khoản ngân hàng thụ hưởng.';
   };
 
   const listMutationErrorText = resolveListMutationErrorText();
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="primary">
-            {t('wd_bank_quota_summary', {
-              active: props.activeCount,
-              max: props.maxAllowed,
-            })}
+            {`Đang hoạt động: ${props.activeCount}/${props.maxAllowed} tài khoản`}
           </Badge>
 
           <button
@@ -882,11 +873,11 @@ export const WithdrawalBankAccountsStep = (props: {
             }}
             className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
               props.includeDisabled
-                ? 'bg-[#1C1F26] text-white'
-                : 'border border-[#DAD6CE] bg-white text-[#5B6170] hover:bg-[#EFECE6]'
+                ? 'bg-[#23272D] text-white'
+                : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6]'
             }`}
           >
-            {t('wd_bank_show_disabled')}
+            Hiện tài khoản đã gỡ
           </button>
         </div>
 
@@ -897,22 +888,22 @@ export const WithdrawalBankAccountsStep = (props: {
           leftIcon={<AppIcon name="plus" size={15} />}
           onClick={props.onOpenAddForm}
         >
-          {t('wd_add_bank_btn')}
+          Thêm ngân hàng
         </Button>
       </div>
 
       {quotaReached && (
         <p className="text-xs font-semibold text-[#7A5300]">
-          {t('wd_bank_quota_reached_hint', { max: props.maxAllowed })}
+          {`Đã đạt giới hạn tối đa ${props.maxAllowed} tài khoản đang hoạt động. Gỡ bớt một tài khoản cũ nếu muốn thêm mới.`}
         </p>
       )}
 
       <Toast
         isOpen={Boolean(props.listError)}
         variant="error"
-        title={t('wd_bank_list_err_title')}
+        title="Không thể tải danh sách ngân hàng"
         message={props.listError ?? ''}
-        actionLabel={t('ref_retry_action')}
+        actionLabel="Tải lại"
         onActionClick={props.onRetryList}
         onClose={props.onDismissError}
       />
@@ -927,7 +918,7 @@ export const WithdrawalBankAccountsStep = (props: {
       <Toast
         isOpen={Boolean(listMutationErrorText)}
         variant="error"
-        title={t('wd_bank_err_title')}
+        title="Thông báo tài khoản ngân hàng"
         message={listMutationErrorText ?? ''}
         onClose={props.onDismissError}
       />

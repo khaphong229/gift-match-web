@@ -169,7 +169,7 @@ const recipientSlice = createSlice({
         // Lọc bỏ item có id vừa xóa
         state.items = (state.items ?? []).filter((item) => item.id !== action.payload);
         // Bỏ chọn nếu item bị xóa đang được chọn
-        if (state.selectedId === action.payload) {
+        if (String(state.selectedId) === action.payload) {
           state.selectedId = null;
         }
       })

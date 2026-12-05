@@ -37,6 +37,7 @@ export type ApiUserEntity = {
   updatedAt?: string;
   deletedAt?: string | null;
   photo?: string | null;
+  avatarUrl?: string | null;
   role?: RoleEntity;
   status?: StatusEntity;
   __entity?: string;
@@ -68,7 +69,7 @@ export type AuthUser = {
   updatedAt?: string;
   deletedAt?: string | null;
   photo?: string | null;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
   role?: RoleEntity | string;
   status?: StatusEntity | string;
   __entity?: string;
@@ -88,6 +89,15 @@ export type AuthNotification = {
 export type LoginPayload = {
   email: string;
   password: string;
+};
+
+/** Dữ liệu gửi lên khi đăng nhập bằng Google OAuth qua API Gateway (/auth/google/login) */
+export type GoogleLoginPayload = {
+  code?: string;
+  idToken?: string;
+  redirectUri?: string;
+  codeVerifier?: string;
+  referralCode?: string;
 };
 
 /** Phản hồi nhận về từ API đăng nhập */
@@ -131,4 +141,26 @@ export type VerifyOtpPayload = {
 };
 export type ResendOtpPayload = {
   email: string;
+};
+
+/** Dữ liệu gửi lên khi cập nhật hồ sơ cá nhân qua PATCH /auth/me */
+export type UpdateProfilePayload = {
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
+  gender?: string | null;
+  phone?: string | null;
+  /** Ngày sinh dạng `YYYY-MM-DD`. */
+  birthDate?: string | null;
+};
+
+/** Dữ liệu gửi lên khi yêu cầu liên kết đặt lại mật khẩu */
+export type ForgotPasswordPayload = {
+  email: string;
+};
+
+/** Dữ liệu gửi lên khi đặt lại mật khẩu mới */
+export type ResetPasswordPayload = {
+  password: string;
+  hash: string;
 };

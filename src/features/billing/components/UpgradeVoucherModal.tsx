@@ -9,7 +9,6 @@
  * - Nút "Tiếp tục" để tự động xác thực mã vừa nhập (nếu chưa bấm Áp dụng) rồi khởi tạo đơn QR
  */
 
-import { useTranslations } from 'next-intl';
 import type * as React from 'react';
 import { useState } from 'react';
 import { CheckIcon, FeatureIcon } from '@/components/icons';
@@ -73,28 +72,26 @@ const ModalCheckoutErrorAlert = (props: {
   onDismiss: () => void;
   onGoManageSubscription: () => void;
 }) => {
-  const t = useTranslations('Billing');
-
   if (!props.errorCode && !props.errorMessage) {
     return null;
   }
 
-  let message = props.errorMessage ?? t('checkout_err_generic');
+  let message = props.errorMessage ?? 'Không thể xử lý yêu cầu thanh toán lúc này.';
   let actionLabel: string | undefined;
   let actionHandler: (() => void) | undefined;
 
   if (props.errorCode === 'PLAN_ALREADY_ACTIVE') {
-    message = t('err_plan_already_active');
-    actionLabel = t('err_plan_already_active_cta');
+    message = 'Tài khoản của bạn đang có hiệu lực trên gói này.';
+    actionLabel = 'Quản lý gói';
     actionHandler = props.onGoManageSubscription;
   } else if (props.errorCode === 'IDEMPOTENCY_KEY_REUSED') {
-    message = t('err_idempotency_reused');
+    message = 'Phiên giao dịch trước đã được ghi nhận, mã yêu cầu mới vừa được làm mới.';
   }
 
   return (
     <InlineAlert
       variant="error"
-      title={t('error_banner_title')}
+      title="Thông báo đồng bộ thanh toán"
       message={message}
       actionLabel={actionLabel}
       onActionClick={actionHandler}
@@ -116,7 +113,6 @@ const AppliedVoucherPreviewCard = (props: {
   isSubmitting: boolean;
   onRemove: () => void;
 }) => {
-  const t = useTranslations('Billing');
   const { voucher } = props.preview;
   const vatPricing = calculateSubscriptionVatPricing({
     originalAmount: props.preview.originalAmount,
@@ -128,54 +124,51 @@ const AppliedVoucherPreviewCard = (props: {
     props.preview.vatAmount === undefined ? vatPricing.finalAmount : props.preview.finalAmount;
 
   return (
-    <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-[#0E7C6B]/30 bg-[#E2F1EE]/50 p-3.5">
+    <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-[#EF6B5B]/30 bg-[#FDE8E1]/50 p-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold text-[#0E7C6B]">
-            {t('coupon_applied_note', {
-              code: voucher.code,
-              amount: formatCurrencyVnd(voucher.discountAmount),
-            })}
+          <p className="truncate text-xs font-bold text-[#EF6B5B]">
+            {`Đã áp dụng mã ${voucher.code} · giảm ${formatCurrencyVnd(voucher.discountAmount)}`}
           </p>
-          <p className="truncate text-[11px] font-medium text-[#5B6170]">{voucher.title}</p>
+          <p className="truncate text-[11px] font-medium text-[#7D828A]">{voucher.title}</p>
         </div>
         <button
           type="button"
           disabled={props.isSubmitting}
           onClick={props.onRemove}
-          className="shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-bold text-[#C2321F] hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-60"
+          className="shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-bold text-[#C83E3B] hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {t('coupon_remove')}
+          Gỡ mã
         </button>
       </div>
 
       {props.isFreeAfterDiscount ? (
-        <div className="flex items-start gap-2 rounded-xl bg-white/80 px-3 py-2 text-xs text-[#1C1F26]">
-          <CheckIcon size={15} className="mt-0.5 shrink-0 text-[#0E7C6B]" />
+        <div className="flex items-start gap-2 rounded-xl bg-white/80 px-3 py-2 text-xs text-[#23272D]">
+          <CheckIcon size={15} className="mt-0.5 shrink-0 text-[#EF6B5B]" />
           <div className="min-w-0">
-            <p className="font-bold">{t('coupon_free_checkout_title')}</p>
-            <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
-              {t('coupon_free_checkout_desc', { code: voucher.code })}
+            <p className="font-bold">Miễn phí 100% nhờ mã giảm giá</p>
+            <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
+              {`Mã ${voucher.code} đã giảm toàn bộ chi phí gói. Nhấn nút bên dưới để kích hoạt gói Premium ngay mà không cần chuyển khoản.`}
             </p>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5 border-t border-[#0E7C6B]/15 pt-2 text-xs">
+        <div className="flex flex-col gap-1.5 border-t border-[#EF6B5B]/15 pt-2 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-[#5B6170]">
-              {t('order_vat_label', { percent: vatPricing.vatPercent })}
+            <span className="font-medium text-[#7D828A]">
+              {`Thuế VAT (${vatPricing.vatPercent}%)`}
             </span>
-            <span className="font-bold text-[#1C1F26]">
+            <span className="font-bold text-[#23272D]">
               {formatCurrencyVnd(displayedVatAmount)}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#5B6170]">{t('order_total_label')}</span>
+            <span className="font-semibold text-[#7D828A]">Giá cuối cùng</span>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-semibold text-[#8A8F9B] line-through">
+              <span className="font-semibold text-[#7D828A] line-through">
                 {formatCurrencyVnd(vatPricing.originalTotalWithVat)}
               </span>
-              <span className="text-sm font-extrabold text-[#0E7C6B]">
+              <span className="text-sm font-extrabold text-[#EF6B5B]">
                 {formatCurrencyVnd(displayedFinalAmount)}
               </span>
             </div>
@@ -210,8 +203,6 @@ const UpgradeVoucherModalBody = (props: {
   localFormatError: string | null;
   onLocalFormatErrorChange: (nextError: string | null) => void;
 }) => {
-  const t = useTranslations('Billing');
-
   const trimmedCode = props.couponInput.trim().toUpperCase();
   const activePreview =
     props.voucherPreview?.planCode === props.plan.code ? props.voucherPreview : null;
@@ -224,15 +215,15 @@ const UpgradeVoucherModalBody = (props: {
   );
   const displayError = props.localFormatError ?? props.voucherErrorMessage;
   const cycleLabel = resolvePlanCycleLabel(props.plan.billingCycleDays, {
-    yearly: t('compare_cycle_365_days'),
-    monthly: t('compare_cycle_30_days'),
-    customDays: t('compare_cycle_days', { days: props.plan.billingCycleDays }),
+    yearly: '365 ngày / năm',
+    monthly: '30 ngày / tháng',
+    customDays: `${props.plan.billingCycleDays} ngày`,
   });
 
   const handleApplyVoucher = async () => {
     if (trimmedCode.length === 0) {
       props.onClearVoucher();
-      props.onLocalFormatErrorChange(t('coupon_empty_error'));
+      props.onLocalFormatErrorChange('Vui lòng nhập mã giảm giá.');
       return;
     }
 
@@ -292,27 +283,25 @@ const UpgradeVoucherModalBody = (props: {
       />
 
       {/* Tóm tắt gói đang nâng cấp */}
-      <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-4 sm:p-5">
         <div className="flex min-w-0 items-center gap-3.5">
           <FeatureIcon name="gift-card" size={48} className="shrink-0" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-base font-extrabold text-[#1C1F26]">{props.plan.name}</p>
+              <p className="truncate text-base font-extrabold text-[#23272D]">{props.plan.name}</p>
               <Badge variant={props.plan.tier === 'PRO' ? 'warning' : 'discount'}>
                 {props.plan.tier}
               </Badge>
             </div>
-            <p className="mt-0.5 text-sm font-medium text-[#5B6170]">{cycleLabel}</p>
+            <p className="mt-0.5 text-sm font-medium text-[#7D828A]">{cycleLabel}</p>
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <span className="block text-lg font-extrabold text-[#1C1F26]">
+          <span className="block text-lg font-extrabold text-[#23272D]">
             {formatCurrencyVnd(props.plan.price)}
           </span>
-          <span className="block text-xs font-medium text-[#5B6170]">
-            {t('plan_price_excl_vat', {
-              percent: Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100),
-            })}
+          <span className="block text-xs font-medium text-[#7D828A]">
+            {`Chưa gồm ${Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100)}% thuế VAT`}
           </span>
         </div>
       </div>
@@ -321,16 +310,16 @@ const UpgradeVoucherModalBody = (props: {
       <div>
         <label
           htmlFor="billing-upgrade-voucher-code"
-          className="mb-2 block text-sm font-bold text-[#1C1F26]"
+          className="mb-2 block text-sm font-bold text-[#23272D]"
         >
-          {t('coupon_label')}
+          Mã giảm giá
         </label>
-        <div className="flex h-12 items-center gap-2 rounded-xl border border-[#C9C5BD] bg-white px-3.5 focus-within:border-[#0E7C6B]">
+        <div className="flex h-12 items-center gap-2 rounded-xl border border-[#ECE6DA] bg-white px-3.5 focus-within:border-[#EF6B5B]">
           <input
             id="billing-upgrade-voucher-code"
             type="text"
             value={props.couponInput}
-            placeholder={t('coupon_placeholder')}
+            placeholder="Nhập mã"
             disabled={props.isSubmitting || props.isVoucherLoading}
             onChange={(event) => {
               props.onCouponInputChange(event.target.value);
@@ -341,7 +330,7 @@ const UpgradeVoucherModalBody = (props: {
                 props.onClearVoucher();
               }
             }}
-            className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[#1C1F26] placeholder-[#A9AEB8] outline-none"
+            className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[#23272D] placeholder-[#7D828A] outline-none"
           />
           <button
             type="button"
@@ -349,14 +338,14 @@ const UpgradeVoucherModalBody = (props: {
             onClick={() => {
               void handleApplyVoucher();
             }}
-            className="shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-bold text-[#0E7C6B] hover:bg-[#E2F1EE] disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-bold text-[#EF6B5B] hover:bg-[#FDE8E1] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {props.isVoucherLoading ? t('coupon_applying') : t('coupon_apply')}
+            {props.isVoucherLoading ? 'Đang kiểm tra...' : 'Áp dụng'}
           </button>
         </div>
 
         {displayError && (
-          <p className="mt-1.5 text-xs font-semibold text-[#C2321F]" role="alert">
+          <p className="mt-1.5 text-xs font-semibold text-[#C83E3B]" role="alert">
             {displayError}
           </p>
         )}
@@ -403,7 +392,6 @@ const UpgradeVoucherModalSession = (props: {
   onContinue: (couponCode: string) => void;
   onGoManageSubscription: () => void;
 }) => {
-  const t = useTranslations('Billing');
   const [couponInput, setCouponInput] = useState(props.initialCode);
   const [localFormatError, setLocalFormatError] = useState<string | null>(null);
 
@@ -416,9 +404,7 @@ const UpgradeVoucherModalSession = (props: {
     activePreview.isFreeAfterDiscount &&
     activePreview.finalAmount === 0,
   );
-  const continueLabel = isFreeAfterDiscount
-    ? t('btn_activate_free_voucher')
-    : t('voucher_modal_continue_btn');
+  const continueLabel = isFreeAfterDiscount ? 'Kích hoạt gói ngay (0đ)' : 'Tiếp tục';
 
   const modalFooter = (
     <div className="flex flex-wrap items-center justify-end gap-2.5">
@@ -427,14 +413,14 @@ const UpgradeVoucherModalSession = (props: {
         size="md"
         disabled={props.isSubmitting || props.isVoucherLoading}
         isLoading={props.isSubmitting && props.submittingAction === 'skip'}
-        loadingText={t('btn_processing')}
+        loadingText="Đang xử lý..."
         onClick={() => {
           setLocalFormatError(null);
           props.onClearVoucher();
           props.onSkip();
         }}
       >
-        {t('voucher_modal_skip_btn')}
+        Bỏ qua
       </Button>
       <Button
         type="submit"
@@ -442,7 +428,7 @@ const UpgradeVoucherModalSession = (props: {
         size="md"
         disabled={props.isSubmitting || props.isVoucherLoading || trimmedCode.length === 0}
         isLoading={props.isSubmitting && props.submittingAction === 'continue'}
-        loadingText={t('btn_processing')}
+        loadingText="Đang xử lý..."
         onClick={() => {
           const formElement = document.querySelector<HTMLFormElement>(`#${VOUCHER_MODAL_FORM_ID}`);
           formElement?.requestSubmit();
@@ -454,13 +440,7 @@ const UpgradeVoucherModalSession = (props: {
   );
 
   return (
-    <Modal
-      isOpen
-      onClose={props.onClose}
-      size="md"
-      title={t('voucher_modal_title')}
-      footer={modalFooter}
-    >
+    <Modal isOpen onClose={props.onClose} size="md" title="Nhập mã giảm giá" footer={modalFooter}>
       <UpgradeVoucherModalBody
         plan={props.plan}
         isSubmitting={props.isSubmitting}

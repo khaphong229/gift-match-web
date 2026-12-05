@@ -7,6 +7,7 @@
 /* oxlint-disable promise/prefer-await-to-callbacks */
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { create, isAxiosError } from 'axios';
+import { getAuthCookie } from './AuthCookie';
 import { Env } from './Env';
 
 export type ApiErrorOptions<T = unknown> = {
@@ -92,7 +93,7 @@ const extractBackendError = (data: Record<string, unknown>): ParsedErrorPayload 
     };
   }
 
-  const { message: apiMessage, error: apiError, code: apiCode } = data;
+  const { message: apiMessage, error: apiError, code: apiCode, errorCode: flatErrorCode } = data;
   let message: string | undefined;
   if (typeof apiMessage === 'string' && apiMessage.length > 0) {
     message = apiMessage;
@@ -100,9 +101,16 @@ const extractBackendError = (data: Record<string, unknown>): ParsedErrorPayload 
     message = apiError;
   }
 
+  let resolvedCode: string | undefined;
+  if (typeof flatErrorCode === 'string' && flatErrorCode.length > 0) {
+    resolvedCode = flatErrorCode;
+  } else if (typeof apiCode === 'string' && apiCode.length > 0) {
+    resolvedCode = apiCode;
+  }
+
   return {
     message,
-    code: typeof apiCode === 'string' && apiCode.length > 0 ? apiCode : undefined,
+    code: resolvedCode,
     details: data,
   };
 };
@@ -162,28 +170,36 @@ export type CreateAxiosClientOptions = {
   withCredentials?: boolean;
 };
 
-const normalizeBaseUrl = (rawUrl?: string): string => {
+export const normalizeBaseUrl = (rawUrl?: string): string => {
   if (!rawUrl) {
     return '/api/v1';
   }
-  return rawUrl.replace(/\/+$/u, '');
+  const clean = rawUrl.replace(/\/+$/u, '');
+  if (clean.endsWith('/api/v1')) {
+    return clean;
+  }
+  if (clean.endsWith('/api')) {
+    return `${clean}/v1`;
+  }
+  return `${clean}/api/v1`;
 };
 
-const normalizeRequestUrl = (url: string, baseURL?: string): string => {
-  if ((baseURL ?? '').endsWith('/v1')) {
-    if (url.startsWith('/api/v1/')) {
-      return url.replace(/^\/api\/v1\//u, '/');
-    }
-    if (url.startsWith('/v1/')) {
-      return url.replace(/^\/v1\//u, '/');
-    }
+const normalizeRequestUrl = (url?: string): string | undefined => {
+  if (!url) {
     return url;
   }
-
-  if (url.startsWith('/api/v1/')) {
-    return url.replace(/^\/api\/v1\//u, '/v1/');
+  if (url === '/api/v1' || url === '/v1' || url === '/api') {
+    return '/';
   }
-
+  if (url.startsWith('/api/v1/')) {
+    return url.replace('/api/v1/', '/');
+  }
+  if (url.startsWith('/v1/')) {
+    return url.replace('/v1/', '/');
+  }
+  if (url.startsWith('/api/')) {
+    return url.replace('/api/', '/');
+  }
   return url;
 };
 
@@ -205,17 +221,18 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
     withCredentials: options?.withCredentials ?? false,
   });
 
-  // Request Interceptor: Tự động đính kèm token xác thực nếu có trong bộ nhớ trình duyệt
+  // Request Interceptor: Chuẩn hóa đường dẫn đảm bảo luôn tới /api/v1 và tự động đính kèm token xác thực nếu có
   instance.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
       if (config.url) {
-        config.url = normalizeRequestUrl(config.url, config.baseURL ?? baseURL);
+        config.url = normalizeRequestUrl(config.url);
       }
       if (typeof window !== 'undefined') {
         const token =
           localStorage.getItem('token') ??
           localStorage.getItem('auth_token') ??
-          sessionStorage.getItem('token');
+          sessionStorage.getItem('token') ??
+          getAuthCookie();
         if (token && config.headers && !config.headers.Authorization) {
           config.headers.Authorization = `Bearer ${token}`;
         }

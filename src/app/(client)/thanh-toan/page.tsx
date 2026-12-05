@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { UserLayout } from '@/components/user';
 import { BillingCheckoutView } from '@/features/billing/components';
 import type { PaidBillingPlanId } from '@/features/billing/types';
@@ -22,12 +21,11 @@ const pickFirstParam = (value: string | string[] | undefined): string | undefine
  *
  * @returns Localized title and description metadata for `/thanh-toan`.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('BillingCheckoutPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Thanh toán gói Premium — GiftMatch',
+    description:
+      'Hoàn tất nâng cấp gói thành viên GiftMatch Premium qua VietQR và trích nợ tự động Direct Debit Tingee.',
   };
 }
 

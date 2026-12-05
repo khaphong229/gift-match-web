@@ -11,6 +11,7 @@ import {
   authReducer,
   clearAuthError,
   loginWithEmail,
+  loginWithGoogle,
   logout,
   markAllNotificationsAsRead,
   registerWithEmail,
@@ -205,6 +206,54 @@ describe('Auth slice', () => {
       expect(state.status).toBe('failed');
       expect(state.isAuthenticated).toBeFalsy();
       expect(state.errorMessage).toBe('Email hoặc mật khẩu không chính xác');
+    });
+  });
+
+  describe('extraReducers (loginWithGoogle)', () => {
+    it('sets loading status when Google login is pending', () => {
+      const state = authReducer(
+        initialIdleState,
+        loginWithGoogle.pending('req_g1', { code: 'sample_code' }),
+      );
+
+      expect(state.status).toBe('loading');
+      expect(state.errorMessage).toBeNull();
+    });
+
+    it('updates user state and marks authenticated when Google login fulfilled', () => {
+      const payload: LoginResponse = {
+        token: 'google_token_123',
+        user: {
+          ...mockApiUser,
+          fullName: 'Google Account User',
+        },
+      };
+
+      const state = authReducer(
+        { ...initialIdleState, status: 'loading' },
+        loginWithGoogle.fulfilled(payload, 'req_g1', { code: 'sample_code' }),
+      );
+
+      expect(state.status).toBe('idle');
+      expect(state.isAuthenticated).toBeTruthy();
+      expect(state.user?.name).toBe('Google Account User');
+      expect(state.user?.tier).toBe('FREE');
+    });
+
+    it('sets failed status and error message when Google login is rejected', () => {
+      const state = authReducer(
+        { ...initialIdleState, status: 'loading' },
+        loginWithGoogle.rejected(
+          new Error('Google error'),
+          'req_g1',
+          { code: 'sample_code' },
+          'Đăng nhập Google thất bại',
+        ),
+      );
+
+      expect(state.status).toBe('failed');
+      expect(state.isAuthenticated).toBeFalsy();
+      expect(state.errorMessage).toBe('Đăng nhập Google thất bại');
     });
   });
 

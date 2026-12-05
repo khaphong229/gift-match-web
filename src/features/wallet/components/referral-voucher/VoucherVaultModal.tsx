@@ -7,7 +7,6 @@
  * trạng thái, tìm kiếm và màn chi tiết mở mã thật `onBack` ngay bên trong cùng hộp thoại.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon, FeatureIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from '@/components/ui';
@@ -91,106 +90,132 @@ const VaultSummaryCardsStrip = (props: {
   activeStatus: 'ALL' | OwnedVoucherStatus;
   onSelectChannel: (channel: 'ALL' | OwnedVoucherChannel) => void;
   onSelectUsableOnly: () => void;
-}) => {
-  const t = useTranslations('Wallet');
-
-  return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <button
-        type="button"
-        onClick={() => {
-          props.onSelectChannel('ALL');
-        }}
-        className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
-          props.activeChannel === 'ALL' && props.activeStatus === 'ALL'
-            ? 'border-[#0E7C6B] bg-[#E2F1EE]/60 shadow-[0_4px_14px_rgba(14,124,107,0.1)]'
-            : 'border-[#DAD6CE] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#0E7C6B]/45'
-        }`}
-      >
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E2F1EE] text-[#0E7C6B]">
-          <AppIcon name="gift" size={20} />
+}) => (
+  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <button
+      type="button"
+      onClick={() => {
+        props.onSelectChannel('ALL');
+      }}
+      className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
+        props.activeChannel === 'ALL' && props.activeStatus === 'ALL'
+          ? 'border-[#EF6B5B] bg-[#FDE8E1]/60 shadow-[0_4px_14px_rgba(14,124,107,0.1)]'
+          : 'border-[#ECE6DA] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#EF6B5B]/45'
+      }`}
+    >
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDE8E1] text-[#EF6B5B]">
+        <AppIcon name="gift" size={20} />
+      </span>
+      <div className="min-w-0">
+        <span className="block truncate text-xs font-bold text-[#7D828A]">Tổng voucher</span>
+        <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#23272D] tabular-nums">
+          {props.summary.totalAll}
         </span>
-        <div className="min-w-0">
-          <span className="block truncate text-xs font-bold text-[#5B6170]">
-            {t('vou_vault_stat_total')}
-          </span>
-          <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#1C1F26] tabular-nums">
-            {props.summary.totalAll}
-          </span>
-        </div>
-      </button>
+      </div>
+    </button>
 
-      <button
-        type="button"
-        onClick={props.onSelectUsableOnly}
-        className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
-          props.activeStatus === 'ISSUED'
-            ? 'border-[#2E6B45] bg-[#E8F4EC]/80 shadow-[0_4px_14px_rgba(46,107,69,0.1)]'
-            : 'border-[#DAD6CE] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#2E6B45]/45'
-        }`}
-      >
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F4EC] text-[#2E6B45]">
-          <AppIcon name="check" size={20} />
+    <button
+      type="button"
+      onClick={props.onSelectUsableOnly}
+      className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
+        props.activeStatus === 'ISSUED'
+          ? 'border-[#15803D] bg-[#ECFDF5]/80 shadow-[0_4px_14px_rgba(46,107,69,0.1)]'
+          : 'border-[#ECE6DA] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#15803D]/45'
+      }`}
+    >
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#15803D]">
+        <AppIcon name="check" size={20} />
+      </span>
+      <div className="min-w-0">
+        <span className="block truncate text-xs font-bold text-[#7D828A]">Sẵn sàng dùng</span>
+        <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#15803D] tabular-nums">
+          {props.summary.usableCount}
         </span>
-        <div className="min-w-0">
-          <span className="block truncate text-xs font-bold text-[#5B6170]">
-            {t('vou_vault_stat_usable')}
-          </span>
-          <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#2E6B45] tabular-nums">
-            {props.summary.usableCount}
-          </span>
-        </div>
-      </button>
+      </div>
+    </button>
 
-      <button
-        type="button"
-        onClick={() => {
-          props.onSelectChannel('WALLET_EXCHANGE');
-        }}
-        className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
-          props.activeChannel === 'WALLET_EXCHANGE'
-            ? 'border-[#F2B544] bg-[#FBF0D9]/75 shadow-[0_4px_14px_rgba(242,181,68,0.16)]'
-            : 'border-[#DAD6CE] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#F2B544]/70'
-        }`}
-      >
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBF0D9] text-[#7A5300]">
-          <AppIcon name="coin" size={20} />
+    <button
+      type="button"
+      onClick={() => {
+        props.onSelectChannel('WALLET_EXCHANGE');
+      }}
+      className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
+        props.activeChannel === 'WALLET_EXCHANGE'
+          ? 'border-[#F2B544] bg-[#FDF3D8]/75 shadow-[0_4px_14px_rgba(242,181,68,0.16)]'
+          : 'border-[#ECE6DA] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#F2B544]/70'
+      }`}
+    >
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF3D8] text-[#7A5300]">
+        <AppIcon name="coin" size={20} />
+      </span>
+      <div className="min-w-0">
+        <span className="block truncate text-xs font-bold text-[#7D828A]">Đã đổi bằng xu</span>
+        <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#23272D] tabular-nums">
+          {props.summary.exchangedCount}
         </span>
-        <div className="min-w-0">
-          <span className="block truncate text-xs font-bold text-[#5B6170]">
-            {t('vou_vault_stat_exchanged')}
-          </span>
-          <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#1C1F26] tabular-nums">
-            {props.summary.exchangedCount}
-          </span>
-        </div>
-      </button>
+      </div>
+    </button>
 
-      <button
-        type="button"
-        onClick={() => {
-          props.onSelectChannel('LUCKY_SPIN');
-        }}
-        className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
-          props.activeChannel === 'LUCKY_SPIN'
-            ? 'border-[#4F5BD5] bg-[#ECEEFB]/75 shadow-[0_4px_14px_rgba(79,91,213,0.12)]'
-            : 'border-[#DAD6CE] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#4F5BD5]/45'
-        }`}
-      >
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ECEEFB] text-[#4F5BD5]">
-          <AppIcon name="sparkle" size={20} />
+    <button
+      type="button"
+      onClick={() => {
+        props.onSelectChannel('LUCKY_SPIN');
+      }}
+      className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
+        props.activeChannel === 'LUCKY_SPIN'
+          ? 'border-[#EF6B5B] bg-[#FDE8E1]/75 shadow-[0_4px_14px_rgba(239,107,91,0.12)]'
+          : 'border-[#ECE6DA] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#EF6B5B]/45'
+      }`}
+    >
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDE8E1] text-[#D95D4C]">
+        <AppIcon name="sparkle" size={20} />
+      </span>
+      <div className="min-w-0">
+        <span className="block truncate text-xs font-bold text-[#7D828A]">Trúng thưởng</span>
+        <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#23272D] tabular-nums">
+          {props.summary.rewardWonCount}
         </span>
-        <div className="min-w-0">
-          <span className="block truncate text-xs font-bold text-[#5B6170]">
-            {t('vou_vault_stat_won')}
-          </span>
-          <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#1C1F26] tabular-nums">
-            {props.summary.rewardWonCount}
-          </span>
-        </div>
-      </button>
-    </div>
-  );
+      </div>
+    </button>
+  </div>
+);
+
+/**
+ * Maps an owned voucher status or filter option to its Vietnamese label.
+ *
+ * @param option - Owned voucher status or `ALL`.
+ * @returns Vietnamese status label.
+ */
+const resolveOwnedVoucherStatusLabel = (option: 'ALL' | OwnedVoucherStatus): string => {
+  if (option === 'ALL') {
+    return 'Tất cả';
+  }
+  if (option === 'ISSUED') {
+    return 'Chưa dùng';
+  }
+  if (option === 'REDEEMED') {
+    return 'Đã dùng';
+  }
+  if (option === 'EXPIRED') {
+    return 'Hết hạn';
+  }
+  return 'Đã thu hồi';
+};
+
+/**
+ * Maps an owned voucher acquisition channel option to its Vietnamese label.
+ *
+ * @param option - Owned voucher channel or `ALL`.
+ * @returns Vietnamese channel label.
+ */
+const resolveChannelLabel = (option: 'ALL' | OwnedVoucherChannel): string => {
+  if (option === 'WALLET_EXCHANGE') {
+    return 'Đã đổi bằng xu';
+  }
+  if (option === 'LUCKY_SPIN') {
+    return 'Trúng thưởng';
+  }
+  return 'Tất cả voucher';
 };
 
 /**
@@ -203,37 +228,23 @@ const VaultModalTicketCard = (props: {
   item: UserOwnedVoucherItemDto;
   onSelect: (userVoucherId: string) => void;
 }) => {
-  const t = useTranslations('Wallet');
   const isRewardWon = isRewardWonVoucher(props.item);
   const displayedCode =
     props.item.codeRevealed && props.item.code ? props.item.code : props.item.maskedCode;
 
-  const resolveStatusLabel = (status: OwnedVoucherStatus): string => {
-    if (status === 'ISSUED') {
-      return t('vou_owned_status_issued');
-    }
-    if (status === 'REDEEMED') {
-      return t('vou_owned_status_redeemed');
-    }
-    if (status === 'EXPIRED') {
-      return t('vou_owned_status_expired');
-    }
-    return t('vou_owned_status_revoked');
-  };
-
   return (
-    <article className="group flex flex-col justify-between rounded-[24px] border border-[#DAD6CE] bg-white p-4.5 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(28,31,38,0.1)]">
+    <article className="group flex flex-col justify-between rounded-[24px] border border-[#ECE6DA] bg-white p-4.5 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(28,31,38,0.1)]">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant={resolveOwnedVoucherBadgeVariant(props.item.status)}>
-              {resolveStatusLabel(props.item.status)}
+              {resolveOwnedVoucherStatusLabel(props.item.status)}
             </Badge>
             <Badge
               variant={isRewardWon ? 'warning' : 'primary'}
               icon={<AppIcon name={isRewardWon ? 'sparkle' : 'coin'} size={11} />}
             >
-              {isRewardWon ? t('vou_origin_reward_badge') : t('vou_origin_exchanged_badge')}
+              {isRewardWon ? 'Trúng thưởng' : 'Đổi bằng xu'}
             </Badge>
           </div>
 
@@ -247,59 +258,59 @@ const VaultModalTicketCard = (props: {
         <div className="mt-3.5 flex items-start gap-3">
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
-              isRewardWon ? 'bg-[#ECEEFB]' : 'bg-[#E2F1EE]'
+              isRewardWon ? 'bg-[#FDF3D8]' : 'bg-[#FDE8E1]'
             }`}
           >
             <FeatureIcon name={isRewardWon ? 'lucky-spin' : 'gift-card'} size={26} />
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 text-base leading-snug font-extrabold text-[#1C1F26]">
+            <h3 className="line-clamp-2 text-base leading-snug font-extrabold text-[#23272D]">
               {props.item.title}
             </h3>
             {props.item.benefit && (
-              <p className="mt-1 line-clamp-1 text-xs font-bold text-[#0E7C6B]">
+              <p className="mt-1 line-clamp-1 text-xs font-bold text-[#EF6B5B]">
                 {props.item.benefit}
               </p>
             )}
           </div>
         </div>
 
-        <div className="mt-3.5 flex items-center justify-between gap-2 rounded-2xl border border-dashed border-[#DAD6CE] bg-[#F7F5F0] px-3.5 py-2.5">
-          <span className="truncate font-mono text-sm font-extrabold tracking-widest text-[#1C1F26]">
+        <div className="mt-3.5 flex items-center justify-between gap-2 rounded-2xl border border-dashed border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2.5">
+          <span className="truncate font-mono text-sm font-extrabold tracking-widest text-[#23272D]">
             {displayedCode}
           </span>
           <AppIcon
             name={props.item.codeRevealed ? 'check' : 'eye'}
             size={15}
             className={
-              props.item.codeRevealed ? 'shrink-0 text-[#0E7C6B]' : 'shrink-0 text-[#5B6170]'
+              props.item.codeRevealed ? 'shrink-0 text-[#EF6B5B]' : 'shrink-0 text-[#7D828A]'
             }
           />
         </div>
 
-        <div className="mt-3 flex flex-col gap-1 text-xs font-medium text-[#5B6170]">
+        <div className="mt-3 flex flex-col gap-1 text-xs font-medium text-[#7D828A]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-[#1C1F26]">
+            <span className="font-bold text-[#23272D]">
               {isRewardWon
-                ? t('vou_won_free_label')
-                : t('vou_paid_coins', { coins: formatCoinAmount(props.item.costCoinPaid) })}
+                ? 'Trúng thưởng · Miễn phí'
+                : `Đã đổi ${formatCoinAmount(props.item.costCoinPaid)} xu`}
             </span>
             <span>
               {props.item.validUntil
-                ? t('vou_valid_until', { date: formatDateTimeVi(props.item.validUntil) })
-                : t('vou_no_expiry')}
+                ? `HSD: ${formatDateTimeVi(props.item.validUntil)}`
+                : 'Không giới hạn ngày hết hạn'}
             </span>
           </div>
           <span>
             {isRewardWon
-              ? t('vou_won_at', { date: formatDateTimeVi(props.item.issuedAt) })
-              : t('vou_issued_at', { date: formatDateTimeVi(props.item.issuedAt) })}
+              ? `Nhận thưởng lúc ${formatDateTimeVi(props.item.issuedAt)}`
+              : `Đổi lúc ${formatDateTimeVi(props.item.issuedAt)}`}
           </span>
         </div>
       </div>
 
-      <div className="mt-4 border-t border-[#EFECE6] pt-3.5">
+      <div className="mt-4 border-t border-[#F3EFE6] pt-3.5">
         <Button
           variant={props.item.status === 'ISSUED' ? 'primary' : 'secondary'}
           size="sm"
@@ -309,7 +320,7 @@ const VaultModalTicketCard = (props: {
             props.onSelect(props.item.userVoucherId);
           }}
         >
-          {props.item.codeRevealed ? t('vou_view_revealed_btn') : t('vou_open_reveal_btn')}
+          {props.item.codeRevealed ? 'Xem mã đã mở' : 'Xem & hiện mã thật'}
         </Button>
       </div>
     </article>
@@ -331,15 +342,13 @@ const VaultModalGridContent = (props: {
   onOpenVoucherExchange: () => void;
   onOpenLuckySpin: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoading) {
     return (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2" aria-busy="true">
         {[1, 2, 3, 4].map((id) => (
           <div
             key={id}
-            className="h-56 animate-pulse rounded-[24px] border border-[#DAD6CE] bg-[#F7F5F0]"
+            className="h-56 animate-pulse rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2]"
           />
         ))}
       </div>
@@ -355,9 +364,9 @@ const VaultModalGridContent = (props: {
         <EmptyState
           mascotVariant="empty"
           mascotSize={96}
-          title={t('vou_catalog_empty_title')}
-          description={t('vou_catalog_empty_desc')}
-          actionLabel={t('vou_reset_filters_btn')}
+          title="Không tìm thấy voucher phù hợp"
+          description="Thử thay đổi từ khóa tìm kiếm hoặc nới lỏng bộ lọc đối tác và số xu."
+          actionLabel="Đặt lại bộ lọc"
           onActionClick={props.onResetFilters}
           className="py-8 shadow-none"
         />
@@ -369,9 +378,9 @@ const VaultModalGridContent = (props: {
         <EmptyState
           mascotVariant="happy"
           mascotSize={96}
-          title={t('vou_vault_empty_won_title')}
-          description={t('vou_vault_empty_won_desc')}
-          actionLabel={t('vou_vault_go_spin_btn')}
+          title="Chưa có voucher trúng thưởng"
+          description="Hãy tham gia Vòng quay may mắn mỗi ngày để rinh thêm voucher ưu đãi miễn phí nhé."
+          actionLabel="Quay Vòng quay may mắn"
           onActionClick={props.onOpenLuckySpin}
           className="py-8 shadow-none"
         />
@@ -382,9 +391,9 @@ const VaultModalGridContent = (props: {
       <EmptyState
         mascotVariant="coin"
         mascotSize={96}
-        title={t('vou_owned_empty_title')}
-        description={t('vou_owned_empty_desc')}
-        actionLabel={t('vou_vault_cta_exchange')}
+        title="Túi voucher đang trống"
+        description="Bạn chưa có voucher nào ở mục này. Khám phá kho đổi quà để săn ưu đãi ngay nhé!"
+        actionLabel="Đổi voucher bằng xu"
         onActionClick={props.onOpenVoucherExchange}
         className="py-8 shadow-none"
       />
@@ -416,17 +425,12 @@ const VaultPaginationFooter = (props: {
   onChangePage: (nextPage: number) => void;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const safeTotalPages = Math.max(1, props.meta.totalPages);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-bold text-[#5B6170]">
-        {t('vou_page_summary', {
-          page: props.meta.page,
-          totalPages: safeTotalPages,
-          total: props.meta.total,
-        })}
+      <span className="text-xs font-bold text-[#7D828A]">
+        {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} voucher`}
       </span>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -439,7 +443,7 @@ const VaultPaginationFooter = (props: {
             props.onChangePage(Math.max(1, props.meta.page - 1));
           }}
         >
-          {t('ledger_prev_page')}
+          Trang trước
         </Button>
         <Button
           variant="secondary"
@@ -450,10 +454,10 @@ const VaultPaginationFooter = (props: {
             props.onChangePage(props.meta.page + 1);
           }}
         >
-          {t('ledger_next_page')}
+          Trang sau
         </Button>
         <Button variant="ghost" size="sm" onClick={props.onClose}>
-          {t('slot_close_action')}
+          Quay lại Ví Gift Coin
         </Button>
       </div>
     </div>
@@ -474,7 +478,6 @@ export const VoucherVaultModal = (props: {
   onOpenLuckySpin: () => void;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const dispatch = useAppDispatch();
 
   const voucherStep = useAppSelector((state) => state.referralVoucher.voucherStep);
@@ -535,16 +538,6 @@ export const VoucherVaultModal = (props: {
 
   const isDetailStep = selectedOwnedVoucher !== null;
 
-  const resolveChannelLabel = (option: 'ALL' | OwnedVoucherChannel): string => {
-    if (option === 'WALLET_EXCHANGE') {
-      return t('vou_channel_exchanged');
-    }
-    if (option === 'LUCKY_SPIN') {
-      return t('vou_channel_reward_won');
-    }
-    return t('vou_channel_all');
-  };
-
   const resolveChannelCount = (option: 'ALL' | OwnedVoucherChannel): number => {
     if (option === 'WALLET_EXCHANGE') {
       return fallbackSummary.exchangedCount;
@@ -553,22 +546,6 @@ export const VoucherVaultModal = (props: {
       return fallbackSummary.rewardWonCount;
     }
     return fallbackSummary.totalAll;
-  };
-
-  const resolveStatusLabel = (option: 'ALL' | OwnedVoucherStatus): string => {
-    if (option === 'ALL') {
-      return t('vou_owned_filter_all');
-    }
-    if (option === 'ISSUED') {
-      return t('vou_owned_status_issued');
-    }
-    if (option === 'REDEEMED') {
-      return t('vou_owned_status_redeemed');
-    }
-    if (option === 'EXPIRED') {
-      return t('vou_owned_status_expired');
-    }
-    return t('vou_owned_status_revoked');
   };
 
   const handleResetFilters = () => {
@@ -594,13 +571,17 @@ export const VoucherVaultModal = (props: {
             }
           : undefined
       }
-      backLabel={t('vou_back_to_bag')}
+      backLabel="Voucher của tôi"
       size="xl"
-      title={isDetailStep ? t('vou_detail_owned_title') : t('vou_vault_title')}
-      subtitle={isDetailStep ? t('vou_detail_owned_subtitle') : t('vou_vault_subtitle')}
+      title={isDetailStep ? 'Chi tiết voucher của tôi' : 'Kho voucher của bạn'}
+      subtitle={
+        isDetailStep
+          ? 'Mã voucher được che mặc định để bảo mật tài khoản của bạn.'
+          : 'Tập hợp tất cả voucher đã đổi bằng Gift Coin và voucher trúng thưởng từ Vòng quay may mắn.'
+      }
       headerExtra={
-        <div className="hidden items-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-3 py-1 sm:inline-flex">
-          <span className="text-xs font-semibold text-[#5B6170]">{t('vou_balance_label')}</span>
+        <div className="hidden items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 sm:inline-flex">
+          <span className="text-xs font-semibold text-[#7D828A]">Khả dụng</span>
           <CoinBadge amount={props.availableCoin} size="sm" />
         </div>
       }
@@ -643,9 +624,9 @@ export const VoucherVaultModal = (props: {
             }}
           />
 
-          <div className="flex flex-col gap-3.5 rounded-[24px] border border-[#DAD6CE] bg-[#F7F5F0]/75 p-4">
+          <div className="flex flex-col gap-3.5 rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2]/75 p-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#E2DED6] bg-white p-1">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#ECE6DA] bg-white p-1">
                 {OWNED_CHANNEL_OPTIONS.map((option) => {
                   const isActive = myVouchersFilters.channel === option;
                   return (
@@ -660,14 +641,14 @@ export const VoucherVaultModal = (props: {
                       }}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
                         isActive
-                          ? 'bg-[#F7F5F0] text-[#1C1F26] shadow-xs'
-                          : 'text-[#5B6170] hover:text-[#1C1F26]'
+                          ? 'bg-[#FCF9F2] text-[#23272D] shadow-xs'
+                          : 'text-[#7D828A] hover:text-[#23272D]'
                       }`}
                     >
                       <span>{resolveChannelLabel(option)}</span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
-                          isActive ? 'bg-[#E2F1EE] text-[#0E7C6B]' : 'bg-[#EFECE6] text-[#5B6170]'
+                          isActive ? 'bg-[#FDE8E1] text-[#EF6B5B]' : 'bg-[#F3EFE6] text-[#7D828A]'
                         }`}
                       >
                         {resolveChannelCount(option)}
@@ -681,21 +662,21 @@ export const VoucherVaultModal = (props: {
                 <SearchInput
                   variant="full"
                   value={searchDraft}
-                  placeholder={t('vou_owned_search_placeholder')}
-                  buttonText={t('vou_search_btn')}
+                  placeholder="Tìm theo tên voucher, thương hiệu hoặc 4 số cuối mã..."
+                  buttonText="Tìm"
                   onChange={(e) => {
                     setSearchDraft(e.target.value);
                   }}
                   onSubmit={() => {
                     dispatch(setMyVouchersFilters({ search: searchDraft.trim() }));
                   }}
-                  className="h-12.5! border-[#DAD6CE]! bg-white! shadow-none! transition-colors focus-within:border-[#0E7C6B]!"
+                  className="h-12.5! border-[#ECE6DA]! bg-white! shadow-none! transition-colors focus-within:border-[#EF6B5B]!"
                   inputClassName="text-sm!"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-[#E2DED6] pt-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-[#ECE6DA] pt-3">
               {OWNED_STATUS_OPTIONS.map((option) => {
                 const isActive = myVouchersFilters.status === option;
                 return (
@@ -710,11 +691,11 @@ export const VoucherVaultModal = (props: {
                     }}
                     className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                       isActive
-                        ? 'bg-[#0E7C6B] text-white shadow-xs'
-                        : 'border border-[#DAD6CE] bg-white text-[#5B6170] hover:bg-[#EFECE6] hover:text-[#1C1F26]'
+                        ? 'bg-[#EF6B5B] text-white shadow-xs'
+                        : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
                     }`}
                   >
-                    {resolveStatusLabel(option)}
+                    {resolveOwnedVoucherStatusLabel(option)}
                   </button>
                 );
               })}
@@ -724,9 +705,9 @@ export const VoucherVaultModal = (props: {
           <Toast
             isOpen={Boolean(myVouchersError)}
             variant="error"
-            title={t('vou_owned_err_title')}
+            title="Không thể tải túi voucher"
             message={myVouchersError ?? ''}
-            actionLabel={t('ref_retry_action')}
+            actionLabel="Tải lại"
             onActionClick={() => {
               void dispatch(fetchMyVouchers(buildVaultQuery(myVouchersFilters)));
             }}

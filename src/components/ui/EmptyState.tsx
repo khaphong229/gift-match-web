@@ -21,7 +21,7 @@ export const EmptyState = (props: {
 
   return (
     <div
-      className={`flex flex-col items-center rounded-[28px] border border-[#DAD6CE] bg-white p-8 text-center shadow-[0_4px_20px_rgba(28,31,38,0.04)] sm:p-12 ${
+      className={`flex flex-col items-center rounded-[28px] border border-[#ECE6DA] bg-white p-8 text-center shadow-[0_4px_20px_rgba(28,31,38,0.04)] sm:p-12 ${
         props.className ?? ''
       }`}
     >
@@ -29,12 +29,12 @@ export const EmptyState = (props: {
         <GigiMascot variant={variant} size={size} />
       </div>
 
-      <h3 className="mb-2 font-sans text-xl font-bold tracking-tight text-[#1C1F26] sm:text-2xl">
+      <h3 className="mb-2 font-sans text-xl font-bold tracking-tight text-[#23272D] sm:text-2xl">
         {props.title}
       </h3>
 
       {props.description && (
-        <p className="mb-6 max-w-md text-sm leading-relaxed font-medium text-[#5B6170] sm:text-base">
+        <p className="mb-6 max-w-md text-sm leading-relaxed font-medium text-[#7D828A] sm:text-base">
           {props.description}
         </p>
       )}

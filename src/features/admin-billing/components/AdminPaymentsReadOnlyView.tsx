@@ -5,7 +5,6 @@
  * Tuyệt đối không có nút tạo/sửa/xóa giao dịch thanh toán; chỉ hỗ trợ lọc, tra cứu và xem đối soát.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Badge, EmptyState, IconButton, Modal, SearchInput, Toast } from '@/components/ui';
 import {
@@ -71,7 +70,6 @@ const resolvePaymentBadgeVariant = (status: string) => {
  * @returns Read-only payments reconciliation table and detail modal.
  */
 export const AdminPaymentsReadOnlyView = () => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const paymentsState = useAppSelector((state) => state.adminBilling.payments);
@@ -127,13 +125,13 @@ export const AdminPaymentsReadOnlyView = () => {
   const detail = paymentsState.selectedDetail;
 
   return (
-    <AdminBillingShell title={t('payments_page_title')}>
+    <AdminBillingShell title="Đối soát thanh toán gói của người dùng">
       <Toast
         isOpen={Boolean(paymentsState.error)}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={paymentsState.error ?? ''}
-        actionLabel={t('common_retry')}
+        actionLabel="Tải lại"
         onActionClick={() => {
           void dispatch(fetchAdminPayments(buildQuery()));
         }}
@@ -148,7 +146,7 @@ export const AdminPaymentsReadOnlyView = () => {
             <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
               <SearchInput
                 value={search}
-                placeholder={t('payments_search_placeholder')}
+                placeholder="Tìm mã đơn, mã gói cước, mã/tên/email người dùng hoặc mã GD..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
                   setPage(1);
@@ -181,12 +179,12 @@ export const AdminPaymentsReadOnlyView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('payments_filter_status_all')}</option>
-                <option value="PAID">{t('status_paid')}</option>
-                <option value="PENDING">{t('status_pending')}</option>
-                <option value="FAILED">{t('status_failed')}</option>
-                <option value="EXPIRED">{t('status_expired')}</option>
-                <option value="CANCELLED">{t('status_cancelled')}</option>
+                <option value="ALL">Mọi trạng thái thanh toán</option>
+                <option value="PAID">Đã thanh toán</option>
+                <option value="PENDING">Chờ xử lý</option>
+                <option value="FAILED">Thất bại</option>
+                <option value="EXPIRED">Hết hạn</option>
+                <option value="CANCELLED">Đã hủy</option>
               </select>
 
               <select
@@ -198,9 +196,9 @@ export const AdminPaymentsReadOnlyView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('payments_filter_tx_all')}</option>
-                <option value="INITIAL">{t('payments_tx_initial')}</option>
-                <option value="RENEWAL">{t('payments_tx_renewal')}</option>
+                <option value="ALL">Mọi loại giao dịch</option>
+                <option value="INITIAL">Đăng ký mới</option>
+                <option value="RENEWAL">Gia hạn tự động</option>
               </select>
 
               <select
@@ -212,9 +210,9 @@ export const AdminPaymentsReadOnlyView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('payments_filter_method_all')}</option>
-                <option value="BANK_TRANSFER">{t('payments_method_bank_transfer')}</option>
-                <option value="DIRECT_DEBIT">{t('payments_method_direct_debit')}</option>
+                <option value="ALL">Mọi phương thức</option>
+                <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
+                <option value="DIRECT_DEBIT">Trích nợ tự động</option>
               </select>
 
               <input
@@ -255,11 +253,11 @@ export const AdminPaymentsReadOnlyView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="createdAt:desc">{t('payments_sort_created_desc')}</option>
-                <option value="createdAt:asc">{t('payments_sort_created_asc')}</option>
-                <option value="paidAt:desc">{t('payments_sort_paid_desc')}</option>
-                <option value="amount:desc">{t('payments_sort_amount_desc')}</option>
-                <option value="amount:asc">{t('payments_sort_amount_asc')}</option>
+                <option value="createdAt:desc">Tạo mới nhất</option>
+                <option value="createdAt:asc">Tạo cũ nhất</option>
+                <option value="paidAt:desc">Thanh toán gần nhất</option>
+                <option value="amount:desc">Số tiền giảm dần</option>
+                <option value="amount:asc">Số tiền tăng dần</option>
               </select>
             </div>
           </div>
@@ -279,8 +277,8 @@ export const AdminPaymentsReadOnlyView = () => {
             <EmptyState
               mascotVariant="empty"
               mascotSize={90}
-              title={t('payments_empty_title')}
-              description={t('payments_empty_desc')}
+              title="Chưa có giao dịch thanh toán"
+              description="Không tìm thấy giao dịch thanh toán gói nào khớp với bộ lọc."
             />
           </AdminTableStateBox>
         )}
@@ -290,25 +288,23 @@ export const AdminPaymentsReadOnlyView = () => {
             <table className={ADMIN_TABLE_CLASS}>
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('payments_col_order')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_user')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('payments_col_plan')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('payments_col_method')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>
-                    {t('payments_col_amount')}
-                  </th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Mã đơn</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Người dùng</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Gói & loại GD</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Phương thức</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Số tiền</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {paymentsState.items.map((item) => (
-                  <tr key={item.paymentId} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={item.paymentId} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-extrabold text-[#1C1F26]">
+                      <div className="font-mono text-xs font-extrabold text-[#23272D]">
                         {item.orderCode}
                       </div>
-                      <div className="text-[11px] font-medium text-[#5B6170]">
+                      <div className="text-[11px] font-medium text-[#7D828A]">
                         {formatDateTimeVi(item.createdAt)}
                       </div>
                     </td>
@@ -321,19 +317,19 @@ export const AdminPaymentsReadOnlyView = () => {
                       />
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="text-xs font-extrabold text-[#1C1F26]">{item.planCode}</div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="text-xs font-extrabold text-[#23272D]">{item.planCode}</div>
+                      <div className="text-[11px] text-[#7D828A]">
                         {labels.formatPaymentTxType(item.transactionType)}
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#7D828A]`}
                     >
                       <div>{labels.formatPaymentMethod(item.paymentMethod)}</div>
                       <div className="text-[11px]">{item.provider}</div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#0E7C6B]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B] tabular-nums`}
                     >
                       {formatCurrencyVnd(item.amountPaid > 0 ? item.amountPaid : item.amount)}
                     </td>
@@ -342,20 +338,18 @@ export const AdminPaymentsReadOnlyView = () => {
                         <Badge variant={resolvePaymentBadgeVariant(item.status)}>
                           {labels.formatPaymentStatus(item.status)}
                         </Badge>
-                        {item.isVerifiedPaid && (
-                          <Badge variant="success">{t('payments_verified_badge')}</Badge>
-                        )}
+                        {item.isVerifiedPaid && <Badge variant="success">Đã xác thực</Badge>}
                       </div>
                     </td>
                     <td
-                      aria-label={t('common_actions')}
+                      aria-label="Thao tác"
                       className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
                     >
                       <div className="flex flex-nowrap items-center justify-end gap-1.5">
                         <IconButton
                           icon="eye"
                           variant="neutral"
-                          label={t('common_view_detail')}
+                          label="Chi tiết"
                           onClick={() => {
                             void dispatch(fetchAdminPaymentDetail(item.paymentId));
                           }}
@@ -376,14 +370,14 @@ export const AdminPaymentsReadOnlyView = () => {
         onClose={() => {
           dispatch(clearSelectedAdminPayment());
         }}
-        title={t('payments_detail_modal_title')}
+        title="Chi tiết đối soát thanh toán gói"
         subtitle={detail ? `${detail.orderCode} · ${formatAdminUserLabel(detail)}` : ''}
       >
         {detail && (
           <div className="flex flex-col gap-4 text-xs">
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-3">
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('common_user')}</p>
+                <p className="font-semibold text-[#7D828A]">Người dùng</p>
                 <div className="mt-1">
                   <AdminEnrichedUserCell
                     userId={detail.userId}
@@ -394,30 +388,30 @@ export const AdminPaymentsReadOnlyView = () => {
                 </div>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_col_amount')}</p>
-                <p className="mt-0.5 font-extrabold text-[#0E7C6B]">
+                <p className="font-semibold text-[#7D828A]">Số tiền</p>
+                <p className="mt-0.5 font-extrabold text-[#EF6B5B]">
                   {formatCurrencyVnd(detail.amountPaid > 0 ? detail.amountPaid : detail.amount)}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_field_verified')}</p>
-                <p className="mt-0.5 font-extrabold text-[#1C1F26]">
-                  {detail.isVerifiedPaid ? t('payments_verified_yes') : t('payments_verified_no')}
+                <p className="font-semibold text-[#7D828A]">Xác thực thanh toán tự động</p>
+                <p className="mt-0.5 font-extrabold text-[#23272D]">
+                  {detail.isVerifiedPaid ? 'Đã xác thực' : 'Chưa xác thực'}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_field_provider_tx')}</p>
-                <p className="mt-0.5 font-mono font-bold text-[#1C1F26]">
+                <p className="font-semibold text-[#7D828A]">Mã giao dịch đối tác</p>
+                <p className="mt-0.5 font-mono font-bold text-[#23272D]">
                   {detail.providerTxId ?? '—'}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_field_paid_at')}</p>
-                <p className="mt-0.5 font-bold text-[#1C1F26]">{formatDateTimeVi(detail.paidAt)}</p>
+                <p className="font-semibold text-[#7D828A]">Thanh toán lúc</p>
+                <p className="mt-0.5 font-bold text-[#23272D]">{formatDateTimeVi(detail.paidAt)}</p>
               </div>
               <div>
-                <p className="font-semibold text-[#5B6170]">{t('payments_field_expires_at')}</p>
-                <p className="mt-0.5 font-bold text-[#1C1F26]">
+                <p className="font-semibold text-[#7D828A]">Hết hạn lúc</p>
+                <p className="mt-0.5 font-bold text-[#23272D]">
                   {formatDateTimeVi(detail.expiresAt)}
                 </p>
               </div>
@@ -425,10 +419,10 @@ export const AdminPaymentsReadOnlyView = () => {
 
             {detail.planSnapshot && (
               <div>
-                <p className="mb-1.5 font-extrabold text-[#1C1F26]">
-                  {t('payments_snapshot_heading')}
+                <p className="mb-1.5 font-extrabold text-[#23272D]">
+                  Bản chụp cấu hình gói tại thời điểm mua
                 </p>
-                <pre className="overflow-x-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3 font-mono text-[11px] text-[#1C1F26]">
+                <pre className="overflow-x-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 font-mono text-[11px] text-[#23272D]">
                   {JSON.stringify(detail.planSnapshot, null, 2)}
                 </pre>
               </div>
@@ -436,10 +430,10 @@ export const AdminPaymentsReadOnlyView = () => {
 
             {detail.paymentMetadataMasked && (
               <div>
-                <p className="mb-1.5 font-extrabold text-[#1C1F26]">
-                  {t('payments_metadata_heading')}
+                <p className="mb-1.5 font-extrabold text-[#23272D]">
+                  Dữ liệu đối soát đính kèm (đã ẩn thông tin nhạy cảm)
                 </p>
-                <pre className="overflow-x-auto rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3 font-mono text-[11px] text-[#1C1F26]">
+                <pre className="overflow-x-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 font-mono text-[11px] text-[#23272D]">
                   {JSON.stringify(detail.paymentMetadataMasked, null, 2)}
                 </pre>
               </div>

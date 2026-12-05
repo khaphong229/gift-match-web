@@ -1,10 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRightIcon } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 
 type ThemeId = 'stars' | 'jade' | 'sun' | 'clay';
 
@@ -13,6 +12,8 @@ type ThemeConfig = {
   bgCard: string;
   textColor: string;
   subtextColor: string;
+  accentTextColor: string;
+  pillClass: string;
   borderColor: string;
   accentBadge: string;
   accentBadgeText: string;
@@ -22,92 +23,105 @@ type ThemeConfig = {
 
 const DEFAULT_THEME: ThemeConfig = {
   id: 'stars',
-  bgCard: 'bg-[#14213D]',
+  bgCard: 'bg-[#23272D]',
   textColor: 'text-white',
-  subtextColor: 'text-[#DCE2F5]',
-  borderColor: 'border-[#F2B544]/70',
-  accentBadge: 'bg-[#F2B544]',
-  accentBadgeText: 'text-[#1C1F26]',
-  thumbnailBg: 'bg-[#14213D]',
-  thumbnailCircleBg: 'bg-[#F2B544]',
+  subtextColor: 'text-[#F3EFE6]',
+  accentTextColor: 'text-[#F2B544]',
+  pillClass: 'bg-white/12 text-white',
+  borderColor: 'border-[#FDF3D8]/50',
+  accentBadge: 'bg-[#FDF3D8]',
+  accentBadgeText: 'text-[#23272D]',
+  thumbnailBg: 'bg-[#23272D]',
+  thumbnailCircleBg: 'bg-[#FDF3D8]',
 };
 
 const THEMES: ThemeConfig[] = [
   DEFAULT_THEME,
   {
     id: 'jade',
-    bgCard: 'bg-[#0E7C6B]',
+    bgCard: 'bg-[#EF6B5B]',
     textColor: 'text-white',
-    subtextColor: 'text-[#E2F1EE]',
-    borderColor: 'border-[#8FD3C7]/70',
-    accentBadge: 'bg-[#8FD3C7]',
-    accentBadgeText: 'text-[#0A5F52]',
-    thumbnailBg: 'bg-[#0E7C6B]',
-    thumbnailCircleBg: 'bg-[#8FD3C7]',
+    subtextColor: 'text-[#FDE8E1]',
+    accentTextColor: 'text-[#FDF3D8]',
+    pillClass: 'bg-white/18 text-white',
+    borderColor: 'border-[#FDE8E1]/70',
+    accentBadge: 'bg-[#FDE8E1]',
+    accentBadgeText: 'text-[#D95D4C]',
+    thumbnailBg: 'bg-[#EF6B5B]',
+    thumbnailCircleBg: 'bg-[#FDE8E1]',
   },
   {
     id: 'sun',
-    bgCard: 'bg-[#FBF0D9]',
-    textColor: 'text-[#1C1F26]',
-    subtextColor: 'text-[#5B6170]',
-    borderColor: 'border-[#E8A54B]/70',
-    accentBadge: 'bg-[#E8A54B]',
+    bgCard: 'bg-[#FDF3D8]',
+    textColor: 'text-[#23272D]',
+    subtextColor: 'text-[#4B5058]',
+    accentTextColor: 'text-[#7A5300]',
+    pillClass: 'border border-[#ECE6DA] bg-white/85 text-[#23272D]',
+    borderColor: 'border-[#ECE6DA]',
+    accentBadge: 'bg-[#EF6B5B]',
     accentBadgeText: 'text-white',
-    thumbnailBg: 'bg-[#FBF0D9]',
-    thumbnailCircleBg: 'bg-[#E8A54B]',
+    thumbnailBg: 'bg-[#FDF3D8]',
+    thumbnailCircleBg: 'bg-[#EF6B5B]',
   },
   {
     id: 'clay',
-    bgCard: 'bg-[#FCE8E2]',
-    textColor: 'text-[#1C1F26]',
-    subtextColor: 'text-[#5B6170]',
-    borderColor: 'border-[#D9573D]/70',
-    accentBadge: 'bg-[#D9573D]',
+    bgCard: 'bg-[#FDE8E1]',
+    textColor: 'text-[#23272D]',
+    subtextColor: 'text-[#4B5058]',
+    accentTextColor: 'text-[#D95D4C]',
+    pillClass: 'border border-[#ECE6DA] bg-white/85 text-[#23272D]',
+    borderColor: 'border-[#D95D4C]/40',
+    accentBadge: 'bg-[#D95D4C]',
     accentBadgeText: 'text-white',
-    thumbnailBg: 'bg-[#FCE8E2]',
-    thumbnailCircleBg: 'bg-[#D9573D]',
+    thumbnailBg: 'bg-[#FDE8E1]',
+    thumbnailCircleBg: 'bg-[#D95D4C]',
   },
 ];
 
+/**
+ * Maps preview gift card theme ID to its Vietnamese label.
+ *
+ * @param themeId - Gift card theme identifier.
+ * @returns Vietnamese theme name.
+ */
+const getThemeLabel = (themeId: ThemeId): string => {
+  switch (themeId) {
+    case 'stars': {
+      return 'Trời sao';
+    }
+    case 'jade': {
+      return 'Ngọc bích';
+    }
+    case 'sun': {
+      return 'Kem nắng';
+    }
+    case 'clay': {
+      return 'Hồng đất';
+    }
+    default: {
+      return 'Trời sao';
+    }
+  }
+};
+
 // Interactive Gift Card section matching Main-xepf.html with 3D tilted card preview and theme switcher.
 export const GiftCardPreviewSection = (props: { className?: string }) => {
-  const t = useTranslations('LandingPage');
   const [activeThemeId, setActiveThemeId] = useState<ThemeId>('stars');
 
   const activeTheme = THEMES.find((theme) => theme.id === activeThemeId) ?? DEFAULT_THEME;
-
-  const getThemeLabel = (themeId: ThemeId): string => {
-    switch (themeId) {
-      case 'stars': {
-        return t('giftcard_theme_stars');
-      }
-      case 'jade': {
-        return t('giftcard_theme_jade');
-      }
-      case 'sun': {
-        return t('giftcard_theme_sun');
-      }
-      case 'clay': {
-        return t('giftcard_theme_clay');
-      }
-      default: {
-        return t('giftcard_theme_stars');
-      }
-    }
-  };
 
   return (
     <section
       className={`mx-auto max-w-[1440px] px-6 py-6 sm:px-12 lg:px-20 ${props.className ?? ''}`}
     >
-      <div className="flex flex-col items-center gap-12 rounded-[36px] bg-white p-8 shadow-[0_24px_60px_rgba(28,31,38,0.10)] lg:flex-row lg:gap-14 lg:p-12">
+      <div className="flex flex-col items-center gap-12 rounded-[36px] border border-[#ECE6DA] bg-white p-8 shadow-[0_14px_34px_rgba(35,39,45,0.06)] lg:flex-row lg:gap-14 lg:p-12">
         {/* Left: 3D Stacked Card Preview */}
         <div className="relative h-[360px] w-full max-w-[570px] shrink-0 sm:h-[400px]">
-          {/* Back Card 1 (Yellow) */}
-          <div className="absolute top-10 left-8 h-[310px] w-full max-w-[520px] rotate-[5deg] rounded-[26px] bg-[#F2B544] shadow-[0_20px_50px_rgba(28,31,38,0.18)] sm:h-[350px] sm:max-w-[560px]" />
+          {/* Back Card 1 (Butter Yellow) */}
+          <div className="absolute top-10 left-8 h-[310px] w-full max-w-[520px] rotate-[5deg] rounded-[26px] border border-[#ECE6DA] bg-[#FDF3D8] shadow-[0_14px_30px_rgba(35,39,45,0.08)] sm:h-[350px] sm:max-w-[560px]" />
 
           {/* Back Card 2 (White) */}
-          <div className="absolute top-6 left-4 h-[310px] w-full max-w-[520px] rotate-[2deg] rounded-[26px] bg-white shadow-[0_14px_34px_rgba(28,31,38,0.12)] sm:h-[350px] sm:max-w-[560px]" />
+          <div className="absolute top-6 left-4 h-[310px] w-full max-w-[520px] rotate-[2deg] rounded-[26px] border border-[#ECE6DA] bg-white shadow-[0_14px_34px_rgba(28,31,38,0.08)] sm:h-[350px] sm:max-w-[560px]" />
 
           {/* Front Card (Active theme) */}
           <div
@@ -139,7 +153,7 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
               <path
                 d="M-20 350 C 160 300 280 380 440 320 S 620 330 660 290"
                 fill="none"
-                stroke="#8FD3C7"
+                stroke="#FDE8E1"
                 strokeWidth="1.2"
                 opacity=".5"
               />
@@ -154,25 +168,30 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
             <div
               className={`relative z-10 flex flex-col gap-3 pr-28 sm:pr-32 ${activeTheme.textColor}`}
             >
-              <span className="text-[11px] font-bold tracking-[0.18em] text-[#F2B544] uppercase sm:text-xs">
-                {t('giftcard_preview_recipient')}
+              <span
+                className={`text-[11px] font-bold tracking-[0.18em] uppercase sm:text-xs ${activeTheme.accentTextColor}`}
+              >
+                GỬI CHỊ LAN · 03.10
               </span>
-              <div className="text-2xl leading-tight font-bold tracking-tight sm:text-[32px]">
-                {t('giftcard_preview_heading')}
+              <div className="font-serif text-2xl leading-tight font-bold tracking-tight sm:text-[32px]">
+                Tuổi mới cân bằng & an yên, chị nhé!
               </div>
               <div
-                className={`text-xs leading-relaxed italic sm:text-sm ${activeTheme.subtextColor}`}
+                className={`font-serif text-xs leading-relaxed italic sm:text-sm ${activeTheme.subtextColor}`}
               >
-                {t('giftcard_preview_body')}
+                Cảm ơn chị đã luôn tin và dẫn dắt cả team. Chén trà ấm cho những ngày bận rộn của
+                chị.
               </div>
-              <div className="text-xs font-bold text-[#F2B544] sm:text-sm">
-                {t('giftcard_preview_sender')}
+              <div className={`text-xs font-bold sm:text-sm ${activeTheme.accentTextColor}`}>
+                — Vincent & team Marketing
               </div>
             </div>
 
             {/* Bottom Attached Gift Badge */}
-            <div className="absolute bottom-6 left-6 z-10 flex items-center gap-2.5 rounded-full bg-white/12 py-1.5 pr-3.5 pl-2 text-white">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FBF0D9] text-[#1C1F26]">
+            <div
+              className={`absolute bottom-6 left-6 z-10 flex items-center gap-2.5 rounded-full py-1.5 pr-3.5 pl-2 ${activeTheme.pillClass}`}
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FDF3D8] text-[#23272D]">
                 <svg
                   width="16"
                   height="16"
@@ -188,7 +207,9 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
                   <path d="M9 7c0-1.5 1.5-1.5 1.5-3M13 7c0-1.5 1.5-1.5 1.5-3" />
                 </svg>
               </span>
-              <span className="text-xs font-bold sm:text-[13px]">{t('giftcard_preview_gift')}</span>
+              <span className="text-xs font-bold sm:text-[13px]">
+                Kèm quà: Trà Shan Tuyết hộp gỗ
+              </span>
             </div>
 
             {/* Circular Touch To Open Badge */}
@@ -214,14 +235,15 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
 
         {/* Right: Section Description & Theme Picker */}
         <div className="flex flex-1 flex-col gap-5">
-          <span className="text-xs font-bold tracking-[0.12em] text-[#0E7C6B] uppercase sm:text-sm">
-            {t('giftcard_tag')}
+          <span className="text-xs font-bold tracking-[0.12em] text-[#EF6B5B] uppercase sm:text-sm">
+            GIFT CARD · KÈM THEO MÓN QUÀ
           </span>
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-4xl lg:text-[40px] lg:leading-[44px]">
-            {t('giftcard_title')}
+          <h2 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl lg:text-[40px] lg:leading-[44px]">
+            Món quà nào cũng xứng đáng một tấm thiệp
           </h2>
-          <p className="text-sm leading-relaxed font-medium text-[#5B6170] sm:text-base">
-            {t('giftcard_desc')}
+          <p className="text-sm leading-relaxed font-medium text-[#7D828A] sm:text-base">
+            Chọn mẫu, GiGi viết sẵn lời chúc hợp tính cách người nhận, gắn món quà đã mua — hẹn giờ
+            gửi qua link hoặc email, mở ra là thấy tấm lòng.
           </p>
 
           {/* Theme Palette Buttons */}
@@ -240,7 +262,7 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
                   <div
                     className={`relative h-[56px] w-[80px] overflow-hidden rounded-xl transition-all ${
                       isSelected
-                        ? 'ring-2 ring-[#0E7C6B] ring-offset-2'
+                        ? 'ring-2 ring-[#EF6B5B] ring-offset-2'
                         : 'shadow-md group-hover:scale-105'
                     } ${theme.thumbnailBg}`}
                   >
@@ -252,7 +274,7 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
                   </div>
                   <span
                     className={`text-xs font-bold ${
-                      isSelected ? 'text-[#0E7C6B]' : 'text-[#1C1F26]'
+                      isSelected ? 'text-[#EF6B5B]' : 'text-[#23272D]'
                     }`}
                   >
                     {getThemeLabel(theme.id)}
@@ -266,9 +288,9 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
           <div className="pt-2">
             <Link
               href="/dang-ky"
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#0E7C6B] px-6 text-sm font-bold text-white no-underline transition-all hover:bg-[#0A5F52]"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white no-underline transition-all hover:bg-[#D95D4C]"
             >
-              <span>{t('giftcard_cta')}</span>
+              <span>Tự thiết kế thiệp</span>
               <ArrowRightIcon size={16} />
             </Link>
           </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshIcon, SparkleIcon } from '@/components/icons';
+import { RefreshIcon } from '@/components/icons';
 import {
   AdminMatchingKpis,
   AdminMatchingOccasions,
@@ -75,29 +75,19 @@ export default function AdminMatchingPage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 pb-16">
       {/* Page Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#E7E3DA] bg-gradient-to-r from-white via-[#FAF8F5] to-[#F4F2EB] p-6 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.05)] sm:p-8">
+      <div className="relative overflow-hidden rounded-3xl border border-[#ECE6DA] bg-white p-6 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.05)] sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E2F1EE] px-3 py-1 text-xs font-extrabold text-[#0E7C6B] shadow-2xs">
-                <SparkleIcon size={14} />
-                SVC-3: Matching Service (:3003)
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                Live PostgreSQL
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-200/80 bg-purple-50/80 px-2.5 py-1 text-[11px] font-bold text-purple-700">
-                MMR Diversity Ready
-              </span>
-            </div>
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center rounded-full bg-[#FDE8E1] px-3 py-1 text-[11px] font-bold tracking-wider text-[#D95D4C] uppercase">
+              Quản trị gợi ý quà
+            </span>
 
-            <h1 className="text-2xl font-black tracking-tight text-[#1C1F26] sm:text-3xl">
-              Quản trị Gợi ý Quà & Thuật toán AI Matching
+            <h1 className="text-2xl font-black tracking-tight text-[#23272D] sm:text-3xl">
+              Quản trị Gợi ý Quà & Thuật toán Matching
             </h1>
-            <p className="max-w-2xl text-xs font-medium text-[#6F7582] sm:text-sm">
-              Theo dõi hiệu năng các phiên gợi ý quà, phân tích xu hướng dịp tặng và tinh chỉnh
-              trọng số chấm điểm thuật toán thời gian thực
+            <p className="max-w-2xl text-xs font-medium text-[#7D828A] sm:text-sm">
+              Theo dõi hiệu năng các phiên gợi ý quà, phân tích xu hướng dịp tặng và điều chỉnh
+              trọng số chấm điểm theo thời gian thực
             </p>
           </div>
 
@@ -105,9 +95,9 @@ export default function AdminMatchingPage() {
             type="button"
             onClick={handleRefresh}
             disabled={isRefreshing}
-            className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full border border-[#DAD6CE] bg-white px-5 py-2.5 text-xs font-extrabold text-[#1C1F26] shadow-xs transition-all duration-200 hover:border-[#0E7C6B] hover:bg-[#FAF8F5] active:scale-95 disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white px-5 py-2.5 text-xs font-extrabold text-[#23272D] shadow-xs transition-all duration-200 hover:border-[#EF6B5B] hover:bg-[#FCF9F2] active:scale-95 disabled:opacity-50"
           >
-            <RefreshIcon size={14} className={isRefreshing ? 'animate-spin text-[#0E7C6B]' : ''} />
+            <RefreshIcon size={14} className={isRefreshing ? 'animate-spin text-[#EF6B5B]' : ''} />
             <span>{isRefreshing ? 'Đang đồng bộ...' : 'Làm mới dữ liệu'}</span>
           </button>
         </div>

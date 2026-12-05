@@ -22,7 +22,7 @@ export const AuthEmailInput = (props: {
     <div className="flex flex-col gap-1">
       <div className="relative flex items-center">
         <svg
-          className="pointer-events-none absolute left-3.5 text-[#6b7280] sm:left-4"
+          className="pointer-events-none absolute left-3.5 text-[#7d828a] sm:left-4"
           width="17"
           height="17"
           viewBox="0 0 24 24"
@@ -46,15 +46,15 @@ export const AuthEmailInput = (props: {
           onChange={props.onChange}
           onBlur={props.onBlur}
           placeholder={props.placeholder}
-          className={`h-10 w-full rounded-full border bg-white pr-4 pl-10 text-xs font-medium text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none focus:ring-3 sm:h-11 sm:pl-11 sm:text-sm ${
+          className={`h-10 w-full rounded-full border bg-white pr-4 pl-10 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-all outline-none focus:ring-3 sm:h-11 sm:pl-11 sm:text-sm ${
             isInvalid
-              ? 'border-red-500 focus:border-red-500 focus:ring-red-500/15'
-              : 'border-[#dad6ce] focus:border-[#0b6b5d] focus:ring-[#0b6b5d]/15'
+              ? 'border-[#C83E3B] focus:border-[#C83E3B] focus:ring-[#C83E3B]/15'
+              : 'border-[#ECE6DA] focus:border-[#EF6B5B] focus:ring-[#EF6B5B]/15'
           }`}
         />
       </div>
       {isInvalid && (
-        <div className="flex items-center gap-1.5 pl-3 text-[11px] font-medium text-red-500">
+        <div className="flex items-center gap-1.5 pl-3 text-[11px] font-medium text-[#C83E3B]">
           <svg
             width="12"
             height="12"

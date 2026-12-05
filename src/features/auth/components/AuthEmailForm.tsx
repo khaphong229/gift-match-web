@@ -4,7 +4,6 @@
 
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import {
   evaluatePasswordStrength,
@@ -28,16 +27,16 @@ export type AuthEmailFormData = {
 
 const resolveConfirmBorderClass = (isEntered: boolean, isMatch: boolean) => {
   if (isEntered && !isMatch) {
-    return 'border-red-500 focus:border-red-500 focus:ring-red-500/15';
+    return 'border-[#C83E3B] focus:border-[#C83E3B] focus:ring-[#C83E3B]/15';
   }
-  return 'border-[#dad6ce] focus:border-[#0b6b5d] focus:ring-[#0b6b5d]/15';
+  return 'border-[#ECE6DA] focus:border-[#EF6B5B] focus:ring-[#EF6B5B]/15';
 };
 
 const resolvePasswordBorderClass = (isSignUp: boolean, pwdLength: number, isAllMet: boolean) => {
   if (isSignUp && pwdLength > 0 && !isAllMet) {
-    return 'border-red-500 focus:border-red-500 focus:ring-red-500/15';
+    return 'border-[#C83E3B] focus:border-[#C83E3B] focus:ring-[#C83E3B]/15';
   }
-  return 'border-[#dad6ce] focus:border-[#0b6b5d] focus:ring-[#0b6b5d]/15';
+  return 'border-[#ECE6DA] focus:border-[#EF6B5B] focus:ring-[#EF6B5B]/15';
 };
 
 /**
@@ -55,8 +54,6 @@ export const AuthEmailForm = (props: {
   onSubmit: (data: AuthEmailFormData) => Promise<void>;
   onClearError: () => void;
 }) => {
-  const t = useTranslations('AuthPage');
-
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -149,7 +146,7 @@ export const AuthEmailForm = (props: {
       });
     } else {
       const firstIssue = result.error.issues[0]?.message;
-      setValidationError(firstIssue ?? t('error_missing_fields'));
+      setValidationError(firstIssue ?? 'Vui lòng nhập đầy đủ thông tin');
     }
   };
 
@@ -166,7 +163,7 @@ export const AuthEmailForm = (props: {
       });
     } else {
       const firstIssue = result.error.issues[0]?.message;
-      setValidationError(firstIssue ?? t('error_missing_fields'));
+      setValidationError(firstIssue ?? 'Vui lòng nhập đầy đủ thông tin');
     }
   };
 
@@ -194,7 +191,7 @@ export const AuthEmailForm = (props: {
       {props.isSignUp && (
         <div className="relative flex items-center">
           <svg
-            className="pointer-events-none absolute left-3.5 text-[#6b7280] sm:left-4"
+            className="pointer-events-none absolute left-3.5 text-[#7D828A] sm:left-4"
             width="17"
             height="17"
             viewBox="0 0 24 24"
@@ -222,8 +219,8 @@ export const AuthEmailForm = (props: {
               }
               props.onClearError();
             }}
-            placeholder={t('input_fullname_placeholder')}
-            className="h-10 w-full rounded-full border border-[#dad6ce] bg-white pr-4 pl-10 text-xs font-medium text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none focus:border-[#0b6b5d] focus:ring-3 focus:ring-[#0b6b5d]/15 sm:h-11 sm:pl-11 sm:text-sm"
+            placeholder="Họ và tên"
+            className="h-10 w-full rounded-full border border-[#ECE6DA] bg-white pr-4 pl-10 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-all outline-none focus:border-[#EF6B5B] focus:ring-3 focus:ring-[#EF6B5B]/15 sm:h-11 sm:pl-11 sm:text-sm"
           />
         </div>
       )}
@@ -235,7 +232,7 @@ export const AuthEmailForm = (props: {
         emailTouched={emailTouched}
         onChange={handleEmailChange}
         onBlur={handleEmailBlur}
-        placeholder={t('input_identifier_placeholder')}
+        placeholder="Email"
       />
 
       {/* Ô nhập Mật khẩu */}
@@ -256,7 +253,7 @@ export const AuthEmailForm = (props: {
           onToggleShow={() => {
             setShowPassword(!showPassword);
           }}
-          placeholder={t('input_password_placeholder')}
+          placeholder="Mật khẩu"
           borderClass={resolvePasswordBorderClass(
             props.isSignUp,
             password.length,
@@ -266,7 +263,7 @@ export const AuthEmailForm = (props: {
 
         {/* Ràng buộc mật khẩu (chỉ hiển thị khi đã nhập nhưng chưa hợp lệ) */}
         {props.isSignUp && password.length > 0 && !passwordStrength.isAllMet && (
-          <p className="px-3 text-[11px] leading-tight text-red-500">
+          <p className="px-3 text-[11px] leading-tight text-[#C83E3B]">
             Mật khẩu tối thiểu 8 ký tự, gồm ít nhất 1 chữ cái và 1 chữ số.
           </p>
         )}
@@ -305,7 +302,7 @@ export const AuthEmailForm = (props: {
         <div className="flex flex-col gap-1">
           <div className="relative flex items-center">
             <svg
-              className="pointer-events-none absolute left-3.5 text-[#6b7280] sm:left-4"
+              className="pointer-events-none absolute left-3.5 text-[#7D828A] sm:left-4"
               width="17"
               height="17"
               viewBox="0 0 24 24"
@@ -338,12 +335,12 @@ export const AuthEmailForm = (props: {
                 props.onClearError();
               }}
               placeholder="Mã giới thiệu (không bắt buộc)"
-              className="h-10 w-full rounded-full border border-[#dad6ce] bg-white pr-4 pl-10 font-mono text-xs font-semibold text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none placeholder:font-sans placeholder:font-normal focus:border-[#0b6b5d] focus:ring-3 focus:ring-[#0b6b5d]/15 sm:h-11 sm:pl-11 sm:text-sm"
+              className="h-10 w-full rounded-full border border-[#ECE6DA] bg-white pr-4 pl-10 font-mono text-xs font-semibold text-[#23272D] placeholder-[#7D828A] transition-all outline-none placeholder:font-sans placeholder:font-normal focus:border-[#EF6B5B] focus:ring-3 focus:ring-[#EF6B5B]/15 sm:h-11 sm:pl-11 sm:text-sm"
             />
           </div>
           {props.initialReferralCode &&
             referralCode.trim().toUpperCase() === props.initialReferralCode && (
-              <p className="px-3 text-[11px] font-semibold text-[#0b6b5d]">
+              <p className="px-3 text-[11px] font-semibold text-[#D95D4C]">
                 Đã tự động nhận mã giới thiệu từ liên kết mời
               </p>
             )}
@@ -354,24 +351,17 @@ export const AuthEmailForm = (props: {
       {!props.isSignUp && (
         <AuthRememberForgotRow
           rememberMe={rememberMe}
-          rememberLabel={t('remember_me')}
-          forgotLabel={t('forgot_password')}
+          rememberLabel="Ghi nhớ đăng nhập"
+          forgotLabel="Quên mật khẩu?"
           onToggleRemember={setRememberMe}
         />
-      )}
-
-      {/* Thông báo thành công */}
-      {props.successMessage && (
-        <div className="rounded-xl bg-[#0b6b5d]/10 px-3 py-1.5 text-center text-xs font-semibold text-[#0b6b5d]">
-          {props.successMessage}
-        </div>
       )}
 
       {/* Thông báo lỗi tổng thể */}
       {displayError && (
         <div
           role="alert"
-          className="flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-red-500"
+          className="flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[#C83E3B]"
         >
           <svg
             width="14"
@@ -395,15 +385,15 @@ export const AuthEmailForm = (props: {
       <button
         type="submit"
         disabled={isSubmitDisabled}
-        className="mt-0.5 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[#0b6b5d] text-sm font-bold text-white transition-all hover:bg-[#085448] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:text-base"
+        className="mt-0.5 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-[#EF6B5B] text-sm font-bold text-white transition-all hover:bg-[#D95D4C] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:text-base"
       >
         {props.isLoading ? (
           <>
             <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent sm:h-4 sm:w-4" />
-            <span>{props.isSignUp ? 'Đang tạo tài khoản...' : t('btn_logging_in')}</span>
+            <span>{props.isSignUp ? 'Đang tạo tài khoản...' : 'Đang đăng nhập...'}</span>
           </>
         ) : (
-          <span>{props.isSignUp ? t('btn_signup') : t('btn_login')}</span>
+          <span>{props.isSignUp ? 'Đăng ký' : 'Đăng nhập'}</span>
         )}
       </button>
     </form>

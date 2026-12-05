@@ -688,18 +688,18 @@ const CriteriaStatusItem = ({
 }) => (
   <div className="flex items-start gap-2.5">
     {active ? (
-      <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#E2F1EE] text-[#0A5F52]">
+      <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#FDE8E1] text-[#D95D4C]">
         <CheckIcon size={12} strokeWidth={2.4} />
       </span>
     ) : (
-      <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#F0EEE6] text-[10px] font-bold text-[#7C8293]">
+      <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#ECE6DA] text-[10px] font-bold text-[#7D828A]">
         ·
       </span>
     )}
     <div>
-      <div className="font-bold text-[#5B6170]">{label}</div>
-      <div className="text-sm font-semibold text-[#1C1F26]">
-        {value ?? <span className="font-normal text-[#7C8293] italic">Chưa chọn</span>}
+      <div className="font-bold text-[#7D828A]">{label}</div>
+      <div className="text-sm font-semibold text-[#23272D]">
+        {value ?? <span className="font-normal text-[#7D828A] italic">Chưa chọn</span>}
       </div>
     </div>
   </div>
@@ -1175,7 +1175,7 @@ export const MatchingWizard = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Link
           href="/trang-chu"
-          className="inline-flex items-center gap-2 self-start rounded-full border border-[#DAD6CE] bg-white px-4 py-2 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+          className="inline-flex items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white px-4 py-2 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
         >
           <ArrowLeftIcon size={16} strokeWidth={2.4} />
           <span>Quay lại trang chủ</span>
@@ -1189,10 +1189,10 @@ export const MatchingWizard = () => {
         {/* KHUNG CHAT GI-GI */}
         <section
           aria-label="Trò chuyện tương tác với GiGi"
-          className="flex h-[750px] flex-col overflow-hidden rounded-[28px] border border-[#DAD6CE] bg-white shadow-[0_10px_30px_rgba(28,31,38,0.07)] lg:col-span-8"
+          className="flex h-[calc(100dvh-180px)] max-h-[740px] min-h-[520px] flex-col overflow-hidden rounded-[28px] border border-[#ECE6DA] bg-white shadow-[0_10px_30px_rgba(35,39,45,0.07)] lg:col-span-8"
         >
           {/* Header khung chat */}
-          <div className="flex items-center justify-between border-b border-[#EFECE6] px-5 py-4">
+          <div className="flex items-center justify-between border-b border-[#ECE6DA] px-5 py-4">
             <div className="flex items-center gap-3">
               <div className="relative h-10 w-10 shrink-0">
                 <Image
@@ -1204,11 +1204,11 @@ export const MatchingWizard = () => {
                 />
               </div>
               <div className="min-w-0">
-                <h1 className="truncate text-base font-bold text-[#1C1F26]">
+                <h1 className="truncate text-base font-bold text-[#23272D]">
                   GiGi Trợ Lý Tìm Quà Thông Minh
                 </h1>
-                <p className="flex items-center gap-1.5 text-xs font-medium text-[#0E7C6B]">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#0E7C6B]" />
+                <p className="flex items-center gap-1.5 text-xs font-medium text-[#EF6B5B]">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#EF6B5B]" />
                   Đang trực tuyến · Tư vấn tức thì
                 </p>
               </div>
@@ -1217,7 +1217,7 @@ export const MatchingWizard = () => {
             <button
               type="button"
               onClick={handleResetChat}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 py-1.5 text-xs font-semibold text-[#5B6170] hover:bg-[#F7F5F0]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-xs font-semibold text-[#7D828A] hover:bg-[#FCF9F2]"
             >
               <RefreshIcon size={14} />
               <span>Tìm mới</span>
@@ -1227,14 +1227,14 @@ export const MatchingWizard = () => {
           {/* Danh sách tin nhắn hội thoại (Cuộn nội bộ êm ái, không giật màn hình) */}
           <div
             ref={chatContainerRef}
-            className="flex-1 space-y-5 overflow-y-auto bg-[#FBFAF7] p-4 sm:p-6"
+            className="flex-1 space-y-5 overflow-y-auto bg-[#FCF9F2] p-4 sm:p-6"
           >
             {messages.map((msg) => (
               <div key={msg.id} className="space-y-3">
                 {msg.sender === 'user' ? (
                   /* Tin nhắn của User */
                   <div className="flex justify-end">
-                    <div className="max-w-[80%] rounded-[20px] rounded-br-[6px] bg-[#0E7C6B] px-4 py-2.5 text-[15px] font-semibold text-white shadow-xs">
+                    <div className="max-w-[80%] rounded-[20px] rounded-br-[6px] bg-[#EF6B5B] px-4 py-2.5 text-[15px] font-semibold text-white shadow-xs">
                       {msg.text}
                     </div>
                   </div>
@@ -1249,12 +1249,12 @@ export const MatchingWizard = () => {
                         height={36}
                         className="mt-0.5 h-9 w-9 shrink-0"
                       />
-                      <div className="max-w-[88%] rounded-[20px] rounded-bl-[6px] bg-white p-3.5 px-4.5 text-[15px] leading-relaxed text-[#1C1F26] shadow-[0_4px_14px_rgba(28,31,38,0.06)]">
+                      <div className="max-w-[88%] rounded-[20px] rounded-bl-[6px] bg-white p-3.5 px-4.5 text-[15px] leading-relaxed text-[#23272D] shadow-[0_4px_14px_rgba(28,31,38,0.06)]">
                         <div>{msg.text}</div>
 
                         {/* Lời khuyên động nếu có */}
                         {msg.advice && (
-                          <div className="mt-3 rounded-xl bg-[#F7F5F0] p-3 text-xs leading-relaxed text-[#3A3F4A]">
+                          <div className="mt-3 rounded-xl bg-[#FCF9F2] p-3 text-xs leading-relaxed text-[#23272D]">
                             <p>
                               <b>💡 Góc nhìn GiGi:</b> {msg.advice}
                             </p>
@@ -1296,7 +1296,7 @@ export const MatchingWizard = () => {
                           <button
                             type="button"
                             onClick={() => dispatch(setActiveStep('results'))}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#14213D] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#1E2E52]"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#23272D] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#23272D]"
                           >
                             <FilterIcon size={14} />
                             <span>Xem tất cả {products.length} món quà trên trang kết quả</span>
@@ -1304,7 +1304,7 @@ export const MatchingWizard = () => {
                           <button
                             type="button"
                             onClick={handleResetChat}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3.5 py-2 text-xs font-semibold text-[#1C1F26] hover:bg-[#F7F5F0]"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3.5 py-2 text-xs font-semibold text-[#23272D] hover:bg-[#FCF9F2]"
                           >
                             <RefreshIcon size={14} />
                             <span>Tìm cho người khác</span>
@@ -1323,7 +1323,7 @@ export const MatchingWizard = () => {
                             onClick={() => {
                               handleSelectRecipient(opt);
                             }}
-                            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0A5F52]"
+                            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1] hover:text-[#D95D4C]"
                           >
                             <span>
                               {opt.icon} {opt.label}
@@ -1343,7 +1343,7 @@ export const MatchingWizard = () => {
                             onClick={() => {
                               handleSelectOccasion(occ);
                             }}
-                            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0A5F52]"
+                            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1] hover:text-[#D95D4C]"
                           >
                             <span>
                               {occ.icon} {occ.label}
@@ -1363,7 +1363,7 @@ export const MatchingWizard = () => {
                             onClick={() => {
                               handleSelectBudget(preset);
                             }}
-                            className="cursor-pointer rounded-full border border-[#DAD6CE] bg-white px-3.5 py-1.5 text-sm font-bold text-[#1C1F26] transition-all hover:border-[#0E7C6B] hover:bg-[#0E7C6B] hover:text-white"
+                            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-sm font-bold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#EF6B5B] hover:text-white"
                           >
                             {preset.label}
                           </button>
@@ -1373,7 +1373,7 @@ export const MatchingWizard = () => {
                           onClick={async () => {
                             await triggerMatchingRecommendations(criteria);
                           }}
-                          className="cursor-pointer rounded-full border border-[#0E7C6B] bg-[#E2F1EE] px-3.5 py-1.5 text-sm font-bold text-[#0E7C6B] transition-all hover:bg-[#0E7C6B] hover:text-white"
+                          className="cursor-pointer rounded-full border border-[#EF6B5B] bg-[#FDE8E1] px-3.5 py-1.5 text-sm font-bold text-[#EF6B5B] transition-all hover:bg-[#EF6B5B] hover:text-white"
                         >
                           ✨ Xem gợi ý ngay
                         </button>
@@ -1385,7 +1385,7 @@ export const MatchingWizard = () => {
                       <div className="ml-12 space-y-3 pt-1">
                         {/* Sở thích */}
                         <div className="space-y-1.5">
-                          <span className="text-xs font-bold text-[#5B6170]">
+                          <span className="text-xs font-bold text-[#7D828A]">
                             Gợi ý sở thích phổ biến:
                           </span>
                           <div className="flex flex-wrap gap-1.5">
@@ -1398,8 +1398,8 @@ export const MatchingWizard = () => {
                                   onClick={() => dispatch(toggleInterest(item))}
                                   className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all ${
                                     isChecked
-                                      ? 'border-[1.5px] border-[#0E7C6B] bg-[#E2F1EE] text-[#0A5F52]'
-                                      : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                                      ? 'border-[1.5px] border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]'
+                                      : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                                   }`}
                                 >
                                   {item}
@@ -1411,7 +1411,7 @@ export const MatchingWizard = () => {
 
                         {/* Ý nghĩa */}
                         <div className="space-y-1.5">
-                          <span className="text-xs font-bold text-[#5B6170]">
+                          <span className="text-xs font-bold text-[#7D828A]">
                             Thông điệp muốn gửi:
                           </span>
                           <div className="flex flex-wrap gap-1.5">
@@ -1424,8 +1424,8 @@ export const MatchingWizard = () => {
                                   onClick={() => dispatch(toggleMeaning(m.label))}
                                   className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all ${
                                     isChecked
-                                      ? 'border-[1.5px] border-[#0E7C6B] bg-[#E2F1EE] text-[#0A5F52]'
-                                      : 'border border-[#DAD6CE] bg-white text-[#1C1F26] hover:bg-[#F7F5F0]'
+                                      ? 'border-[1.5px] border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]'
+                                      : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
                                   }`}
                                 >
                                   {m.label}
@@ -1442,7 +1442,7 @@ export const MatchingWizard = () => {
                             onClick={async () => {
                               await triggerMatchingRecommendations(criteria);
                             }}
-                            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#0E7C6B] px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-[#0A5F52]"
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#EF6B5B] px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-[#D95D4C]"
                           >
                             <SparkleIcon size={16} />
                             <span>Gợi ý quà ngay 🚀</span>
@@ -1466,10 +1466,10 @@ export const MatchingWizard = () => {
                   className="h-9 w-9 shrink-0"
                 />
                 <div className="flex items-center gap-1.5 rounded-[20px] rounded-bl-[6px] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(28,31,38,0.06)]">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#0E7C6B]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#0E7C6B] [animation-delay:0.2s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#0E7C6B] [animation-delay:0.4s]" />
-                  <span className="ml-2 text-xs font-medium text-[#5B6170]">
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#EF6B5B]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#EF6B5B] [animation-delay:0.2s]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#EF6B5B] [animation-delay:0.4s]" />
+                  <span className="ml-2 text-xs font-medium text-[#7D828A]">
                     GiGi đang lọc quà phù hợp...
                   </span>
                 </div>
@@ -1480,10 +1480,10 @@ export const MatchingWizard = () => {
           </div>
 
           {/* Ô nhập tin nhắn trả lời phía dưới */}
-          <div className="border-t border-[#F0ECE1] bg-gradient-to-b from-white to-[#FDFCFB] p-4 sm:p-5">
+          <div className="border-t border-[#ECE6DA] bg-white p-4 sm:p-5">
             {/* Quick Prompt Pills */}
             <div className="mb-3 flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold text-[#6F7582]">Gợi ý mẫu:</span>
+              <span className="text-[11px] font-bold text-[#7D828A]">Gợi ý mẫu:</span>
               {QUICK_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
@@ -1491,9 +1491,9 @@ export const MatchingWizard = () => {
                   onClick={async () => {
                     await handleSendMessage(undefined, prompt);
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E7E3DA] bg-[#F7F5F0] px-3 py-1 text-[11px] font-bold text-[#1C1F26] shadow-2xs transition-all hover:border-[#0E7C6B] hover:bg-[#E2F1EE] hover:text-[#0E7C6B] active:scale-95"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 text-[11px] font-bold text-[#23272D] shadow-2xs transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1] hover:text-[#EF6B5B] active:scale-95"
                 >
-                  <SparkleIcon size={11} className="text-[#0E7C6B]" />
+                  <SparkleIcon size={11} className="text-[#EF6B5B]" />
                   <span>{prompt}</span>
                 </button>
               ))}
@@ -1507,17 +1507,17 @@ export const MatchingWizard = () => {
                   setInputAnswer(e.target.value);
                 }}
                 placeholder="Nhập tự nhiên, vd: 'Tìm quà sinh nhật cho mẹ tầm 500k'..."
-                className="flex-1 rounded-full border border-[#DAD6CE] bg-[#FDFCFB] px-5 py-3 text-sm font-medium text-[#1C1F26] placeholder-[#8C92A0] shadow-inner transition-all focus:border-[#0E7C6B] focus:bg-white focus:ring-2 focus:ring-[#0E7C6B]/20 focus:outline-hidden"
+                className="flex-1 rounded-full border border-[#ECE6DA] bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#23272D] placeholder-[#7D828A] shadow-inner transition-all focus:border-[#EF6B5B] focus:bg-white focus:ring-2 focus:ring-[#EF6B5B]/20 focus:outline-hidden"
               />
               <button
                 type="submit"
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0E7C6B] to-[#129A85] px-6 py-3 text-sm font-extrabold text-white shadow-md transition-all hover:from-[#0A5F52] hover:to-[#0E7C6B] hover:shadow-lg active:scale-95"
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#EF6B5B] px-6 py-3 text-sm font-extrabold text-white shadow-md transition-all hover:bg-[#D95D4C] hover:shadow-lg active:scale-95"
               >
                 <span>Gửi</span>
                 <ArrowRightIcon size={14} strokeWidth={2.6} />
               </button>
             </form>
-            <div className="mt-2 text-center text-[11px] font-medium text-[#8C92A0]">
+            <div className="mt-2 text-center text-[11px] font-medium text-[#7D828A]">
               Mẹo: Bạn có thể chọn nhanh các nút phía trên hoặc gõ câu nói tự do để GiGi AI tự bóc
               tách tiêu chí.
             </div>
@@ -1526,28 +1526,21 @@ export const MatchingWizard = () => {
 
         {/* CỘT PHẢI: STICKY SIDEBAR TÓM TẮT TIÊU CHÍ */}
         <aside className="sticky top-6 flex flex-col gap-4 lg:col-span-4">
-          {/* Card Đen/Tím than: Gauge tiến độ thấu hiểu GiGi */}
-          <div className="flex flex-col gap-4 rounded-[28px] border border-white/10 bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#111827] p-5 text-white shadow-xl">
+          {/* Card Trắng: Gauge tiến độ thấu hiểu GiGi */}
+          <div className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5 text-[#23272D] shadow-xs">
             <div className="flex items-center gap-4">
               <div
                 aria-label={`Độ phù hợp ${understandingScore} trên 10`}
                 className="relative h-[86px] w-[86px] shrink-0"
               >
                 <svg className="h-[86px] w-[86px] -rotate-90" viewBox="0 0 86 86">
+                  <circle cx="43" cy="43" r={radius} fill="none" stroke="#F3EFE6" strokeWidth="8" />
                   <circle
                     cx="43"
                     cy="43"
                     r={radius}
                     fill="none"
-                    stroke="rgba(255,255,255,0.12)"
-                    strokeWidth="8"
-                  />
-                  <circle
-                    cx="43"
-                    cy="43"
-                    r={radius}
-                    fill="none"
-                    stroke="#10B981"
+                    stroke="#EF6B5B"
                     strokeWidth="8"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
@@ -1556,26 +1549,26 @@ export const MatchingWizard = () => {
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[26px] leading-none font-black text-white">
+                  <span className="text-[26px] leading-none font-black text-[#23272D]">
                     {understandingScore}
                   </span>
-                  <span className="text-[9px] font-extrabold tracking-wider text-emerald-400 uppercase">
-                    /10 AI Score
+                  <span className="text-[9px] font-extrabold tracking-wider text-[#D95D4C] uppercase">
+                    /10 Độ hợp
                   </span>
                 </div>
               </div>
 
               <div>
-                <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#F2B544] uppercase">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#F2B544]" />
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#D95D4C] uppercase">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EF6B5B]" />
                   GIGI ĐÃ HIỂU
                 </div>
-                <div className="max-w-[170px] truncate text-lg font-black text-white">
+                <div className="max-w-[170px] truncate text-lg font-black text-[#23272D]">
                   {criteria.relationship
                     ? `${criteria.recipientName || relationshipLabel} · ${understandingPercent}%`
                     : `Chờ thông tin · ${understandingPercent}%`}
                 </div>
-                <div className="text-xs text-[#94A3B8]">
+                <div className="text-xs text-[#7D828A]">
                   {understandingPercent >= 50 && 'Đủ tiêu chí để gợi ý chuẩn xác'}
                   {understandingPercent < 50 &&
                     understandingPercent > 0 &&
@@ -1587,12 +1580,12 @@ export const MatchingWizard = () => {
           </div>
 
           {/* Card Trắng: Tóm tắt thông tin hồ sơ đang ghi nhận */}
-          <div className="flex flex-col gap-3 rounded-[24px] border border-[#DAD6CE] bg-white p-5 shadow-xs">
-            <div className="flex items-center gap-2.5 border-b border-[#EFECE6] pb-2">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#CFE8D8] text-sm font-black text-[#1C1F26]">
+          <div className="flex flex-col gap-3 rounded-[24px] border border-[#ECE6DA] bg-white p-5 shadow-xs">
+            <div className="flex items-center gap-2.5 border-b border-[#ECE6DA] pb-2">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FDE8E1] text-sm font-black text-[#23272D]">
                 {criteria.recipientName ? criteria.recipientName.slice(0, 2).toUpperCase() : 'GM'}
               </div>
-              <b className="text-base text-[#1C1F26]">Hồ sơ đang tìm quà</b>
+              <b className="text-base text-[#23272D]">Hồ sơ đang tìm quà</b>
             </div>
 
             <div className="space-y-2.5 text-xs">
@@ -1641,15 +1634,15 @@ export const MatchingWizard = () => {
             }}
             className={`flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-base font-extrabold shadow-md transition-all duration-300 ${
               canShowResults
-                ? 'cursor-pointer bg-gradient-to-r from-[#0E7C6B] to-[#129A85] text-white shadow-[#0E7C6B]/25 hover:from-[#0A5F52] hover:to-[#0E7C6B] hover:shadow-xl active:scale-98'
-                : 'pointer-events-none cursor-not-allowed bg-[#E7E3DA] text-[#8C92A0] opacity-50'
+                ? 'cursor-pointer bg-[#EF6B5B] text-white shadow-[#EF6B5B]/25 hover:bg-[#D95D4C] hover:shadow-xl active:scale-98'
+                : 'pointer-events-none cursor-not-allowed bg-[#F3EFE6] text-[#7D828A] opacity-50'
             }`}
           >
             <span>Xem gợi ý ngay</span>
             <ArrowRightIcon size={18} strokeWidth={2.6} />
           </button>
           {!canShowResults && (
-            <p className="mt-1 text-center text-xs text-[#7C8293]">
+            <p className="mt-1 text-center text-xs text-[#7D828A]">
               Chọn người nhận và ngân sách để xem gợi ý
             </p>
           )}

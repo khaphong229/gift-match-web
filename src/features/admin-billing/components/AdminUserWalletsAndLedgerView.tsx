@@ -7,7 +7,6 @@
  * - Tab 2 (`ledger`): Sổ cái bất biến (`GET /admin/wallet/ledger`) lọc theo `userId`, `type`, `reasonCode`, `refType`, `refId`, `from`, `to`, `sort`.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Badge, Button, CoinBadge, EmptyState, IconButton, Toast } from '@/components/ui';
 import {
@@ -68,155 +67,151 @@ const UserWalletsTabPanel = (props: {
   onPageChange: (page: number) => void;
   onInspectUserLedger: (userId: number) => void;
   onDismissError: () => void;
-}) => {
-  const t = useTranslations('AdminBilling');
+}) => (
+  <>
+    <Toast
+      isOpen={Boolean(props.error)}
+      variant="error"
+      title="Thao tác không thành công"
+      message={props.error ?? ''}
+      onClose={props.onDismissError}
+    />
 
-  return (
-    <>
-      <Toast
-        isOpen={Boolean(props.error)}
-        variant="error"
-        title={t('common_error_title')}
-        message={props.error ?? ''}
-        onClose={props.onDismissError}
-      />
-
-      <AdminDataCard
-        toolbar={
-          <div className={ADMIN_FILTER_BAR_CLASS}>
-            <div className={ADMIN_FILTER_GROUP_CLASS}>
-              <input
-                type="number"
-                min={1}
-                aria-label={t('common_filter_user_id')}
-                value={props.walletUserId}
-                onChange={(e) => {
-                  props.onUserIdChange(e.target.value);
-                }}
-                placeholder={t('common_filter_user_id')}
-                className={ADMIN_FILTER_INPUT_CLASS}
-              />
-
-              <input
-                type="number"
-                min={0}
-                aria-label={t('wallets_filter_min_balance')}
-                value={props.minBalance}
-                onChange={(e) => {
-                  props.onMinBalanceChange(e.target.value);
-                }}
-                placeholder={t('wallets_filter_min_balance')}
-                className={ADMIN_FILTER_INPUT_CLASS}
-              />
-
-              <select
-                aria-label={t('wallets_sort_balance_desc')}
-                value={props.walletSort}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (
-                    v === 'coinBalance:desc' ||
-                    v === 'coinBalance:asc' ||
-                    v === 'updatedAt:desc' ||
-                    v === 'totalEarned:desc'
-                  ) {
-                    props.onSortChange(v);
-                  }
-                }}
-                className={ADMIN_FILTER_SELECT_CLASS}
-              >
-                <option value="coinBalance:desc">{t('wallets_sort_balance_desc')}</option>
-                <option value="coinBalance:asc">{t('wallets_sort_balance_asc')}</option>
-                <option value="totalEarned:desc">{t('wallets_sort_earned_desc')}</option>
-                <option value="updatedAt:desc">{t('wallets_sort_updated_desc')}</option>
-              </select>
-            </div>
-          </div>
-        }
-        footer={
-          <AdminPaginationBar
-            meta={props.meta}
-            isLoading={props.isLoading}
-            onPageChange={props.onPageChange}
-          />
-        }
-      >
-        {!props.isLoading && props.wallets.length === 0 && (
-          <AdminTableStateBox>
-            <EmptyState
-              mascotVariant="empty"
-              mascotSize={90}
-              title={t('wallets_empty_title')}
-              description={t('wallets_empty_desc')}
+    <AdminDataCard
+      toolbar={
+        <div className={ADMIN_FILTER_BAR_CLASS}>
+          <div className={ADMIN_FILTER_GROUP_CLASS}>
+            <input
+              type="number"
+              min={1}
+              aria-label="Lọc theo mã người dùng"
+              value={props.walletUserId}
+              onChange={(e) => {
+                props.onUserIdChange(e.target.value);
+              }}
+              placeholder="Lọc theo mã người dùng"
+              className={ADMIN_FILTER_INPUT_CLASS}
             />
-          </AdminTableStateBox>
-        )}
 
-        {props.wallets.length > 0 && (
-          <AdminTableScroll>
-            <table className={ADMIN_TABLE_CLASS}>
-              <thead>
-                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_user')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('wallets_col_total_balance')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('wallets_col_available')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('wallets_col_locked')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('wallets_col_earned_spent')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
-                {props.wallets.map((w) => (
-                  <tr key={w.userId} className="hover:bg-[#F7F5F0]/60">
-                    <td className={`${ADMIN_TABLE_TD_CLASS} min-w-48`}>
-                      <AdminEnrichedUserCell
-                        userId={w.userId}
-                        user={w.user}
-                        userFullName={w.userFullName}
-                        userEmail={w.userEmail}
-                        subText={formatDateTimeVi(w.updatedAt)}
+            <input
+              type="number"
+              min={0}
+              aria-label="Số dư tối thiểu"
+              value={props.minBalance}
+              onChange={(e) => {
+                props.onMinBalanceChange(e.target.value);
+              }}
+              placeholder="Số dư tối thiểu"
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
+
+            <select
+              aria-label="Số dư giảm dần"
+              value={props.walletSort}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (
+                  v === 'coinBalance:desc' ||
+                  v === 'coinBalance:asc' ||
+                  v === 'updatedAt:desc' ||
+                  v === 'totalEarned:desc'
+                ) {
+                  props.onSortChange(v);
+                }
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="coinBalance:desc">Số dư giảm dần</option>
+              <option value="coinBalance:asc">Số dư tăng dần</option>
+              <option value="totalEarned:desc">Tổng xu tích lũy cao nhất</option>
+              <option value="updatedAt:desc">Biến động gần nhất</option>
+            </select>
+          </div>
+        </div>
+      }
+      footer={
+        <AdminPaginationBar
+          meta={props.meta}
+          isLoading={props.isLoading}
+          onPageChange={props.onPageChange}
+        />
+      }
+    >
+      {!props.isLoading && props.wallets.length === 0 && (
+        <AdminTableStateBox>
+          <EmptyState
+            mascotVariant="empty"
+            mascotSize={90}
+            title="Không tìm thấy ví xu"
+            description="Không có ví người dùng nào khớp điều kiện lọc."
+          />
+        </AdminTableStateBox>
+      )}
+
+      {props.wallets.length > 0 && (
+        <AdminTableScroll>
+          <table className={ADMIN_TABLE_CLASS}>
+            <thead>
+              <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
+                <th className={ADMIN_TABLE_TH_CLASS}>Người dùng</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Tổng số dư xu</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Xu khả dụng</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Xu đang khóa</th>
+                <th className={ADMIN_TABLE_TH_CLASS}>Tổng nhận / đã tiêu</th>
+                <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#ECE6DA]">
+              {props.wallets.map((w) => (
+                <tr key={w.userId} className="hover:bg-[#FCF9F2]/60">
+                  <td className={`${ADMIN_TABLE_TD_CLASS} min-w-48`}>
+                    <AdminEnrichedUserCell
+                      userId={w.userId}
+                      user={w.user}
+                      userFullName={w.userFullName}
+                      userEmail={w.userEmail}
+                      subText={formatDateTimeVi(w.updatedAt)}
+                    />
+                  </td>
+                  <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
+                    <CoinBadge amount={w.coinBalance} size="sm" />
+                  </td>
+                  <td
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#EF6B5B] tabular-nums`}
+                  >
+                    {w.availableCoin}
+                  </td>
+                  <td
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7A5300] tabular-nums`}
+                  >
+                    {w.lockedCoin}
+                  </td>
+                  <td
+                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs whitespace-nowrap text-[#7D828A] tabular-nums`}
+                  >
+                    +{w.totalEarned} / -{w.totalSpent}
+                  </td>
+                  <td className={ADMIN_TABLE_TD_CLASS} aria-label="Thao tác">
+                    <div className="flex flex-nowrap items-center justify-end gap-1.5">
+                      <IconButton
+                        icon="history"
+                        variant="neutral"
+                        label="Xem lịch sử xu"
+                        onClick={() => {
+                          props.onInspectUserLedger(w.userId);
+                        }}
                       />
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <CoinBadge amount={w.coinBalance} size="sm" />
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#0E7C6B]`}
-                    >
-                      {w.availableCoin}
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#B36B00]`}
-                    >
-                      {w.lockedCoin}
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs whitespace-nowrap text-[#5B6170]`}
-                    >
-                      +{w.totalEarned} / -{w.totalSpent}
-                    </td>
-                    <td className={ADMIN_TABLE_TD_CLASS} aria-label={t('common_actions')}>
-                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
-                        <IconButton
-                          icon="history"
-                          variant="neutral"
-                          label={t('wallets_view_ledger_btn')}
-                          onClick={() => {
-                            props.onInspectUserLedger(w.userId);
-                          }}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </AdminTableScroll>
-        )}
-      </AdminDataCard>
-    </>
-  );
-};
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </AdminTableScroll>
+      )}
+    </AdminDataCard>
+  </>
+);
 
 /**
  * Renders Tab 2 (`ledger`) — Immutable Coin Ledger (`GET /admin/wallet/ledger`).
@@ -249,7 +244,6 @@ const WalletLedgerTabPanel = (props: {
   onPageChange: (page: number) => void;
   onDismissError: () => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
 
   return (
@@ -257,7 +251,7 @@ const WalletLedgerTabPanel = (props: {
       <Toast
         isOpen={Boolean(props.error)}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={props.error ?? ''}
         onClose={props.onDismissError}
       />
@@ -269,17 +263,17 @@ const WalletLedgerTabPanel = (props: {
               <input
                 type="number"
                 min={1}
-                aria-label={t('common_filter_user_id')}
+                aria-label="Lọc theo mã người dùng"
                 value={props.ledgerUserId}
                 onChange={(e) => {
                   props.onUserIdChange(e.target.value);
                 }}
-                placeholder={t('common_filter_user_id')}
+                placeholder="Lọc theo mã người dùng"
                 className={ADMIN_FILTER_INPUT_CLASS}
               />
 
               <select
-                aria-label={t('ledger_filter_type_all')}
+                aria-label="Tất cả bút toán"
                 value={props.ledgerType}
                 onChange={(e) => {
                   const v = e.target.value;
@@ -287,41 +281,41 @@ const WalletLedgerTabPanel = (props: {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('ledger_filter_type_all')}</option>
-                <option value="CREDIT">{t('ledger_type_credit')}</option>
-                <option value="DEBIT">{t('ledger_type_debit')}</option>
+                <option value="ALL">Tất cả bút toán</option>
+                <option value="CREDIT">Cộng xu (+)</option>
+                <option value="DEBIT">Trừ xu (-)</option>
               </select>
 
               <input
                 type="text"
-                aria-label={t('ledger_filter_reason_code')}
+                aria-label="Mã lý do biến động..."
                 value={props.reasonCode}
                 onChange={(e) => {
                   props.onReasonCodeChange(e.target.value);
                 }}
-                placeholder={t('ledger_filter_reason_code')}
+                placeholder="Mã lý do biến động..."
                 className={ADMIN_FILTER_INPUT_CLASS}
               />
 
               <input
                 type="text"
-                aria-label={t('ledger_filter_ref_type')}
+                aria-label="Loại tham chiếu"
                 value={props.refType}
                 onChange={(e) => {
                   props.onRefTypeChange(e.target.value);
                 }}
-                placeholder={t('ledger_filter_ref_type')}
+                placeholder="Loại tham chiếu"
                 className={ADMIN_FILTER_INPUT_CLASS}
               />
 
               <input
                 type="text"
-                aria-label={t('ledger_filter_ref_id')}
+                aria-label="Mã tham chiếu"
                 value={props.refId}
                 onChange={(e) => {
                   props.onRefIdChange(e.target.value);
                 }}
-                placeholder={t('ledger_filter_ref_id')}
+                placeholder="Mã tham chiếu"
                 className={ADMIN_FILTER_INPUT_CLASS}
               />
 
@@ -346,7 +340,7 @@ const WalletLedgerTabPanel = (props: {
               />
 
               <select
-                aria-label={t('payments_sort_created_desc')}
+                aria-label="Tạo mới nhất"
                 value={props.ledgerSort}
                 onChange={(e) => {
                   const v = e.target.value;
@@ -361,10 +355,10 @@ const WalletLedgerTabPanel = (props: {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="createdAt:desc">{t('payments_sort_created_desc')}</option>
-                <option value="createdAt:asc">{t('payments_sort_created_asc')}</option>
-                <option value="amount:desc">{t('payments_sort_amount_desc')}</option>
-                <option value="amount:asc">{t('payments_sort_amount_asc')}</option>
+                <option value="createdAt:desc">Tạo mới nhất</option>
+                <option value="createdAt:asc">Tạo cũ nhất</option>
+                <option value="amount:desc">Số tiền giảm dần</option>
+                <option value="amount:asc">Số tiền tăng dần</option>
               </select>
 
               <Button
@@ -373,7 +367,7 @@ const WalletLedgerTabPanel = (props: {
                 className="h-10 w-full shrink-0 sm:w-auto"
                 onClick={props.onApplyFilter}
               >
-                {t('common_apply_filter')}
+                Lọc
               </Button>
             </div>
           </div>
@@ -391,8 +385,8 @@ const WalletLedgerTabPanel = (props: {
             <EmptyState
               mascotVariant="empty"
               mascotSize={90}
-              title={t('ledger_empty_title')}
-              description={t('ledger_empty_desc')}
+              title="Chưa có bút toán sổ cái"
+              description="Không có bút toán sổ cái nào khớp với điều kiện lọc."
             />
           </AdminTableStateBox>
         )}
@@ -403,21 +397,19 @@ const WalletLedgerTabPanel = (props: {
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className={ADMIN_TABLE_TH_CLASS}>ID</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_user')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('ledger_col_type')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('ledger_col_delta')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>
-                    {t('ledger_col_balance_after')}
-                  </th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('ledger_col_reason_ref')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Người dùng</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Loại bút toán</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Biến động xu</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Số dư sau GD</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Mã lý do & tham chiếu</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {props.ledger.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={row.id} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-bold text-[#1C1F26]">#{row.id}</div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="font-mono text-xs font-bold text-[#23272D]">#{row.id}</div>
+                      <div className="text-[11px] text-[#7D828A]">
                         {formatDateTimeVi(row.createdAt)}
                       </div>
                     </td>
@@ -435,8 +427,8 @@ const WalletLedgerTabPanel = (props: {
                       </Badge>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap ${
-                        row.type === 'CREDIT' ? 'text-[#0E7C6B]' : 'text-[#C2321F]'
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap tabular-nums ${
+                        row.type === 'CREDIT' ? 'text-[#15803D]' : 'text-[#C83E3B]'
                       }`}
                     >
                       {row.type === 'CREDIT'
@@ -444,13 +436,13 @@ const WalletLedgerTabPanel = (props: {
                         : `-${Math.abs(row.amount)}`}
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#23272D] tabular-nums`}
                     >
                       {row.balanceAfter}
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} text-xs`}>
-                      <div className="font-mono font-bold text-[#1C1F26]">{row.reasonCode}</div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="font-mono font-bold text-[#23272D]">{row.reasonCode}</div>
+                      <div className="text-[11px] text-[#7D828A]">
                         {row.refType ?? '—'}: {row.refId ?? '—'}
                       </div>
                     </td>
@@ -473,7 +465,6 @@ const WalletLedgerTabPanel = (props: {
  * @returns Dual-tab Wallets & Ledger view.
  */
 export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | 'ledger' }) => {
-  const t = useTranslations('AdminBilling');
   const dispatch = useAppDispatch();
   const state = useAppSelector((s) => s.adminBilling.walletsAndLedger);
 
@@ -570,7 +561,7 @@ export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | '
   };
 
   return (
-    <AdminBillingShell title={t('wallets_page_title')}>
+    <AdminBillingShell title="Theo dõi ví xu & sổ cái biến động xu">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant={tab === 'wallets' ? 'primary' : 'outline'}
@@ -579,7 +570,7 @@ export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | '
             setTab('wallets');
           }}
         >
-          {t('wallets_tab_list')}
+          Danh sách ví xu người dùng
         </Button>
         <Button
           variant={tab === 'ledger' ? 'primary' : 'outline'}
@@ -588,7 +579,7 @@ export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | '
             setTab('ledger');
           }}
         >
-          {t('wallets_tab_ledger')}
+          Sổ cái biến động xu (bất biến)
         </Button>
       </div>
 

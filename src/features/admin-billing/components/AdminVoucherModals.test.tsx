@@ -1,9 +1,7 @@
-import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 import type { AdminVoucherItemDto } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
-import messages from '@/locales/vi.json';
 import { AdminVoucherDetailModal, InlineVoucherCodeCopyBadge } from './AdminVoucherModals';
 
 const buildSampleVoucher = (overrides: Partial<AdminVoucherItemDto> = {}): AdminVoucherItemDto => ({
@@ -54,9 +52,7 @@ describe('AdminVoucherDetailModal & InlineVoucherCodeCopyBadge', () => {
     const writeTextSpy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
 
     await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <AdminVoucherDetailModal voucher={buildSampleVoucher()} onClose={vi.fn<() => void>()} />
-      </NextIntlClientProvider>,
+      <AdminVoucherDetailModal voucher={buildSampleVoucher()} onClose={vi.fn<() => void>()} />,
     );
 
     await expect.element(page.getByText('Mã giảm giá phát hành')).toBeInTheDocument();
@@ -78,11 +74,7 @@ describe('AdminVoucherDetailModal & InlineVoucherCodeCopyBadge', () => {
   it('displays and copies inline discount code badge for table rows', async () => {
     const writeTextSpy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
 
-    await render(
-      <NextIntlClientProvider locale="vi" messages={messages}>
-        <InlineVoucherCodeCopyBadge code="GMV-2026-CHAOMUNG" maskedCode="********MUNG" />
-      </NextIntlClientProvider>,
-    );
+    await render(<InlineVoucherCodeCopyBadge code="GMV-2026-CHAOMUNG" maskedCode="********MUNG" />);
 
     await expect.element(page.getByText('GMV-2026-CHAOMUNG')).toBeInTheDocument();
     await page.getByRole('button', { name: 'Sao chép' }).click();

@@ -7,7 +7,6 @@
  * Không tự dispatch Redux action — logic đó thuộc về parent.
  */
 
-import { useTranslations } from 'next-intl';
 import type { Recipient } from '../types';
 
 /** Map mối quan hệ sang emoji để hiển thị trực quan */
@@ -79,7 +78,6 @@ type RecipientCardProps = {
  * @returns Card element hiển thị thông tin người nhận.
  */
 export const RecipientCard = (props: RecipientCardProps) => {
-  const t = useTranslations('Recipient');
   const relKey = (props.recipient.relationship ?? 'other').toLowerCase();
   const emoji =
     RELATIONSHIP_EMOJI[props.recipient.relationship] ?? RELATIONSHIP_EMOJI[relKey] ?? '🎁';
@@ -90,13 +88,13 @@ export const RecipientCard = (props: RecipientCardProps) => {
     props.recipient.relationship;
 
   if (relKey === 'friend') {
-    relationshipLabel = t('relationship_friend');
+    relationshipLabel = 'Bạn bè';
   } else if (relKey === 'family') {
-    relationshipLabel = t('relationship_family');
+    relationshipLabel = 'Gia đình';
   } else if (relKey === 'colleague') {
-    relationshipLabel = t('relationship_colleague');
+    relationshipLabel = 'Đồng nghiệp';
   } else if (relKey === 'other') {
-    relationshipLabel = t('relationship_other');
+    relationshipLabel = 'Khác';
   }
 
   return (
@@ -104,8 +102,8 @@ export const RecipientCard = (props: RecipientCardProps) => {
       className={[
         'rounded-xl border p-4 transition-all duration-200',
         props.isSelected
-          ? 'border-blue-500 bg-blue-50 shadow-sm'
-          : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-md',
+          ? 'border-[#EF6B5B] bg-[#FDE8E1]/50 shadow-sm'
+          : 'border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/40 hover:shadow-md',
       ].join(' ')}
     >
       {/* Header: emoji + tên + badge mối quan hệ */}
@@ -121,8 +119,8 @@ export const RecipientCard = (props: RecipientCardProps) => {
             {emoji}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-semibold text-gray-900">{props.recipient.name}</p>
-            <span className="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+            <p className="truncate font-semibold text-[#23272D]">{props.recipient.name}</p>
+            <span className="inline-block rounded-full bg-[#F3EFE6] px-2 py-0.5 text-xs text-[#7D828A]">
               {props.recipient.customRelationship ?? relationshipLabel}
             </span>
           </div>
@@ -136,8 +134,8 @@ export const RecipientCard = (props: RecipientCardProps) => {
             // TODO: [Team] Thêm dialog xác nhận trước khi xóa
             props.onDelete(props.recipient.id);
           }}
-          aria-label={t('delete_label', { name: props.recipient.name })}
-          className="shrink-0 rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 focus:ring-2 focus:ring-red-400 focus:outline-none"
+          aria-label={`Xóa ${props.recipient.name}`}
+          className="shrink-0 rounded-lg p-1.5 text-[#7D828A] transition-colors hover:bg-[#FEF2F2] hover:text-[#C83E3B] focus:ring-2 focus:ring-[#EF6B5B]/30 focus:outline-none"
         >
           {/* Icon thùng rác đơn giản bằng SVG */}
           <svg
@@ -160,14 +158,12 @@ export const RecipientCard = (props: RecipientCardProps) => {
 
       {/* Ngày sinh (nếu có) */}
       {props.recipient.birthday && (
-        <p className="mt-2 text-sm text-gray-500">
-          🎂 {t('birthday_label')}: {props.recipient.birthday}
-        </p>
+        <p className="mt-2 text-sm text-[#7D828A]">🎂 Sinh nhật: {props.recipient.birthday}</p>
       )}
 
       {/* Ghi chú (nếu có) */}
       {props.recipient.notes && (
-        <p className="mt-1 line-clamp-2 text-sm text-gray-500">📝 {props.recipient.notes}</p>
+        <p className="mt-1 line-clamp-2 text-sm text-[#7D828A]">📝 {props.recipient.notes}</p>
       )}
     </div>
   );

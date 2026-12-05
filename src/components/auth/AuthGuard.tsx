@@ -10,6 +10,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
+import { BrandLoadingScreen } from '@/components/ui/BrandLoadingScreen';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getAuthCookie } from '@/libs/AuthCookie';
 
@@ -40,16 +41,7 @@ export const AuthGuard = (props: { children: React.ReactNode }) => {
 
   // Trong lúc đợi client mount hoặc chưa có token xác thực, hiển thị spinner chờ
   if (!isMounted || !isAllowed) {
-    return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-[#F7F5F0]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-3 border-[#0E7C6B] border-t-transparent" />
-          <span className="text-xs font-semibold text-[#5B6170]">
-            Đang kiểm tra quyền truy cập...
-          </span>
-        </div>
-      </div>
-    );
+    return <BrandLoadingScreen tone="client" message="Đang kiểm tra quyền truy cập" />;
   }
 
   return <div className="contents">{props.children}</div>;

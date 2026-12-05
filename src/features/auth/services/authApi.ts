@@ -4,10 +4,15 @@
 
 import { axiosClient } from '@/libs/AxiosClient';
 import type {
+  ApiUserEntity,
+  ForgotPasswordPayload,
+  GoogleLoginPayload,
   LoginPayload,
   LoginResponse,
   RegisterPayload,
   ResendOtpPayload,
+  ResetPasswordPayload,
+  UpdateProfilePayload,
   VerifyOtpPayload,
 } from '../types';
 
@@ -20,6 +25,25 @@ export const authApi = {
    */
   async login(payload: LoginPayload): Promise<LoginResponse> {
     const response = await axiosClient.post<LoginResponse>('/auth/email/login', payload);
+    return response.data;
+  },
+
+  /**
+   * Đăng nhập hoặc đăng ký bằng tài khoản Google OAuth 2.0 qua API Gateway (/auth/google/login).
+   *
+   * @param payload - Dữ liệu đăng nhập Google gồm authorization code hoặc idToken và referralCode tùy chọn.
+   * @returns Phản hồi chứa token xác thực và thông tin người dùng.
+   */
+  async loginWithGoogle(payload: GoogleLoginPayload): Promise<LoginResponse> {
+    const cleanReferralCode = payload.referralCode?.trim().toUpperCase();
+    const requestBody: GoogleLoginPayload = {
+      ...(payload.code ? { code: payload.code.trim() } : {}),
+      ...(payload.idToken ? { idToken: payload.idToken.trim() } : {}),
+      ...(payload.redirectUri ? { redirectUri: payload.redirectUri.trim() } : {}),
+      ...(payload.codeVerifier ? { codeVerifier: payload.codeVerifier.trim() } : {}),
+      ...(cleanReferralCode ? { referralCode: cleanReferralCode } : {}),
+    };
+    const response = await axiosClient.post<LoginResponse>('/auth/google/login', requestBody);
     return response.data;
   },
 
@@ -57,5 +81,44 @@ export const authApi = {
    */
   async resendOtp(payload: ResendOtpPayload): Promise<void> {
     await axiosClient.post('/auth/email/resend-otp', payload);
+  },
+
+  /**
+   * Đặt lại mật khẩu mới bằng mã hash xác thực qua API Gateway (/auth/reset/password).
+   *
+   * @param payload - Thông tin đặt lại mật khẩu gồm password và hash.
+   */
+  async resetPassword(payload: ResetPasswordPayload): Promise<void> {
+    await axiosClient.post('/auth/reset/password', payload);
+  },
+
+  /**
+   * Gửi yêu cầu nhận liên kết đặt lại mật khẩu qua email (/auth/forgot/password).
+   *
+   * @param payload - Thông tin yêu cầu gồm email.
+   */
+  async forgotPassword(payload: ForgotPasswordPayload): Promise<void> {
+    await axiosClient.post('/auth/forgot/password', payload);
+  },
+
+  /**
+   * Lấy hồ sơ của tài khoản đang đăng nhập (GET /auth/me).
+   *
+   * @returns Thông tin người dùng mới nhất từ Backend.
+   */
+  async getMe(): Promise<ApiUserEntity> {
+    const response = await axiosClient.get<ApiUserEntity>('/auth/me');
+    return response.data;
+  },
+
+  /**
+   * Cập nhật hồ sơ của tài khoản đang đăng nhập (PATCH /auth/me).
+   *
+   * @param payload - Các trường hồ sơ cần đổi: tên, họ, họ tên đầy đủ.
+   * @returns Thông tin người dùng sau khi cập nhật.
+   */
+  async updateMe(payload: UpdateProfilePayload): Promise<ApiUserEntity> {
+    const response = await axiosClient.patch<ApiUserEntity>('/auth/me', payload);
+    return response.data;
   },
 };

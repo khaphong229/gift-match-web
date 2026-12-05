@@ -9,7 +9,6 @@
  * - Chọn tài khoản ngân hàng thụ hưởng `ACTIVE` (hoặc thêm nhanh ngân hàng mới) và gửi `POST /wallet/withdrawals`.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, InlineAlert, Toast } from '@/components/ui';
@@ -58,75 +57,85 @@ const QuoteBreakdownSummaryCard = (props: {
   quote: ConversionQuoteResponseDto;
   remainingSeconds: number;
   isExpired: boolean;
-}) => {
-  const t = useTranslations('Wallet');
-
-  return (
-    <div className="rounded-3xl border border-[#F2B544]/60 bg-linear-to-br from-[#FBF0D9]/75 via-white to-[#F5F9F7] p-4.5 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E8E2D5] pb-3.5">
-        <div>
-          <p className="text-[11px] font-extrabold tracking-wider text-[#5B6170] uppercase">
-            {t('wd_quote_id_label')}
-          </p>
-          <p className="mt-0.5 font-mono text-xs font-bold text-[#1C1F26]">{props.quote.quoteId}</p>
-        </div>
-
-        <Badge
-          variant={resolveTtlBadgeVariant(props.isExpired, props.remainingSeconds)}
-          icon={<AppIcon name="clock" size={12} />}
-        >
-          {props.isExpired
-            ? t('wd_quote_ttl_expired')
-            : t('wd_quote_ttl_countdown', {
-                time: formatCountdownMmSs(props.remainingSeconds),
-              })}
-        </Badge>
+}) => (
+  <div className="rounded-3xl border border-[#ECE6DA] bg-[#FCF9F2] p-4.5 sm:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ECE6DA] pb-3.5">
+      <div>
+        <p className="text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
+          Mã báo giá
+        </p>
+        <p className="mt-0.5 font-mono text-xs font-bold text-[#23272D]">{props.quote.quoteId}</p>
       </div>
 
-      <div className="mt-3.5 space-y-2.5 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_coins_label')}</span>
-          <CoinBadge amount={props.quote.coinAmount} size="sm" />
-        </div>
+      <Badge
+        variant={resolveTtlBadgeVariant(props.isExpired, props.remainingSeconds)}
+        icon={<AppIcon name="clock" size={12} />}
+      >
+        {props.isExpired ? 'Đã hết hạn' : `Hiệu lực ${formatCountdownMmSs(props.remainingSeconds)}`}
+      </Badge>
+    </div>
 
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_rate_label')}</span>
-          <span className="font-semibold text-[#1C1F26]">
-            {t('wd_rate_formula', {
-              coins: formatCoinAmount(props.quote.coinUnit),
-              vnd: formatCurrencyVnd(props.quote.vndUnit),
-            })}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_gross_label')}</span>
-          <span className="font-semibold text-[#1C1F26]">
-            {formatCurrencyVnd(props.quote.grossVnd)}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_fee_label')}</span>
-          <span className="font-semibold text-[#C2321F]">
-            −{formatCurrencyVnd(props.quote.feeVnd)}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#B5DAC3] bg-[#E2F1EE]/75 px-3.5 py-3">
-          <span className="text-sm font-extrabold text-[#153F2D]">{t('wd_quote_net_label')}</span>
-          <span className="text-xl font-black tracking-tight text-[#0E7C6B]">
-            {formatCurrencyVnd(props.quote.netVnd)}
-          </span>
-        </div>
+    <div className="mt-3.5 space-y-2.5 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-[#7D828A]">Số xu quy đổi</span>
+        <CoinBadge amount={props.quote.coinAmount} size="sm" />
       </div>
 
-      <div className="mt-3 flex items-start gap-2 rounded-2xl bg-white/85 px-3 py-2 text-xs font-medium text-[#5B6170]">
-        <AppIcon name="info" size={15} className="mt-0.5 shrink-0 text-[#0E7C6B]" />
-        <span>{t('wd_quote_unlock_notice')}</span>
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-[#7D828A]">Tỷ giá chốt</span>
+        <span className="font-semibold text-[#23272D]">
+          {`${formatCoinAmount(props.quote.coinUnit)} xu = ${formatCurrencyVnd(props.quote.vndUnit)}`}
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-[#7D828A]">Thành tiền trước phí</span>
+        <span className="font-semibold text-[#23272D]">
+          {formatCurrencyVnd(props.quote.grossVnd)}
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-[#7D828A]">Phí xử lý chi trả</span>
+        <span className="font-semibold text-[#C83E3B]">
+          −{formatCurrencyVnd(props.quote.feeVnd)}
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FDE8E1]/75 px-3.5 py-3">
+        <span className="text-sm font-extrabold text-[#15803D]">Số tiền thực nhận</span>
+        <span className="text-xl font-black tracking-tight text-[#EF6B5B]">
+          {formatCurrencyVnd(props.quote.netVnd)}
+        </span>
       </div>
     </div>
-  );
+
+    <div className="mt-3 flex items-start gap-2 rounded-2xl bg-white/85 px-3 py-2 text-xs font-medium text-[#7D828A]">
+      <AppIcon name="info" size={15} className="mt-0.5 shrink-0 text-[#EF6B5B]" />
+      <span>
+        Báo giá chưa khóa số dư của bạn. Xu chỉ được tạm khóa ngay khi bạn bấm gửi yêu cầu rút tiền.
+      </span>
+    </div>
+  </div>
+);
+
+/**
+ * Maps bank verification status to its Vietnamese label.
+ *
+ * @param status - Bank verification status enum.
+ * @returns Vietnamese status label.
+ */
+const resolveVerifyLabel = (status: BankVerificationStatus): string => {
+  if (status === 'VERIFIED') {
+    return 'Đã xác minh';
+  }
+  if (status === 'PENDING_PROVIDER') {
+    return 'Chờ đối soát';
+  }
+  if (status === 'FAILED') {
+    return 'Xác minh lỗi';
+  }
+  return 'Chưa xác minh';
 };
 
 /**
@@ -141,108 +150,91 @@ const BeneficiaryBankSelector = (props: {
   canAddMoreBanks: boolean;
   onSelectBankAccount: (bankAccountId: string) => void;
   onOpenAddBank: () => void;
-}) => {
-  const t = useTranslations('Wallet');
+}) => (
+  <div className="flex flex-col gap-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-sm font-extrabold text-[#23272D]">Chọn tài khoản ngân hàng nhận tiền</h3>
 
-  const resolveVerifyLabel = (status: BankVerificationStatus): string => {
-    if (status === 'VERIFIED') {
-      return t('wd_bank_verify_verified');
-    }
-    if (status === 'PENDING_PROVIDER') {
-      return t('wd_bank_verify_pending');
-    }
-    if (status === 'FAILED') {
-      return t('wd_bank_verify_failed');
-    }
-    return t('wd_bank_verify_unverified');
-  };
-
-  return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-extrabold text-[#1C1F26]">{t('wd_select_bank_heading')}</h3>
-
-        {props.canAddMoreBanks && (
-          <Button
-            variant="ghost"
-            size="sm"
-            leftIcon={<AppIcon name="plus" size={14} />}
-            onClick={props.onOpenAddBank}
-          >
-            {t('wd_add_bank_inline_btn')}
-          </Button>
-        )}
-      </div>
-
-      {props.activeBanks.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#C9C5BD] bg-[#FAF8F4] p-5 text-center">
-          <p className="text-sm font-bold text-[#1C1F26]">{t('wd_quote_no_bank_title')}</p>
-          <p className="max-w-md text-xs font-medium text-[#5B6170]">
-            {t('wd_quote_no_bank_desc')}
-          </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            leftIcon={<AppIcon name="plus" size={15} />}
-            onClick={props.onOpenAddBank}
-          >
-            {t('wd_add_bank_btn')}
-          </Button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-2.5">
-          {props.activeBanks.map((bank) => {
-            const isSelected = bank.id === props.selectedBankAccountId;
-            const binText = resolveBankBinDisplay(bank);
-
-            return (
-              <button
-                key={bank.id}
-                type="button"
-                onClick={() => {
-                  props.onSelectBankAccount(bank.id);
-                }}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
-                  isSelected
-                    ? 'border-[#0E7C6B] bg-[#E2F1EE]/65 ring-1 ring-[#0E7C6B]'
-                    : 'border-[#E2DED6] bg-white hover:bg-[#FAF8F4]'
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <BankMonogramBadge bankName={bank.bankName} />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-sm font-extrabold text-[#1C1F26]">{bank.bankName}</span>
-                      <Badge variant={resolveBankVerificationBadgeVariant(bank.verificationStatus)}>
-                        {resolveVerifyLabel(bank.verificationStatus)}
-                      </Badge>
-                    </div>
-                    <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#1C1F26]">
-                      {bank.maskedAccount}
-                    </p>
-                    <p className="truncate text-xs font-medium text-[#5B6170]">
-                      {bank.accountName} · {t('wd_bank_bin_badge', { bin: binText })}
-                    </p>
-                  </div>
-                </div>
-
-                <span
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
-                    isSelected
-                      ? 'border-[#0E7C6B] bg-[#0E7C6B] text-white'
-                      : 'border-[#C9C5BD] bg-white'
-                  }`}
-                >
-                  {isSelected && <AppIcon name="check" size={12} />}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      {props.canAddMoreBanks && (
+        <Button
+          variant="ghost"
+          size="sm"
+          leftIcon={<AppIcon name="plus" size={14} />}
+          onClick={props.onOpenAddBank}
+        >
+          Thêm tài khoản khác
+        </Button>
       )}
     </div>
-  );
-};
+
+    {props.activeBanks.length === 0 ? (
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#ECE6DA] bg-[#FCF9F2] p-5 text-center">
+        <p className="text-sm font-bold text-[#23272D]">Chưa có tài khoản ngân hàng nhận tiền</p>
+        <p className="max-w-md text-xs font-medium text-[#7D828A]">
+          Thêm ít nhất một tài khoản ngân hàng chính chủ để nhận tiền chuyển khoản.
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          leftIcon={<AppIcon name="plus" size={15} />}
+          onClick={props.onOpenAddBank}
+        >
+          Thêm ngân hàng
+        </Button>
+      </div>
+    ) : (
+      <div className="grid grid-cols-1 gap-2.5">
+        {props.activeBanks.map((bank) => {
+          const isSelected = bank.id === props.selectedBankAccountId;
+          const binText = resolveBankBinDisplay(bank);
+
+          return (
+            <button
+              key={bank.id}
+              type="button"
+              onClick={() => {
+                props.onSelectBankAccount(bank.id);
+              }}
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+                isSelected
+                  ? 'border-[#EF6B5B] bg-[#FDE8E1]/65 ring-1 ring-[#EF6B5B]'
+                  : 'border-[#ECE6DA] bg-white hover:bg-[#FCF9F2]'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <BankMonogramBadge bankName={bank.bankName} />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-extrabold text-[#23272D]">{bank.bankName}</span>
+                    <Badge variant={resolveBankVerificationBadgeVariant(bank.verificationStatus)}>
+                      {resolveVerifyLabel(bank.verificationStatus)}
+                    </Badge>
+                  </div>
+                  <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#23272D]">
+                    {bank.maskedAccount}
+                  </p>
+                  <p className="truncate text-xs font-medium text-[#7D828A]">
+                    {bank.accountName} · {`BIN ${binText}`}
+                  </p>
+                </div>
+              </div>
+
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                  isSelected
+                    ? 'border-[#EF6B5B] bg-[#EF6B5B] text-white'
+                    : 'border-[#ECE6DA] bg-white'
+                }`}
+              >
+                {isSelected && <AppIcon name="check" size={12} />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    )}
+  </div>
+);
 
 /**
  * Renders localized domain error feedback for `POST /wallet/withdrawals` rejections.
@@ -255,8 +247,6 @@ const WithdrawalSubmitErrorBanner = (props: {
   errorMessage: string | null;
   onDismiss: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (
     props.errorCode === 'CONVERSION_QUOTE_OUTDATED' ||
     props.errorCode === 'CONVERSION_QUOTE_ALREADY_USED'
@@ -270,28 +260,28 @@ const WithdrawalSubmitErrorBanner = (props: {
 
   const resolveMessage = (): string => {
     if (props.errorCode === 'CONVERSION_NET_AMOUNT_BELOW_MIN') {
-      return t('wd_err_net_below_min');
+      return 'Số tiền thực nhận sau khi trừ phí thấp hơn mức tối thiểu cho phép.';
     }
     if (props.errorCode === 'INSUFFICIENT_WITHDRAWABLE_COIN') {
-      return t('wd_err_insufficient_withdrawable');
+      return 'Số dư xu được phép rút không đủ để thực hiện giao dịch này.';
     }
     if (props.errorCode === 'WITHDRAWAL_COOLDOWN_ACTIVE') {
-      return t('wd_err_cooldown_active');
+      return 'Bạn vừa tạo yêu cầu rút tiền gần đây và đang trong thời gian chờ giữa hai lần rút.';
     }
     if (props.errorCode === 'DAILY_WITHDRAWAL_QUOTA_EXCEEDED') {
-      return t('wd_err_daily_quota_exceeded');
+      return 'Bạn đã đạt giới hạn số lần hoặc hạn mức rút tiền trong ngày.';
     }
     if (props.errorCode === 'WITHDRAWAL_NOT_ALLOWED') {
-      return t('wd_err_not_allowed');
+      return 'Tài khoản hiện không được phép tạo yêu cầu rút tiền theo chính sách.';
     }
-    return props.errorMessage ?? t('wd_err_submit_generic');
+    return props.errorMessage ?? 'Yêu cầu rút tiền chưa thể ghi nhận lúc này.';
   };
 
   return (
     <Toast
       isOpen
       variant="error"
-      title={t('wd_submit_err_title')}
+      title="Chưa thể gửi yêu cầu rút tiền"
       message={resolveMessage()}
       onClose={props.onDismiss}
     />
@@ -321,7 +311,6 @@ export const WithdrawalQuoteConfirmStep = (props: {
   onSubmitWithdrawal: () => void;
   onDismissFeedback: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -342,15 +331,15 @@ export const WithdrawalQuoteConfirmStep = (props: {
 
   const autoRefreshMessage =
     props.quoteAutoRefreshedCode === 'CONVERSION_QUOTE_ALREADY_USED'
-      ? t('wd_quote_refreshed_used_desc')
-      : t('wd_quote_refreshed_outdated_desc');
+      ? 'Mã báo giá trước đã được sử dụng. Hệ thống vừa cấp mã báo giá mới để bạn kiểm tra.'
+      : 'Tỷ giá hoặc thời hạn báo giá trước vừa thay đổi. Hệ thống đã tính lại báo giá mới nhất cho bạn.';
 
   return (
     <div className="flex flex-col gap-4">
       <Toast
         isOpen={props.quoteAutoRefreshedCode !== null}
         variant="info"
-        title={t('wd_quote_refreshed_title')}
+        title="Đã tự động cập nhật báo giá mới"
         message={autoRefreshMessage}
         onClose={props.onDismissFeedback}
       />
@@ -364,9 +353,9 @@ export const WithdrawalQuoteConfirmStep = (props: {
       {isExpired && (
         <InlineAlert
           variant="warning"
-          title={t('wd_quote_expired_title')}
-          message={t('wd_quote_expired_desc')}
-          actionLabel={t('wd_refresh_quote_btn')}
+          title="Báo giá đã hết thời gian hiệu lực"
+          message="Lấy báo giá mới để cập nhật tỷ giá hiện hành trước khi gửi yêu cầu."
+          actionLabel="Lấy lại báo giá mới"
           onActionClick={props.onRefreshQuote}
         />
       )}
@@ -374,8 +363,11 @@ export const WithdrawalQuoteConfirmStep = (props: {
       {!props.quote.withdrawalEligible && (
         <InlineAlert
           variant="warning"
-          title={t('wd_policy_ineligible_title')}
-          message={props.quote.withdrawalBlockedReason ?? t('wd_policy_ineligible_desc')}
+          title="Tài khoản hiện chưa đủ điều kiện rút tiền"
+          message={
+            props.quote.withdrawalBlockedReason ??
+            'Chính sách rút tiền hiện đang tạm khóa hoặc chưa mở cho tài khoản của bạn.'
+          }
         />
       )}
 
@@ -393,17 +385,17 @@ export const WithdrawalQuoteConfirmStep = (props: {
         onOpenAddBank={props.onOpenAddBank}
       />
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#EFECE6] pt-3.5">
+      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#F3EFE6] pt-3.5">
         {isExpired ? (
           <Button
             variant="primary"
             size="md"
             isLoading={props.isRefreshingQuote}
-            loadingText={t('wd_quote_calculating_loading')}
+            loadingText="Đang lấy báo giá..."
             leftIcon={<AppIcon name="refresh" size={16} />}
             onClick={props.onRefreshQuote}
           >
-            {t('wd_refresh_quote_btn')}
+            Lấy lại báo giá mới
           </Button>
         ) : (
           <Button
@@ -413,13 +405,11 @@ export const WithdrawalQuoteConfirmStep = (props: {
               !hasValidBankSelection || !props.quote.withdrawalEligible || props.isRefreshingQuote
             }
             isLoading={props.isSubmitting}
-            loadingText={t('wd_submitting_loading')}
+            loadingText="Đang gửi yêu cầu..."
             leftIcon={<AppIcon name="check" size={16} />}
             onClick={props.onSubmitWithdrawal}
           >
-            {t('wd_confirm_withdraw_btn', {
-              netVnd: formatCurrencyVnd(props.quote.netVnd),
-            })}
+            {`Xác nhận rút ${formatCurrencyVnd(props.quote.netVnd)}`}
           </Button>
         )}
       </div>

@@ -1,0 +1,130 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useSyncExternalStore } from 'react';
+import { BrandLoadingScreen } from '@/components/ui/BrandLoadingScreen';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import { getAuthCookie } from '@/libs/AuthCookie';
+
+// oxlint-disable eslint/no-empty-function
+const emptySubscribe = () => () => {};
+
+export type AdminGuardProps = {
+  children: React.ReactNode;
+  /**
+   * Cờ cho phép bỏ qua kiểm tra auth trong môi trường test (Vitest browser test).
+   */
+  skipAuthCheck?: boolean;
+};
+
+/**
+ * Component AdminGuard: Lớp bảo vệ nghiêm ngặt cho toàn bộ phân hệ Quản trị (Admin).
+ *
+ * 1. Chưa đăng nhập: Tự động điều hướng về /dang-nhap?redirect=/admin
+ * 2. Đã đăng nhập nhưng không phải Admin: Hiển thị màn hình 403 Quyền truy cập bị từ chối
+ * 3. Đã đăng nhập với quyền Admin: Render nội dung children bình thường
+ *
+ * @param props - Children và các tuỳ chọn bảo vệ.
+ * @param props.children - Nội dung được bảo vệ.
+ * @param props.skipAuthCheck - Bỏ qua xác thực auth trong test.
+ * @returns Component bảo vệ layout Admin.
+ */
+export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps) => {
+  const router = useRouter();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+
+  const hasToken =
+    typeof window === 'undefined'
+      ? false
+      : Boolean(getAuthCookie() ?? localStorage.getItem('token'));
+
+  const isUserAuthenticated = isAuthenticated || hasToken;
+
+  useEffect(() => {
+    if (skipAuthCheck) {
+      return;
+    }
+    if (isMounted && !isUserAuthenticated) {
+      router.replace('/dang-nhap?redirect=/admin');
+    }
+  }, [isMounted, isUserAuthenticated, router, skipAuthCheck]);
+
+  if (skipAuthCheck) {
+    return <div className="contents">{children}</div>;
+  }
+
+  // Chờ client hydrate hoặc chưa xác thực
+  if (!isMounted || !isUserAuthenticated) {
+    return <BrandLoadingScreen tone="admin" message="Đang xác thực quyền Quản trị viên" />;
+  }
+
+  // Đã đăng nhập nhưng tài khoản KHÔNG CÓ quyền Admin
+  if (!isAdmin) {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#FCF9F2] p-4">
+        <div className="w-full max-w-md rounded-3xl border border-[#ECE6DA] bg-white p-6 text-center shadow-xl sm:p-8">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FEF2F2] text-[#C83E3B]">
+            <svg
+              className="h-8 w-8"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth="2"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
+              />
+            </svg>
+          </div>
+
+          <span className="mt-4 inline-block rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-black text-[#C83E3B]">
+            403 - KHÔNG CÓ QUYỀN TRUY CẬP
+          </span>
+
+          <h2 className="mt-2 text-xl font-black text-[#23272D]">
+            Yêu cầu tài khoản Quản trị viên
+          </h2>
+
+          <p className="mt-2 text-xs leading-relaxed text-[#7D828A]">
+            Phân hệ Quản trị (Admin) chỉ dành riêng cho tài khoản có quyền Admin. Tài khoản hiện tại{' '}
+            <strong className="text-[#23272D]">
+              {user?.email?.length ? user.email : 'người dùng thông thường'}
+            </strong>{' '}
+            không được cấp quyền truy cập khu vực này.
+          </p>
+
+          <div className="mt-6 flex flex-col gap-2.5">
+            <Link
+              href="/trang-chu"
+              className="flex h-11 w-full items-center justify-center rounded-full bg-gm-primary text-sm font-bold text-white shadow-sm transition-colors hover:bg-gm-primary-ink"
+            >
+              Về Trang chủ người dùng
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                router.push('/dang-nhap?redirect=/admin');
+              }}
+              className="flex h-11 w-full items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
+            >
+              Đăng xuất & Đăng nhập bằng tài khoản Admin
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <div className="contents">{children}</div>;
+};

@@ -1,7 +1,6 @@
 import './src/libs/Env';
 import { withSentryConfig } from '@sentry/nextjs';
 import type { NextConfig } from 'next';
-import createNextIntlPlugin from 'next-intl/plugin';
 
 // Define the base Next.js configuration
 const baseConfig: NextConfig = {
@@ -25,8 +24,12 @@ const baseConfig: NextConfig = {
     await Promise.all([]);
     return [
       {
+        source: '/api/v1/:path*',
+        destination: `${apiGatewayUrl}/api/v1/:path*`,
+      },
+      {
         source: '/api/:path*',
-        destination: `${apiGatewayUrl}/api/:path*`,
+        destination: `${apiGatewayUrl}/api/v1/:path*`,
       },
     ];
   },
@@ -52,12 +55,12 @@ const baseConfig: NextConfig = {
       { protocol: 'https', hostname: '*.tiktokcdn.com' },
       { protocol: 'https', hostname: '*.byteoversea.com' },
       { protocol: 'https', hostname: '*.lazada.vn' },
+      { protocol: 'https', hostname: '*.googleusercontent.com' },
     ],
   },
 };
 
-// Initialize the Next-Intl plugin
-let configWithPlugins = createNextIntlPlugin('./src/libs/I18n.ts')(baseConfig);
+let configWithPlugins: NextConfig = baseConfig;
 
 // Conditionally enable Sentry configuration
 if (!process.env.NEXT_PUBLIC_SENTRY_DISABLED) {

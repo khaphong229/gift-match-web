@@ -10,7 +10,6 @@
  * - Bước con 3 (`timeline-detail`): Chi tiết đơn rút & đối soát trục thời gian `timeline`.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { AppIcon, FeatureIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, EmptyState, InlineAlert, Modal, Toast } from '@/components/ui';
@@ -104,65 +103,61 @@ const WithdrawalTabSwitcher = (props: {
   bankActiveCount: number;
   historyTotal: number;
   onSelectTab: (tab: WithdrawalModalTab) => void;
-}) => {
-  const t = useTranslations('Wallet');
+}) => (
+  <div className="flex flex-wrap gap-1 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-1 sm:inline-flex sm:rounded-full">
+    <button
+      type="button"
+      onClick={() => {
+        props.onSelectTab('convert');
+      }}
+      className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+        props.activeTab === 'convert'
+          ? 'bg-white text-[#23272D] shadow-xs'
+          : 'text-[#7D828A] hover:text-[#23272D]'
+      }`}
+    >
+      Quy đổi & rút tiền
+    </button>
 
-  return (
-    <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E2DED6] bg-[#F7F5F0] p-1 sm:inline-flex sm:rounded-full">
-      <button
-        type="button"
-        onClick={() => {
-          props.onSelectTab('convert');
-        }}
-        className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
-          props.activeTab === 'convert'
-            ? 'bg-white text-[#1C1F26] shadow-xs'
-            : 'text-[#5B6170] hover:text-[#1C1F26]'
-        }`}
-      >
-        {t('wd_tab_convert')}
-      </button>
+    <button
+      type="button"
+      onClick={() => {
+        props.onSelectTab('banks');
+      }}
+      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+        props.activeTab === 'banks'
+          ? 'bg-white text-[#23272D] shadow-xs'
+          : 'text-[#7D828A] hover:text-[#23272D]'
+      }`}
+    >
+      <span>Ngân hàng nhận tiền</span>
+      {props.bankActiveCount > 0 && (
+        <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-extrabold text-[#15803D]">
+          {props.bankActiveCount}
+        </span>
+      )}
+    </button>
 
-      <button
-        type="button"
-        onClick={() => {
-          props.onSelectTab('banks');
-        }}
-        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
-          props.activeTab === 'banks'
-            ? 'bg-white text-[#1C1F26] shadow-xs'
-            : 'text-[#5B6170] hover:text-[#1C1F26]'
-        }`}
-      >
-        <span>{t('wd_tab_banks')}</span>
-        {props.bankActiveCount > 0 && (
-          <span className="rounded-full bg-[#DDEFE5] px-2 py-0.5 text-[11px] font-extrabold text-[#1D5E43]">
-            {props.bankActiveCount}
-          </span>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          props.onSelectTab('history');
-        }}
-        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
-          props.activeTab === 'history'
-            ? 'bg-white text-[#1C1F26] shadow-xs'
-            : 'text-[#5B6170] hover:text-[#1C1F26]'
-        }`}
-      >
-        <span>{t('wd_tab_history')}</span>
-        {props.historyTotal > 0 && (
-          <span className="rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[11px] font-extrabold text-[#7A5300]">
-            {props.historyTotal}
-          </span>
-        )}
-      </button>
-    </div>
-  );
-};
+    <button
+      type="button"
+      onClick={() => {
+        props.onSelectTab('history');
+      }}
+      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
+        props.activeTab === 'history'
+          ? 'bg-white text-[#23272D] shadow-xs'
+          : 'text-[#7D828A] hover:text-[#23272D]'
+      }`}
+    >
+      <span>Lịch sử rút tiền</span>
+      {props.historyTotal > 0 && (
+        <span className="rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[11px] font-extrabold text-[#7A5300]">
+          {props.historyTotal}
+        </span>
+      )}
+    </button>
+  </div>
+);
 
 /**
  * Renders the withdrawable vs available vs locked vs promo coin balance summary card in Tab 1.
@@ -171,7 +166,6 @@ const WithdrawalTabSwitcher = (props: {
  * @returns Warm-gold & mint balance breakdown card.
  */
 const ConversionBalancesCard = (props: { rate: ConversionRateResponseDto }) => {
-  const t = useTranslations('Wallet');
   const nonCashoutCoins = Math.max(
     0,
     props.rate.availableCoin - props.rate.withdrawableCoinBalance,
@@ -182,19 +176,19 @@ const ConversionBalancesCard = (props: { rate: ConversionRateResponseDto }) => {
   ).grossVnd;
 
   return (
-    <div className="rounded-3xl border border-[#F2B544]/55 bg-linear-to-br from-[#FBF0D9] via-[#FCEECC]/75 to-[#E2F1EE]/65 p-4.5 sm:p-5">
+    <div className="rounded-3xl border border-[#ECE6DA] bg-[#FDF3D8] p-4.5 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-extrabold tracking-wider text-[#1C1F26]/75 uppercase">
-            {t('wd_withdrawable_balance_label')}
+          <p className="text-[11px] font-extrabold tracking-wider text-[#23272D]/75 uppercase">
+            Số dư xu được phép rút thành tiền
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
             <CoinBadge
               amount={props.rate.withdrawableCoinBalance}
               size="lg"
-              className="border-[#1C1F26]/15 bg-white/90 px-3.5 py-1.5 text-xl font-black"
+              className="border-[#23272D]/15 bg-white/90 px-3.5 py-1.5 text-xl font-black"
             />
-            <span className="text-sm font-extrabold text-[#0E7C6B] sm:text-base">
+            <span className="text-sm font-extrabold text-[#EF6B5B] sm:text-base">
               ≈ {formatCurrencyVnd(maxGrossEstimate)}
             </span>
           </div>
@@ -207,27 +201,27 @@ const ConversionBalancesCard = (props: { rate: ConversionRateResponseDto }) => {
 
       <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <div className="rounded-2xl bg-white/80 px-3 py-2">
-          <p className="text-[11px] font-semibold text-[#5B6170]">{t('wd_stat_available')}</p>
-          <p className="mt-0.5 text-sm font-extrabold text-[#1C1F26]">
-            {t('wd_coin_unit_value', { coins: formatCoinAmount(props.rate.availableCoin) })}
+          <p className="text-[11px] font-semibold text-[#7D828A]">Số dư khả dụng</p>
+          <p className="mt-0.5 text-sm font-extrabold text-[#23272D]">
+            {`${formatCoinAmount(props.rate.availableCoin)} xu`}
           </p>
         </div>
 
         <div className="rounded-2xl bg-white/80 px-3 py-2">
-          <p className="text-[11px] font-semibold text-[#5B6170]">{t('wd_stat_locked')}</p>
+          <p className="text-[11px] font-semibold text-[#7D828A]">Xu đang tạm khóa</p>
           <p className="mt-0.5 text-sm font-extrabold text-[#7A5300]">
-            {t('wd_coin_unit_value', { coins: formatCoinAmount(props.rate.lockedCoin) })}
+            {`${formatCoinAmount(props.rate.lockedCoin)} xu`}
           </p>
         </div>
 
         <div className="col-span-2 rounded-2xl bg-white/80 px-3 py-2 sm:col-span-1">
-          <p className="text-[11px] font-semibold text-[#5B6170]">
+          <p className="text-[11px] font-semibold text-[#7D828A]">
             {props.rate.allowPromoCashout
-              ? t('wd_stat_non_withdrawable_other')
-              : t('wd_stat_non_cashout_promo')}
+              ? 'Xu không thuộc nguồn rút'
+              : 'Xu khuyến mãi (không rút)'}
           </p>
-          <p className="mt-0.5 text-sm font-extrabold text-[#5B6170]">
-            {t('wd_coin_unit_value', { coins: formatCoinAmount(nonCashoutCoins) })}
+          <p className="mt-0.5 text-sm font-extrabold text-[#7D828A]">
+            {`${formatCoinAmount(nonCashoutCoins)} xu`}
           </p>
         </div>
       </div>
@@ -251,7 +245,6 @@ const ConversionCalculatorLoadedBody = (props: {
   onRequestQuote: (coinAmount: number) => void;
   onDismissError: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const maxAllowedCoins =
     props.rate.maxCoinAmount > 0
       ? Math.min(props.rate.maxCoinAmount, props.rate.withdrawableCoinBalance)
@@ -277,27 +270,19 @@ const ConversionCalculatorLoadedBody = (props: {
       return null;
     }
     if (parsedCoins === null) {
-      return t('wd_amount_err_invalid_int');
+      return 'Số xu quy đổi phải là số nguyên dương.';
     }
     if (parsedCoins < props.rate.minCoinAmount) {
-      return t('wd_amount_err_below_min', {
-        min: formatCoinAmount(props.rate.minCoinAmount),
-      });
+      return `Tối thiểu ${formatCoinAmount(props.rate.minCoinAmount)} xu cho mỗi lần quy đổi.`;
     }
     if (props.rate.maxCoinAmount > 0 && parsedCoins > props.rate.maxCoinAmount) {
-      return t('wd_amount_err_above_max', {
-        max: formatCoinAmount(props.rate.maxCoinAmount),
-      });
+      return `Vượt hạn mức tối đa ${formatCoinAmount(props.rate.maxCoinAmount)} xu mỗi lần rút.`;
     }
     if (parsedCoins > props.rate.withdrawableCoinBalance) {
-      return t('wd_amount_err_above_withdrawable', {
-        withdrawable: formatCoinAmount(props.rate.withdrawableCoinBalance),
-      });
+      return `Vượt quá số dư được phép rút (${formatCoinAmount(props.rate.withdrawableCoinBalance)} xu).`;
     }
     if (props.rate.minNetVnd > 0 && preview.netVnd < props.rate.minNetVnd) {
-      return t('wd_amount_err_net_below_min', {
-        minNet: formatCurrencyVnd(props.rate.minNetVnd),
-      });
+      return `Tiền thực nhận sau phí chưa đạt mức tối thiểu ${formatCurrencyVnd(props.rate.minNetVnd)}.`;
     }
     return null;
   };
@@ -318,19 +303,19 @@ const ConversionCalculatorLoadedBody = (props: {
       return null;
     }
     if (props.quoteErrorCode === 'CONVERSION_NET_AMOUNT_BELOW_MIN') {
-      return t('wd_err_net_below_min');
+      return 'Số tiền thực nhận sau khi trừ phí thấp hơn mức tối thiểu cho phép.';
     }
     if (props.quoteErrorCode === 'INSUFFICIENT_WITHDRAWABLE_COIN') {
-      return t('wd_err_insufficient_withdrawable');
+      return 'Số dư xu được phép rút không đủ để thực hiện giao dịch này.';
     }
     if (props.quoteErrorCode === 'WITHDRAWAL_COOLDOWN_ACTIVE') {
-      return t('wd_err_cooldown_active');
+      return 'Bạn vừa tạo yêu cầu rút tiền gần đây và đang trong thời gian chờ giữa hai lần rút.';
     }
     if (props.quoteErrorCode === 'DAILY_WITHDRAWAL_QUOTA_EXCEEDED') {
-      return t('wd_err_daily_quota_exceeded');
+      return 'Bạn đã đạt giới hạn số lần hoặc hạn mức rút tiền trong ngày.';
     }
     if (props.quoteErrorCode === 'WITHDRAWAL_NOT_ALLOWED') {
-      return t('wd_err_not_allowed');
+      return 'Tài khoản hiện không được phép tạo yêu cầu rút tiền theo chính sách.';
     }
     return props.quoteError;
   };
@@ -340,20 +325,20 @@ const ConversionCalculatorLoadedBody = (props: {
     const minCoinsText = formatCoinAmount(props.rate.minCoinAmount);
 
     if (rawReason === 'WITHDRAWABLE_POLICY_NOT_ENABLED') {
-      return t('wd_policy_reason_disabled');
+      return 'Chính sách rút Gift Coin thành tiền mặt hiện chưa được bật trên hệ thống.';
     }
     if (rawReason === 'NO_WITHDRAWABLE_COIN_SOURCES_APPROVED') {
-      return t('wd_policy_reason_no_sources');
+      return 'Hệ thống chưa phê duyệt nguồn Gift Coin nào được phép rút thành tiền mặt.';
     }
     if (rawReason === 'INSUFFICIENT_AVAILABLE_COIN') {
-      return t('wd_policy_reason_insufficient_available', { min: minCoinsText });
+      return `Số dư khả dụng chưa đạt mức tối thiểu ${minCoinsText} xu để tạo yêu cầu rút tiền.`;
     }
     if (rawReason === 'INSUFFICIENT_WITHDRAWABLE_COIN_FROM_ALLOWED_SOURCES') {
       return props.rate.allowPromoCashout
-        ? t('wd_policy_reason_insufficient_sources_promo_allowed', { min: minCoinsText })
-        : t('wd_policy_reason_insufficient_sources', { min: minCoinsText });
+        ? `Số dư xu khả dụng để rút chưa đạt mức tối thiểu ${minCoinsText} xu.`
+        : `Số dư xu từ nguồn được phép rút chưa đạt tối thiểu ${minCoinsText} xu. Xu thưởng khuyến mãi/nhiệm vụ chỉ dùng để đổi voucher.`;
     }
-    return t('wd_policy_ineligible_desc');
+    return 'Chính sách rút tiền hiện đang tạm khóa hoặc chưa mở cho tài khoản của bạn.';
   };
 
   const inputErrorHint = resolveInputValidationHint();
@@ -369,7 +354,7 @@ const ConversionCalculatorLoadedBody = (props: {
       {policyBlocked && (
         <InlineAlert
           variant="warning"
-          title={t('wd_policy_ineligible_title')}
+          title="Tài khoản hiện chưa đủ điều kiện rút tiền"
           message={resolvePolicyBlockedReasonText()}
         />
       )}
@@ -377,49 +362,43 @@ const ConversionCalculatorLoadedBody = (props: {
       <Toast
         isOpen={Boolean(quoteErrorText)}
         variant="error"
-        title={t('wd_quote_err_title')}
+        title="Chưa thể tạo báo giá quy đổi"
         message={quoteErrorText ?? ''}
         onClose={props.onDismissError}
       />
 
-      <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 text-xs sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 text-xs sm:grid-cols-4">
         <div>
-          <p className="font-semibold text-[#5B6170]">{t('wd_rule_rate_label')}</p>
-          <p className="mt-0.5 font-extrabold text-[#1C1F26]">
-            {t('wd_rate_formula', {
-              coins: formatCoinAmount(props.rate.coinUnit),
-              vnd: formatCurrencyVnd(props.rate.vndUnit),
-            })}
+          <p className="font-semibold text-[#7D828A]">Tỷ giá áp dụng</p>
+          <p className="mt-0.5 font-extrabold text-[#23272D]">
+            {`${formatCoinAmount(props.rate.coinUnit)} xu = ${formatCurrencyVnd(props.rate.vndUnit)}`}
           </p>
         </div>
 
         <div>
-          <p className="font-semibold text-[#5B6170]">{t('wd_rule_fee_label')}</p>
-          <p className="mt-0.5 font-extrabold text-[#1C1F26]">{resolveFeePolicyText()}</p>
+          <p className="font-semibold text-[#7D828A]">Biểu phí rút</p>
+          <p className="mt-0.5 font-extrabold text-[#23272D]">{resolveFeePolicyText()}</p>
         </div>
 
         <div>
-          <p className="font-semibold text-[#5B6170]">{t('wd_rule_limits_label')}</p>
-          <p className="mt-0.5 font-extrabold text-[#1C1F26]">
-            {t('wd_rule_limits_value', {
-              min: formatCoinAmount(props.rate.minCoinAmount),
-              max: formatCoinAmount(props.rate.maxCoinAmount),
-            })}
+          <p className="font-semibold text-[#7D828A]">Hạn mức mỗi lần</p>
+          <p className="mt-0.5 font-extrabold text-[#23272D]">
+            {`${formatCoinAmount(props.rate.minCoinAmount)} – ${formatCoinAmount(props.rate.maxCoinAmount)} xu`}
           </p>
         </div>
 
         <div>
-          <p className="font-semibold text-[#5B6170]">{t('wd_rule_min_net_label')}</p>
-          <p className="mt-0.5 font-extrabold text-[#0E7C6B]">
+          <p className="font-semibold text-[#7D828A]">Thực nhận tối thiểu</p>
+          <p className="mt-0.5 font-extrabold text-[#EF6B5B]">
             {formatCurrencyVnd(props.rate.minNetVnd)}
           </p>
         </div>
       </div>
 
-      <div className="rounded-3xl border border-[#E2DED6] bg-white p-4.5 sm:p-5">
+      <div className="rounded-3xl border border-[#ECE6DA] bg-white p-4.5 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="wd-coin-amount-input" className="text-sm font-extrabold text-[#1C1F26]">
-            {t('wd_amount_input_label')}
+          <label htmlFor="wd-coin-amount-input" className="text-sm font-extrabold text-[#23272D]">
+            Số xu muốn quy đổi
           </label>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -429,9 +408,9 @@ const ConversionCalculatorLoadedBody = (props: {
               onClick={() => {
                 props.onChangeDraft(String(props.rate.minCoinAmount));
               }}
-              className="cursor-pointer rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-2.5 py-1 text-xs font-bold text-[#1C1F26] hover:bg-[#EFECE6] disabled:opacity-50"
+              className="cursor-pointer rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-2.5 py-1 text-xs font-bold text-[#23272D] hover:bg-[#F3EFE6] disabled:opacity-50"
             >
-              {t('wd_preset_min')}
+              Tối thiểu
             </button>
 
             {halfCoins > props.rate.minCoinAmount && (
@@ -441,7 +420,7 @@ const ConversionCalculatorLoadedBody = (props: {
                 onClick={() => {
                   props.onChangeDraft(String(halfCoins));
                 }}
-                className="cursor-pointer rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-2.5 py-1 text-xs font-bold text-[#1C1F26] hover:bg-[#EFECE6] disabled:opacity-50"
+                className="cursor-pointer rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-2.5 py-1 text-xs font-bold text-[#23272D] hover:bg-[#F3EFE6] disabled:opacity-50"
               >
                 50%
               </button>
@@ -454,53 +433,49 @@ const ConversionCalculatorLoadedBody = (props: {
                 onClick={() => {
                   props.onChangeDraft(String(maxAllowedCoins));
                 }}
-                className="cursor-pointer rounded-full bg-[#E2F1EE] px-2.5 py-1 text-xs font-extrabold text-[#0E7C6B] hover:bg-[#CFE8D8] disabled:opacity-50"
+                className="cursor-pointer rounded-full bg-[#FDE8E1] px-2.5 py-1 text-xs font-extrabold text-[#EF6B5B] hover:bg-[#ECFDF5] disabled:opacity-50"
               >
-                {t('wd_preset_max')}
+                Tối đa rút được
               </button>
             )}
           </div>
         </div>
 
-        <div className="mt-2.5 flex items-center gap-2 rounded-2xl border border-[#C9C5BD] bg-[#FAF8F4] px-3.5 py-2 focus-within:border-[#0E7C6B] focus-within:bg-white">
+        <div className="mt-2.5 flex items-center gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus-within:border-[#EF6B5B] focus-within:bg-white">
           <FeatureIcon name="coin" size={22} />
           <input
             id="wd-coin-amount-input"
             type="text"
             inputMode="numeric"
-            placeholder={t('wd_amount_input_placeholder', {
-              min: formatCoinAmount(props.rate.minCoinAmount),
-            })}
+            placeholder={`Tối thiểu ${formatCoinAmount(props.rate.minCoinAmount)} xu`}
             disabled={policyBlocked || props.isRequestingQuote}
             value={props.coinAmountDraft}
             onChange={(event) => {
               props.onChangeDraft(event.target.value);
             }}
-            className="w-full bg-transparent text-lg font-extrabold text-[#1C1F26] placeholder-[#9A9FA8] outline-none"
+            className="w-full bg-transparent text-lg font-extrabold text-[#23272D] placeholder-[#7D828A] outline-none"
           />
-          <span className="shrink-0 text-xs font-extrabold text-[#5B6170] uppercase">
-            {t('wd_coin_input_suffix')}
-          </span>
+          <span className="shrink-0 text-xs font-extrabold text-[#7D828A] uppercase">Xu</span>
         </div>
 
         {inputErrorHint && (
-          <p className="mt-1.5 text-xs font-semibold text-[#C2321F]" role="alert">
+          <p className="mt-1.5 text-xs font-semibold text-[#C83E3B]" role="alert">
             {inputErrorHint}
           </p>
         )}
 
-        <div className="mt-4 space-y-2 rounded-2xl border border-[#EFECE6] bg-[#FAF8F4] p-3.5 text-xs sm:text-sm">
+        <div className="mt-4 space-y-2 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-3.5 text-xs sm:text-sm">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-[#5B6170]">{t('wd_preview_gross_label')}</span>
-            <span className="font-bold text-[#1C1F26]">{formatCurrencyVnd(preview.grossVnd)}</span>
+            <span className="font-medium text-[#7D828A]">Giá trị quy đổi tạm tính</span>
+            <span className="font-bold text-[#23272D]">{formatCurrencyVnd(preview.grossVnd)}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-[#5B6170]">{t('wd_preview_fee_label')}</span>
-            <span className="font-bold text-[#C2321F]">−{formatCurrencyVnd(preview.feeVnd)}</span>
+            <span className="font-medium text-[#7D828A]">Phí dịch vụ dự kiến</span>
+            <span className="font-bold text-[#C83E3B]">−{formatCurrencyVnd(preview.feeVnd)}</span>
           </div>
-          <div className="flex items-center justify-between gap-2 border-t border-[#E2DED6] pt-2">
-            <span className="font-extrabold text-[#1C1F26]">{t('wd_preview_net_label')}</span>
-            <span className="text-base font-black text-[#0E7C6B]">
+          <div className="flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-2">
+            <span className="font-extrabold text-[#23272D]">Thực nhận ước tính</span>
+            <span className="text-base font-black text-[#EF6B5B]">
               {formatCurrencyVnd(preview.netVnd)}
             </span>
           </div>
@@ -513,7 +488,7 @@ const ConversionCalculatorLoadedBody = (props: {
             fullWidth
             disabled={!canSubmitQuote}
             isLoading={props.isRequestingQuote}
-            loadingText={t('wd_quote_calculating_loading')}
+            loadingText="Đang lấy báo giá..."
             leftIcon={<AppIcon name="arrow-right" size={16} />}
             onClick={() => {
               if (parsedCoins !== null) {
@@ -521,7 +496,7 @@ const ConversionCalculatorLoadedBody = (props: {
               }
             }}
           >
-            {t('wd_calc_quote_btn')}
+            Tính tiền thực nhận
           </Button>
         </div>
       </div>
@@ -548,14 +523,12 @@ const ConversionCalculatorTabPanel = (props: {
   onRetryRate: () => void;
   onDismissError: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoadingRate && !props.rate) {
     return (
       <div className="flex flex-col gap-3.5" aria-busy="true">
-        <div className="h-36 animate-pulse rounded-3xl bg-[#FBF0D9]/70" />
-        <div className="h-20 animate-pulse rounded-2xl bg-[#EFECE6]" />
-        <div className="h-44 animate-pulse rounded-3xl bg-[#EFECE6]" />
+        <div className="h-36 animate-pulse rounded-3xl bg-[#FDF3D8]/70" />
+        <div className="h-20 animate-pulse rounded-2xl bg-[#F3EFE6]" />
+        <div className="h-44 animate-pulse rounded-3xl bg-[#F3EFE6]" />
       </div>
     );
   }
@@ -564,9 +537,9 @@ const ConversionCalculatorTabPanel = (props: {
     return (
       <InlineAlert
         variant="error"
-        title={t('wd_rate_err_title')}
-        message={props.rateError ?? t('wd_rate_err_fallback')}
-        actionLabel={t('ref_retry_action')}
+        title="Không thể tải chính sách quy đổi"
+        message={props.rateError ?? 'Chưa đồng bộ được tỷ giá và hạn mức rút xu từ hệ thống.'}
+        actionLabel="Tải lại"
         onActionClick={props.onRetryRate}
       />
     );
@@ -599,15 +572,13 @@ const WithdrawalHistoryListContent = (props: {
   onSelectWithdrawal: (withdrawalId: string) => void;
   onGoToConvertTab: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   if (props.isLoading) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
         {[1, 2, 3].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-24 animate-pulse rounded-3xl border border-[#E2DED6] bg-[#EFECE6]"
+            className="h-24 animate-pulse rounded-3xl border border-[#ECE6DA] bg-[#F3EFE6]"
           />
         ))}
       </div>
@@ -619,9 +590,9 @@ const WithdrawalHistoryListContent = (props: {
       <EmptyState
         mascotVariant="empty"
         mascotSize={84}
-        title={t('wd_history_empty_title')}
-        description={t('wd_history_empty_desc')}
-        actionLabel={t('wd_go_convert_btn')}
+        title="Chưa có yêu cầu rút tiền nào"
+        description="Các đơn quy đổi Gift Coin sang VNĐ và trạng thái chi trả sẽ hiển thị tại đây."
+        actionLabel="Tạo yêu cầu rút tiền"
         onActionClick={props.onGoToConvertTab}
       />
     );
@@ -631,32 +602,32 @@ const WithdrawalHistoryListContent = (props: {
     <div className="flex flex-col gap-3">
       {props.items.map((item) => {
         const orderId = item.withdrawalId || item.id;
-        const bankLabel = item.bankAccountSnapshot?.bankName ?? t('wd_snapshot_unknown_bank');
+        const bankLabel = item.bankAccountSnapshot?.bankName ?? 'Tài khoản ngân hàng thụ hưởng';
         const maskedAccount = item.bankAccountSnapshot?.maskedAccount ?? '';
 
         return (
           <div
             key={orderId}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E2DED6] bg-white p-4 transition-shadow hover:shadow-[0_8px_22px_rgba(28,31,38,0.07)]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#ECE6DA] bg-white p-4 transition-shadow hover:shadow-[0_8px_22px_rgba(28,31,38,0.07)]"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={resolveWithdrawalStatusBadgeVariant(item.status)}>
                   {props.resolveStatusLabel(item.status)}
                 </Badge>
-                <span className="font-mono text-xs font-bold text-[#5B6170]">#{orderId}</span>
+                <span className="font-mono text-xs font-bold text-[#7D828A]">#{orderId}</span>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-black text-[#0E7C6B]">
+                <span className="text-base font-black text-[#EF6B5B]">
                   {formatCurrencyVnd(item.netVnd)}
                 </span>
-                <span className="text-xs font-semibold text-[#5B6170]">
-                  ({t('wd_coin_unit_value', { coins: formatCoinAmount(item.coinAmount) })})
+                <span className="text-xs font-semibold text-[#7D828A]">
+                  ({`${formatCoinAmount(item.coinAmount)} xu`})
                 </span>
               </div>
 
-              <p className="truncate text-xs font-medium text-[#5B6170]">
+              <p className="truncate text-xs font-medium text-[#7D828A]">
                 {bankLabel} {maskedAccount && `· ${maskedAccount}`} ·{' '}
                 {formatDateTimeVi(item.createdAt)}
               </p>
@@ -670,13 +641,47 @@ const WithdrawalHistoryListContent = (props: {
                 props.onSelectWithdrawal(orderId);
               }}
             >
-              {t('wd_view_timeline_btn')}
+              Chi tiết
             </Button>
           </div>
         );
       })}
     </div>
   );
+};
+
+/**
+ * Maps a withdrawal status filter option to its Vietnamese label.
+ *
+ * @param status - Withdrawal status or `ALL`.
+ * @returns Vietnamese status filter label.
+ */
+const resolveFilterLabel = (status: 'ALL' | WithdrawalStatus): string => {
+  if (status === 'ALL') {
+    return 'Tất cả';
+  }
+  if (status === 'PENDING') {
+    return 'Chờ duyệt';
+  }
+  if (status === 'APPROVED') {
+    return 'Đã duyệt';
+  }
+  if (status === 'PROCESSING_PAYOUT') {
+    return 'Đang chuyển khoản';
+  }
+  if (status === 'PAID') {
+    return 'Đã chi trả';
+  }
+  if (status === 'REJECTED') {
+    return 'Từ chối';
+  }
+  if (status === 'AUTO_REJECTED') {
+    return 'Tự động từ chối';
+  }
+  if (status === 'FAILED') {
+    return 'Chi trả lỗi';
+  }
+  return 'Đã hủy';
 };
 
 /**
@@ -695,84 +700,52 @@ const WithdrawalHistoryTabPanel = (props: {
   onGoToConvertTab: () => void;
   onRetry: () => void;
   onDismissError?: () => void;
-}) => {
-  const t = useTranslations('Wallet');
-
-  const resolveFilterLabel = (status: 'ALL' | WithdrawalStatus): string => {
-    if (status === 'ALL') {
-      return t('wd_filter_all');
-    }
-    if (status === 'PENDING') {
-      return t('wd_status_pending');
-    }
-    if (status === 'APPROVED') {
-      return t('wd_status_approved');
-    }
-    if (status === 'PROCESSING_PAYOUT') {
-      return t('wd_status_processing_payout');
-    }
-    if (status === 'PAID') {
-      return t('wd_status_paid');
-    }
-    if (status === 'REJECTED') {
-      return t('wd_status_rejected');
-    }
-    if (status === 'AUTO_REJECTED') {
-      return t('wd_status_auto_rejected');
-    }
-    if (status === 'FAILED') {
-      return t('wd_status_failed');
-    }
-    return t('wd_status_cancelled');
-  };
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {HISTORY_STATUS_FILTERS.map((option) => {
-          const isActive = props.filters.status === option;
-          return (
-            <button
-              key={option}
-              type="button"
-              onClick={() => {
-                const parsed = WithdrawalStatusFilterSchema.safeParse(option);
-                if (parsed.success) {
-                  props.onSelectStatus(parsed.data);
-                }
-              }}
-              className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-                isActive
-                  ? 'bg-[#1D5E43] text-white'
-                  : 'border border-[#E2DED6] bg-[#F7F5F0] text-[#5B6170] hover:bg-[#EFECE6]'
-              }`}
-            >
-              {resolveFilterLabel(option)}
-            </button>
-          );
-        })}
-      </div>
-
-      <Toast
-        isOpen={Boolean(props.errorMessage)}
-        variant="error"
-        title={t('wd_history_err_title')}
-        message={props.errorMessage ?? ''}
-        actionLabel={t('ref_retry_action')}
-        onActionClick={props.onRetry}
-        onClose={props.onDismissError}
-      />
-
-      <WithdrawalHistoryListContent
-        isLoading={props.isLoading}
-        items={props.items}
-        resolveStatusLabel={resolveFilterLabel}
-        onSelectWithdrawal={props.onSelectWithdrawal}
-        onGoToConvertTab={props.onGoToConvertTab}
-      />
+}) => (
+  <div className="flex flex-col gap-4">
+    <div className="flex flex-wrap items-center gap-1.5">
+      {HISTORY_STATUS_FILTERS.map((option) => {
+        const isActive = props.filters.status === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            onClick={() => {
+              const parsed = WithdrawalStatusFilterSchema.safeParse(option);
+              if (parsed.success) {
+                props.onSelectStatus(parsed.data);
+              }
+            }}
+            className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+              isActive
+                ? 'bg-[#15803D] text-white'
+                : 'border border-[#ECE6DA] bg-[#FCF9F2] text-[#7D828A] hover:bg-[#F3EFE6]'
+            }`}
+          >
+            {resolveFilterLabel(option)}
+          </button>
+        );
+      })}
     </div>
-  );
-};
+
+    <Toast
+      isOpen={Boolean(props.errorMessage)}
+      variant="error"
+      title="Không thể tải lịch sử rút tiền"
+      message={props.errorMessage ?? ''}
+      actionLabel="Tải lại"
+      onActionClick={props.onRetry}
+      onClose={props.onDismissError}
+    />
+
+    <WithdrawalHistoryListContent
+      isLoading={props.isLoading}
+      items={props.items}
+      resolveStatusLabel={resolveFilterLabel}
+      onSelectWithdrawal={props.onSelectWithdrawal}
+      onGoToConvertTab={props.onGoToConvertTab}
+    />
+  </div>
+);
 
 /**
  * Renders pagination controls for Tab 3 (`Lịch sử rút tiền`) in the `CoinWithdrawalModal` footer.
@@ -786,17 +759,12 @@ const WithdrawalPaginationFooter = (props: {
   onChangePage: (nextPage: number) => void;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const safeTotalPages = Math.max(1, props.meta.totalPages);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-semibold text-[#5B6170]">
-        {t('wd_history_page_summary', {
-          page: props.meta.page,
-          totalPages: safeTotalPages,
-          total: props.meta.total,
-        })}
+      <span className="text-xs font-semibold text-[#7D828A]">
+        {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} đơn`}
       </span>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -808,7 +776,7 @@ const WithdrawalPaginationFooter = (props: {
             props.onChangePage(Math.max(1, props.meta.page - 1));
           }}
         >
-          {t('ledger_prev_page')}
+          Trang trước
         </Button>
         <Button
           variant="outline"
@@ -818,10 +786,10 @@ const WithdrawalPaginationFooter = (props: {
             props.onChangePage(props.meta.page + 1);
           }}
         >
-          {t('ledger_next_page')}
+          Trang sau
         </Button>
         <Button variant="ghost" size="sm" onClick={props.onClose}>
-          {t('slot_close_action')}
+          Quay lại Ví Gift Coin
         </Button>
       </div>
     </div>
@@ -892,7 +860,6 @@ export const CoinWithdrawalModal = (props: {
   availableCoin: number;
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const dispatch = useAppDispatch();
 
   const activeTab = useAppSelector((state) => state.withdrawal.activeTab);
@@ -1006,18 +973,20 @@ export const CoinWithdrawalModal = (props: {
   }, [dispatch, props.isOpen, step]);
 
   const headerCopy = resolveModalHeaderCopy(step, {
-    rootTitle: t('slot_withdrawal_title'),
-    rootSubtitle: t('wd_modal_subtitle'),
-    quoteTitle: t('wd_step_quote_title'),
-    quoteSubtitle: t('wd_step_quote_subtitle'),
-    backEditCoins: t('wd_back_edit_coins'),
-    addBankTitle: t('wd_step_add_bank_title'),
-    addBankSubtitle: t('wd_step_add_bank_subtitle'),
-    backToQuote: t('wd_back_to_quote'),
-    backToBanks: t('wd_back_to_banks'),
-    timelineTitle: t('wd_step_timeline_title'),
-    timelineSubtitle: t('wd_step_timeline_subtitle'),
-    backToHistory: t('wd_back_to_history'),
+    rootTitle: 'Rút thưởng từ Ví Gift Coin',
+    rootSubtitle:
+      'Quy đổi Gift Coin hợp lệ sang VNĐ, quản lý ngân hàng thụ hưởng và theo dõi đối soát chi trả.',
+    quoteTitle: 'Xác nhận báo giá & chọn ngân hàng',
+    quoteSubtitle:
+      'Kiểm tra số tiền thực nhận trong thời gian hiệu lực báo giá trước khi gửi yêu cầu.',
+    backEditCoins: 'Sửa số xu',
+    addBankTitle: 'Thêm tài khoản ngân hàng nhận tiền',
+    addBankSubtitle: 'Nhập chính xác thông tin thụ hưởng để hệ thống chuyển khoản chi trả.',
+    backToQuote: 'Quay lại báo giá',
+    backToBanks: 'Danh sách ngân hàng',
+    timelineTitle: 'Chi tiết tiến trình đơn rút tiền',
+    timelineSubtitle: 'Đối soát trạng thái khóa xu, thông tin thụ hưởng và lịch sử xử lý đơn.',
+    backToHistory: 'Lịch sử rút tiền',
   });
 
   const isSubStep = step.mode !== 'tabs';
@@ -1052,9 +1021,7 @@ export const CoinWithdrawalModal = (props: {
       subtitle={headerCopy.subtitle}
       headerExtra={
         <div className="hidden items-center gap-1.5 sm:flex">
-          <span className="text-xs font-semibold text-[#5B6170]">
-            {t('wd_header_withdrawable')}
-          </span>
+          <span className="text-xs font-semibold text-[#7D828A]">Được phép rút</span>
           <CoinBadge amount={displayedWithdrawableCoin} size="sm" />
         </div>
       }

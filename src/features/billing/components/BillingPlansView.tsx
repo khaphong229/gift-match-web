@@ -11,7 +11,6 @@
  * - Đối chiếu chi tiết tính năng trong `PlanComparisonModal`
  */
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -155,24 +154,22 @@ const resolveActivePlanCode = (options: {
  * @returns Styled `Badge` element.
  */
 const EntitlementStatusBadge = (props: { status: SubscriptionStatusView }) => {
-  const t = useTranslations('Billing');
-
   if (props.status === 'ACTIVE') {
-    return <Badge variant="success">{t('status_active')}</Badge>;
+    return <Badge variant="success">Đang hoạt động</Badge>;
   }
   if (props.status === 'PENDING_PAYMENT') {
-    return <Badge variant="warning">{t('status_pending_payment')}</Badge>;
+    return <Badge variant="warning">Chờ thanh toán</Badge>;
   }
   if (props.status === 'PAID_PENDING_SYNC') {
-    return <Badge variant="primary">{t('status_paid_pending_sync')}</Badge>;
+    return <Badge variant="primary">Đang đồng bộ quyền lợi</Badge>;
   }
   if (props.status === 'CANCELLED') {
-    return <Badge variant="warning">{t('status_cancelled')}</Badge>;
+    return <Badge variant="warning">Đã hủy gia hạn</Badge>;
   }
   if (props.status === 'EXPIRED') {
-    return <Badge variant="error">{t('status_expired')}</Badge>;
+    return <Badge variant="error">Đã hết hạn</Badge>;
   }
-  return <Badge variant="neutral">{t('status_free')}</Badge>;
+  return <Badge variant="neutral">Gói miễn phí</Badge>;
 };
 
 /**
@@ -231,7 +228,6 @@ const CurrentEntitlementBanner = (props: {
   onOpenTrial: () => void;
   onOpenManage: () => void;
 }) => {
-  const t = useTranslations('Billing');
   const currentStatus: SubscriptionStatusView = props.mySubscription?.status ?? 'FREE';
   const { isExpiredForRenewal, renewTargetPlanCode } = resolveEntitlementRenewalState(
     props.mySubscription,
@@ -245,30 +241,27 @@ const CurrentEntitlementBanner = (props: {
           <FeatureIcon name="gift-card" size={64} className="shrink-0" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('entitlement_eyebrow')}</span>
+              <span className={CLIENT_BILLING_EYEBROW_CLASS}>QUYỀN LỢI GÓI HIỆN TẠI</span>
               <Badge variant={resolveTierBadgeVariant(props.entitlement.tier)}>
                 {props.entitlement.tier}
               </Badge>
               <EntitlementStatusBadge status={currentStatus} />
             </div>
 
-            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#1C1F26] sm:text-2xl lg:text-[26px]">
+            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl lg:text-[26px]">
               {props.entitlement.planName}
             </h2>
 
             {props.mySubscription?.expiresAt ? (
-              <p className="mt-1 text-sm font-semibold text-[#5B6170]">
+              <p className="mt-1 text-sm font-semibold text-[#7D828A]">
                 {isExpiredForRenewal
-                  ? t('entitlement_expired_at', {
-                      date: formatDateTimeVi(props.mySubscription.expiresAt),
-                    })
-                  : `${t('entitlement_expires_at', {
-                      date: formatDateTimeVi(props.mySubscription.expiresAt),
-                    })} · ${t('entitlement_renewal_reminder_hint')}`}
+                  ? `Đã hết hạn vào ${formatDateTimeVi(props.mySubscription.expiresAt)}`
+                  : `Hiệu lực đến ${formatDateTimeVi(props.mySubscription.expiresAt)} · Gửi email nhắc gia hạn trước 3 ngày`}
               </p>
             ) : (
-              <p className="mt-1 text-sm font-semibold text-[#5B6170]">
-                {t('entitlement_free_hint')}
+              <p className="mt-1 text-sm font-semibold text-[#7D828A]">
+                Bạn đang sử dụng gói mặc định miễn phí. Dùng thử hoặc nâng cấp để mở khóa trọn bộ
+                đặc quyền.
               </p>
             )}
           </div>
@@ -279,10 +272,10 @@ const CurrentEntitlementBanner = (props: {
             {isExpiredForRenewal && (
               <Link
                 href={`/thanh-toan?planCode=${encodeURIComponent(renewTargetPlanCode)}&renew=1`}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#0E7C6B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
               >
                 <AppIcon name="refresh" size={16} />
-                <span>{t('cta_renew_qr')}</span>
+                <span>Gia hạn gói qua QR</span>
               </Link>
             )}
 
@@ -293,7 +286,7 @@ const CurrentEntitlementBanner = (props: {
                 leftIcon={<AppIcon name="compare" size={17} />}
                 onClick={props.onOpenComparison}
               >
-                {t('open_comparison_btn')}
+                Xem bảng đối chiếu chi tiết quyền lợi
               </Button>
             )}
 
@@ -304,17 +297,17 @@ const CurrentEntitlementBanner = (props: {
                 leftIcon={<AppIcon name="sparkle" size={17} />}
                 onClick={props.onOpenTrial}
               >
-                {t('cta_start_trial')}
+                Dùng thử miễn phí
               </Button>
             )}
 
             <button
               type="button"
               onClick={props.onOpenManage}
-              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-[#F7F5F0] px-5 text-sm font-bold text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-5 text-sm font-bold text-[#EF6B5B] transition-colors hover:bg-[#FDE8E1]"
             >
               <AppIcon name="wallet" size={16} />
-              <span>{t('manage_subscription_link')}</span>
+              <span>Quản lý gói & lịch sử thanh toán</span>
             </button>
           </div>
 
@@ -324,39 +317,33 @@ const CurrentEntitlementBanner = (props: {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 border-t border-[#EFECE6] pt-5 sm:grid-cols-3">
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#F7F5F0] px-5 py-4">
+      <div className="grid grid-cols-1 gap-4 border-t border-[#F3EFE6] pt-5 sm:grid-cols-3">
+        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
           <FeatureIcon name="people" size={44} className="shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#5B6170] uppercase">
-              {t('entitlement_recipients_label')}
-            </p>
-            <p className="mt-0.5 text-base font-extrabold text-[#1C1F26] sm:text-lg">
+            <p className="text-xs font-bold text-[#7D828A] uppercase">Hồ sơ người nhận</p>
+            <p className="mt-0.5 text-base font-extrabold text-[#23272D] sm:text-lg">
               {props.entitlement.maxRecipients < 0 || props.entitlement.maxRecipients >= 9999
-                ? t('compare_unlimited')
-                : t('entitlement_recipients_value', { count: props.entitlement.maxRecipients })}
+                ? 'Không giới hạn'
+                : `Tối đa ${props.entitlement.maxRecipients} hồ sơ`}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#F7F5F0] px-5 py-4">
+        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
           <FeatureIcon name="lucky-spin" size={44} className="shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs font-bold text-[#5B6170] uppercase">
-              {t('entitlement_spins_label')}
-            </p>
-            <p className="mt-0.5 text-base font-extrabold text-[#1C1F26] sm:text-lg">
-              {t('entitlement_spins_value', { count: props.entitlement.dailyFreeSpins })}
+            <p className="text-xs font-bold text-[#7D828A] uppercase">Vòng quay mỗi ngày</p>
+            <p className="mt-0.5 text-base font-extrabold text-[#23272D] sm:text-lg">
+              {`${props.entitlement.dailyFreeSpins} lượt/ngày`}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#F7F5F0] px-5 py-4">
+        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
           <FeatureIcon name="coin" size={44} className="shrink-0" />
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-xs font-bold text-[#5B6170] uppercase">
-              {t('entitlement_coins_label')}
-            </p>
+            <p className="text-xs font-bold text-[#7D828A] uppercase">Xu thưởng định kỳ</p>
             <CoinBadge amount={props.entitlement.bonusCoins} size="md" showPlus />
           </div>
         </div>
@@ -381,19 +368,17 @@ const SubscriptionPlansGrid = (props: {
   onUpgradePlan: (plan: SubscriptionPlanDto) => void;
   onOpenTrial: (plan: SubscriptionPlanDto) => void;
 }) => {
-  const t = useTranslations('Billing');
-
   if (props.isLoading && props.plans.length === 0) {
     return (
       <div
         aria-busy="true"
-        aria-label={t('plans_loading_aria')}
+        aria-label="Đang tải danh sách gói thành viên"
         className="grid grid-cols-1 gap-6 pt-3 md:grid-cols-2 lg:grid-cols-3 lg:gap-7"
       >
         {[1, 2, 3].map((placeholderId) => (
           <div
             key={placeholderId}
-            className="h-[480px] animate-pulse rounded-[32px] border border-[#DAD6CE] bg-white p-8"
+            className="h-[480px] animate-pulse rounded-[32px] border border-[#ECE6DA] bg-white p-8"
           />
         ))}
       </div>
@@ -403,11 +388,11 @@ const SubscriptionPlansGrid = (props: {
   if (props.plans.length === 0) {
     return (
       <EmptyState
-        title={t('plans_empty_title')}
-        description={t('plans_empty_desc')}
+        title="Chưa tải được danh sách gói thành viên"
+        description="GiGi chưa thể đồng bộ bảng giá từ hệ thống lúc này. Bạn hãy thử tải lại nhé."
         mascotVariant="empty"
         mascotSize={132}
-        actionLabel={t('retry_load_btn')}
+        actionLabel="Tải lại danh sách gói"
         onActionClick={props.onRetry}
       />
     );
@@ -436,7 +421,6 @@ const SubscriptionPlansGrid = (props: {
  * @returns Giao diện chọn gói thành viên trên `/goi-cao-cap`.
  */
 export const BillingPlansView = () => {
-  const t = useTranslations('Billing');
   const router = useRouter();
   const dispatch = useAppDispatch();
   const auth = useAuth();
@@ -497,7 +481,7 @@ export const BillingPlansView = () => {
     mySubscription,
     freePlan,
     fallbackTier,
-    defaultFreeName: t('plan_free_name'),
+    defaultFreeName: 'Miễn phí',
   });
 
   const currentPlanCode = resolveActivePlanCode({
@@ -627,8 +611,8 @@ export const BillingPlansView = () => {
     <div className={CLIENT_BILLING_CONTAINER_CLASS}>
       {/* Header */}
       <div>
-        <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('plans_eyebrow')}</span>
-        <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>{t('plans_title')}</h1>
+        <span className={CLIENT_BILLING_EYEBROW_CLASS}>GÓI THÀNH VIÊN</span>
+        <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>GiftMatch Premium</h1>
       </div>
 
       {/* Thông báo lỗi tải dữ liệu */}
@@ -637,9 +621,9 @@ export const BillingPlansView = () => {
           !upgradeModalPlan && !isManageModalOpen && status === 'failed' && Boolean(errorMessage)
         }
         variant="error"
-        title={t('error_banner_title')}
+        title="Thông báo đồng bộ thanh toán"
         message={errorMessage ?? ''}
-        actionLabel={t('retry_load_btn')}
+        actionLabel="Tải lại danh sách gói"
         onActionClick={handleRefreshAll}
         onClose={() => {
           dispatch(clearBillingError());
@@ -650,13 +634,9 @@ export const BillingPlansView = () => {
       {pendingPayment && (
         <InlineAlert
           variant="warning"
-          title={t('pending_payment_alert_title', { orderCode: pendingPayment.orderCode })}
-          message={t('pending_payment_alert_desc', {
-            planCode: pendingPayment.planCode,
-            amount: formatCurrencyVnd(pendingPayment.amount),
-            expiresAt: formatDateTimeVi(pendingPayment.expiresAt),
-          })}
-          actionLabel={t('pending_payment_continue_cta')}
+          title={`Đơn thanh toán ${pendingPayment.orderCode} đang chờ hoàn tất`}
+          message={`Gói ${pendingPayment.planCode} (${formatCurrencyVnd(pendingPayment.amount)}) đang chờ xác nhận thanh toán trước ${formatDateTimeVi(pendingPayment.expiresAt)}.`}
+          actionLabel="Tiếp tục thanh toán"
           onActionClick={() => {
             router.push(`/thanh-toan?orderId=${encodeURIComponent(pendingPayment.orderCode)}`);
           }}
@@ -667,8 +647,8 @@ export const BillingPlansView = () => {
       {isPendingSync && (
         <InlineAlert
           variant="info"
-          title={t('sync_pending_title')}
-          message={t('sync_pending_desc')}
+          title="Quyền lợi gói đang được đồng bộ"
+          message="Hệ thống đã ghi nhận gói mới và đang cập nhật hạn mức sang tài khoản của bạn trong giây lát."
         />
       )}
 

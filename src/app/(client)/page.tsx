@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import {
   FateDiscoverySection,
   FinalCtaSection,
@@ -11,12 +10,11 @@ import {
   ThreeTierMatchingSection,
 } from '@/features/landing/components';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('LandingPage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'GiftMatch — Tặng gì bây giờ? Hỏi GiGi là có',
+    description:
+      'Nền tảng gợi ý quà tặng có ý nghĩa cho người Việt. GiGi hiểu người nhận, nhớ giùm mọi dịp, soi giá thay bạn.',
   };
 }
 
@@ -24,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // Conforms 100% to Main-xepf.html specification.
 export default function LandingPage() {
   return (
-    <div className="flex flex-col overflow-x-hidden bg-[#1C1F26] font-sans">
+    <div className="flex flex-col overflow-x-hidden bg-[#FCF9F2] font-sans">
       {/* 1. Hero Section with Top Header & Mad-libs Selector */}
       <LandingHero />
 
@@ -32,7 +30,7 @@ export default function LandingPage() {
       <ThreeTierMatchingSection />
 
       {/* 3. Gift Card Personalized Greeting Preview */}
-      <div className="bg-[#F7F5F0] pb-12">
+      <div className="bg-[#FCF9F2] pb-12">
         <GiftCardPreviewSection />
       </div>
 
@@ -43,7 +41,7 @@ export default function LandingPage() {
       <GiftCrmTimelineSection />
 
       {/* 6. Smart Price & Quality Teardown */}
-      <div className="bg-[#F7F5F0] pb-10">
+      <div className="bg-[#FCF9F2] pb-10">
         <SmartPriceScanSection />
       </div>
 

@@ -6,7 +6,6 @@
  * và nút tâm `QUAY` vàng ánh kim.
  */
 
-import { useTranslations } from 'next-intl';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type { LuckySpinPublicSlotDto } from '@/features/wallet/types/luckySpin.types';
 
@@ -66,20 +65,20 @@ const polarFromTop = (radius: number, clockwiseFromTopDeg: number): Point2D => {
  */
 const resolveWedgePalette = (slot: LuckySpinPublicSlotDto, index: number): WedgePalette => {
   if (slot.rewardType === 'VOUCHER') {
-    return { fill: '#F2B544', textFill: '#1C1F26' };
+    return { fill: '#F2B544', textFill: '#23272D' };
   }
 
   if (slot.rewardType === 'EXTRA_SPIN') {
-    return { fill: '#4F5BD5', textFill: '#FFFFFF' };
+    return { fill: '#EF6B5B', textFill: '#FFFFFF' };
   }
 
   if (slot.rewardType === 'EMPTY' || slot.rewardType === 'NONE') {
-    return { fill: '#FBF0D9', textFill: '#1C1F26' };
+    return { fill: '#FDF3D8', textFill: '#23272D' };
   }
 
   const isEvenIndex = index % 2 === 0;
   return {
-    fill: isEvenIndex ? '#0E7C6B' : '#13886F',
+    fill: isEvenIndex ? '#EF6B5B' : '#13886F',
     textFill: '#FFFFFF',
   };
 };
@@ -103,7 +102,7 @@ const truncateSvgText = (raw: string, maxChars: number): string => {
  * Extracts concise 2-line SVG labels (`primary` headline + `secondary` unit) for a wheel wedge.
  *
  * @param slot - Public wheel slot DTO.
- * @param units - Localized unit strings from `next-intl`.
+ * @param units - Localized Vietnamese unit strings for each wedge type.
  * @returns Primary and secondary text lines for the wedge.
  */
 const resolveSlotLabels = (
@@ -264,14 +263,12 @@ export const LuckySpinSvgWheel = (props: {
   canQuickSpin: boolean;
   onQuickSpin: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-
   const units: LocalizedSlotUnits = {
-    coinUnit: t('spin_slot_coin_unit'),
-    voucherUnit: t('spin_slot_voucher_unit'),
-    extraSpinUnit: t('spin_slot_extra_spin_unit'),
-    emptyLine1: t('spin_slot_empty_line1'),
-    emptyLine2: t('spin_slot_empty_line2'),
+    coinUnit: 'Coin',
+    voucherUnit: 'Voucher',
+    extraSpinUnit: 'Lượt quay',
+    emptyLine1: 'Chúc',
+    emptyLine2: 'may mắn',
   };
 
   const isCenterDisabled = props.isAnimating || !props.canQuickSpin || props.slots.length === 0;
@@ -281,7 +278,7 @@ export const LuckySpinSvgWheel = (props: {
       <div className="relative aspect-square w-full drop-shadow-[0_18px_40px_rgba(242,181,68,0.35)]">
         <svg
           viewBox="0 0 380 380"
-          aria-label={t('spin_wheel_aria', { count: props.slots.length })}
+          aria-label={`Vòng quay may mắn ${props.slots.length} ô thưởng`}
           className="h-full w-full origin-center will-change-transform"
           style={{
             transform: `rotate(${props.rotationDeg}deg)`,
@@ -340,17 +337,17 @@ export const LuckySpinSvgWheel = (props: {
           type="button"
           disabled={isCenterDisabled}
           onClick={props.onQuickSpin}
-          aria-label={t('spin_center_cta')}
+          aria-label="QUAY"
           style={{
             background: 'radial-gradient(circle at 35% 30%, #FFD979 0%, #F2B544 60%, #C98A12 100%)',
           }}
-          className={`absolute top-1/2 left-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[5px] border-white text-sm font-extrabold tracking-wider text-[#1C1F26] shadow-[0_8px_20px_rgba(0,0,0,0.38)] transition-transform sm:h-24 sm:w-24 sm:text-lg ${
+          className={`absolute top-1/2 left-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[5px] border-white text-sm font-extrabold tracking-wider text-[#23272D] shadow-[0_8px_20px_rgba(0,0,0,0.38)] transition-transform sm:h-24 sm:w-24 sm:text-lg ${
             isCenterDisabled
               ? 'cursor-not-allowed opacity-75'
               : 'cursor-pointer hover:scale-105 active:scale-95'
           }`}
         >
-          {props.isAnimating ? t('spin_center_spinning') : t('spin_center_cta')}
+          {props.isAnimating ? 'ĐANG...' : 'QUAY'}
         </button>
       </div>
     </div>

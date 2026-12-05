@@ -7,6 +7,6 @@ icons/feature : 16 icon tính năng duotone 64px (SVG + PNG 256px)
 mascot     : GiGi 7 trạng thái (default, happy, thinking, reminder, coin, empty, mark) – SVG + PNG 512px
 GiftMatch_Brand_Kit_preview.png : bảng xem nhanh toàn bộ kit
 
-Màu: Teal #0E7C6B · Teal đậm #0A5F52 · Teal nhạt #8FD3C7 · Amber #F2B544 · Indigo #4F5BD5 · Navy #14213D · Coral #D9573D · Ink #1C1F26 · Nền #F7F5F0
-Font: Inter (tiêu đề 700, nội dung 400–600)
+Màu: Coral #EF6B5B · Coral đậm #D95D4C · Blush #F7B9B2 · Soft Peach #FDE8E1 · Gold #F2B544 · Cream #FDF3D8 · Ink #23272D · Nền #FCF9F2
+Font: Be Vietnam Pro / Lora (tiêu đề 700, nội dung 400–600)
 Khoảng trống quanh logo tối thiểu = chiều cao chiếc nơ; logo ngang không dùng nhỏ hơn 120px chiều rộng.

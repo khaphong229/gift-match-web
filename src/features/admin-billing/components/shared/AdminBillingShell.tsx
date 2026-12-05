@@ -8,7 +8,6 @@
  * - Toast cảnh báo `403` RBAC nếu tài khoản không có quyền Admin và hộp thoại `AdminDeleteConfirmModal`.
  */
 
-import { useTranslations } from 'next-intl';
 import { Toast } from '@/components/ui';
 import {
   clearAdminDeletionFeedback,
@@ -32,7 +31,6 @@ export const AdminBillingShell = (props: {
   onConfirmLocalDraft?: (target: AdminDeleteConfirmTarget) => void;
   children: React.ReactNode;
 }) => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
 
@@ -45,18 +43,18 @@ export const AdminBillingShell = (props: {
       return '';
     }
     if (lastDeletionFeedback.deletionMode === 'HARD_DELETED') {
-      return t('del_feedback_hard', { label: lastDeletionFeedback.entityLabel });
+      return `${lastDeletionFeedback.entityLabel} chưa phát sinh dữ liệu liên quan và đã được xóa vĩnh viễn.`;
     }
     if (lastDeletionFeedback.deletionMode === 'ARCHIVED') {
-      return t('del_feedback_archived', { label: lastDeletionFeedback.entityLabel });
+      return `${lastDeletionFeedback.entityLabel} đã phát sinh dữ liệu lịch sử nên được chuyển sang lưu trữ an toàn.`;
     }
-    return t('del_feedback_soft', { label: lastDeletionFeedback.entityLabel });
+    return `${lastDeletionFeedback.entityLabel} đã được lưu trữ mềm để bảo toàn đối soát sổ cái.`;
   };
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#1C1F26] sm:text-3xl">
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
           {props.title}
         </h1>
 
@@ -68,8 +66,8 @@ export const AdminBillingShell = (props: {
       <Toast
         isOpen={forbiddenAccess}
         variant="error"
-        title={t('rbac_forbidden_title')}
-        message={t('rbac_forbidden_desc')}
+        title="Từ chối truy cập (403)"
+        message="Tài khoản hiện tại không có quyền quản trị phân hệ Thanh toán & Xu thưởng."
         autoHideMs={null}
         onClose={() => {
           dispatch(clearAdminForbiddenAccess());
@@ -81,10 +79,10 @@ export const AdminBillingShell = (props: {
         variant="warning"
         title={
           versionConflictNotice
-            ? t('version_conflict_title', { code: versionConflictNotice.errorCode })
+            ? `Phát hiện xung đột phiên bản (${versionConflictNotice.errorCode})`
             : undefined
         }
-        message={t('version_conflict_desc')}
+        message="Quản trị viên khác vừa cập nhật bản ghi này. Hệ thống đã tự động tải lại phiên bản mới nhất."
         onClose={() => {
           dispatch(clearAdminVersionConflictNotice());
         }}
@@ -95,9 +93,7 @@ export const AdminBillingShell = (props: {
         variant="success"
         title={
           lastDeletionFeedback
-            ? t('del_feedback_title', {
-                mode: labels.formatDeletionMode(lastDeletionFeedback.deletionMode),
-              })
+            ? `Hoàn tất thao tác xóa (${labels.formatDeletionMode(lastDeletionFeedback.deletionMode)})`
             : undefined
         }
         message={resolveDeletionMessage()}

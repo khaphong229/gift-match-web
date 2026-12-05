@@ -21,7 +21,7 @@ export const AuthPasswordField = (props: {
 }) => (
   <div className="relative flex items-center">
     <svg
-      className="pointer-events-none absolute left-3.5 text-[#6b7280] sm:left-4"
+      className="pointer-events-none absolute left-3.5 text-[#7d828a] sm:left-4"
       width="17"
       height="17"
       viewBox="0 0 24 24"
@@ -46,13 +46,13 @@ export const AuthPasswordField = (props: {
         props.onChange(e.target.value);
       }}
       placeholder={props.placeholder}
-      className={`h-10 w-full rounded-full border bg-white pr-10 pl-10 text-xs font-medium text-[#1c1f26] placeholder-[#8f8c85] transition-all outline-none focus:ring-3 sm:h-11 sm:pr-11 sm:pl-11 sm:text-sm ${props.borderClass}`}
+      className={`h-10 w-full rounded-full border bg-white pr-10 pl-10 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-all outline-none focus:ring-3 sm:h-11 sm:pr-11 sm:pl-11 sm:text-sm ${props.borderClass}`}
     />
     <button
       type="button"
       onClick={props.onToggleShow}
       aria-label={props.showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-      className="absolute right-3.5 cursor-pointer text-[#6b7280] transition-colors hover:text-[#1c1f26] sm:right-4"
+      className="absolute right-3.5 cursor-pointer text-[#7d828a] transition-colors hover:text-[#23272D] sm:right-4"
     >
       {props.showPassword ? (
         <svg

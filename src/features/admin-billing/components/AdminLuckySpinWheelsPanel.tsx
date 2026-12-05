@@ -5,7 +5,6 @@
  * vòng quay nháp, kèm bộ đếm "Bản nháp x/y", tổng tỉ lệ và số ô thưởng của từng vòng quay.
  */
 
-import { useTranslations } from 'next-intl';
 import { AppIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
 import type {
@@ -69,14 +68,13 @@ export const resolveWheelTotalBadgeVariant = (totalPct: number) => {
  * @returns Status badge.
  */
 export const LuckySpinWheelStatusBadge = (props: { status: AdminLuckySpinWheelStatus }) => {
-  const t = useTranslations('AdminBilling');
   if (props.status === 'PUBLISHED') {
-    return <Badge variant="success">{t('spin_wheels_status_published')}</Badge>;
+    return <Badge variant="success">Đang xuất bản</Badge>;
   }
   if (props.status === 'ARCHIVED') {
-    return <Badge variant="neutral">{t('spin_wheels_status_archived')}</Badge>;
+    return <Badge variant="neutral">Đã lưu trữ</Badge>;
   }
-  return <Badge variant="warning">{t('spin_wheels_status_draft')}</Badge>;
+  return <Badge variant="warning">Bản nháp</Badge>;
 };
 
 /**
@@ -91,15 +89,14 @@ const LuckySpinWheelCard = (props: {
   onSelect: () => void;
   onDelete: () => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const totalPct = sumWheelActivePct(props.wheel.slots);
 
   return (
     <div
       className={`flex min-w-0 items-start gap-2 rounded-2xl border p-3.5 transition-colors ${
         props.isSelected
-          ? 'border-[#0E7C6B] bg-[#E2F1EE] shadow-xs'
-          : 'border-[#E2DED6] bg-white hover:bg-[#F7F5F0]'
+          ? 'border-[#EF6B5B] bg-[#FDE8E1] shadow-xs'
+          : 'border-[#ECE6DA] bg-white hover:bg-[#FCF9F2]'
       }`}
     >
       <button
@@ -109,28 +106,24 @@ const LuckySpinWheelCard = (props: {
         className="flex min-w-0 flex-1 cursor-pointer flex-col gap-2 text-left"
       >
         <div className="flex items-start justify-between gap-2">
-          <span className="truncate text-sm font-extrabold text-[#1C1F26]">{props.wheel.name}</span>
-          <span className="font-mono text-xs font-bold text-[#5B6170]">
-            {t('spin_wheels_version', { version: props.wheel.configVersion })}
+          <span className="truncate text-sm font-extrabold text-[#23272D]">{props.wheel.name}</span>
+          <span className="font-mono text-xs font-bold text-[#7D828A]">
+            {`v${props.wheel.configVersion}`}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <LuckySpinWheelStatusBadge status={props.wheel.status} />
-          <Badge variant={resolveWheelTotalBadgeVariant(totalPct)}>
-            {t('spin_wheels_total_pct', { pct: totalPct })}
-          </Badge>
-          <Badge variant="neutral">
-            {t('spin_wheels_slot_count', { count: props.wheel.slots.length })}
-          </Badge>
+          <Badge variant={resolveWheelTotalBadgeVariant(totalPct)}>{`Tổng ${totalPct}%`}</Badge>
+          <Badge variant="neutral">{`${props.wheel.slots.length} ô thưởng`}</Badge>
         </div>
       </button>
 
       <button
         type="button"
-        aria-label={t('spin_wheels_delete_card_aria', { name: props.wheel.name })}
-        title={t('spin_wheels_delete_btn')}
+        aria-label={`Xóa vòng quay ${props.wheel.name}`}
+        title="Xóa vòng quay"
         onClick={props.onDelete}
-        className="shrink-0 cursor-pointer rounded-xl p-1.5 text-[#5B6170] transition-colors hover:bg-[#FCE8E2] hover:text-[#C2321F]"
+        className="shrink-0 cursor-pointer rounded-xl p-1.5 text-[#7D828A] transition-colors hover:bg-[#FDE8E1] hover:text-[#C83E3B]"
       >
         <AppIcon name="trash" size={14} />
       </button>
@@ -152,21 +145,17 @@ export const AdminLuckySpinWheelsPanel = (props: {
   onSelect: (configVersion: number) => void;
   onDelete: (wheel: AdminLuckySpinWheelDto) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const wheels = props.publishedWheel
     ? [props.publishedWheel, ...props.draftWheels]
     : props.draftWheels;
   const isLimitReached = props.draftWheels.length >= props.maxDraftWheels;
 
   return (
-    <div className="rounded-3xl border border-[#DAD6CE] bg-white p-5 shadow-xs">
+    <div className="rounded-3xl border border-[#ECE6DA] bg-white p-5 shadow-xs">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold text-[#1C1F26]">{t('spin_wheels_list_title')}</h2>
+        <h2 className="text-base font-extrabold text-[#23272D]">Danh sách vòng quay</h2>
         <Badge variant={isLimitReached ? 'error' : 'primary'}>
-          {t('spin_wheels_draft_counter', {
-            count: props.draftWheels.length,
-            max: props.maxDraftWheels,
-          })}
+          {`Bản nháp ${props.draftWheels.length}/${props.maxDraftWheels}`}
         </Badge>
       </div>
 

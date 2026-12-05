@@ -9,6 +9,7 @@ import {
   axiosClient,
   createAxiosClient,
   normalizeApiError,
+  normalizeBaseUrl,
   unwrapApiResponse,
 } from './AxiosClient';
 
@@ -89,21 +90,65 @@ describe('AxiosClient', () => {
       expect(result.message).toBe('SKU đã tồn tại trong catalog');
       expect(result.details).toStrictEqual({ sku: 'GM-TEA-101' });
     });
+
+    it('extracts top-level errorCode when error envelope is flat', () => {
+      const fakeAxiosError = {
+        isAxiosError: true,
+        message: 'Request failed with status code 422',
+        response: {
+          status: 422,
+          data: {
+            statusCode: 422,
+            errorCode: 'INVALID_PRODUCT_PRICE',
+            message: 'Giá bán sản phẩm phải là số nguyên dương.',
+          },
+        },
+      };
+
+      const result = normalizeApiError(fakeAxiosError);
+
+      expect(result).toBeInstanceOf(ApiError);
+      expect(result.status).toBe(422);
+      expect(result.code).toBe('INVALID_PRODUCT_PRICE');
+      expect(result.message).toBe('Giá bán sản phẩm phải là số nguyên dương.');
+    });
+  });
+
+  describe(normalizeBaseUrl, () => {
+    it('defaults to /api/v1 when rawUrl is omitted or empty', () => {
+      expect(normalizeBaseUrl()).toBe('/api/v1');
+      expect(normalizeBaseUrl('')).toBe('/api/v1');
+    });
+
+    it('ensures /api/v1 suffix for host-only or /api base URLs', () => {
+      expect(normalizeBaseUrl('http://localhost:8080')).toBe('http://localhost:8080/api/v1');
+      expect(normalizeBaseUrl('http://localhost:8080/')).toBe('http://localhost:8080/api/v1');
+      expect(normalizeBaseUrl('http://localhost:8080/api')).toBe('http://localhost:8080/api/v1');
+      expect(normalizeBaseUrl('/api')).toBe('/api/v1');
+    });
+
+    it('preserves existing /api/v1 suffix without duplicating it', () => {
+      expect(normalizeBaseUrl('http://localhost:8080/api/v1')).toBe('http://localhost:8080/api/v1');
+      expect(normalizeBaseUrl('http://localhost:8080/api/v1/')).toBe(
+        'http://localhost:8080/api/v1',
+      );
+      expect(normalizeBaseUrl('/api/v1')).toBe('/api/v1');
+    });
   });
 
   describe(createAxiosClient, () => {
-    it('creates an axios instance with custom baseURL override', () => {
+    it('creates an axios instance with custom baseURL override normalized to /api/v1', () => {
       const customClient = createAxiosClient({
         baseURL: 'http://custom-api:9000/api',
         timeout: 5000,
       });
 
-      expect(customClient.defaults.baseURL).toBe('http://custom-api:9000/api');
+      expect(customClient.defaults.baseURL).toBe('http://custom-api:9000/api/v1');
       expect(customClient.defaults.timeout).toBe(5000);
     });
 
-    it('provides a default singleton instance configured with API Gateway URL', () => {
-      expect(axiosClient.defaults.baseURL).toBeDefined();
+    it('provides a default singleton instance configured with API Gateway URL ending in /api/v1', () => {
+      expect(axiosClient.defaults.baseURL).toMatch(/\/api\/v1$/u);
       expect(axiosClient.defaults.headers['Content-Type']).toBe('application/json');
     });
 

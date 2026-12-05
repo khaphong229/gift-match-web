@@ -9,7 +9,6 @@
  *   hoặc Từ chối hoàn xu (`POST /admin/withdrawals/:id/reject`).
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Badge, CoinBadge, EmptyState, IconButton, SearchInput, Toast } from '@/components/ui';
 import {
@@ -172,21 +171,16 @@ const AdminWithdrawalTableRow = (props: {
   onOpenApprove: (order: AdminWithdrawalItemDto) => void;
   onOpenReject: (order: AdminWithdrawalItemDto) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
-  const payoutBadge = resolveRowPayoutMethodBadge(
-    props.item,
-    t('wd_payout_method_auto'),
-    t('wd_payout_method_manual'),
-  );
+  const payoutBadge = resolveRowPayoutMethodBadge(props.item, 'Tự động (payOS)', 'Thủ công');
   const display = resolveWithdrawalRowDisplay(props.item);
 
   return (
-    <tr className="hover:bg-[#F7F5F0]/60">
+    <tr className="hover:bg-[#FCF9F2]/60">
       <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-        <div className="font-mono text-xs font-extrabold text-[#1C1F26]">
+        <div className="font-mono text-xs font-extrabold text-[#23272D]">
           {props.item.withdrawalId}
         </div>
-        <div className="text-[11px] text-[#5B6170]">{formatDateTimeVi(props.item.createdAt)}</div>
+        <div className="text-[11px] text-[#7D828A]">{formatDateTimeVi(props.item.createdAt)}</div>
       </td>
       <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44`}>
         <AdminEnrichedUserCell
@@ -199,20 +193,20 @@ const AdminWithdrawalTableRow = (props: {
       <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
         <div className="flex flex-wrap items-center gap-1.5">
           <CoinBadge amount={props.item.coinAmount} size="sm" />
-          {props.item.coinLocked && <Badge variant="warning">{t('wd_badge_coin_locked')}</Badge>}
+          {props.item.coinLocked && <Badge variant="warning">Đang khóa xu</Badge>}
           {props.item.status === 'FAILED' && !props.item.coinLocked && (
-            <Badge variant="success">{t('wd_badge_coin_refunded')}</Badge>
+            <Badge variant="success">Đã hoàn xu</Badge>
           )}
         </div>
       </td>
       <td
-        className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#0E7C6B]`}
+        className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B] tabular-nums`}
       >
         {formatCurrencyVnd(props.item.netVnd)}
       </td>
       <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
-        <div className="font-bold text-[#1C1F26]">{display.bankLabel}</div>
-        <div className="font-mono text-[11px] text-[#5B6170]">{display.maskedAccount}</div>
+        <div className="font-bold text-[#23272D]">{display.bankLabel}</div>
+        <div className="font-mono text-[11px] text-[#7D828A]">{display.maskedAccount}</div>
       </td>
       <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
         <div className="flex flex-wrap items-center gap-1">
@@ -224,17 +218,17 @@ const AdminWithdrawalTableRow = (props: {
           )}
         </div>
         {display.transferRef && (
-          <div className="mt-1 font-mono text-[10px] text-[#5B6170]">
-            {t('wd_payout_ref_prefix')}: {display.transferRef}
+          <div className="mt-1 font-mono text-[10px] text-[#7D828A]">
+            Mã TC: {display.transferRef}
           </div>
         )}
       </td>
-      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`} aria-label={t('common_actions')}>
+      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`} aria-label="Thao tác">
         <div className="flex flex-nowrap items-center justify-end gap-1.5">
           <IconButton
             icon="eye"
             variant="neutral"
-            label={t('common_view_detail')}
+            label="Chi tiết"
             onClick={() => {
               props.onViewDetail(props.item.id);
             }}
@@ -244,7 +238,7 @@ const AdminWithdrawalTableRow = (props: {
             <IconButton
               icon="wallet"
               variant="primary"
-              label={t('wd_manual_transfer_btn')}
+              label="Chuyển tiền thủ công"
               onClick={() => {
                 props.onOpenManualTransfer(props.item);
               }}
@@ -256,7 +250,7 @@ const AdminWithdrawalTableRow = (props: {
               <IconButton
                 icon="check"
                 variant="success"
-                label={t('wd_approve_btn')}
+                label="Duyệt chi"
                 onClick={() => {
                   props.onOpenApprove(props.item);
                 }}
@@ -264,7 +258,7 @@ const AdminWithdrawalTableRow = (props: {
               <IconButton
                 icon="x"
                 variant="danger"
-                label={t('wd_reject_btn')}
+                label="Từ chối"
                 onClick={() => {
                   props.onOpenReject(props.item);
                 }}
@@ -283,7 +277,6 @@ const AdminWithdrawalTableRow = (props: {
  * @returns Withdrawal orders table and review modals.
  */
 export const AdminWithdrawalsReviewView = () => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const wdState = useAppSelector((state) => state.adminBilling.withdrawals);
@@ -344,23 +337,18 @@ export const AdminWithdrawalsReviewView = () => {
   };
 
   return (
-    <AdminBillingShell title={t('wd_page_title')}>
+    <AdminBillingShell title="Duyệt yêu cầu rút tiền người dùng">
       <Toast
         isOpen={Boolean(wdState.lastReviewedOrder)}
         variant={wdState.lastReviewedOrder?.status === 'PAID' ? 'success' : 'info'}
         title={
           wdState.lastReviewedOrder
-            ? t('wd_review_done_title', {
-                status: labels.formatWithdrawalStatus(wdState.lastReviewedOrder.status),
-              })
+            ? `Đã cập nhật xét duyệt (${labels.formatWithdrawalStatus(wdState.lastReviewedOrder.status)})`
             : undefined
         }
         message={
           wdState.lastReviewedOrder
-            ? t('wd_review_done_desc', {
-                id: wdState.lastReviewedOrder.withdrawalId,
-                status: labels.formatWithdrawalStatus(wdState.lastReviewedOrder.status),
-              })
+            ? `Đơn rút ${wdState.lastReviewedOrder.withdrawalId} đã chuyển sang trạng thái ${labels.formatWithdrawalStatus(wdState.lastReviewedOrder.status)}.`
             : ''
         }
         onClose={() => {
@@ -371,9 +359,9 @@ export const AdminWithdrawalsReviewView = () => {
       <Toast
         isOpen={Boolean(wdState.error)}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={wdState.error ?? ''}
-        actionLabel={t('common_retry')}
+        actionLabel="Tải lại"
         onActionClick={() => {
           void dispatch(fetchAdminWithdrawals({ page, limit: 20 }));
         }}
@@ -388,7 +376,7 @@ export const AdminWithdrawalsReviewView = () => {
             <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
               <SearchInput
                 value={search}
-                placeholder={t('wd_search_placeholder')}
+                placeholder="Tìm theo mã đơn rút, mã báo giá hoặc tài khoản..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
                   setPage(1);
@@ -414,18 +402,18 @@ export const AdminWithdrawalsReviewView = () => {
               <input
                 type="number"
                 min={1}
-                aria-label={t('common_filter_user_id')}
+                aria-label="Lọc theo mã người dùng"
                 value={userIdInput}
                 onChange={(e) => {
                   setPage(1);
                   setUserIdInput(e.target.value);
                 }}
-                placeholder={t('common_filter_user_id')}
+                placeholder="Lọc theo mã người dùng"
                 className={`${ADMIN_FILTER_INPUT_CLASS} sm:min-w-[180px]`}
               />
 
               <select
-                aria-label={t('wd_filter_status_all')}
+                aria-label="Mọi trạng thái đơn rút"
                 value={statusFilter}
                 onChange={(e) => {
                   setPage(1);
@@ -433,14 +421,14 @@ export const AdminWithdrawalsReviewView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('wd_filter_status_all')}</option>
-                <option value="PENDING">{t('wd_status_pending')}</option>
-                <option value="PROCESSING_PAYOUT">{t('wd_status_processing_payout')}</option>
-                <option value="PAID">{t('wd_status_paid')}</option>
-                <option value="REJECTED">{t('wd_status_rejected')}</option>
-                <option value="AUTO_REJECTED">{t('wd_status_auto_rejected')}</option>
-                <option value="FAILED">{t('status_failed')}</option>
-                <option value="CANCELLED">{t('status_cancelled')}</option>
+                <option value="ALL">Mọi trạng thái đơn rút</option>
+                <option value="PENDING">Chờ duyệt</option>
+                <option value="PROCESSING_PAYOUT">Đang chi trả</option>
+                <option value="PAID">Đã chi trả</option>
+                <option value="REJECTED">Đã từ chối</option>
+                <option value="AUTO_REJECTED">Tự động từ chối</option>
+                <option value="FAILED">Thất bại</option>
+                <option value="CANCELLED">Đã hủy</option>
               </select>
             </div>
           </div>
@@ -460,8 +448,8 @@ export const AdminWithdrawalsReviewView = () => {
             <EmptyState
               mascotVariant="empty"
               mascotSize={90}
-              title={t('wd_empty_title')}
-              description={t('wd_empty_desc')}
+              title="Chưa có yêu cầu rút tiền"
+              description="Không có yêu cầu rút tiền nào khớp điều kiện lọc."
             />
           </AdminTableStateBox>
         )}
@@ -471,16 +459,16 @@ export const AdminWithdrawalsReviewView = () => {
             <table className={ADMIN_TABLE_CLASS}>
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('wd_col_order')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_user')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('wd_col_coins')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('conv_sim_net')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('wd_col_beneficiary')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>{t('common_actions')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Mã đơn rút</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Người dùng</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Số xu rút</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thực nhận VND</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Tài khoản thụ hưởng</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
+                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {wdState.items.map((item) => (
                   <AdminWithdrawalTableRow
                     key={item.id}

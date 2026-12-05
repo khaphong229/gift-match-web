@@ -5,7 +5,6 @@
  * - Bảng đối soát lời mời với thông tin `referrerUser` & `referredUser` đã làm giàu từ `SVC-1` (fallback `#userId`).
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Badge, EmptyState, SearchInput, Toast } from '@/components/ui';
 import {
@@ -48,7 +47,6 @@ type ReferralStatusFilter = 'ALL' | NonNullable<AdminReferralsQueryParams['statu
  * @returns Paginated referral table.
  */
 export const AdminReferralsView = () => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const dispatch = useAppDispatch();
   const refState = useAppSelector((state) => state.adminBilling.referrals);
@@ -103,13 +101,13 @@ export const AdminReferralsView = () => {
   ]);
 
   return (
-    <AdminBillingShell title={t('referrals_page_title')}>
+    <AdminBillingShell title="Theo dõi giới thiệu bạn bè">
       <Toast
         isOpen={Boolean(refState.error)}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={refState.error ?? ''}
-        actionLabel={t('common_retry')}
+        actionLabel="Tải lại"
         onActionClick={() => {
           void dispatch(fetchAdminReferrals(buildQuery()));
         }}
@@ -124,7 +122,7 @@ export const AdminReferralsView = () => {
             <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
               <SearchInput
                 value={search}
-                placeholder={t('referrals_search_placeholder')}
+                placeholder="Tìm theo mã giới thiệu, thư điện tử hoặc họ tên..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
                   setPage(1);
@@ -140,44 +138,44 @@ export const AdminReferralsView = () => {
             <div className={ADMIN_FILTER_GROUP_CLASS}>
               <input
                 type="text"
-                aria-label={t('referrals_filter_code')}
+                aria-label="Mã giới thiệu"
                 value={referralCode}
                 onChange={(e) => {
                   setPage(1);
                   setReferralCode(e.target.value);
                 }}
-                placeholder={t('referrals_filter_code')}
+                placeholder="Mã giới thiệu"
                 className={ADMIN_FILTER_INPUT_CLASS}
               />
 
               <input
                 type="number"
                 min={1}
-                aria-label={t('referrals_filter_referrer_id')}
+                aria-label="Mã người giới thiệu"
                 value={referrerIdInput}
                 onChange={(e) => {
                   setPage(1);
                   setReferrerIdInput(e.target.value);
                 }}
-                placeholder={t('referrals_filter_referrer_id')}
+                placeholder="Mã người giới thiệu"
                 className={ADMIN_FILTER_INPUT_CLASS}
               />
 
               <input
                 type="number"
                 min={1}
-                aria-label={t('referrals_filter_referred_id')}
+                aria-label="Mã người được mời"
                 value={referredIdInput}
                 onChange={(e) => {
                   setPage(1);
                   setReferredIdInput(e.target.value);
                 }}
-                placeholder={t('referrals_filter_referred_id')}
+                placeholder="Mã người được mời"
                 className={ADMIN_FILTER_INPUT_CLASS}
               />
 
               <select
-                aria-label={t('vouchers_filter_status_all')}
+                aria-label="Mọi trạng thái"
                 value={statusFilter}
                 onChange={(e) => {
                   const v = e.target.value;
@@ -195,11 +193,11 @@ export const AdminReferralsView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('vouchers_filter_status_all')}</option>
-                <option value="REWARDED">{t('referrals_status_rewarded')}</option>
-                <option value="PENDING_ELIGIBILITY">{t('referrals_status_pending')}</option>
-                <option value="POLICY_BLOCKED">{t('referrals_status_blocked')}</option>
-                <option value="EXPIRED">{t('status_expired')}</option>
+                <option value="ALL">Mọi trạng thái</option>
+                <option value="REWARDED">Đã cộng thưởng</option>
+                <option value="PENDING_ELIGIBILITY">Chờ đủ điều kiện</option>
+                <option value="POLICY_BLOCKED">Chặn theo chính sách</option>
+                <option value="EXPIRED">Hết hạn</option>
               </select>
             </div>
           </div>
@@ -219,8 +217,8 @@ export const AdminReferralsView = () => {
             <EmptyState
               mascotVariant="empty"
               mascotSize={90}
-              title={t('referrals_empty_title')}
-              description={t('referrals_empty_desc')}
+              title="Chưa có dữ liệu giới thiệu"
+              description="Chưa có bản ghi giới thiệu bạn bè nào khớp điều kiện lọc."
             />
           </AdminTableStateBox>
         )}
@@ -230,17 +228,17 @@ export const AdminReferralsView = () => {
             <table className={ADMIN_TABLE_CLASS}>
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_col_referrer')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_col_referred')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_filter_code')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('referrals_col_rewards')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_status')}</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>{t('common_updated_at')}</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Người giới thiệu</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Người được mời</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Mã giới thiệu</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Xu thưởng (mời / được mời)</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
+                  <th className={ADMIN_TABLE_TH_CLASS}>Cập nhật</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2DED6]">
+              <tbody className="divide-y divide-[#ECE6DA]">
                 {refState.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#F7F5F0]/60">
+                  <tr key={item.id} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
                       <AdminEnrichedUserCell
                         userId={item.referrerUserId}
@@ -254,15 +252,15 @@ export const AdminReferralsView = () => {
                       />
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-extrabold text-[#0E7C6B]">
+                      <div className="font-mono text-xs font-extrabold text-[#EF6B5B]">
                         {item.referralCode}
                       </div>
-                      <div className="text-[11px] text-[#5B6170]">
+                      <div className="text-[11px] text-[#7D828A]">
                         {labels.formatReferralStage(item.rewardStage)}
                       </div>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
                     >
                       +{item.referrerCoinsRewarded} / +{item.refereeCoinsRewarded}
                     </td>
@@ -272,7 +270,7 @@ export const AdminReferralsView = () => {
                       </Badge>
                     </td>
                     <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs whitespace-nowrap text-[#5B6170]`}
+                      className={`${ADMIN_TABLE_TD_CLASS} text-xs whitespace-nowrap text-[#7D828A]`}
                     >
                       {formatDateTimeVi(item.rewardedAt ?? item.createdAt)}
                     </td>

@@ -7,7 +7,6 @@
  * - Biểu mẫu Chỉnh sửa gói Pro khóa cứng `tier = 'PRO'` và chu kỳ `30` hoặc `365` ngày.
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from '@/components/ui';
@@ -57,76 +56,72 @@ const PlanBenefitsFields = (props: {
   onChangeMaxRecipients: (next: string) => void;
   onChangeDailyFreeSpins: (next: string) => void;
   onChangeBonusCoins: (next: string) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
+}) => (
+  <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
+    <p className="mb-2.5 text-xs font-extrabold text-[#23272D]">{props.heading}</p>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div>
+        <label
+          htmlFor="pro-benefit-recipients"
+          className="mb-1 block text-xs font-semibold text-[#7D828A]"
+        >
+          Số hồ sơ người nhận tối đa
+        </label>
+        <input
+          id="pro-benefit-recipients"
+          type="number"
+          min={props.minRecipients}
+          max={props.maxRecipientsLimit}
+          value={props.maxRecipients}
+          onChange={(e) => {
+            props.onChangeMaxRecipients(e.target.value);
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
 
-  return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4">
-      <p className="mb-2.5 text-xs font-extrabold text-[#1C1F26]">{props.heading}</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div>
-          <label
-            htmlFor="pro-benefit-recipients"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
-          >
-            {t('plans_benefit_max_recipients')}
-          </label>
-          <input
-            id="pro-benefit-recipients"
-            type="number"
-            min={props.minRecipients}
-            max={props.maxRecipientsLimit}
-            value={props.maxRecipients}
-            onChange={(e) => {
-              props.onChangeMaxRecipients(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
-          />
-        </div>
+      <div>
+        <label
+          htmlFor="pro-benefit-spins"
+          className="mb-1 block text-xs font-semibold text-[#7D828A]"
+        >
+          Lượt quay miễn phí/ngày
+        </label>
+        <input
+          id="pro-benefit-spins"
+          type="number"
+          min={0}
+          max={1000}
+          value={props.dailyFreeSpins}
+          onChange={(e) => {
+            props.onChangeDailyFreeSpins(e.target.value);
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
+      </div>
 
-        <div>
-          <label
-            htmlFor="pro-benefit-spins"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
-          >
-            {t('plans_benefit_daily_spins')}
-          </label>
-          <input
-            id="pro-benefit-spins"
-            type="number"
-            min={0}
-            max={1000}
-            value={props.dailyFreeSpins}
-            onChange={(e) => {
-              props.onChangeDailyFreeSpins(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="pro-benefit-coins"
-            className="mb-1 block text-xs font-semibold text-[#5B6170]"
-          >
-            {t('plans_benefit_bonus_coins')}
-          </label>
-          <input
-            id="pro-benefit-coins"
-            type="number"
-            min={0}
-            max={1_000_000}
-            value={props.bonusCoins}
-            onChange={(e) => {
-              props.onChangeBonusCoins(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
-          />
-        </div>
+      <div>
+        <label
+          htmlFor="pro-benefit-coins"
+          className="mb-1 block text-xs font-semibold text-[#7D828A]"
+        >
+          Xu thưởng tặng kèm
+        </label>
+        <input
+          id="pro-benefit-coins"
+          type="number"
+          min={0}
+          max={1_000_000}
+          value={props.bonusCoins}
+          onChange={(e) => {
+            props.onChangeBonusCoins(e.target.value);
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
+        />
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 /**
  * Resolves initial Pro plan code from an optional editing plan.
@@ -188,7 +183,6 @@ const SubscriptionPlanFormModal = (props: {
   onDismissError?: () => void;
   onSubmitUpdate: (input: AdminUpdateSubscriptionPlanInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const plan = props.editingPlan;
   const isEditingFree = plan.code === 'FREE' || plan.tier === 'FREE';
 
@@ -227,7 +221,7 @@ const SubscriptionPlanFormModal = (props: {
 
       if (!freeParsed.success) {
         const [issue] = freeParsed.error.issues;
-        setValidationError(issue?.message ?? t('form_validation_failed'));
+        setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
         return;
       }
 
@@ -265,7 +259,7 @@ const SubscriptionPlanFormModal = (props: {
 
     if (!parsed.success) {
       const [issue] = parsed.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -286,8 +280,8 @@ const SubscriptionPlanFormModal = (props: {
   };
 
   const alertMessage = validationError ?? props.mutationError;
-  const modalTitle = isEditingFree ? t('plans_edit_free_modal_title') : t('plans_edit_modal_title');
-  const modalSubtitle = t('plans_edit_modal_subtitle', { code: plan.code, version: plan.version });
+  const modalTitle = isEditingFree ? 'Chỉnh sửa gói Miễn phí' : 'Chỉnh sửa gói đăng ký Pro';
+  const modalSubtitle = `Gói ${plan.code} · Khóa lạc quan v${plan.version}`;
 
   return (
     <Modal isOpen size="lg" onClose={props.onClose} title={modalTitle} subtitle={modalSubtitle}>
@@ -295,7 +289,7 @@ const SubscriptionPlanFormModal = (props: {
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -308,29 +302,29 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="free-plan-tier"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
-                {t('plans_field_tier')}
+                Phân hạng gói
               </label>
               <input
                 id="free-plan-tier"
                 type="text"
                 readOnly
                 disabled
-                value={t('plans_tier_free')}
-                className="h-10.5 w-full rounded-xl border border-[#E2DED6] bg-[#EFECE6] px-3 text-sm font-bold text-[#5B6170]"
+                value="Miễn phí"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-[#F3EFE6] px-3 text-sm font-bold text-[#7D828A]"
               />
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
-                {t('plans_free_tier_locked_hint')}
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
+                Giữ cố định hạng Miễn phí cho gói mặc định.
               </p>
             </div>
 
             <div>
               <label
                 htmlFor="pro-plan-name"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
-                {t('plans_field_name')} *
+                Tên hiển thị gói *
               </label>
               <input
                 id="pro-plan-name"
@@ -341,16 +335,16 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ name: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="free-plan-cycle-days"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
-                {t('plans_field_cycle_days')} *
+                Chu kỳ ngày (1–3650) *
               </label>
               <input
                 id="free-plan-cycle-days"
@@ -361,7 +355,7 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ billingCycleDays: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D]"
               />
             </div>
           </div>
@@ -370,9 +364,9 @@ const SubscriptionPlanFormModal = (props: {
             <div>
               <label
                 htmlFor="pro-plan-code"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
-                {t('plans_field_cycle')} *
+                Chu kỳ gói *
               </label>
               <select
                 id="pro-plan-code"
@@ -383,19 +377,19 @@ const SubscriptionPlanFormModal = (props: {
                     code: e.target.value === 'PRO_YEARLY' ? 'PRO_YEARLY' : 'PRO_MONTHLY',
                   });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D] disabled:bg-[#F3EFE6]"
               >
-                <option value="PRO_MONTHLY">{t('plans_cycle_monthly')}</option>
-                <option value="PRO_YEARLY">{t('plans_cycle_yearly')}</option>
+                <option value="PRO_MONTHLY">Gói Pro theo tháng (30 ngày)</option>
+                <option value="PRO_YEARLY">Gói Pro theo năm (365 ngày)</option>
               </select>
             </div>
 
             <div>
               <label
                 htmlFor="pro-plan-name"
-                className="mb-1 block text-xs font-bold text-[#1C1F26]"
+                className="mb-1 block text-xs font-bold text-[#23272D]"
               >
-                {t('plans_field_name')} *
+                Tên hiển thị gói *
               </label>
               <input
                 id="pro-plan-name"
@@ -404,7 +398,7 @@ const SubscriptionPlanFormModal = (props: {
                 onChange={(e) => {
                   patchDraft({ name: e.target.value });
                 }}
-                className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+                className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
               />
             </div>
           </div>
@@ -412,8 +406,8 @@ const SubscriptionPlanFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="pro-plan-price" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('plans_field_price_vnd')} *
+            <label htmlFor="pro-plan-price" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Giá bán (VND) *
             </label>
             <input
               id="pro-plan-price"
@@ -424,18 +418,18 @@ const SubscriptionPlanFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ priceVnd: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26] disabled:bg-[#EFECE6] disabled:text-[#5B6170]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D] disabled:bg-[#F3EFE6] disabled:text-[#7D828A]"
             />
             {isEditingFree && (
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
-                {t('plans_free_price_locked_hint')}
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
+                Gói mặc định bắt buộc mức giá 0đ.
               </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="pro-plan-trial" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('plans_field_trial_days')}
+            <label htmlFor="pro-plan-trial" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Số ngày dùng thử
             </label>
             <input
               id="pro-plan-trial"
@@ -447,18 +441,18 @@ const SubscriptionPlanFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ trialDays: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26] disabled:bg-[#EFECE6] disabled:text-[#5B6170]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] disabled:bg-[#F3EFE6] disabled:text-[#7D828A]"
             />
             {isEditingFree && (
-              <p className="mt-1 text-[11px] font-medium text-[#5B6170]">
-                {t('plans_free_trial_locked_hint')}
+              <p className="mt-1 text-[11px] font-medium text-[#7D828A]">
+                Không áp dụng dùng thử cho gói miễn phí.
               </p>
             )}
           </div>
         </div>
 
         <PlanBenefitsFields
-          heading={isEditingFree ? t('plans_free_benefits_heading') : t('plans_benefits_heading')}
+          heading={isEditingFree ? 'Quyền lợi gói Miễn phí' : 'Quyền lợi gói đăng ký Pro'}
           minRecipients={isEditingFree ? 1 : 0}
           maxRecipientsLimit={isEditingFree ? 10_000 : 100_000}
           maxRecipients={draft.maxRecipients}
@@ -476,8 +470,8 @@ const SubscriptionPlanFormModal = (props: {
         />
 
         <div>
-          <label htmlFor="pro-plan-desc" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('plans_field_description')}
+          <label htmlFor="pro-plan-desc" className="mb-1 block text-xs font-bold text-[#23272D]">
+            Mô tả
           </label>
           <textarea
             id="pro-plan-desc"
@@ -487,13 +481,13 @@ const SubscriptionPlanFormModal = (props: {
             onChange={(e) => {
               patchDraft({ description: e.target.value });
             }}
-            className="w-full rounded-xl border border-[#C9C5BD] bg-white p-3 text-sm text-[#1C1F26]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-3 text-sm text-[#23272D]"
           />
         </div>
 
         <label
           className={`flex items-center gap-2 text-xs font-bold ${
-            isEditingFree ? 'text-[#5B6170]' : 'cursor-pointer text-[#1C1F26]'
+            isEditingFree ? 'text-[#7D828A]' : 'cursor-pointer text-[#23272D]'
           }`}
         >
           <input
@@ -503,16 +497,18 @@ const SubscriptionPlanFormModal = (props: {
             onChange={(e) => {
               patchDraft({ isActive: e.target.checked });
             }}
-            className="h-4 w-4 accent-[#0E7C6B]"
+            className="h-4 w-4 accent-[#EF6B5B]"
           />
           <span>
-            {isEditingFree ? t('plans_free_always_active_label') : t('plans_field_is_active')}
+            {isEditingFree
+              ? 'Gói mặc định luôn mở cho người dùng (không thể tắt)'
+              : 'Mở bán cho người dùng'}
           </span>
         </label>
 
         <div>
-          <label htmlFor="pro-plan-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('common_audit_reason')}
+          <label htmlFor="pro-plan-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="pro-plan-reason"
@@ -521,17 +517,17 @@ const SubscriptionPlanFormModal = (props: {
             onChange={(e) => {
               patchDraft({ reason: e.target.value });
             }}
-            placeholder={t('common_audit_reason_placeholder')}
-            className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
+            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3.5">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button type="submit" variant="primary" size="sm" isLoading={props.isSubmitting}>
-            {t('common_save')}
+            Lưu thay đổi
           </Button>
         </div>
       </form>
@@ -545,7 +541,6 @@ const SubscriptionPlanFormModal = (props: {
  * @returns Subscription plans management screen.
  */
 export const AdminSubscriptionPlansView = () => {
-  const t = useTranslations('AdminBilling');
   const dispatch = useAppDispatch();
   const plansState = useAppSelector((state) => state.adminBilling.plans);
 
@@ -604,12 +599,12 @@ export const AdminSubscriptionPlansView = () => {
   };
 
   return (
-    <AdminBillingShell title={t('plans_page_title')}>
+    <AdminBillingShell title="Quản lý gói đăng ký Pro">
       <Toast
         isOpen={lastUpdatedPlanName !== null}
         variant="success"
-        title={t('plans_update_success_title')}
-        message={t('plans_update_success_desc', { name: lastUpdatedPlanName ?? '' })}
+        title="Cập nhật gói đăng ký thành công"
+        message={`Đã lưu cấu hình mới cho ${lastUpdatedPlanName ?? ''} và đồng bộ phiên bản mới nhất.`}
         onClose={() => {
           setLastUpdatedPlanName(null);
         }}
@@ -617,9 +612,9 @@ export const AdminSubscriptionPlansView = () => {
       <Toast
         isOpen={Boolean(plansState.error)}
         variant="error"
-        title={t('common_error_title')}
+        title="Thao tác không thành công"
         message={plansState.error ?? ''}
-        actionLabel={t('common_retry')}
+        actionLabel="Tải lại"
         onActionClick={() => {
           void dispatch(fetchAdminSubscriptionPlans({ includeInactive }));
         }}
@@ -634,7 +629,7 @@ export const AdminSubscriptionPlansView = () => {
             <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
               <SearchInput
                 value={search}
-                placeholder={t('plans_search_placeholder')}
+                placeholder="Tìm theo mã gói hoặc tên gói..."
                 inputClassName={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -660,21 +655,21 @@ export const AdminSubscriptionPlansView = () => {
                 }}
                 className={ADMIN_FILTER_SELECT_CLASS}
               >
-                <option value="ALL">{t('plans_filter_tier_all')}</option>
-                <option value="PRO">{t('plans_tier_pro')}</option>
-                <option value="FREE">{t('plans_tier_free')}</option>
+                <option value="ALL">Tất cả phân hạng</option>
+                <option value="PRO">Gói Pro</option>
+                <option value="FREE">Miễn phí</option>
               </select>
 
-              <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-3.5 text-xs font-bold text-[#1C1F26] transition-colors hover:bg-[#FAF8F4] sm:w-auto">
+              <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3.5 text-xs font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2] sm:w-auto">
                 <input
                   type="checkbox"
                   checked={includeInactive}
                   onChange={(e) => {
                     setIncludeInactive(e.target.checked);
                   }}
-                  className="h-4 w-4 accent-[#0E7C6B]"
+                  className="h-4 w-4 accent-[#EF6B5B]"
                 />
-                <span>{t('plans_filter_include_inactive')}</span>
+                <span>Hiện cả gói đang tắt</span>
               </label>
             </div>
           </div>
@@ -685,8 +680,8 @@ export const AdminSubscriptionPlansView = () => {
             <EmptyState
               mascotVariant="empty"
               mascotSize={92}
-              title={t('plans_empty_title')}
-              description={t('plans_empty_desc')}
+              title="Không tìm thấy gói đăng ký"
+              description="Chưa có gói cước nào khớp với bộ lọc hiện tại."
             />
           </AdminTableStateBox>
         )}
@@ -699,54 +694,54 @@ export const AdminSubscriptionPlansView = () => {
               return (
                 <div
                   key={plan.id || plan.code}
-                  className="flex min-w-0 flex-col justify-between gap-4 rounded-3xl border border-[#DAD6CE] bg-[#FAF8F4] p-5"
+                  className="flex min-w-0 flex-col justify-between gap-4 rounded-3xl border border-[#ECE6DA] bg-[#FCF9F2] p-5"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-extrabold text-[#5B6170]">
+                      <span className="font-mono text-xs font-extrabold text-[#7D828A]">
                         {plan.code} · v{plan.version}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         <Badge variant={plan.isActive ? 'success' : 'neutral'}>
-                          {plan.isActive ? t('common_active') : t('common_inactive')}
+                          {plan.isActive ? 'Đang mở' : 'Ngừng mở'}
                         </Badge>
-                        {isFree && <Badge variant="primary">{t('plans_free_locked_badge')}</Badge>}
+                        {isFree && <Badge variant="primary">Mặc định Miễn phí</Badge>}
                       </div>
                     </div>
 
-                    <h3 className="mt-2 text-lg font-extrabold text-[#1C1F26]">{plan.name}</h3>
-                    <p className="mt-1 text-2xl font-black text-[#0E7C6B]">
+                    <h3 className="mt-2 text-lg font-extrabold text-[#23272D]">{plan.name}</h3>
+                    <p className="mt-1 text-2xl font-black text-[#EF6B5B] tabular-nums">
                       {formatCurrencyVnd(plan.priceVnd)}
-                      <span className="ml-1 text-xs font-semibold text-[#5B6170]">
-                        / {t('plans_cycle_days_unit', { days: plan.billingCycleDays })}
+                      <span className="ml-1 text-xs font-semibold text-[#7D828A]">
+                        / {`${plan.billingCycleDays} ngày`}
                       </span>
                     </p>
 
-                    <div className="mt-3 space-y-1.5 rounded-2xl bg-white p-3 text-xs font-semibold text-[#5B6170]">
+                    <div className="mt-3 space-y-1.5 rounded-2xl bg-white p-3 text-xs font-semibold text-[#7D828A]">
                       <div className="flex items-center justify-between">
-                        <span>{t('plans_benefit_max_recipients')}</span>
-                        <span className="font-extrabold text-[#1C1F26]">
+                        <span>Số hồ sơ người nhận tối đa</span>
+                        <span className="font-extrabold text-[#23272D]">
                           {plan.benefits.maxRecipients}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span>{t('plans_benefit_daily_spins')}</span>
-                        <span className="font-extrabold text-[#1C1F26]">
+                        <span>Lượt quay miễn phí/ngày</span>
+                        <span className="font-extrabold text-[#23272D]">
                           {plan.benefits.dailyFreeSpins}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span>{t('plans_benefit_bonus_coins')}</span>
+                        <span>Xu thưởng tặng kèm</span>
                         <CoinBadge amount={plan.benefits.bonusCoins} size="sm" />
                       </div>
                     </div>
 
-                    <p className="mt-2 text-[11px] font-medium text-[#5B6170]">
+                    <p className="mt-2 text-[11px] font-medium text-[#7D828A]">
                       {formatDateTimeVi(plan.updatedAt)}
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 border-t border-[#E2DED6] pt-3">
+                  <div className="flex items-center justify-end gap-2 border-t border-[#ECE6DA] pt-3">
                     <Button
                       variant="secondary"
                       size="sm"
@@ -756,7 +751,7 @@ export const AdminSubscriptionPlansView = () => {
                         setEditingPlan(plan);
                       }}
                     >
-                      {t('common_edit')}
+                      Chỉnh sửa
                     </Button>
                   </div>
                 </div>

@@ -11,7 +11,6 @@
  * - Chỉ mở `PaymentSuccessModal` khi backend xác thực `isVerifiedPaid === true`.
  */
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -558,7 +557,7 @@ const resolveCycleLabel = (
 const VietQrGraphic = (props: { ariaLabel: string }) => (
   <div
     aria-label={props.ariaLabel}
-    className="shrink-0 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-xs"
+    className="shrink-0 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-xs"
   >
     <svg
       width="256"
@@ -575,10 +574,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="18" y="18" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="18" y="18" width="16" height="16" rx="2" fill="#23272D" />
       <rect
         x="136"
         y="4"
@@ -586,10 +585,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="150" y="18" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="150" y="18" width="16" height="16" rx="2" fill="#23272D" />
       <rect
         x="4"
         y="136"
@@ -597,10 +596,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
         height="44"
         rx="6"
         fill="#FFFFFF"
-        stroke="#1C1F26"
+        stroke="#23272D"
         strokeWidth="8"
       />
-      <rect x="18" y="150" width="16" height="16" rx="2" fill="#1C1F26" />
+      <rect x="18" y="150" width="16" height="16" rx="2" fill="#23272D" />
       {QR_CELL_COORDS.map((coord) => (
         <rect
           key={`${coord[0]}-${coord[1]}`}
@@ -609,10 +608,10 @@ const VietQrGraphic = (props: { ariaLabel: string }) => (
           width="10"
           height="10"
           rx="2"
-          fill="#1C1F26"
+          fill="#23272D"
         />
       ))}
-      <rect x="76" y="76" width="32" height="32" rx="8" fill="#0E7C6B" />
+      <rect x="76" y="76" width="32" height="32" rx="8" fill="#EF6B5B" />
       <circle cx="92" cy="92" r="7" fill="#F2B544" />
     </svg>
   </div>
@@ -629,7 +628,7 @@ const DynamicOrderQrBox = (props: { qrCodeUrl: string | null; ariaLabel: string 
 
   if (props.qrCodeUrl && failedUrl !== props.qrCodeUrl) {
     return (
-      <div className="shrink-0 rounded-2xl border border-[#DAD6CE] bg-white p-4 shadow-xs">
+      <div className="shrink-0 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-xs">
         <Image
           src={props.qrCodeUrl}
           alt={props.ariaLabel}
@@ -745,29 +744,27 @@ const CheckoutErrorBanner = (props: {
   onDismiss: () => void;
   onGoManageSubscription: () => void;
 }) => {
-  const t = useTranslations('Billing');
-
   if (!props.errorCode && !props.errorMessage) {
     return null;
   }
 
-  let message = props.errorMessage ?? t('checkout_err_generic');
+  let message = props.errorMessage ?? 'Không thể xử lý yêu cầu thanh toán lúc này.';
   let actionLabel: string | undefined;
   let actionHandler: (() => void) | undefined;
 
   if (props.errorCode === 'PLAN_ALREADY_ACTIVE') {
-    message = t('err_plan_already_active');
-    actionLabel = t('err_plan_already_active_cta');
+    message = 'Tài khoản của bạn đang có hiệu lực trên gói này.';
+    actionLabel = 'Quản lý gói';
     actionHandler = props.onGoManageSubscription;
   } else if (props.errorCode === 'IDEMPOTENCY_KEY_REUSED') {
-    message = t('err_idempotency_reused');
+    message = 'Phiên giao dịch trước đã được ghi nhận, mã yêu cầu mới vừa được làm mới.';
   }
 
   return (
     <Toast
       isOpen
       variant="error"
-      title={t('error_banner_title')}
+      title="Thông báo đồng bộ thanh toán"
       message={message}
       actionLabel={actionLabel}
       onActionClick={actionHandler}
@@ -787,39 +784,38 @@ const QrTransferDetailsList = (props: {
   copiedField: string | null;
   onCopyText: (fieldKey: string, value: string) => void;
 }) => {
-  const t = useTranslations('Billing');
   const displayBankName = formatPayosBankName(props.orderData.bankName);
 
   return (
-    <div className="w-full min-w-0 flex-1 divide-y divide-[#E2DED6] text-[15px] sm:text-base">
+    <div className="w-full min-w-0 flex-1 divide-y divide-[#ECE6DA] text-[15px] sm:text-base">
       <div className="flex items-center justify-between gap-3 py-3">
-        <span className="text-[#5B6170]">{t('bank_label')}</span>
-        <span className="text-right font-bold text-[#1C1F26]">{displayBankName}</span>
+        <span className="text-[#7D828A]">Ngân hàng</span>
+        <span className="text-right font-bold text-[#23272D]">{displayBankName}</span>
       </div>
 
       {props.orderData.accountName && (
         <div className="flex items-center justify-between gap-3 py-3">
-          <span className="text-[#5B6170]">{t('account_holder_label')}</span>
-          <span className="text-right font-bold text-[#1C1F26]">{props.orderData.accountName}</span>
+          <span className="text-[#7D828A]">Chủ tài khoản</span>
+          <span className="text-right font-bold text-[#23272D]">{props.orderData.accountName}</span>
         </div>
       )}
 
       {props.orderData.qrAccount && (
         <div className="flex items-center justify-between gap-3 py-3">
-          <span className="text-[#5B6170]">{t('account_number_label')}</span>
+          <span className="text-[#7D828A]">Số tài khoản</span>
           <button
             type="button"
-            aria-label={t('copy_aria')}
+            aria-label="Sao chép thông tin"
             onClick={() => {
               props.onCopyText('qr-account', props.orderData.qrAccount ?? '');
             }}
-            className="inline-flex cursor-pointer items-center gap-2 font-mono font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
+            className="inline-flex cursor-pointer items-center gap-2 font-mono font-bold text-[#23272D] hover:text-[#EF6B5B]"
           >
             <span>{props.orderData.qrAccount}</span>
-            <AppIcon name="copy" size={16} className="text-[#5B6170]" />
+            <AppIcon name="copy" size={16} className="text-[#7D828A]" />
             {props.copiedField === 'qr-account' && (
-              <span className="rounded bg-[#E2F1EE] px-2 py-0.5 text-xs font-extrabold text-[#0E7C6B]">
-                {t('copied_badge')}
+              <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
+                Đã chép
               </span>
             )}
           </button>
@@ -827,40 +823,40 @@ const QrTransferDetailsList = (props: {
       )}
 
       <div className="flex items-center justify-between gap-3 py-3">
-        <span className="text-[#5B6170]">{t('amount_label')}</span>
+        <span className="text-[#7D828A]">Số tiền</span>
         <button
           type="button"
-          aria-label={t('copy_aria')}
+          aria-label="Sao chép thông tin"
           onClick={() => {
             props.onCopyText('qr-amount', String(props.orderData.amountVnd));
           }}
-          className="inline-flex cursor-pointer items-center gap-2 font-bold text-[#1C1F26] hover:text-[#0E7C6B]"
+          className="inline-flex cursor-pointer items-center gap-2 font-bold text-[#23272D] hover:text-[#EF6B5B]"
         >
           <span>{formatCurrencyVnd(props.orderData.amountVnd)}</span>
-          <AppIcon name="copy" size={16} className="text-[#5B6170]" />
+          <AppIcon name="copy" size={16} className="text-[#7D828A]" />
           {props.copiedField === 'qr-amount' && (
-            <span className="rounded bg-[#E2F1EE] px-2 py-0.5 text-xs font-extrabold text-[#0E7C6B]">
-              {t('copied_badge')}
+            <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
+              Đã chép
             </span>
           )}
         </button>
       </div>
 
       <div className="flex items-center justify-between gap-3 py-3">
-        <span className="text-[#5B6170]">{t('transfer_content_label')}</span>
+        <span className="text-[#7D828A]">Nội dung chuyển khoản</span>
         <button
           type="button"
-          aria-label={t('copy_aria')}
+          aria-label="Sao chép thông tin"
           onClick={() => {
             props.onCopyText('qr-content', props.orderData.transferContent);
           }}
-          className="inline-flex cursor-pointer items-center gap-2 text-right font-bold text-[#0E7C6B] hover:underline"
+          className="inline-flex cursor-pointer items-center gap-2 text-right font-bold text-[#EF6B5B] hover:underline"
         >
           <span className="break-all">{props.orderData.transferContent}</span>
-          <AppIcon name="copy" size={16} className="shrink-0 text-[#5B6170]" />
+          <AppIcon name="copy" size={16} className="shrink-0 text-[#7D828A]" />
           {props.copiedField === 'qr-content' && (
-            <span className="rounded bg-[#E2F1EE] px-2 py-0.5 text-xs font-extrabold text-[#0E7C6B]">
-              {t('copied_badge')}
+            <span className="rounded bg-[#FDE8E1] px-2 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
+              Đã chép
             </span>
           )}
         </button>
@@ -874,36 +870,32 @@ const QrTransferDetailsList = (props: {
  *
  * @returns Compact reconciliation progress steps.
  */
-const ReconciliationStepsList = () => {
-  const t = useTranslations('Billing');
-
-  return (
-    <div className="flex flex-col gap-3 border-y border-[#EFECE6] py-4">
-      <div className="flex items-center gap-3.5">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0E7C6B] text-white">
-          <CheckIcon size={14} />
-        </span>
-        <span className="flex-1 text-[15px] font-medium text-[#1C1F26] sm:text-base">
-          {t('pending_step_1')}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-3.5">
-        <span className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-[#F2B544]" />
-        <span className="flex-1 text-[15px] font-bold text-[#1C1F26] sm:text-base">
-          {t('pending_step_2')}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-3.5">
-        <span className="h-7 w-7 shrink-0 rounded-full bg-[#DAD6CE]" />
-        <span className="flex-1 text-[15px] font-medium text-[#5B6170] sm:text-base">
-          {t('pending_step_3')}
-        </span>
-      </div>
+const ReconciliationStepsList = () => (
+  <div className="flex flex-col gap-3 border-y border-[#F3EFE6] py-4">
+    <div className="flex items-center gap-3.5">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] text-white">
+        <CheckIcon size={14} />
+      </span>
+      <span className="flex-1 text-[15px] font-medium text-[#23272D] sm:text-base">
+        Khởi tạo đơn hàng
+      </span>
     </div>
-  );
-};
+
+    <div className="flex items-center gap-3.5">
+      <span className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-[#F2B544]" />
+      <span className="flex-1 text-[15px] font-bold text-[#23272D] sm:text-base">
+        Đối soát giao dịch
+      </span>
+    </div>
+
+    <div className="flex items-center gap-3.5">
+      <span className="h-7 w-7 shrink-0 rounded-full bg-[#ECE6DA]" />
+      <span className="flex-1 text-[15px] font-medium text-[#7D828A] sm:text-base">
+        Xác thực thanh toán
+      </span>
+    </div>
+  </div>
+);
 
 /**
  * Renders the dynamic body of the QR payment card according to loading, failure, or active order state.
@@ -922,13 +914,11 @@ const CheckoutQrCardBody = (props: {
   onRegenerateQr: () => void;
   onGoManageSubscription: () => void;
 }) => {
-  const t = useTranslations('Billing');
-
   if (props.isLoadingQr && !props.orderData) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] px-6 py-12 text-center">
-        <div className="h-56 w-56 animate-pulse rounded-2xl bg-[#E9E6DE] sm:h-64 sm:w-64" />
-        <p className="text-base font-semibold text-[#5B6170]">{t('checkout_generating_qr')}</p>
+      <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] px-6 py-12 text-center">
+        <div className="h-56 w-56 animate-pulse rounded-2xl bg-[#ECE6DA] sm:h-64 sm:w-64" />
+        <p className="text-base font-semibold text-[#7D828A]">Đang khởi tạo mã QR thanh toán...</p>
       </div>
     );
   }
@@ -937,9 +927,9 @@ const CheckoutQrCardBody = (props: {
     return (
       <InlineAlert
         variant="error"
-        title={t('pending_terminal_failed_title', { status: props.orderData.orderStatus })}
-        message={t('pending_terminal_failed_desc')}
-        actionLabel={t('checkout_retry_qr_btn')}
+        title={`Đơn thanh toán không còn hiệu lực (${props.orderData.orderStatus})`}
+        message="Đơn hiện tại đã hết hạn hoặc bị hủy. Bạn có thể quay lại tạo đơn mới để thanh toán."
+        actionLabel="Tạo lại mã QR"
         onActionClick={props.onRegenerateQr}
       />
     );
@@ -948,8 +938,11 @@ const CheckoutQrCardBody = (props: {
   if (props.orderData) {
     return (
       <>
-        <div className="flex flex-col items-center gap-6 rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] p-5 sm:p-6 md:flex-row md:items-center lg:gap-7">
-          <DynamicOrderQrBox qrCodeUrl={props.orderData.qrCodeUrl} ariaLabel={t('qr_code_aria')} />
+        <div className="flex flex-col items-center gap-6 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-5 sm:p-6 md:flex-row md:items-center lg:gap-7">
+          <DynamicOrderQrBox
+            qrCodeUrl={props.orderData.qrCodeUrl}
+            ariaLabel="Mã thanh toán VietQR"
+          />
           <QrTransferDetailsList
             orderData={props.orderData}
             copiedField={props.copiedField}
@@ -961,10 +954,13 @@ const CheckoutQrCardBody = (props: {
 
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-2xl border border-[#C2321F]/40 bg-[#FCE8E2] p-4 text-sm leading-relaxed font-semibold text-[#C2321F] sm:text-[15px]"
+          className="flex items-start gap-3 rounded-2xl border border-[#C83E3B]/40 bg-[#FDE8E1] p-4 text-sm leading-relaxed font-semibold text-[#C83E3B] sm:text-[15px]"
         >
-          <AppIcon name="alert" size={18} className="mt-0.5 shrink-0 text-[#C2321F]" />
-          <span>{t('pending_help_note')}</span>
+          <AppIcon name="alert" size={18} className="mt-0.5 shrink-0 text-[#C83E3B]" />
+          <span>
+            Quét đúng mã QR hoặc nhập chính xác mã đơn trong nội dung chuyển khoản để hệ thống đối
+            soát tức thì.
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -976,14 +972,14 @@ const CheckoutQrCardBody = (props: {
             leftIcon={<AppIcon name="refresh" size={18} />}
             onClick={props.onReconcileNow}
           >
-            {t('pending_btn_check_now')}
+            Kiểm tra ngay
           </Button>
 
           <Link
             href="/trang-chu"
-            className="inline-flex h-12 items-center justify-center rounded-full bg-[#0E7C6B] px-7 text-[15px] font-bold text-white transition-colors hover:bg-[#0A5F52]"
+            className="inline-flex h-12 items-center justify-center rounded-full bg-[#EF6B5B] px-7 text-[15px] font-bold text-white transition-colors hover:bg-[#D95D4C]"
           >
-            {t('pending_btn_home')}
+            Về trang chủ
           </Link>
         </div>
       </>
@@ -994,21 +990,21 @@ const CheckoutQrCardBody = (props: {
     return (
       <div className="flex justify-start">
         <Button variant="primary" size="md" onClick={props.onGoManageSubscription}>
-          {t('err_plan_already_active_cta')}
+          Quản lý gói
         </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-start gap-3 rounded-2xl border border-[#EFECE6] bg-[#FAF9F6] p-5">
+    <div className="flex flex-col items-start gap-3 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-5">
       <Button
         variant="primary"
         size="md"
         leftIcon={<AppIcon name="refresh" size={17} />}
         onClick={props.onRegenerateQr}
       >
-        {t('checkout_retry_qr_btn')}
+        Tạo lại mã QR
       </Button>
     </div>
   );
@@ -1030,44 +1026,40 @@ const CheckoutQrCard = (props: {
   onReconcileNow: () => void;
   onRegenerateQr: () => void;
   onGoManageSubscription: () => void;
-}) => {
-  const t = useTranslations('Billing');
+}) => (
+  <section className={`flex min-w-0 flex-col gap-6 lg:col-span-7 ${CLIENT_BILLING_CARD_CLASS}`}>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl">
+        Quét mã để thanh toán
+      </h2>
 
-  return (
-    <section className={`flex min-w-0 flex-col gap-6 lg:col-span-7 ${CLIENT_BILLING_CARD_CLASS}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold tracking-tight text-[#1C1F26] sm:text-2xl">
-          {t('scan_qr_title')}
-        </h2>
+      {props.orderData && (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs font-bold tracking-[0.1em] text-[#7A5300] uppercase sm:text-[13px]">
+            {`MÃ ĐƠN ${props.orderData.orderCode}`}
+          </span>
+          <OrderExpiryCountdown
+            expiresAt={props.orderData.expiresAt}
+            formatLabel={(mmSs) => `Còn ${mmSs}`}
+            expiredLabel="Hết hạn QR"
+          />
+        </div>
+      )}
+    </div>
 
-        {props.orderData && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-xs font-bold tracking-[0.1em] text-[#7A5300] uppercase sm:text-[13px]">
-              {t('pending_code_prefix', { code: props.orderData.orderCode })}
-            </span>
-            <OrderExpiryCountdown
-              expiresAt={props.orderData.expiresAt}
-              formatLabel={(mmSs) => t('pending_countdown_badge', { time: mmSs })}
-              expiredLabel={t('sub_status_expired')}
-            />
-          </div>
-        )}
-      </div>
-
-      <CheckoutQrCardBody
-        orderData={props.orderData}
-        isLoadingQr={props.isLoadingQr}
-        isReconciling={props.isReconciling}
-        isPlanAlreadyActive={props.isPlanAlreadyActive}
-        copiedField={props.copiedField}
-        onCopyText={props.onCopyText}
-        onReconcileNow={props.onReconcileNow}
-        onRegenerateQr={props.onRegenerateQr}
-        onGoManageSubscription={props.onGoManageSubscription}
-      />
-    </section>
-  );
-};
+    <CheckoutQrCardBody
+      orderData={props.orderData}
+      isLoadingQr={props.isLoadingQr}
+      isReconciling={props.isReconciling}
+      isPlanAlreadyActive={props.isPlanAlreadyActive}
+      copiedField={props.copiedField}
+      onCopyText={props.onCopyText}
+      onReconcileNow={props.onReconcileNow}
+      onRegenerateQr={props.onRegenerateQr}
+      onGoManageSubscription={props.onGoManageSubscription}
+    />
+  </section>
+);
 
 /**
  * Renders the right-hand itemized price breakdown panel (original price, discount, tax, final price).
@@ -1081,12 +1073,11 @@ const CheckoutPriceSummaryCard = (props: {
   canEditVoucher: boolean;
   onOpenVoucherModal: () => void;
 }) => {
-  const t = useTranslations('Billing');
   const hasDiscount = props.pricing.discountAmount > 0;
   const cycleLabel = resolveCycleLabel(props.pricing.billingCycleDays, {
-    yearly: t('compare_cycle_365_days'),
-    monthly: t('compare_cycle_30_days'),
-    customDays: t('compare_cycle_days', { days: props.pricing.billingCycleDays }),
+    yearly: '365 ngày / năm',
+    monthly: '30 ngày / tháng',
+    customDays: `${props.pricing.billingCycleDays} ngày`,
   });
 
   return (
@@ -1094,9 +1085,9 @@ const CheckoutPriceSummaryCard = (props: {
       className={`flex min-w-0 flex-col gap-5 lg:sticky lg:top-24 lg:col-span-5 ${CLIENT_BILLING_CARD_CLASS}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('order_eyebrow')}</span>
+        <span className={CLIENT_BILLING_EYEBROW_CLASS}>ĐƠN HÀNG</span>
         <div className="flex items-center gap-1.5">
-          {props.isRenewal && <Badge variant="primary">{t('checkout_renewal_badge')}</Badge>}
+          {props.isRenewal && <Badge variant="primary">Gia hạn gói</Badge>}
           <Badge variant={props.pricing.planTier === 'PRO' ? 'warning' : 'discount'}>
             {props.pricing.planTier}
           </Badge>
@@ -1106,35 +1097,35 @@ const CheckoutPriceSummaryCard = (props: {
       <div className="flex items-center gap-4">
         <FeatureIcon name="gift-card" size={54} className="shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-extrabold text-[#1C1F26] sm:text-xl">
+          <p className="truncate text-lg font-extrabold text-[#23272D] sm:text-xl">
             {props.pricing.planName}
           </p>
-          <p className="mt-0.5 text-sm font-medium text-[#5B6170]">{cycleLabel}</p>
+          <p className="mt-0.5 text-sm font-medium text-[#7D828A]">{cycleLabel}</p>
         </div>
       </div>
 
-      <div className="h-px bg-[#EFECE6]" />
+      <div className="h-px bg-[#F3EFE6]" />
 
       {/* Bảng tính tiền: Tiền gốc -> Mã giảm giá -> Thuế -> Giá cuối cùng */}
       <div className="flex flex-col gap-3.5 text-[15px] sm:text-base">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[#5B6170]">{t('order_price_label')}</span>
-          <span className="font-bold text-[#1C1F26]">
+          <span className="text-[#7D828A]">Tiền gốc</span>
+          <span className="font-bold text-[#23272D]">
             {formatCurrencyVnd(props.pricing.originalAmount)}
           </span>
         </div>
 
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-[#5B6170]">{t('order_discount_label')}</span>
+            <span className="text-[#7D828A]">Mã giảm giá</span>
             {props.pricing.appliedVoucher && (
-              <span className="rounded-full bg-[#E2F1EE] px-2.5 py-0.5 text-xs font-bold text-[#0E7C6B]">
+              <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-bold text-[#EF6B5B]">
                 {props.pricing.appliedVoucher.code}
               </span>
             )}
           </div>
           <span
-            className={`shrink-0 font-bold ${hasDiscount ? 'text-[#0E7C6B]' : 'text-[#1C1F26]'}`}
+            className={`shrink-0 font-bold ${hasDiscount ? 'text-[#EF6B5B]' : 'text-[#23272D]'}`}
           >
             {hasDiscount
               ? `-${formatCurrencyVnd(props.pricing.discountAmount)}`
@@ -1143,26 +1134,26 @@ const CheckoutPriceSummaryCard = (props: {
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[#5B6170]">
-            {t('order_vat_label', { percent: Math.round(props.pricing.vatRate * 100) })}
+          <span className="text-[#7D828A]">
+            {`Thuế VAT (${Math.round(props.pricing.vatRate * 100)}%)`}
           </span>
-          <span className="font-bold text-[#1C1F26]">
+          <span className="font-bold text-[#23272D]">
             {formatCurrencyVnd(props.pricing.taxAmount)}
           </span>
         </div>
       </div>
 
-      <div className="h-px bg-[#EFECE6]" />
+      <div className="h-px bg-[#F3EFE6]" />
 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-lg font-bold text-[#1C1F26]">{t('order_total_label')}</span>
+        <span className="text-lg font-bold text-[#23272D]">Giá cuối cùng</span>
         <div className="flex items-baseline gap-2.5">
           {hasDiscount && (
-            <span className="text-base font-semibold text-[#8A8F9B] line-through">
+            <span className="text-base font-semibold text-[#7D828A] line-through">
               {formatCurrencyVnd(props.pricing.originalTotalWithVat)}
             </span>
           )}
-          <span className="text-3xl font-extrabold text-[#0E7C6B] sm:text-[32px]">
+          <span className="text-3xl font-extrabold text-[#EF6B5B] sm:text-[32px]">
             {formatCurrencyVnd(props.pricing.finalAmount)}
           </span>
         </div>
@@ -1176,7 +1167,7 @@ const CheckoutPriceSummaryCard = (props: {
           className="h-12 text-[15px]"
           onClick={props.onOpenVoucherModal}
         >
-          {t('voucher_modal_change_btn')}
+          Nhập / đổi mã giảm giá
         </Button>
       )}
     </section>
@@ -1310,40 +1301,34 @@ const CheckoutStatusAlerts = (props: {
   errorMessage: string | null;
   onDismissError: () => void;
   onGoManageSubscription: () => void;
-}) => {
-  const t = useTranslations('Billing');
+}) => (
+  <>
+    {props.showActivePlanWarning && (
+      <InlineAlert
+        variant="warning"
+        title="Gói hiện tại vẫn đang còn hiệu lực"
+        message={`Tài khoản của bạn đang sử dụng gói này đến ${props.expiresAt ? formatDateTimeVi(props.expiresAt) : ''}. Bạn có thể gia hạn khi gói hết hạn hoặc chọn nâng cấp lên gói khác.`}
+      />
+    )}
 
-  return (
-    <>
-      {props.showActivePlanWarning && (
-        <InlineAlert
-          variant="warning"
-          title={t('checkout_plan_active_no_renew_title')}
-          message={t('checkout_plan_active_no_renew_desc', {
-            date: props.expiresAt ? formatDateTimeVi(props.expiresAt) : '',
-          })}
-        />
-      )}
+    {props.isEffectiveRenewal && (
+      <InlineAlert
+        variant="info"
+        title="Gia hạn gói"
+        message="Quét mã VietQR payOS để gia hạn thêm chu kỳ mới cho gói thành viên của bạn."
+      />
+    )}
 
-      {props.isEffectiveRenewal && (
-        <InlineAlert
-          variant="info"
-          title={t('checkout_renewal_badge')}
-          message={t('checkout_renewal_notice')}
-        />
-      )}
-
-      {props.showErrorToast && (
-        <CheckoutErrorBanner
-          errorCode={props.errorCode}
-          errorMessage={props.errorMessage}
-          onDismiss={props.onDismissError}
-          onGoManageSubscription={props.onGoManageSubscription}
-        />
-      )}
-    </>
-  );
-};
+    {props.showErrorToast && (
+      <CheckoutErrorBanner
+        errorCode={props.errorCode}
+        errorMessage={props.errorMessage}
+        onDismiss={props.onDismissError}
+        onGoManageSubscription={props.onGoManageSubscription}
+      />
+    )}
+  </>
+);
 
 /**
  * Computes checkout modal visibility, polling, loading, and auto-order creation flags.
@@ -1398,7 +1383,6 @@ export const BillingCheckoutView = (props: {
   initialPaymentId?: string;
   initialIsRenewal?: boolean;
 }) => {
-  const t = useTranslations('Billing');
   const router = useRouter();
   const dispatch = useAppDispatch();
 
@@ -1617,11 +1601,11 @@ export const BillingCheckoutView = (props: {
       {shouldAutoPoll && <OrderReconcilePoller onPoll={handleReconcileCurrentOrder} />}
 
       <div className={CLIENT_BILLING_CONTAINER_CLASS}>
-        <BackButton fallbackHref="/goi-cao-cap" label={t('back_to_plans')} />
+        <BackButton fallbackHref="/goi-cao-cap" label="Quay lại · Chọn gói" />
 
         <div>
-          <span className={CLIENT_BILLING_EYEBROW_CLASS}>{t('checkout_eyebrow')}</span>
-          <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>{t('checkout_title')}</h1>
+          <span className={CLIENT_BILLING_EYEBROW_CLASS}>THANH TOÁN</span>
+          <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Thanh toán gói Premium</h1>
         </div>
 
         <CheckoutStatusAlerts

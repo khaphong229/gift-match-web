@@ -37,7 +37,7 @@ export const BackButton = (props: BackButtonProps) => {
     <button
       type="button"
       onClick={handleClick}
-      className={`inline-flex h-9.5 cursor-pointer items-center gap-1.5 self-start rounded-full border border-[#E2DED6] bg-white pr-3.5 pl-2.5 text-sm font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0] ${
+      className={`inline-flex h-9.5 cursor-pointer items-center gap-1.5 self-start rounded-full border border-[#ECE6DA] bg-white pr-3.5 pl-2.5 text-sm font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2] ${
         props.className ?? ''
       }`}
     >

@@ -1,5 +1,4 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { Provider } from 'react-redux';
@@ -13,7 +12,6 @@ import type {
   SubscriptionMeResponseDto,
   SubscriptionPlanDto,
 } from '@/features/billing/types';
-import messages from '@/locales/vi.json';
 import { BillingCheckoutView } from './BillingCheckoutView';
 
 const buildMockRouter = (): AppRouterInstance => ({
@@ -179,33 +177,25 @@ describe(BillingCheckoutView, () => {
     await render(
       <AppRouterContext value={buildMockRouter()}>
         <Provider store={store}>
-          <NextIntlClientProvider locale="vi" messages={messages}>
-            <BillingCheckoutView
-              initialPlanCode="PRO_YEARLY"
-              initialLegacyPlan="yearly"
-              initialOrderId="ord_yearly_1"
-            />
-          </NextIntlClientProvider>
+          <BillingCheckoutView
+            initialPlanCode="PRO_YEARLY"
+            initialLegacyPlan="yearly"
+            initialOrderId="ord_yearly_1"
+          />
         </Provider>
       </AppRouterContext>,
     );
 
     // Left column: QR graphic & bank transfer details
-    await expect.element(page.getByLabelText(messages.Billing.qr_code_aria)).toBeVisible();
+    await expect.element(page.getByLabelText('Mã thanh toán VietQR')).toBeVisible();
     await expect.element(page.getByText('0123456789')).toBeVisible();
     await expect.element(page.getByText('GM-VIP-2026', { exact: true })).toBeVisible();
 
     // Right column: itemized price breakdown (original price, discount, VAT 10%, final price)
-    await expect
-      .element(page.getByText(messages.Billing.order_price_label, { exact: true }))
-      .toBeVisible();
-    await expect
-      .element(page.getByText(messages.Billing.order_discount_label, { exact: true }))
-      .toBeVisible();
+    await expect.element(page.getByText('Tiền gốc', { exact: true })).toBeVisible();
+    await expect.element(page.getByText('Mã giảm giá', { exact: true })).toBeVisible();
     await expect.element(page.getByText('Thuế VAT (10%)', { exact: true })).toBeVisible();
-    await expect
-      .element(page.getByText(messages.Billing.order_total_label, { exact: true }))
-      .toBeVisible();
+    await expect.element(page.getByText('Giá cuối cùng', { exact: true })).toBeVisible();
     await expect.element(page.getByText('VIP10', { exact: true })).toBeVisible();
     await expect.element(page.getByText('999.000đ', { exact: true }).first()).toBeVisible();
     await expect.element(page.getByText('-99.900đ', { exact: true })).toBeVisible();
@@ -213,9 +203,7 @@ describe(BillingCheckoutView, () => {
     await expect.element(page.getByText('989.010đ', { exact: true }).first()).toBeVisible();
 
     // Clicking "Nhập / đổi mã giảm giá" opens the voucher modal from the checkout screen
-    await page.getByRole('button', { name: messages.Billing.voucher_modal_change_btn }).click();
-    await expect
-      .element(page.getByRole('heading', { name: messages.Billing.voucher_modal_title }))
-      .toBeVisible();
+    await page.getByRole('button', { name: 'Nhập / đổi mã giảm giá' }).click();
+    await expect.element(page.getByRole('heading', { name: 'Nhập mã giảm giá' })).toBeVisible();
   });
 });

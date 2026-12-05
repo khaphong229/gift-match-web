@@ -7,7 +7,6 @@
  * - Hiển thị `bankAccountSnapshot` bất biến, lý do từ chối (`rejectReason`) và trục `timeline` đối soát.
  */
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, CoinBadge, EmptyState, InlineAlert, Toast } from '@/components/ui';
@@ -54,31 +53,30 @@ export const resolveWithdrawalStatusBadgeVariant = (status: WithdrawalStatus) =>
  * @returns Bank snapshot summary card.
  */
 const WithdrawalBankSnapshotCard = (props: { item: WithdrawalItemDto }) => {
-  const t = useTranslations('Wallet');
   const snapshot = props.item.bankAccountSnapshot;
 
   if (!snapshot) {
     return null;
   }
 
-  const bankName = snapshot.bankName ?? t('wd_snapshot_unknown_bank');
+  const bankName = snapshot.bankName ?? 'Tài khoản ngân hàng thụ hưởng';
   const binText = resolveBankBinDisplay(snapshot);
   const masked = snapshot.maskedAccount ?? `•••• ${snapshot.accountLast4 ?? snapshot.last4 ?? ''}`;
 
   return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-white p-4">
-      <p className="text-[11px] font-extrabold tracking-wider text-[#5B6170] uppercase">
-        {t('wd_detail_bank_heading')}
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
+      <p className="text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
+        Tài khoản nhận tiền (bản ghi cố định)
       </p>
       <div className="mt-2.5 flex items-center gap-3">
         <BankMonogramBadge bankName={bankName} />
         <div className="min-w-0">
-          <p className="text-sm font-extrabold text-[#1C1F26]">{bankName}</p>
-          <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#1C1F26]">
+          <p className="text-sm font-extrabold text-[#23272D]">{bankName}</p>
+          <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#23272D]">
             {masked}
           </p>
-          <p className="truncate text-xs font-medium text-[#5B6170]">
-            {snapshot.accountName ?? '—'} · {t('wd_bank_bin_badge', { bin: binText })}
+          <p className="truncate text-xs font-medium text-[#7D828A]">
+            {snapshot.accountName ?? '—'} · {`BIN ${binText}`}
           </p>
         </div>
       </div>
@@ -96,18 +94,18 @@ const WithdrawalBankSnapshotCard = (props: { item: WithdrawalItemDto }) => {
 const resolveTimelineDotClass = (status: string, isLatest: boolean): string => {
   const upper = status.trim().toUpperCase();
   if (upper === 'PAID') {
-    return 'bg-[#0E7C6B] ring-[#D6EFEA]';
+    return 'bg-[#15803D] ring-[#DCFCE7]';
   }
   if (upper === 'FAILED' || upper === 'REJECTED' || upper === 'AUTO_REJECTED') {
-    return 'bg-[#C2321F] ring-[#FCE6E3]';
+    return 'bg-[#C83E3B] ring-[#FCE6E3]';
   }
   if (isLatest) {
-    return 'bg-[#0E7C6B] ring-[#E2F1EE]';
+    return 'bg-[#EF6B5B] ring-[#FDE8E1]';
   }
   if (upper === 'PROCESSING_PAYOUT' || upper === 'APPROVED') {
     return 'bg-[#B36B00] ring-[#FBF1DF]';
   }
-  return 'bg-[#9A958C] ring-[#F3EFE8]';
+  return 'bg-[#7D828A] ring-[#FCF9F2]';
 };
 
 /**
@@ -116,71 +114,100 @@ const resolveTimelineDotClass = (status: string, isLatest: boolean): string => {
  * @param props - Timeline entries array from `GET /wallet/withdrawals/:id`.
  * @returns Vertical timeline list card.
  */
-const WithdrawalAuditTimeline = (props: { timeline: WithdrawalTimelineEntryDto[] }) => {
-  const t = useTranslations('Wallet');
-
-  return (
-    <div className="rounded-2xl border border-[#E2DED6] bg-white p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="text-xs font-extrabold tracking-wider text-[#5B6170] uppercase">
-          {t('wd_timeline_heading')}
-        </h4>
-        {props.timeline.length > 0 && (
-          <span className="rounded-full bg-[#F7F5F0] px-2.5 py-0.5 text-[11px] font-bold text-[#5B6170]">
-            {props.timeline.length}
-          </span>
-        )}
-      </div>
-
-      {props.timeline.length === 0 ? (
-        <p className="mt-3 text-xs font-medium text-[#5B6170]">{t('wd_timeline_empty')}</p>
-      ) : (
-        <ol className="mt-4 space-y-3">
-          {props.timeline.map((entry, index) => {
-            const isLatest = index === props.timeline.length - 1;
-            const itemKey = `${entry.at}-${entry.action}-${String(index)}`;
-            const titleText = formatWithdrawalTimelineActionVi(entry);
-            const noteText = formatWithdrawalTimelineNoteVi(entry.note);
-
-            return (
-              <li key={itemKey} className="relative flex gap-3.5">
-                <div className="flex flex-col items-center pt-1">
-                  <span
-                    className={`flex h-3 w-3 shrink-0 rounded-full ring-4 ${resolveTimelineDotClass(
-                      entry.status,
-                      isLatest,
-                    )}`}
-                  />
-                  {!isLatest && <span className="mt-1.5 w-0.5 flex-1 rounded-full bg-[#E5E0D6]" />}
-                </div>
-
-                <div
-                  className={`min-w-0 flex-1 rounded-2xl border px-3.5 py-2.5 transition-colors ${
-                    isLatest
-                      ? 'border-[#C7E4DD] bg-[#F4FAF8]/85'
-                      : 'border-[#EAE6DE] bg-[#FAF8F4]/70'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold text-[#1C1F26]">{titleText}</span>
-                    <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-[#5B6170] ring-1 ring-[#E5E0D6]">
-                      {formatDateTimeVi(entry.at)}
-                    </span>
-                  </div>
-
-                  {noteText && (
-                    <p className="mt-1.5 text-xs leading-relaxed font-medium text-[#4E5563]">
-                      {noteText}
-                    </p>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+const WithdrawalAuditTimeline = (props: { timeline: WithdrawalTimelineEntryDto[] }) => (
+  <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:p-5">
+    <div className="flex items-center justify-between gap-2">
+      <h4 className="text-xs font-extrabold tracking-wider text-[#7D828A] uppercase">
+        Tiến trình xử lý đơn rút
+      </h4>
+      {props.timeline.length > 0 && (
+        <span className="rounded-full bg-[#FCF9F2] px-2.5 py-0.5 text-[11px] font-bold text-[#7D828A]">
+          {props.timeline.length}
+        </span>
       )}
     </div>
-  );
+
+    {props.timeline.length === 0 ? (
+      <p className="mt-3 text-xs font-medium text-[#7D828A]">
+        Đơn rút mới khởi tạo, đang chờ cập nhật mốc xử lý tiếp theo.
+      </p>
+    ) : (
+      <ol className="mt-4 space-y-3">
+        {props.timeline.map((entry, index) => {
+          const isLatest = index === props.timeline.length - 1;
+          const itemKey = `${entry.at}-${entry.action}-${String(index)}`;
+          const titleText = formatWithdrawalTimelineActionVi(entry);
+          const noteText = formatWithdrawalTimelineNoteVi(entry.note);
+
+          return (
+            <li key={itemKey} className="relative flex gap-3.5">
+              <div className="flex flex-col items-center pt-1">
+                <span
+                  className={`flex h-3 w-3 shrink-0 rounded-full ring-4 ${resolveTimelineDotClass(
+                    entry.status,
+                    isLatest,
+                  )}`}
+                />
+                {!isLatest && <span className="mt-1.5 w-0.5 flex-1 rounded-full bg-[#ECE6DA]" />}
+              </div>
+
+              <div
+                className={`min-w-0 flex-1 rounded-2xl border px-3.5 py-2.5 transition-colors ${
+                  isLatest
+                    ? 'border-[#EF6B5B]/35 bg-[#FDE8E1]/35'
+                    : 'border-[#ECE6DA] bg-[#FCF9F2]/70'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-extrabold text-[#23272D]">{titleText}</span>
+                  <span className="rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-[#7D828A] ring-1 ring-[#ECE6DA]">
+                    {formatDateTimeVi(entry.at)}
+                  </span>
+                </div>
+
+                {noteText && (
+                  <p className="mt-1.5 text-xs leading-relaxed font-medium text-[#7D828A]">
+                    {noteText}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    )}
+  </div>
+);
+
+/**
+ * Maps a withdrawal status to its Vietnamese label.
+ *
+ * @param status - Withdrawal order status code.
+ * @returns Vietnamese display label for the status.
+ */
+const resolveStatusLabel = (status: WithdrawalStatus): string => {
+  if (status === 'PENDING') {
+    return 'Chờ duyệt';
+  }
+  if (status === 'APPROVED') {
+    return 'Đã duyệt';
+  }
+  if (status === 'PROCESSING_PAYOUT') {
+    return 'Đang chuyển khoản';
+  }
+  if (status === 'PAID') {
+    return 'Đã chi trả';
+  }
+  if (status === 'REJECTED') {
+    return 'Từ chối';
+  }
+  if (status === 'AUTO_REJECTED') {
+    return 'Tự động từ chối';
+  }
+  if (status === 'FAILED') {
+    return 'Chi trả lỗi';
+  }
+  return 'Đã hủy';
 };
 
 /**
@@ -221,104 +248,82 @@ const WithdrawalDetailSummaryCard = (props: {
   statusLabel: string;
   effectivePayoutMethod: 'AUTO' | 'MANUAL' | null;
   payoutMethodDisplay: string | null;
-}) => {
-  const t = useTranslations('Wallet');
-
-  return (
-    <div className="rounded-3xl border border-[#E2DED6] bg-[#FAF8F4] p-4.5 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2DED6] pb-3.5">
-        <div>
-          <p className="font-mono text-xs font-extrabold text-[#1C1F26]">#{props.orderId}</p>
-          <p className="mt-0.5 text-xs font-medium text-[#5B6170]">
-            {t('wd_created_at_label', {
-              date: formatDateTimeVi(props.withdrawal.createdAt),
-            })}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge
-            variant={props.withdrawal.coinLocked ? 'warning' : 'neutral'}
-            icon={<AppIcon name="lock" size={11} />}
-          >
-            {props.withdrawal.coinLocked ? t('wd_coin_locked_badge') : t('wd_coin_unlocked_badge')}
-          </Badge>
-          <Badge variant={resolveWithdrawalStatusBadgeVariant(props.withdrawal.status)}>
-            {props.statusLabel}
-          </Badge>
-        </div>
+}) => (
+  <div className="rounded-3xl border border-[#ECE6DA] bg-[#FCF9F2] p-4.5 sm:p-5">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ECE6DA] pb-3.5">
+      <div>
+        <p className="font-mono text-xs font-extrabold text-[#23272D]">#{props.orderId}</p>
+        <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
+          {`Tạo lúc ${formatDateTimeVi(props.withdrawal.createdAt)}`}
+        </p>
       </div>
 
-      <div className="mt-3.5 space-y-2.5 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_coins_label')}</span>
-          <CoinBadge amount={props.withdrawal.coinAmount} size="sm" />
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_gross_label')}</span>
-          <span className="font-semibold text-[#1C1F26]">
-            {formatCurrencyVnd(props.withdrawal.grossVnd)}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[#5B6170]">{t('wd_quote_fee_label')}</span>
-          <span className="font-semibold text-[#C2321F]">
-            −{formatCurrencyVnd(props.withdrawal.feeVnd)}
-          </span>
-        </div>
-
-        {props.payoutMethodDisplay && (
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-medium text-[#5B6170]">{t('wd_payout_method_label')}</span>
-            <Badge variant={props.effectivePayoutMethod === 'MANUAL' ? 'primary' : 'neutral'}>
-              {props.payoutMethodDisplay}
-            </Badge>
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#B5DAC3] bg-[#E2F1EE]/80 px-3.5 py-2.5">
-          <span className="text-sm font-extrabold text-[#153F2D]">{t('wd_quote_net_label')}</span>
-          <span className="text-lg font-black text-[#0E7C6B]">
-            {formatCurrencyVnd(props.withdrawal.netVnd)}
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[#5B6170]">
-        {props.withdrawal.pendingExpireAt && props.withdrawal.status === 'PENDING' && (
-          <span>
-            {t('wd_pending_expire_label', {
-              date: formatDateTimeVi(props.withdrawal.pendingExpireAt),
-            })}
-          </span>
-        )}
-        {props.withdrawal.reviewedAt && (
-          <span>
-            {t('wd_reviewed_at_label', {
-              date: formatDateTimeVi(props.withdrawal.reviewedAt),
-            })}
-          </span>
-        )}
-        {props.withdrawal.paidAt && (
-          <span>
-            {t('wd_paid_at_label', {
-              date: formatDateTimeVi(props.withdrawal.paidAt),
-            })}
-          </span>
-        )}
-        {props.withdrawal.completedAt && !props.withdrawal.paidAt && (
-          <span>
-            {t('wd_completed_at_label', {
-              date: formatDateTimeVi(props.withdrawal.completedAt),
-            })}
-          </span>
-        )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge
+          variant={props.withdrawal.coinLocked ? 'warning' : 'neutral'}
+          icon={<AppIcon name="lock" size={11} />}
+        >
+          {props.withdrawal.coinLocked ? 'Đang khóa xu' : 'Đã giải tỏa xu'}
+        </Badge>
+        <Badge variant={resolveWithdrawalStatusBadgeVariant(props.withdrawal.status)}>
+          {props.statusLabel}
+        </Badge>
       </div>
     </div>
-  );
-};
+
+    <div className="mt-3.5 space-y-2.5 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-[#7D828A]">Số xu quy đổi</span>
+        <CoinBadge amount={props.withdrawal.coinAmount} size="sm" />
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-[#7D828A]">Thành tiền trước phí</span>
+        <span className="font-semibold text-[#23272D]">
+          {formatCurrencyVnd(props.withdrawal.grossVnd)}
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-medium text-[#7D828A]">Phí xử lý chi trả</span>
+        <span className="font-semibold text-[#C83E3B]">
+          −{formatCurrencyVnd(props.withdrawal.feeVnd)}
+        </span>
+      </div>
+
+      {props.payoutMethodDisplay && (
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-medium text-[#7D828A]">Phương thức chuyển khoản</span>
+          <Badge variant={props.effectivePayoutMethod === 'MANUAL' ? 'primary' : 'neutral'}>
+            {props.payoutMethodDisplay}
+          </Badge>
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FDE8E1]/80 px-3.5 py-2.5">
+        <span className="text-sm font-extrabold text-[#15803D]">Số tiền thực nhận</span>
+        <span className="text-lg font-black text-[#EF6B5B]">
+          {formatCurrencyVnd(props.withdrawal.netVnd)}
+        </span>
+      </div>
+    </div>
+
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[#7D828A]">
+      {props.withdrawal.pendingExpireAt && props.withdrawal.status === 'PENDING' && (
+        <span>{`Hạn duyệt dự kiến: ${formatDateTimeVi(props.withdrawal.pendingExpireAt)}`}</span>
+      )}
+      {props.withdrawal.reviewedAt && (
+        <span>{`Duyệt lúc: ${formatDateTimeVi(props.withdrawal.reviewedAt)}`}</span>
+      )}
+      {props.withdrawal.paidAt && (
+        <span>{`Thanh toán lúc: ${formatDateTimeVi(props.withdrawal.paidAt)}`}</span>
+      )}
+      {props.withdrawal.completedAt && !props.withdrawal.paidAt && (
+        <span>{`Hoàn tất: ${formatDateTimeVi(props.withdrawal.completedAt)}`}</span>
+      )}
+    </div>
+  </div>
+);
 
 /**
  * Renders the complete detail & timeline step for a single withdrawal order (`GET /wallet/withdrawals/:id`).
@@ -334,29 +339,14 @@ export const WithdrawalTimelineDetailStep = (props: {
   onRetry: () => void;
   onDismissError?: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const [dismissedCreatedId, setDismissedCreatedId] = useState<string | null>(null);
-
-  const resolveStatusLabel = (status: WithdrawalStatus): string => {
-    const labelMap: Record<WithdrawalStatus, string> = {
-      PENDING: t('wd_status_pending'),
-      APPROVED: t('wd_status_approved'),
-      PROCESSING_PAYOUT: t('wd_status_processing_payout'),
-      PAID: t('wd_status_paid'),
-      REJECTED: t('wd_status_rejected'),
-      AUTO_REJECTED: t('wd_status_auto_rejected'),
-      FAILED: t('wd_status_failed'),
-      CANCELLED: t('wd_status_cancelled'),
-    };
-    return labelMap[status];
-  };
 
   if (props.isLoading && !props.withdrawal) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
-        <div className="h-36 animate-pulse rounded-3xl bg-[#EFECE6]" />
-        <div className="h-24 animate-pulse rounded-2xl bg-[#EFECE6]" />
-        <div className="h-40 animate-pulse rounded-2xl bg-[#EFECE6]" />
+        <div className="h-36 animate-pulse rounded-3xl bg-[#F3EFE6]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-[#F3EFE6]" />
+        <div className="h-40 animate-pulse rounded-2xl bg-[#F3EFE6]" />
       </div>
     );
   }
@@ -367,18 +357,18 @@ export const WithdrawalTimelineDetailStep = (props: {
         <Toast
           isOpen={Boolean(props.errorMessage)}
           variant="error"
-          title={t('wd_detail_err_title')}
+          title="Không thể đồng bộ chi tiết đơn rút"
           message={props.errorMessage ?? ''}
-          actionLabel={t('ref_retry_action')}
+          actionLabel="Tải lại"
           onActionClick={props.onRetry}
           onClose={props.onDismissError}
         />
         <EmptyState
           mascotVariant="empty"
           mascotSize={80}
-          title={t('wd_detail_empty_title')}
-          description={t('wd_detail_empty_desc')}
-          actionLabel={t('ref_retry_action')}
+          title="Không tìm thấy thông tin đơn rút tiền"
+          description="Đơn rút tiền này không tồn tại hoặc chưa thể tải dữ liệu."
+          actionLabel="Tải lại"
           onActionClick={props.onRetry}
         />
       </div>
@@ -388,8 +378,8 @@ export const WithdrawalTimelineDetailStep = (props: {
   const orderId = props.withdrawal.withdrawalId || props.withdrawal.id;
   const payoutDisplay = resolveUserPayoutMethodDisplay(
     props.withdrawal,
-    t('wd_payout_method_auto'),
-    t('wd_payout_method_manual'),
+    'Tự động (payOS)',
+    'Thủ công',
   );
   const formattedRejectReason = formatWithdrawalTimelineNoteVi(props.withdrawal.rejectReason);
 
@@ -398,11 +388,8 @@ export const WithdrawalTimelineDetailStep = (props: {
       <Toast
         isOpen={Boolean(props.justCreated) && dismissedCreatedId !== orderId}
         variant="success"
-        title={t('wd_created_banner_title')}
-        message={t('wd_created_banner_desc', {
-          coins: formatCoinAmount(props.withdrawal.coinAmount),
-          netVnd: formatCurrencyVnd(props.withdrawal.netVnd),
-        })}
+        title="Đã ghi nhận yêu cầu rút tiền"
+        message={`Hệ thống đã tạm khóa ${formatCoinAmount(props.withdrawal.coinAmount)} xu để đối soát và chi trả ${formatCurrencyVnd(props.withdrawal.netVnd)} về ngân hàng của bạn.`}
         onClose={() => {
           setDismissedCreatedId(orderId);
         }}
@@ -411,9 +398,9 @@ export const WithdrawalTimelineDetailStep = (props: {
       <Toast
         isOpen={Boolean(props.errorMessage)}
         variant="error"
-        title={t('wd_detail_err_title')}
+        title="Không thể đồng bộ chi tiết đơn rút"
         message={props.errorMessage ?? ''}
-        actionLabel={t('ref_retry_action')}
+        actionLabel="Tải lại"
         onActionClick={props.onRetry}
         onClose={props.onDismissError}
       />
@@ -421,18 +408,15 @@ export const WithdrawalTimelineDetailStep = (props: {
       {props.withdrawal.status === 'PAID' && (
         <InlineAlert
           variant="success"
-          title={t('wd_paid_success_title')}
-          message={t('wd_paid_success_desc', {
-            netVnd: formatCurrencyVnd(props.withdrawal.netVnd),
-            method: payoutDisplay.displayLabel ?? t('wd_payout_method_auto'),
-          })}
+          title="Thanh toán thành công"
+          message={`Đã chuyển ${formatCurrencyVnd(props.withdrawal.netVnd)} về tài khoản nhận tiền của bạn (${payoutDisplay.displayLabel ?? 'Tự động (payOS)'}).`}
         />
       )}
 
       {formattedRejectReason && (
         <InlineAlert
           variant="error"
-          title={t('wd_reject_reason_title')}
+          title="Lý do từ chối / hoàn xu"
           message={formattedRejectReason}
         />
       )}
@@ -440,10 +424,8 @@ export const WithdrawalTimelineDetailStep = (props: {
       {props.withdrawal.status === 'FAILED' && !props.withdrawal.coinLocked && (
         <InlineAlert
           variant="warning"
-          title={t('wd_failed_refund_title')}
-          message={t('wd_failed_refund_desc', {
-            coins: formatCoinAmount(props.withdrawal.coinAmount),
-          })}
+          title="Giao dịch chi hộ thất bại — đã hoàn xu"
+          message={`Hệ thống không thể chuyển khoản và đã hoàn lại ${formatCoinAmount(props.withdrawal.coinAmount)} Gift Coin về số dư khả dụng của bạn.`}
         />
       )}
 

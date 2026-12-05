@@ -2,7 +2,7 @@
 
 /**
  * Hộp thoại độc lập Quản lý & Thêm Tài khoản Ngân hàng Thụ hưởng (`BankAccountsManagerModal`)
- * mở trực tiếp từ menu tài khoản (`UserHeader`) hoặc trang Hồ sơ tài khoản (`/dashboard/user-profile`),
+ * mở trực tiếp từ menu tài khoản (`UserHeader`) hoặc trang Hồ sơ tài khoản (`/tai-khoan`),
  * kết nối trực tiếp bộ API `SVC-5`:
  * - `GET /wallet/bank-accounts`
  * - `GET /wallet/bank-accounts/supported-banks`
@@ -11,7 +11,6 @@
  */
 
 import { isFulfilled } from '@reduxjs/toolkit';
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
@@ -50,7 +49,6 @@ export const BankAccountsManagerModal = (props: {
   initialMode?: 'list' | 'form';
   onClose: () => void;
 }) => {
-  const t = useTranslations('Wallet');
   const dispatch = useAppDispatch();
 
   const bankAccounts = useAppSelector((state) => state.withdrawal.bankAccounts);
@@ -134,14 +132,14 @@ export const BankAccountsManagerModal = (props: {
       <Link
         href="/vi-xu?modal=withdrawal"
         onClick={handleCloseModal}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DAD6CE] bg-transparent px-3.5 text-xs font-semibold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-transparent px-3.5 text-xs font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
       >
         <AppIcon name="bag" size={15} />
-        <span>{t('wd_bank_go_withdraw_btn')}</span>
+        <span>Đi tới rút tiền</span>
       </Link>
 
       <Button variant="ghost" size="sm" onClick={handleCloseModal}>
-        {t('slot_close_action')}
+        Quay lại Ví Gift Coin
       </Button>
     </div>
   );
@@ -158,18 +156,22 @@ export const BankAccountsManagerModal = (props: {
             }
           : undefined
       }
-      backLabel={isFormMode ? t('wd_bank_back_to_list') : undefined}
+      backLabel={isFormMode ? 'Danh sách ngân hàng' : undefined}
       size="lg"
-      title={isFormMode ? t('wd_step_add_bank_title') : t('wd_bank_manager_title')}
-      subtitle={isFormMode ? t('wd_step_add_bank_subtitle') : t('wd_bank_manager_subtitle')}
+      title={isFormMode ? 'Thêm tài khoản ngân hàng nhận tiền' : 'Quản lý tài khoản ngân hàng'}
+      subtitle={
+        isFormMode
+          ? 'Nhập chính xác thông tin thụ hưởng để hệ thống chuyển khoản chi trả.'
+          : 'Liên kết, kiểm tra trạng thái xác minh và quản lý tài khoản ngân hàng thụ hưởng của bạn.'
+      }
       footer={modalFooter}
     >
       <div className="flex flex-col gap-4">
         <Toast
           isOpen={!isFormMode && successKind === 'added'}
           variant="success"
-          title={t('wd_bank_added_success_title')}
-          message={t('wd_bank_added_success_desc')}
+          title="Đã thêm tài khoản ngân hàng!"
+          message="Tài khoản thụ hưởng mới đã được lưu an toàn và sẵn sàng sử dụng."
           onClose={() => {
             setSuccessKind(null);
           }}
@@ -178,8 +180,8 @@ export const BankAccountsManagerModal = (props: {
         <Toast
           isOpen={!isFormMode && successKind === 'removed'}
           variant="info"
-          title={t('wd_bank_removed_success_title')}
-          message={t('wd_bank_removed_success_desc')}
+          title="Đã gỡ tài khoản ngân hàng"
+          message="Tài khoản đã được ngừng sử dụng. Lịch sử rút tiền trước đó vẫn được bảo toàn."
           onClose={() => {
             setSuccessKind(null);
           }}
@@ -188,8 +190,8 @@ export const BankAccountsManagerModal = (props: {
         <Toast
           isOpen={!isFormMode && successKind === 'deleted'}
           variant="success"
-          title={t('wd_bank_deleted_success_title')}
-          message={t('wd_bank_deleted_success_desc')}
+          title="Đã xóa vĩnh viễn tài khoản ngân hàng"
+          message="Tài khoản ngân hàng đã ngừng dùng đã được xóa vĩnh viễn khỏi hồ sơ của bạn."
           onClose={() => {
             setSuccessKind(null);
           }}

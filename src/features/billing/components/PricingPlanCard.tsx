@@ -4,12 +4,11 @@
  * PricingPlanCard — Thẻ hiển thị từng gói thành viên (FREE / PLUS / PRO) từ SVC-5.
  *
  * Tuân thủ thiết kế V1-Premium.html kết hợp dữ liệu thực tế từ `SubscriptionPlanDto`:
- * - Nổi bật gói đề xuất (PLUS) trên nền tím indigo (#4F5BD5) và nút CTA màu mint (#CFE8D8)
+ * - Nổi bật gói đề xuất (PLUS) trên nền tím indigo (#4F5BD5) và nút CTA màu mint (#ECFDF5)
  * - Hiển thị hạn mức hồ sơ người nhận, lượt quay miễn phí mỗi ngày và Gift Coin thưởng
  * - Hỗ trợ cả 2 thao tác: Nâng cấp gói trả phí (/thanh-toan?planCode=...) và Dùng thử miễn phí (Modal)
  */
 
-import { useTranslations } from 'next-intl';
 import { AppIcon, CheckIcon } from '@/components/icons';
 import { Badge, CoinBadge } from '@/components/ui';
 import type { SubscriptionPlanDto, SubscriptionTier } from '@/features/billing/types';
@@ -123,12 +122,12 @@ const resolvePrimaryButtonClass = (options: {
   isHighlighted: boolean;
 }): string => {
   if (options.isDisabled) {
-    return 'cursor-not-allowed border-2 border-[#E2DED6] bg-[#EFECE6] text-[#5B6170]';
+    return 'cursor-not-allowed border-2 border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A]';
   }
   if (options.isHighlighted) {
-    return 'cursor-pointer border border-[#DAD6CE] bg-[#CFE8D8] text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] hover:bg-[#BFE0CB] active:scale-[0.98]';
+    return 'cursor-pointer border border-[#EF6B5B] bg-[#EF6B5B] text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(239,107,91,0.2)] hover:bg-[#D95D4C] active:scale-[0.98]';
   }
-  return 'cursor-pointer border border-[#0E7C6B] bg-[#0E7C6B] text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] hover:bg-[#0A5F52] active:scale-[0.98]';
+  return 'cursor-pointer border border-[#EF6B5B] bg-[#EF6B5B] text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] hover:bg-[#D95D4C] active:scale-[0.98]';
 };
 
 /**
@@ -192,62 +191,59 @@ export const PricingPlanCard = (props: {
   onUpgradePlan: (plan: SubscriptionPlanDto) => void;
   onOpenTrial: (plan: SubscriptionPlanDto) => void;
 }) => {
-  const t = useTranslations('Billing');
   const isFreePlan = props.plan.tier === 'FREE' || props.plan.price <= 0;
   const isUpgradeDisabled = props.isCurrentPlan || isFreePlan;
   const showTrialButton = props.canStartTrial && !isUpgradeDisabled;
 
   const periodLabel = resolvePeriodLabel(props.plan.billingCycleDays, props.plan.tier, {
-    month: t('period_month'),
-    year: t('period_year'),
-    customDays: t('period_days', { days: props.plan.billingCycleDays }),
+    month: '/tháng',
+    year: '/năm',
+    customDays: `/${props.plan.billingCycleDays} ngày`,
   });
 
   const featureItems = buildPlanFeatureItems({
     plan: props.plan,
     labels: {
-      recipientsUnlimited: t('feat_recipients_unlimited'),
-      recipientsCount: t('feat_max_recipients', { count: props.plan.features.maxRecipients }),
-      dailySpins: t('feat_daily_spins', { count: props.plan.features.dailyFreeSpins }),
-      bonusCoins: t('feat_bonus_coins', {
-        coins: formatCoinAmount(props.plan.features.bonusCoins),
-      }),
-      noBonusCoins: t('feat_no_bonus_coins'),
-      adFree: t('feat_ad_free'),
-      adSupported: t('feat_ad_supported'),
-      aiDeep: t('feat_ai_deep'),
-      prioritySupport: t('feat_priority_support'),
+      recipientsUnlimited: 'Hồ sơ người nhận không giới hạn',
+      recipientsCount: `Tối đa ${props.plan.features.maxRecipients} hồ sơ người nhận quà`,
+      dailySpins: `${props.plan.features.dailyFreeSpins} lượt Vòng quay may mắn miễn phí/ngày`,
+      bonusCoins: `Tặng thêm ${formatCoinAmount(props.plan.features.bonusCoins)} Gift Coin mỗi chu kỳ`,
+      noBonusCoins: 'Nhận Gift Coin qua nhiệm vụ hằng ngày',
+      adFree: 'Trải nghiệm không quảng cáo',
+      adSupported: 'Có hiển thị quảng cáo',
+      aiDeep: 'Gợi ý AI chuyên sâu theo lịch sử tặng quà',
+      prioritySupport: 'Ưu tiên hỗ trợ thành viên VIP',
     },
   });
 
-  let primaryCtaLabel = t('cta_upgrade_plan');
+  let primaryCtaLabel = 'Nâng cấp gói này';
   if (props.isCurrentPlan) {
-    primaryCtaLabel = t('cta_current_plan');
+    primaryCtaLabel = 'Đang dùng';
   } else if (isFreePlan) {
-    primaryCtaLabel = t('plan_free_name');
+    primaryCtaLabel = 'Miễn phí';
   }
 
   const cardSurfaceClass = props.isHighlighted
-    ? 'bg-[#4F5BD5] text-white shadow-[0_12px_32px_rgba(28,31,38,0.12)]'
-    : 'bg-white text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]';
-  const primaryTextClass = props.isHighlighted ? 'text-white' : 'text-[#1C1F26]';
-  const mutedTextClass = props.isHighlighted ? 'text-[#DCE2F5]' : 'text-[#5B6170]';
-  const checkIconClass = props.isHighlighted ? 'text-[#CFE8D8]' : 'text-[#2E6B45]';
+    ? 'border-2 border-[#EF6B5B] bg-white text-[#23272D] shadow-[0_14px_34px_rgba(239,107,91,0.12)]'
+    : 'border border-[#ECE6DA] bg-white text-[#23272D] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]';
+  const primaryTextClass = 'text-[#23272D]';
+  const mutedTextClass = 'text-[#7D828A]';
+  const checkIconClass = props.isHighlighted ? 'text-[#EF6B5B]' : 'text-[#15803D]';
   const trialButtonClass = props.isHighlighted
-    ? 'border-white/35 bg-white/12 text-white hover:bg-white/20'
-    : 'border-[#DAD6CE] bg-[#F7F5F0] text-[#0E7C6B] hover:bg-[#E2F1EE]';
+    ? 'border-[#ECE6DA] bg-[#FDE8E1] text-[#D95D4C] hover:bg-[#FAD6CB]'
+    : 'border-[#ECE6DA] bg-[#FCF9F2] text-[#EF6B5B] hover:bg-[#FDE8E1]';
 
   return (
     <div
-      className={`relative flex min-w-0 flex-col gap-4 rounded-[32px] border border-[#DAD6CE] p-7 transition-transform sm:p-8 lg:p-9 ${cardSurfaceClass}`}
+      className={`relative flex min-w-0 flex-col gap-4 rounded-[32px] p-7 transition-transform sm:p-8 lg:p-9 ${cardSurfaceClass}`}
     >
       <PlanRibbonBadge
         isCurrentPlan={props.isCurrentPlan}
         isHighlighted={props.isHighlighted}
         tier={props.plan.tier}
-        currentLabel={t('cta_current_plan')}
-        popularLabel={t('badge_popular_plan')}
-        vipLabel={t('badge_vip_plan')}
+        currentLabel="Đang dùng"
+        popularLabel="Phổ biến nhất"
+        vipLabel="Đặc quyền tối đa"
       />
 
       <div className="flex items-center justify-between gap-2">
@@ -273,7 +269,7 @@ export const PricingPlanCard = (props: {
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-2">
           <span
-            className={`text-[42px] leading-[50px] font-extrabold sm:text-[48px] sm:leading-[56px] ${primaryTextClass}`}
+            className={`text-[42px] leading-[50px] font-extrabold tabular-nums sm:text-[48px] sm:leading-[56px] ${primaryTextClass}`}
           >
             {formatCurrencyVnd(props.plan.price)}
           </span>
@@ -285,9 +281,7 @@ export const PricingPlanCard = (props: {
         </div>
         {!isFreePlan && (
           <span className={`text-xs font-medium sm:text-[13px] ${mutedTextClass}`}>
-            {t('plan_price_excl_vat', {
-              percent: Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100),
-            })}
+            {`Chưa gồm ${Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100)}% thuế VAT`}
           </span>
         )}
       </div>
@@ -337,7 +331,7 @@ export const PricingPlanCard = (props: {
             className={`inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 text-sm font-bold transition-colors ${trialButtonClass}`}
           >
             <AppIcon name="sparkle" size={16} />
-            <span>{t('cta_start_trial')}</span>
+            <span>Dùng thử miễn phí</span>
           </button>
         )}
       </div>

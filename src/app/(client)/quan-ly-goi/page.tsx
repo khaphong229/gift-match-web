@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import { UserLayout } from '@/components/user';
 import { SubscriptionManageView } from '@/features/billing/components';
 
@@ -8,12 +7,11 @@ import { SubscriptionManageView } from '@/features/billing/components';
  *
  * @returns Cấu hình tiêu đề và mô tả trang Quản lý gói theo ngôn ngữ hiện tại.
  */
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('SubscriptionManagePage');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Quản lý gói & gia hạn — GiftMatch',
+    description:
+      'Theo dõi gói thành viên hiện tại, cài đặt tự động gia hạn và lịch sử giao dịch trên GiftMatch.',
   };
 }
 

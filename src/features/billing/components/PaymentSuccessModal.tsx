@@ -7,7 +7,6 @@
  * (tuyệt đối không mở dựa trên query string của `returnUrl`).
  */
 
-import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { CheckIcon, GigiMascot } from '@/components/icons';
 import { Badge, InlineAlert, Modal } from '@/components/ui';
@@ -85,35 +84,27 @@ export const PaymentSuccessModal = (props: {
   onClose: () => void;
   onManageSubscription?: () => void;
 }) => {
-  const t = useTranslations('Billing');
-
   if (!props.summary) {
     return null;
   }
 
   const cycleLabel = resolveBillingCycleLabel(props.summary.billingCycleDays, {
-    yearly: t('compare_cycle_365_days'),
-    monthly: t('compare_cycle_30_days'),
-    customDays: t('compare_cycle_days', { days: props.summary.billingCycleDays }),
+    yearly: '365 ngày / năm',
+    monthly: '30 ngày / tháng',
+    customDays: `${props.summary.billingCycleDays} ngày`,
   });
 
-  const renewalPolicyNote = t('success_manual_renew_note');
+  const renewalPolicyNote = 'không tự động trừ tiền (nhắc gia hạn trước 3 ngày)';
 
   const perkItems = buildSuccessPerkList({
     summary: props.summary,
     labels: {
-      recipientsUnlimited: t('feat_recipients_unlimited'),
-      recipientsCount: t('feat_max_recipients', {
-        count: props.summary.features.maxRecipients,
-      }),
-      dailySpins: t('feat_daily_spins', {
-        count: props.summary.features.dailyFreeSpins,
-      }),
-      bonusCoins: t('feat_bonus_coins', {
-        coins: formatCoinAmount(props.summary.features.bonusCoins),
-      }),
-      adFree: t('feat_ad_free'),
-      prioritySupport: t('feat_priority_support'),
+      recipientsUnlimited: 'Hồ sơ người nhận không giới hạn',
+      recipientsCount: `Tối đa ${props.summary.features.maxRecipients} hồ sơ người nhận quà`,
+      dailySpins: `${props.summary.features.dailyFreeSpins} lượt Vòng quay may mắn miễn phí/ngày`,
+      bonusCoins: `Tặng thêm ${formatCoinAmount(props.summary.features.bonusCoins)} Gift Coin mỗi chu kỳ`,
+      adFree: 'Trải nghiệm không quảng cáo',
+      prioritySupport: 'Ưu tiên hỗ trợ thành viên VIP',
     },
   });
 
@@ -124,56 +115,46 @@ export const PaymentSuccessModal = (props: {
           <GigiMascot variant="happy" size={132} className="shrink-0" />
 
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-extrabold tracking-[0.12em] text-[#0E7C6B] uppercase">
-              {t('success_eyebrow')}
+            <span className="text-xs font-extrabold tracking-[0.12em] text-[#EF6B5B] uppercase">
+              THANH TOÁN THÀNH CÔNG
             </span>
             <Badge variant="success">{props.summary.tier}</Badge>
           </div>
 
-          <h2 className="text-2xl font-extrabold tracking-tight text-[#1C1F26] sm:text-[28px] sm:leading-9">
-            {t('success_heading', { planName: props.summary.planName })}
+          <h2 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-[28px] sm:leading-9">
+            {`Chào mừng bạn đến với ${props.summary.planName}!`}
           </h2>
 
-          <p className="text-sm font-medium text-[#5B6170]">
+          <p className="text-sm font-medium text-[#7D828A]">
             {props.summary.expiresAt
-              ? t('success_meta_with_expiry', {
-                  cycle: cycleLabel,
-                  expiresAt: formatDateTimeVi(props.summary.expiresAt),
-                  autoRenew: renewalPolicyNote,
-                })
-              : t('success_meta_without_expiry', {
-                  cycle: cycleLabel,
-                  autoRenew: renewalPolicyNote,
-                })}
+              ? `Chu kỳ ${cycleLabel} · hiệu lực đến ${formatDateTimeVi(props.summary.expiresAt)} · tự động gia hạn: ${renewalPolicyNote}`
+              : `Chu kỳ ${cycleLabel} · tự động gia hạn: ${renewalPolicyNote}`}
           </p>
         </div>
 
         {props.summary.isPendingSync && (
           <InlineAlert
             variant="info"
-            title={t('sync_pending_title')}
-            message={t('sync_pending_desc')}
+            title="Quyền lợi gói đang được đồng bộ"
+            message="Hệ thống đã ghi nhận gói mới và đang cập nhật hạn mức sang tài khoản của bạn trong giây lát."
           />
         )}
 
-        <ul className="flex flex-col gap-2.5 rounded-2xl bg-[#F7F5F0] p-4">
+        <ul className="flex flex-col gap-2.5 rounded-2xl bg-[#FCF9F2] p-4">
           {perkItems.map((perk) => (
             <li
               key={perk}
-              className="flex items-center gap-2.5 text-sm font-semibold text-[#1C1F26]"
+              className="flex items-center gap-2.5 text-sm font-semibold text-[#23272D]"
             >
-              <CheckIcon size={18} className="shrink-0 text-[#0E7C6B]" />
+              <CheckIcon size={18} className="shrink-0 text-[#EF6B5B]" />
               <span>{perk}</span>
             </li>
           ))}
         </ul>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#5B6170] sm:text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#7D828A] sm:text-sm">
           <span>
-            {t('success_order_summary', {
-              code: props.summary.orderCode,
-              amount: formatCurrencyVnd(props.summary.amount),
-            })}
+            {`Mã đơn ${props.summary.orderCode} · ${formatCurrencyVnd(props.summary.amount)}`}
           </span>
           {props.summary.paidAt && <span>{formatDateTimeVi(props.summary.paidAt)}</span>}
         </div>
@@ -183,26 +164,26 @@ export const PaymentSuccessModal = (props: {
             <button
               type="button"
               onClick={props.onManageSubscription}
-              className="inline-flex h-11.5 cursor-pointer items-center justify-center rounded-full border border-[#C9C5BD] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+              className="inline-flex h-11.5 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
             >
-              {t('success_cta_manage')}
+              Quản lý gói
             </button>
           ) : (
             <Link
               href="/quan-ly-goi"
               onClick={props.onClose}
-              className="inline-flex h-11.5 items-center justify-center rounded-full border border-[#C9C5BD] bg-white px-5 text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+              className="inline-flex h-11.5 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
             >
-              {t('success_cta_manage')}
+              Quản lý gói
             </Link>
           )}
 
           <Link
             href="/trang-chu"
             onClick={props.onClose}
-            className="inline-flex h-11.5 items-center justify-center rounded-full bg-[#0E7C6B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0A5F52]"
+            className="inline-flex h-11.5 items-center justify-center rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
           >
-            {t('success_cta_start')}
+            Bắt đầu dùng
           </Link>
         </div>
       </div>

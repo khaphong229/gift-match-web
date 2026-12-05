@@ -4,6 +4,9 @@ export type { AppIconName, AppIconProps } from './AppIcon';
 export { FeatureIcon } from './FeatureIcon';
 export type { FeatureIconName, FeatureIconProps } from './FeatureIcon';
 
+export { GiftIllustration } from './GiftIllustration';
+export type { GiftIllustrationName, GiftIllustrationProps } from './GiftIllustration';
+
 export { GigiMascot } from './GigiMascot';
 export type { GigiMascotProps, GigiVariant } from './GigiMascot';
 

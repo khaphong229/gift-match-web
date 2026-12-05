@@ -1,126 +1,118 @@
-import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { GigiMark } from '@/components/icons';
-import { Link } from '@/libs/I18nNavigation';
 
 // Dark theme footer for the unauthenticated landing page matching Main-xepf.html.
-export const LandingFooter = (props: { className?: string }) => {
-  const t = useTranslations('LandingPage');
-
-  return (
-    <footer
-      id="business"
-      className={`border-t border-white/10 bg-[#1C1F26] text-white ${props.className ?? ''}`}
-    >
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-6 py-12 sm:px-12 md:flex-row md:items-start md:justify-between lg:px-20 lg:py-16">
-        {/* Brand Information */}
-        <div className="flex max-w-[360px] flex-col gap-3">
-          <div className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-white">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1">
-              <GigiMark size={28} />
-            </div>
-            <span>{t('brand_name')}</span>
+export const LandingFooter = (props: { className?: string }) => (
+  <footer
+    id="business"
+    className={`border-t border-[#ECE6DA] bg-white text-[#23272D] ${props.className ?? ''}`}
+  >
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-6 py-12 sm:px-12 md:flex-row md:items-start md:justify-between lg:px-20 lg:py-16">
+      {/* Brand Information */}
+      <div className="flex max-w-[360px] flex-col gap-3">
+        <div className="flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[#23272D]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-1">
+            <GigiMark size={28} />
           </div>
-          <p className="text-xs leading-relaxed text-[#A9AEB8] sm:text-sm">
-            {t('footer_brand_desc')}
-          </p>
+          <span>
+            Gift<span className="text-[#EF6B5B]">Match</span>
+          </span>
+        </div>
+        <p className="text-xs leading-relaxed text-[#7D828A] sm:text-sm">
+          Gợi ý quà tặng phù hợp và có ý nghĩa. Gift Coin không quy đổi ra tiền mặt. Giá & tồn kho
+          lấy từ sàn đối tác.
+        </p>
+      </div>
+
+      {/* Navigation Link Columns */}
+      <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-14">
+        {/* Column 1: Sản phẩm */}
+        <div className="flex flex-col gap-3">
+          <b className="text-sm font-bold tracking-wider text-[#23272D] uppercase">Sản phẩm</b>
+          <Link
+            href="#features"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Gợi ý quà
+          </Link>
+          <Link
+            href="#crm"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Gift CRM
+          </Link>
+          <Link
+            href="#crm"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Lịch nhắc
+          </Link>
+          <Link
+            href="#price-scan"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Soi giá
+          </Link>
         </div>
 
-        {/* Navigation Link Columns */}
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-14">
-          {/* Column 1: Sản phẩm */}
-          <div className="flex flex-col gap-3">
-            <b className="text-sm font-bold tracking-wider text-white uppercase">
-              {t('footer_col_products')}
-            </b>
-            <Link
-              href="#features"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_matching')}
-            </Link>
-            <Link
-              href="#crm"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_crm')}
-            </Link>
-            <Link
-              href="#crm"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_calendar')}
-            </Link>
-            <Link
-              href="#price-scan"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_pricescan')}
-            </Link>
-          </div>
+        {/* Column 2: Khám phá */}
+        <div className="flex flex-col gap-3">
+          <b className="text-sm font-bold tracking-wider text-[#23272D] uppercase">Khám phá</b>
+          <Link
+            href="#fate"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Cung hoàng đạo
+          </Link>
+          <Link
+            href="#fate"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Thần số học
+          </Link>
+          <Link
+            href="#fate"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Tarot
+          </Link>
+          <Link
+            href="#features"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Mùa 20/10
+          </Link>
+        </div>
 
-          {/* Column 2: Khám phá */}
-          <div className="flex flex-col gap-3">
-            <b className="text-sm font-bold tracking-wider text-white uppercase">
-              {t('footer_col_discovery')}
-            </b>
-            <Link
-              href="#fate"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_zodiac')}
-            </Link>
-            <Link
-              href="#fate"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_numerology')}
-            </Link>
-            <Link
-              href="#fate"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_tarot')}
-            </Link>
-            <Link
-              href="#features"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_season')}
-            </Link>
-          </div>
-
-          {/* Column 3: GiftMatch */}
-          <div className="flex flex-col gap-3">
-            <b className="text-sm font-bold tracking-wider text-white uppercase">
-              {t('footer_col_company')}
-            </b>
-            <Link
-              href="#features"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_all_features')}
-            </Link>
-            <Link
-              href="#business"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_enterprise')}
-            </Link>
-            <Link
-              href="/terms"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_terms')}
-            </Link>
-            <Link
-              href="/privacy"
-              className="text-sm font-semibold text-[#A9AEB8] no-underline transition-colors hover:text-white"
-            >
-              {t('footer_link_privacy')}
-            </Link>
-          </div>
+        {/* Column 3: GiftMatch */}
+        <div className="flex flex-col gap-3">
+          <b className="text-sm font-bold tracking-wider text-[#23272D] uppercase">GiftMatch</b>
+          <Link
+            href="#features"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Tất cả tính năng
+          </Link>
+          <Link
+            href="#business"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Doanh nghiệp
+          </Link>
+          <Link
+            href="/terms"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Điều khoản
+          </Link>
+          <Link
+            href="/privacy"
+            className="text-sm font-semibold text-[#7D828A] no-underline transition-colors hover:text-[#EF6B5B]"
+          >
+            Quyền riêng tư
+          </Link>
         </div>
       </div>
-    </footer>
-  );
-};
+    </div>
+  </footer>
+);

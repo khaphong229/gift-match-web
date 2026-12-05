@@ -12,15 +12,15 @@ type BadgeVariant =
   | 'error';
 
 const badgeVariantClasses: Record<BadgeVariant, string> = {
-  score: 'bg-[#CFE8D8] text-[#1C1F26] border border-[#DAD6CE] font-bold',
-  discount: 'bg-[#E2F1EE] text-[#0B6B5D] font-bold',
-  time: 'bg-[#D9573D] text-white font-bold',
-  tag: 'bg-[#8FD3C7] text-[#1C1F26] border border-[#DAD6CE] font-bold',
-  primary: 'bg-[#E2F1EE] text-[#0A5F52] font-semibold',
-  neutral: 'bg-[#EFECE6] text-[#5B6170] font-semibold',
-  success: 'bg-[#E8F4EC] text-[#2E6B45] font-bold border border-[#DAD6CE]',
-  warning: 'bg-[#FBF0D9] text-[#7A5300] font-bold border border-[#DAD6CE]',
-  error: 'bg-[#FCE8E2] text-[#C2321F] font-bold border border-[#DAD6CE]',
+  score: 'bg-[#FDF3D8] text-[#23272D] border border-[#ECE6DA] font-bold',
+  discount: 'bg-[#FDE8E1] text-[#D95D4C] font-bold',
+  time: 'bg-[#EF6B5B] text-white font-bold',
+  tag: 'bg-[#FDF3D8] text-[#23272D] border border-[#ECE6DA] font-bold',
+  primary: 'bg-[#FDE8E1] text-[#D95D4C] font-semibold',
+  neutral: 'bg-[#F3EFE6] text-[#7D828A] font-semibold',
+  success: 'bg-[#ECFDF5] text-[#15803D] font-bold border border-[#ECE6DA]',
+  warning: 'bg-[#FDF3D8] text-[#7A5300] font-bold border border-[#ECE6DA]',
+  error: 'bg-[#FEF2F2] text-[#C83E3B] font-bold border border-[#ECE6DA]',
 };
 
 // Reusable Badge component for match score, discount, status, and tag pills. / export const

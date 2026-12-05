@@ -1,6 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { axiosClient } from '@/libs/AxiosClient';
+import type { axiosClient } from '@/libs/AxiosClient';
 import { recipientApi } from './recipientApi';
+
+const axiosMocks = vi.hoisted(() => ({
+  get: vi.fn<typeof axiosClient.get>(),
+  post: vi.fn<typeof axiosClient.post>(),
+  delete: vi.fn<typeof axiosClient.delete>(),
+}));
+
+vi.mock(import('@/libs/AxiosClient'), async (importOriginal) => {
+  const { axiosClient: client } = await importOriginal();
+  return {
+    axiosClient: Object.assign(client, axiosMocks),
+  };
+});
 
 describe('recipient API service', () => {
   afterEach(() => {
@@ -8,7 +21,7 @@ describe('recipient API service', () => {
   });
 
   it('uses the versioned endpoint and normalizes backend recipient records', async () => {
-    const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+    axiosMocks.get.mockResolvedValueOnce({
       data: [
         {
           id: 12,
@@ -34,11 +47,11 @@ describe('recipient API service', () => {
         updatedAt: '2026-01-02T03:04:05.000Z',
       },
     ]);
-    expect(getSpy).toHaveBeenCalledWith('/v1/recipients?userId=1');
+    expect(axiosMocks.get).toHaveBeenCalledWith('/v1/recipients?userId=1');
   });
 
   it('sends the required user ID when creating a backend recipient', async () => {
-    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
+    axiosMocks.post.mockResolvedValueOnce({
       data: {
         id: 13,
         name: 'Anh Trung',
@@ -58,7 +71,7 @@ describe('recipient API service', () => {
       notes: 'Thích đồ công nghệ',
     });
 
-    expect(postSpy).toHaveBeenCalledWith('/v1/recipients', {
+    expect(axiosMocks.post).toHaveBeenCalledWith('/v1/recipients', {
       userId: 1,
       name: 'Anh Trung',
       relationship: 'FAMILY',
@@ -75,8 +88,8 @@ describe('recipient API service', () => {
       relationship: 'Hàng xóm',
       createdAt: '2026-01-02T03:04:05.000Z',
     };
-    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({ data: recipient });
-    vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({ data: [recipient] });
+    axiosMocks.post.mockResolvedValueOnce({ data: recipient });
+    axiosMocks.get.mockResolvedValueOnce({ data: [recipient] });
 
     await expect(
       recipientApi.create({
@@ -85,7 +98,7 @@ describe('recipient API service', () => {
         customRelationship: recipient.relationship,
       }),
     ).resolves.toMatchObject({ relationship: 'other', customRelationship: 'Hàng xóm' });
-    expect(postSpy).toHaveBeenCalledWith('/v1/recipients', {
+    expect(axiosMocks.post).toHaveBeenCalledWith('/v1/recipients', {
       userId: 1,
       name: 'Anh Trung',
       relationship: 'Hàng xóm',

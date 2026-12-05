@@ -6,7 +6,6 @@
  * nhãn ưu đãi / trạng thái tính giờ cùng giá bán hiển thị gọn gàng ở phần dưới.
  */
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useState } from 'react';
 import { FeatureIcon, HeartIcon } from '@/components/icons';
@@ -15,10 +14,10 @@ import { Env } from '@/libs/Env';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 
 const STUDIO_GRADIENT_CLASSES = [
-  'bg-linear-to-br from-[#132A26] via-[#1D463E] to-[#0D1317]',
-  'bg-linear-to-br from-[#2B1F19] via-[#4A3224] to-[#111318]',
-  'bg-linear-to-br from-[#181E34] via-[#2A355C] to-[#0E1118]',
-  'bg-linear-to-br from-[#2B1A24] via-[#4B2B3B] to-[#111217]',
+  'bg-[#23272D]',
+  'bg-[#23272D]',
+  'bg-[#23272D]',
+  'bg-[#23272D]',
 ] as const;
 
 /**
@@ -76,11 +75,11 @@ const GiftHeroVisual = (props: {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b from-black/55 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[#23272D]/45"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-linear-to-t from-black/95 via-black/62 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-[#23272D]/85"
       />
     </div>
   );
@@ -97,24 +96,23 @@ const GiftContextualBadges = (props: {
   isTracking: boolean;
   isRewarded: boolean;
 }) => {
-  const t = useTranslations('Wallet');
   const discount = props.product.discountPercent ?? 0;
 
   let dealLabel: string | null = null;
   if (discount >= 25) {
-    dealLabel = t('swipe_badge_flash_sale');
+    dealLabel = 'Flash sale';
   } else if (discount >= 15) {
-    dealLabel = t('swipe_badge_hot_deal');
+    dealLabel = 'Hot deal';
   }
 
   let statusLabel: string | null = null;
   let statusClass = '';
   if (props.isRewarded) {
-    statusLabel = t('swipe_badge_rewarded');
-    statusClass = 'border-emerald-400/35 bg-emerald-500/20 text-emerald-200';
+    statusLabel = 'Đã nhận xu';
+    statusClass = 'border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D]';
   } else if (props.isTracking) {
-    statusLabel = t('swipe_badge_tracking');
-    statusClass = 'border-[#F2B544]/45 bg-[#F2B544]/20 text-[#F2B544]';
+    statusLabel = 'Đang tính giờ';
+    statusClass = 'border-[#ECE6DA] bg-[#FDF3D8] text-[#7A5300]';
   }
 
   const tagText = props.product.merchantName ?? props.product.category ?? null;
@@ -131,7 +129,7 @@ const GiftContextualBadges = (props: {
   return (
     <div className="flex flex-wrap items-center gap-1.5 pr-12">
       {dealLabel !== null && (
-        <span className="rounded-full bg-[#D9573D] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+        <span className="rounded-full bg-[#D95D4C] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
           {dealLabel}
         </span>
       )}
@@ -145,7 +143,7 @@ const GiftContextualBadges = (props: {
       )}
 
       {typeof props.product.matchScore === 'number' && (
-        <span className="rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-bold text-[#CFE8D8] backdrop-blur-xs">
+        <span className="rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE8E1] backdrop-blur-xs">
           {`${props.product.matchScore.toFixed(1)}/10`}
         </span>
       )}
@@ -173,7 +171,6 @@ export const GiftSwipeCard = (props: {
   isWishlisted: boolean;
   onToggleWishlist: (productId: number) => void;
 }) => {
-  const tCommon = useTranslations('CommonUI');
   const [imageFailed, setImageFailed] = useState(false);
 
   const resolvedImageUrl = resolveGiftImageUrl(props.product.imageUrl);
@@ -187,7 +184,7 @@ export const GiftSwipeCard = (props: {
     Boolean(props.product.discountPercent) && (props.product.discountPercent ?? 0) > 0;
 
   return (
-    <article className="relative h-full w-full shrink-0 overflow-hidden bg-[#0D0F14] select-none">
+    <article className="relative h-full w-full shrink-0 overflow-hidden bg-[#23272D] select-none">
       <GiftHeroVisual
         title={props.product.title}
         imageUrl={resolvedImageUrl}
@@ -200,7 +197,7 @@ export const GiftSwipeCard = (props: {
 
       <button
         type="button"
-        aria-label={tCommon('save_to_wishlist')}
+        aria-label="Lưu vào wishlist"
         aria-pressed={props.isWishlisted}
         onPointerDown={(event) => {
           event.stopPropagation();
@@ -211,7 +208,7 @@ export const GiftSwipeCard = (props: {
         }}
         className={`absolute right-4 bottom-36 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all active:scale-90 ${
           props.isWishlisted
-            ? 'border-[#D9573D] bg-[#D9573D] text-white shadow-[0_6px_20px_rgba(217,87,61,0.5)]'
+            ? 'border-[#D95D4C] bg-[#D95D4C] text-white shadow-[0_6px_20px_rgba(217,87,61,0.5)]'
             : 'border-white/20 bg-black/45 text-white hover:bg-black/65'
         }`}
       >
@@ -247,7 +244,7 @@ export const GiftSwipeCard = (props: {
           )}
 
           {hasDiscount && props.product.discountPercent !== undefined && (
-            <span className="rounded-full bg-[#D9573D] px-2 py-0.5 text-xs font-extrabold text-white">
+            <span className="rounded-full bg-[#D95D4C] px-2 py-0.5 text-xs font-extrabold text-white">
               {`-${props.product.discountPercent}%`}
             </span>
           )}

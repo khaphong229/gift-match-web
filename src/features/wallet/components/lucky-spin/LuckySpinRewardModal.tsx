@@ -5,7 +5,6 @@
  * bánh xe dừng lại (sau 4 giây xoay giảm tốc), tôn vinh phần thưởng vừa nhận được.
  */
 
-import { useTranslations } from 'next-intl';
 import { useId } from 'react';
 import type { AppIconName, GigiVariant } from '@/components/icons';
 import { AppIcon, CloseIcon, GigiMascot } from '@/components/icons';
@@ -21,15 +20,15 @@ const CONFETTI_DOTS: readonly {
   opacity: number;
 }[] = [
   { cx: 56, cy: 44, r: 3.5, fill: '#F2B544', opacity: 0.9 },
-  { cx: 98, cy: 26, r: 2.2, fill: '#8FD3C7', opacity: 0.85 },
+  { cx: 98, cy: 26, r: 2.2, fill: '#FDE8E1', opacity: 0.85 },
   { cx: 152, cy: 36, r: 2.8, fill: '#FFFFFF', opacity: 0.7 },
   { cx: 296, cy: 30, r: 3, fill: '#F2B544', opacity: 0.85 },
-  { cx: 348, cy: 48, r: 2.5, fill: '#3BA99C', opacity: 0.9 },
+  { cx: 348, cy: 48, r: 2.5, fill: '#EF6B5B', opacity: 0.9 },
   { cx: 392, cy: 76, r: 2, fill: '#FFFFFF', opacity: 0.65 },
-  { cx: 44, cy: 108, r: 2.4, fill: '#3BA99C', opacity: 0.85 },
+  { cx: 44, cy: 108, r: 2.4, fill: '#EF6B5B', opacity: 0.85 },
   { cx: 376, cy: 128, r: 3.2, fill: '#F2B544', opacity: 0.8 },
-  { cx: 74, cy: 156, r: 2, fill: '#FBF0D9', opacity: 0.7 },
-  { cx: 356, cy: 168, r: 2.2, fill: '#8FD3C7', opacity: 0.75 },
+  { cx: 74, cy: 156, r: 2, fill: '#FDF3D8', opacity: 0.7 },
+  { cx: 356, cy: 168, r: 2.2, fill: '#FDE8E1', opacity: 0.75 },
 ];
 
 /**
@@ -97,29 +96,23 @@ const resolveRewardMascotVariant = (result: ExecuteLuckySpinResponseDto): GigiVa
  * @returns Styled prize showcase card with icon, reward title, badge, and description.
  */
 const WinningPrizeShowcaseCard = (props: { result: ExecuteLuckySpinResponseDto }) => {
-  const t = useTranslations('Wallet');
-
   let categoryIcon: AppIconName = 'gift';
-  let categoryLabel = t('spin_congrats_type_voucher');
+  let categoryLabel = 'Voucher ưu đãi';
   let detailLine = '';
 
   if (props.result.rewardType === 'COIN') {
     categoryIcon = 'coin';
-    categoryLabel = t('spin_congrats_type_coin');
-    detailLine = t('spin_result_coin_desc', {
-      coins: formatCoinAmount(props.result.coinsWon),
-    });
+    categoryLabel = 'Phần thưởng Gift Coin';
+    detailLine = `Đã cộng +${formatCoinAmount(props.result.coinsWon)} Gift Coin vào số dư khả dụng của bạn.`;
   } else if (props.result.rewardType === 'EXTRA_SPIN') {
     categoryIcon = 'wheel';
-    categoryLabel = t('spin_congrats_type_extra_spin');
-    detailLine = t('spin_result_extra_spin_desc', {
-      spins: props.result.extraSpinsWon,
-    });
+    categoryLabel = 'Lượt quay thưởng thêm';
+    detailLine = `Bạn được cộng thêm +${props.result.extraSpinsWon} lượt quay miễn phí trong hôm nay!`;
   } else if (props.result.rewardType === 'VOUCHER') {
     categoryIcon = 'gift';
-    categoryLabel = t('spin_congrats_type_voucher');
+    categoryLabel = 'Voucher ưu đãi';
     const voucherCode = props.result.voucherReward?.maskedCode ?? props.result.rewardName;
-    detailLine = t('spin_result_voucher_desc', { code: voucherCode });
+    detailLine = `Mã ưu đãi ${voucherCode} đã được lưu vào kho voucher của bạn.`;
   }
 
   const displayPrizeTitle =
@@ -143,30 +136,28 @@ const WinningPrizeShowcaseCard = (props: { result: ExecuteLuckySpinResponseDto }
       )}
 
       {props.result.rewardType === 'EXTRA_SPIN' && props.result.extraSpinsWon > 0 && (
-        <span className="inline-flex h-11 items-center gap-2 rounded-full bg-[#FBF0D9] px-4 text-base font-extrabold text-[#1C1F26]">
-          <AppIcon name="star" size={18} className="text-[#D48806]" />
+        <span className="inline-flex h-11 items-center gap-2 rounded-full bg-[#FDF3D8] px-4 text-base font-extrabold text-[#23272D]">
+          <AppIcon name="star" size={18} className="text-[#D97706]" />
           <span>+{props.result.extraSpinsWon}</span>
         </span>
       )}
 
       {props.result.rewardType === 'VOUCHER' && props.result.voucherReward?.maskedCode && (
-        <span className="inline-flex items-center gap-2 rounded-xl border border-[#F2B544]/50 bg-[#FBF0D9] px-3.5 py-1.5 font-mono text-sm font-extrabold tracking-wider text-[#1C1F26]">
-          <AppIcon name="tag" size={15} className="text-[#0E7C6B]" />
+        <span className="inline-flex items-center gap-2 rounded-xl border border-[#F2B544]/50 bg-[#FDF3D8] px-3.5 py-1.5 font-mono text-sm font-extrabold tracking-wider text-[#23272D]">
+          <AppIcon name="tag" size={15} className="text-[#EF6B5B]" />
           <span>{props.result.voucherReward.maskedCode}</span>
         </span>
       )}
 
       {detailLine.length > 0 && (
-        <p className="text-xs leading-relaxed font-medium text-[#C9D1E8] sm:text-sm">
+        <p className="text-xs leading-relaxed font-medium text-[#F3EFE6] sm:text-sm">
           {detailLine}
         </p>
       )}
 
       {props.result.voucherReward?.validUntil && (
-        <p className="text-xs font-bold text-[#8FD3C7]">
-          {t('spin_result_voucher_expiry', {
-            date: formatDateTimeVi(props.result.voucherReward.validUntil),
-          })}
+        <p className="text-xs font-bold text-[#FDE8E1]">
+          {`Hạn dùng: ${formatDateTimeVi(props.result.voucherReward.validUntil)}`}
         </p>
       )}
     </div>
@@ -184,8 +175,6 @@ export const LuckySpinRewardModal = (props: {
   onClose: () => void;
   onOpenVouchers: () => void;
 }) => {
-  const t = useTranslations('Wallet');
-  const tCommon = useTranslations('CommonUI');
   const titleId = useId();
   const subtitleId = useId();
 
@@ -198,17 +187,17 @@ export const LuckySpinRewardModal = (props: {
   const isVoucherWin = props.result.rewardType === 'VOUCHER';
 
   const panelClasses = isNoPrize
-    ? 'border border-white/20 bg-[#14213D] bg-linear-to-b from-[#1F2F55] via-[#14213D] to-[#0F1A30] text-white shadow-[0_32px_80px_rgba(0,0,0,0.6)]'
-    : 'border-2 border-[#F2B544]/70 bg-[#14213D] bg-linear-to-b from-[#233766] via-[#152445] to-[#0E1930] text-white shadow-[0_32px_90px_rgba(0,0,0,0.65),0_0_48px_rgba(242,181,68,0.22)]';
+    ? 'border border-[#ECE6DA]/25 bg-[#23272D] text-white shadow-[0_32px_80px_rgba(0,0,0,0.55)]'
+    : 'border-2 border-[#EF6B5B]/70 bg-[#23272D] text-white shadow-[0_32px_90px_rgba(0,0,0,0.6),0_0_48px_rgba(239,107,91,0.22)]';
 
   return (
     <div className="fixed inset-0 z-60 flex items-center justify-center p-4 sm:p-6">
       <button
         type="button"
         tabIndex={-1}
-        aria-label={tCommon('close')}
+        aria-label="Đóng"
         onClick={props.onClose}
-        className="fixed inset-0 cursor-pointer bg-[#0B1324]/75 backdrop-blur-sm"
+        className="fixed inset-0 cursor-pointer bg-[#23272D]/75 backdrop-blur-sm"
       />
 
       <dialog
@@ -223,7 +212,7 @@ export const LuckySpinRewardModal = (props: {
         <button
           type="button"
           onClick={props.onClose}
-          aria-label={tCommon('close')}
+          aria-label="Đóng"
           className="absolute top-4 right-4 z-20 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20"
         >
           <CloseIcon size={18} />
@@ -238,27 +227,27 @@ export const LuckySpinRewardModal = (props: {
             <span
               className={`inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-extrabold tracking-[0.16em] uppercase ${
                 isNoPrize
-                  ? 'border border-white/15 bg-white/10 text-[#C9D1E8]'
+                  ? 'border border-white/15 bg-white/10 text-[#F3EFE6]'
                   : 'border border-[#F2B544]/50 bg-[#F2B544]/20 text-[#F2B544]'
               }`}
             >
-              {isNoPrize ? t('spin_result_empty_eyebrow') : t('spin_congrats_eyebrow')}
+              {isNoPrize ? 'KẾT QUẢ LƯỢT QUAY' : '✦ CHÚC MỪNG BẠN ✦'}
             </span>
 
             <h2
               id={titleId}
               className="mt-1 text-xl font-extrabold tracking-tight text-white sm:text-2xl"
             >
-              {isNoPrize
-                ? t('spin_congrats_modal_empty_title')
-                : t('spin_congrats_modal_win_title')}
+              {isNoPrize ? 'Chúc bạn may mắn lần sau!' : 'Chúc mừng bạn đã nhận được phần thưởng!'}
             </h2>
 
             <p
               id={subtitleId}
-              className="text-xs leading-relaxed font-medium text-[#C9D1E8] sm:text-sm"
+              className="text-xs leading-relaxed font-medium text-[#F3EFE6] sm:text-sm"
             >
-              {isNoPrize ? t('spin_result_empty_desc') : t('spin_congrats_modal_win_subtitle')}
+              {isNoPrize
+                ? 'Chưa trúng thưởng ở lượt này rồi — GiGi chúc bạn may mắn ở lượt tiếp theo nhé!'
+                : 'Phần thưởng từ Vòng quay may mắn đã được cộng ngay vào tài khoản của bạn.'}
             </p>
           </div>
 
@@ -276,10 +265,10 @@ export const LuckySpinRewardModal = (props: {
                 variant="secondary"
                 size="md"
                 fullWidth
-                leftIcon={<AppIcon name="gift" size={16} className="text-[#0E7C6B]" />}
+                leftIcon={<AppIcon name="gift" size={16} className="text-[#EF6B5B]" />}
                 onClick={props.onOpenVouchers}
               >
-                {t('spin_congrats_open_vouchers_cta')}
+                Xem kho voucher
               </Button>
             )}
 
@@ -297,7 +286,7 @@ export const LuckySpinRewardModal = (props: {
               onClick={props.onClose}
               className="shadow-[0_10px_24px_rgba(242,181,68,0.3)]"
             >
-              {isNoPrize ? t('spin_congrats_continue_cta') : t('spin_congrats_claim_cta')}
+              {isNoPrize ? 'Tiếp tục quay' : 'Tuyệt vời! Nhận ngay'}
             </Button>
           </div>
         </div>

@@ -1,44 +1,36 @@
 import { SignOutButton } from '@clerk/nextjs';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { BaseTemplate } from '@/templates/BaseTemplate';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('DashboardLayout');
-
+export function generateMetadata(): Metadata {
   return {
-    title: t('meta_title'),
-    description: t('meta_description'),
+    title: 'Bảng điều khiển',
+    description: 'Quản lý tài khoản và dữ liệu cá nhân của bạn.',
   };
 }
 
-export default async function DashboardLayout(props: { children: React.ReactNode }) {
-  const t = await getTranslations('DashboardLayout');
-
+export default function DashboardLayout(props: { children: React.ReactNode }) {
   return (
     <BaseTemplate
       leftNav={
         <>
           <li>
-            <Link href="/dashboard/" className="border-none text-gray-700 hover:text-gray-900">
-              {t('dashboard_link')}
+            <Link href="/dashboard/" className="border-none text-[#7D828A] hover:text-[#23272D]">
+              Tổng quan
             </Link>
           </li>
           <li>
             <Link
               href="/dashboard/nguoi-nhan/"
-              className="border-none text-gray-700 hover:text-gray-900"
+              className="border-none text-[#7D828A] hover:text-[#23272D]"
             >
-              {t('recipients_link')}
+              Người nhận quà
             </Link>
           </li>
           <li>
-            <Link
-              href="/dashboard/user-profile/"
-              className="border-none text-gray-700 hover:text-gray-900"
-            >
-              {t('user_profile_link')}
+            <Link href="/tai-khoan" className="border-none text-[#7D828A] hover:text-[#23272D]">
+              Tài khoản của tôi
             </Link>
           </li>
         </>
@@ -46,8 +38,8 @@ export default async function DashboardLayout(props: { children: React.ReactNode
       rightNav={
         <li>
           <SignOutButton>
-            <button className="border-none text-gray-700 hover:text-gray-900" type="button">
-              {t('sign_out')}
+            <button className="border-none text-[#7D828A] hover:text-[#23272D]" type="button">
+              Đăng xuất
             </button>
           </SignOutButton>
         </li>

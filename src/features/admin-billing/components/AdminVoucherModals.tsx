@@ -9,7 +9,6 @@
  * - `AdminVoucherDetailModal`: Hiển thị chi tiết tồn kho mã (`availablePoolCodes`, `assignedPoolCodes`, `totalPoolCodes`).
  */
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, IconButton, InlineAlert, Modal, Toast } from '@/components/ui';
@@ -187,121 +186,117 @@ const VoucherBenefitConditionFields = (props: {
   onChangeMinOrderVnd: (next: string) => void;
   onChangeDescription: (next: string) => void;
   onChangeTermsText: (next: string) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <>
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5 sm:grid-cols-4">
-        <div>
-          <label htmlFor="vc-disc-type" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('vouchers_field_discount_type')}
-          </label>
-          <select
-            id="vc-disc-type"
-            disabled={props.hasIssued}
-            value={props.discountType}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === 'PERCENT' || v === 'FIXED_VND' || v === 'GIFT_ITEM') {
-                props.onChangeDiscountType(v);
-              }
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-2.5 text-xs font-bold disabled:bg-[#EFECE6]"
-          >
-            <option value="PERCENT">{t('vouchers_discount_percent')}</option>
-            <option value="FIXED_VND">{t('vouchers_discount_fixed_vnd')}</option>
-            <option value="GIFT_ITEM">{t('vouchers_discount_gift_item')}</option>
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="vc-disc-val" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('vouchers_field_discount_val')}
-          </label>
-          <input
-            id="vc-disc-val"
-            type="number"
-            min={0}
-            disabled={props.hasIssued}
-            value={props.discountValue}
-            onChange={(e) => {
-              props.onChangeDiscountValue(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold disabled:bg-[#EFECE6]"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="vc-max-disc" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('vouchers_field_max_discount')}
-          </label>
-          <input
-            id="vc-max-disc"
-            type="number"
-            min={0}
-            disabled={props.hasIssued}
-            value={props.maxDiscountVnd}
-            onChange={(e) => {
-              props.onChangeMaxDiscountVnd(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold disabled:bg-[#EFECE6]"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="vc-min-order" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('vouchers_field_min_order')}
-          </label>
-          <input
-            id="vc-min-order"
-            type="number"
-            min={0}
-            disabled={props.hasIssued}
-            value={props.minOrderVnd}
-            onChange={(e) => {
-              props.onChangeMinOrderVnd(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold disabled:bg-[#EFECE6]"
-          />
-        </div>
+}) => (
+  <>
+    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 sm:grid-cols-4">
+      <div>
+        <label htmlFor="vc-disc-type" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Loại ưu đãi
+        </label>
+        <select
+          id="vc-disc-type"
+          disabled={props.hasIssued}
+          value={props.discountType}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === 'PERCENT' || v === 'FIXED_VND' || v === 'GIFT_ITEM') {
+              props.onChangeDiscountType(v);
+            }
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-2.5 text-xs font-bold disabled:bg-[#F3EFE6]"
+        >
+          <option value="PERCENT">Giảm theo phần trăm (%)</option>
+          <option value="FIXED_VND">Giảm tiền cố định (VND)</option>
+          <option value="GIFT_ITEM">Quà tặng hiện vật</option>
+        </select>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="vc-desc" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('plans_field_description')}
-          </label>
-          <input
-            id="vc-desc"
-            type="text"
-            value={props.description}
-            onChange={(e) => {
-              props.onChangeDescription(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="vc-terms" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('vouchers_field_terms')}
-          </label>
-          <input
-            id="vc-terms"
-            type="text"
-            disabled={props.hasIssued}
-            value={props.termsText}
-            onChange={(e) => {
-              props.onChangeTermsText(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium disabled:bg-[#EFECE6]"
-          />
-        </div>
+      <div>
+        <label htmlFor="vc-disc-val" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Giá trị giảm
+        </label>
+        <input
+          id="vc-disc-val"
+          type="number"
+          min={0}
+          disabled={props.hasIssued}
+          value={props.discountValue}
+          onChange={(e) => {
+            props.onChangeDiscountValue(e.target.value);
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold disabled:bg-[#F3EFE6]"
+        />
       </div>
-    </>
-  );
-};
+
+      <div>
+        <label htmlFor="vc-max-disc" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Giảm tối đa (VND)
+        </label>
+        <input
+          id="vc-max-disc"
+          type="number"
+          min={0}
+          disabled={props.hasIssued}
+          value={props.maxDiscountVnd}
+          onChange={(e) => {
+            props.onChangeMaxDiscountVnd(e.target.value);
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold disabled:bg-[#F3EFE6]"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="vc-min-order" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Đơn tối thiểu (VND)
+        </label>
+        <input
+          id="vc-min-order"
+          type="number"
+          min={0}
+          disabled={props.hasIssued}
+          value={props.minOrderVnd}
+          onChange={(e) => {
+            props.onChangeMinOrderVnd(e.target.value);
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold disabled:bg-[#F3EFE6]"
+        />
+      </div>
+    </div>
+
+    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div>
+        <label htmlFor="vc-desc" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Mô tả
+        </label>
+        <input
+          id="vc-desc"
+          type="text"
+          value={props.description}
+          onChange={(e) => {
+            props.onChangeDescription(e.target.value);
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="vc-terms" className="mb-1 block text-xs font-bold text-[#23272D]">
+          Điều khoản sử dụng
+        </label>
+        <input
+          id="vc-terms"
+          type="text"
+          disabled={props.hasIssued}
+          value={props.termsText}
+          onChange={(e) => {
+            props.onChangeTermsText(e.target.value);
+          }}
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium disabled:bg-[#F3EFE6]"
+        />
+      </div>
+    </div>
+  </>
+);
 
 /**
  * Builds the initial controlled draft state for `AdminVoucherFormModal`.
@@ -377,7 +372,6 @@ const VoucherCodeModeSection = (props: {
   onChangeCodeMode: (next: AdminVoucherCodeMode) => void;
   onChangeSingleCode: (next: string) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const isSingle = props.codeMode === 'SINGLE_CODE';
 
   const handleAutoGenSingle = () => {
@@ -391,8 +385,8 @@ const VoucherCodeModeSection = (props: {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
-      <p className="text-xs font-bold text-[#1C1F26]">{t('vouchers_code_mode_label')} *</p>
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
+      <p className="text-xs font-bold text-[#23272D]">Loại phát hành mã ưu đãi *</p>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <button
@@ -403,15 +397,15 @@ const VoucherCodeModeSection = (props: {
           }}
           className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
             isSingle
-              ? 'border-[#0E7C6B] bg-[#E8F5F1]'
-              : 'border-[#D5D1C8] bg-white hover:border-[#0E7C6B]/50'
+              ? 'border-[#EF6B5B] bg-[#ECFDF5]'
+              : 'border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/50'
           }`}
         >
-          <span className="text-xs font-extrabold text-[#1C1F26]">
-            {t('vouchers_code_mode_single')}
+          <span className="text-xs font-extrabold text-[#23272D]">
+            Dùng 1 mã duy nhất cho mọi lượt đổi
           </span>
-          <span className="text-[11px] font-medium text-[#5B6170]">
-            {t('vouchers_code_mode_single_desc')}
+          <span className="text-[11px] font-medium text-[#7D828A]">
+            Tất cả người đổi dùng chung 1 mã ưu đãi, không cần nhập kho mã rời.
           </span>
         </button>
 
@@ -423,23 +417,23 @@ const VoucherCodeModeSection = (props: {
           }}
           className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
             isSingle
-              ? 'border-[#D5D1C8] bg-white hover:border-[#0E7C6B]/50'
-              : 'border-[#0E7C6B] bg-[#E8F5F1]'
+              ? 'border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/50'
+              : 'border-[#EF6B5B] bg-[#ECFDF5]'
           }`}
         >
-          <span className="text-xs font-extrabold text-[#1C1F26]">
-            {t('vouchers_code_mode_multi')}
+          <span className="text-xs font-extrabold text-[#23272D]">
+            Dùng nhiều mã riêng biệt (nhập kho mã)
           </span>
-          <span className="text-[11px] font-medium text-[#5B6170]">
-            {t('vouchers_code_mode_multi_desc')}
+          <span className="text-[11px] font-medium text-[#7D828A]">
+            Mỗi lượt đổi cấp 1 mã khác nhau từ kho mã đã nhập.
           </span>
         </button>
       </div>
 
       {isSingle && (
-        <div className="flex flex-col gap-2 rounded-xl border border-[#C9E3DC] bg-white p-3">
-          <label htmlFor="vc-single-code" className="text-xs font-bold text-[#1C1F26]">
-            {t('vouchers_field_single_code')} {props.existingMaskedSingleCode === null ? '*' : ''}
+        <div className="flex flex-col gap-2 rounded-xl border border-[#ECE6DA] bg-white p-3">
+          <label htmlFor="vc-single-code" className="text-xs font-bold text-[#23272D]">
+            Mã ưu đãi dùng chung {props.existingMaskedSingleCode === null ? '*' : ''}
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
@@ -447,11 +441,11 @@ const VoucherCodeModeSection = (props: {
               type="text"
               disabled={props.hasIssued}
               value={props.singleCode}
-              placeholder={props.existingMaskedSingleCode ?? t('vouchers_single_code_placeholder')}
+              placeholder={props.existingMaskedSingleCode ?? 'VD: GMV-CHAOMUNG-2026'}
               onChange={(e) => {
                 props.onChangeSingleCode(e.target.value.toUpperCase());
               }}
-              className="h-10 flex-1 rounded-xl border border-[#C9C5BD] bg-white px-3 font-mono text-xs font-bold tracking-wider uppercase disabled:bg-[#EFECE6]"
+              className="h-10 flex-1 rounded-xl border border-[#ECE6DA] bg-white px-3 font-mono text-xs font-bold tracking-wider uppercase disabled:bg-[#F3EFE6]"
             />
             {!props.hasIssued && (
               <Button
@@ -461,21 +455,19 @@ const VoucherCodeModeSection = (props: {
                 leftIcon={<AppIcon name="sparkle" size={14} />}
                 onClick={handleAutoGenSingle}
               >
-                {t('vouchers_single_code_generate_btn')}
+                Sinh mã theo quy tắc
               </Button>
             )}
           </div>
           {props.existingMaskedSingleCode !== null &&
             !props.hasIssued &&
             props.singleCode.trim().length === 0 && (
-              <p className="text-[11px] font-semibold text-[#0E7C6B]">
-                {t('vouchers_single_code_current_hint', {
-                  masked: props.existingMaskedSingleCode,
-                })}
+              <p className="text-[11px] font-semibold text-[#EF6B5B]">
+                {`Đang lưu mã đã che: ${props.existingMaskedSingleCode}. Để trống nếu giữ nguyên hoặc nhập mã mới để thay thế.`}
               </p>
             )}
-          <p className="text-[11px] font-medium text-[#5B6170]">
-            {t('vouchers_single_code_quota_hint')}
+          <p className="text-[11px] font-medium text-[#7D828A]">
+            Tồn kho khả dụng tự động lấy theo Tổng hạn ngạch phát hành (không cần nhập kho mã).
           </p>
         </div>
       )}
@@ -494,43 +486,39 @@ const ThirdPartyVoucherPartnerFields = (props: {
   partnerLicenseRef: string;
   onChangePartnerName: (next: string) => void;
   onChangePartnerLicenseRef: (next: string) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <div className="grid grid-cols-1 gap-3.5 rounded-2xl border border-[#F2B544] bg-[#FBF0D9]/60 p-3.5 sm:grid-cols-2">
-      <div>
-        <label htmlFor="vc-partner" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-          {t('vouchers_field_partner_name')} *
-        </label>
-        <input
-          id="vc-partner"
-          type="text"
-          value={props.partnerName}
-          onChange={(e) => {
-            props.onChangePartnerName(e.target.value);
-          }}
-          className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="vc-license" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-          {t('vouchers_field_partner_license')} *
-        </label>
-        <input
-          id="vc-license"
-          type="text"
-          value={props.partnerLicenseRef}
-          onChange={(e) => {
-            props.onChangePartnerLicenseRef(e.target.value);
-          }}
-          className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold"
-        />
-      </div>
+}) => (
+  <div className="grid grid-cols-1 gap-3.5 rounded-2xl border border-[#F2B544] bg-[#FDF3D8]/60 p-3.5 sm:grid-cols-2">
+    <div>
+      <label htmlFor="vc-partner" className="mb-1 block text-xs font-bold text-[#23272D]">
+        Tên thương hiệu đối tác *
+      </label>
+      <input
+        id="vc-partner"
+        type="text"
+        value={props.partnerName}
+        onChange={(e) => {
+          props.onChangePartnerName(e.target.value);
+        }}
+        className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold"
+      />
     </div>
-  );
-};
+
+    <div>
+      <label htmlFor="vc-license" className="mb-1 block text-xs font-bold text-[#23272D]">
+        Mã tham chiếu ủy quyền đối tác *
+      </label>
+      <input
+        id="vc-license"
+        type="text"
+        value={props.partnerLicenseRef}
+        onChange={(e) => {
+          props.onChangePartnerLicenseRef(e.target.value);
+        }}
+        className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold"
+      />
+    </div>
+  </div>
+);
 
 /**
  * Renders the Create / Edit Voucher Campaign modal (`POST / PATCH /admin/vouchers`).
@@ -548,7 +536,6 @@ export const AdminVoucherFormModal = (props: {
   onSubmitCreate: (input: AdminCreateVoucherInput) => void;
   onSubmitUpdate: (input: AdminUpdateVoucherInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const editing = props.editingVoucher;
   const hasIssued = editing !== null && editing.issuedCount > 0;
 
@@ -569,7 +556,9 @@ export const AdminVoucherFormModal = (props: {
     const untilIso = Number.isNaN(untilDateObj.getTime()) ? '' : untilDateObj.toISOString();
 
     if (isShortenedValidityForIssuedVoucher(editing, untilIso)) {
-      setValidationError(t('vouchers_err_cannot_shorten_validity'));
+      setValidationError(
+        'Không được rút ngắn thời hạn hiệu lực khi mã ưu đãi đã phát hành cho người dùng.',
+      );
       return;
     }
 
@@ -609,7 +598,7 @@ export const AdminVoucherFormModal = (props: {
 
     if (!parsed.success) {
       const [issue] = parsed.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -643,30 +632,30 @@ export const AdminVoucherFormModal = (props: {
 
   const alertMessage = validationError ?? props.error;
   const modalSubtitle = editing
-    ? `${editing.codePrefix} · v${editing.version} · ${t('vouchers_issued_count', { count: editing.issuedCount })}`
-    : t('vouchers_create_modal_subtitle');
+    ? `${editing.codePrefix} · v${editing.version} · Đã cấp: ${editing.issuedCount}`
+    : 'Thiết lập giá xu quy đổi, thời hạn hiệu lực, quyền lợi giảm giá và thông tin đối tác.';
 
   return (
     <Modal
       isOpen={props.isOpen}
       size="xl"
       onClose={props.onClose}
-      title={editing ? t('vouchers_edit_modal_title') : t('vouchers_create_modal_title')}
+      title={editing ? 'Chỉnh sửa chương trình ưu đãi' : 'Tạo chương trình ưu đãi'}
       subtitle={modalSubtitle}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {hasIssued && (
           <InlineAlert
             variant="warning"
-            title={t('vouchers_issued_lock_title')}
-            message={t('vouchers_issued_lock_desc')}
+            title="Đang bật khóa bảo vệ ưu đãi đã phát hành"
+            message="Chương trình này đã có người đổi nên các trường giá xu, ngày bắt đầu, quyền lợi và điều kiện được khóa bảo vệ; chỉ được phép gia hạn thêm ngày kết thúc."
           />
         )}
 
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -676,8 +665,8 @@ export const AdminVoucherFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
-            <label htmlFor="vc-prefix" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_field_prefix')} *
+            <label htmlFor="vc-prefix" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Tiền tố mã *
             </label>
             <input
               id="vc-prefix"
@@ -687,13 +676,13 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ codePrefix: e.target.value.toUpperCase() });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 font-mono text-sm font-bold uppercase read-only:bg-[#EFECE6]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 font-mono text-sm font-bold uppercase read-only:bg-[#F3EFE6]"
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label htmlFor="vc-title" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('videos_field_title')} *
+            <label htmlFor="vc-title" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Tiêu đề *
             </label>
             <input
               id="vc-title"
@@ -702,7 +691,7 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ title: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
         </div>
@@ -723,8 +712,8 @@ export const AdminVoucherFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-4">
           <div>
-            <label htmlFor="vc-source" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_field_source_type')}
+            <label htmlFor="vc-source" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Nguồn phát hành
             </label>
             <select
               id="vc-source"
@@ -735,16 +724,16 @@ export const AdminVoucherFormModal = (props: {
                   sourceType: e.target.value === 'THIRD_PARTY' ? 'THIRD_PARTY' : 'INTERNAL',
                 });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold disabled:bg-[#EFECE6]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold disabled:bg-[#F3EFE6]"
             >
-              <option value="INTERNAL">{t('vouchers_source_internal')}</option>
-              <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
+              <option value="INTERNAL">Nội bộ hệ thống</option>
+              <option value="THIRD_PARTY">Đối tác bên thứ ba</option>
             </select>
           </div>
 
           <div>
-            <label htmlFor="vc-cost" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_field_cost_coin')} *
+            <label htmlFor="vc-cost" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Giá đổi (xu) *
             </label>
             <input
               id="vc-cost"
@@ -755,13 +744,13 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ costCoin: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#0E7C6B] disabled:bg-[#EFECE6]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B] disabled:bg-[#F3EFE6]"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-qty" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_field_quantity')} *
+            <label htmlFor="vc-qty" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Tổng hạn ngạch *
             </label>
             <input
               id="vc-qty"
@@ -771,13 +760,13 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ quantity: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-max-user" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_field_max_per_user')} *
+            <label htmlFor="vc-max-user" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Tối đa / người dùng *
             </label>
             <input
               id="vc-max-user"
@@ -787,7 +776,7 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ maxPerUser: e.target.value });
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold"
             />
           </div>
         </div>
@@ -807,8 +796,8 @@ export const AdminVoucherFormModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           <div>
-            <label htmlFor="vc-from" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_field_valid_from')} *
+            <label htmlFor="vc-from" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Hiệu lực từ *
             </label>
             <input
               id="vc-from"
@@ -818,13 +807,13 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ validFrom: e.target.value });
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold disabled:bg-[#EFECE6]"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold disabled:bg-[#F3EFE6]"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-until" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_field_valid_until')} *
+            <label htmlFor="vc-until" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Hết hạn lúc *
             </label>
             <input
               id="vc-until"
@@ -833,13 +822,13 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ validUntil: e.target.value });
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-semibold"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-status" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('common_status')} *
+            <label htmlFor="vc-status" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Trạng thái *
             </label>
             <select
               id="vc-status"
@@ -847,11 +836,11 @@ export const AdminVoucherFormModal = (props: {
               onChange={(e) => {
                 patchDraft({ status: resolveInitialVoucherStatus(e.target.value) });
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold"
             >
-              <option value="DRAFT">{t('status_draft')}</option>
-              <option value="ACTIVE">{t('status_active')}</option>
-              <option value="PAUSED">{t('status_paused')}</option>
+              <option value="DRAFT">Bản nháp</option>
+              <option value="ACTIVE">Đang hoạt động</option>
+              <option value="PAUSED">Tạm dừng</option>
             </select>
           </div>
         </div>
@@ -885,8 +874,8 @@ export const AdminVoucherFormModal = (props: {
         />
 
         <div>
-          <label htmlFor="vc-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('common_audit_reason')}
+          <label htmlFor="vc-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
+            Lý do thay đổi (nhật ký kiểm toán)
           </label>
           <input
             id="vc-reason"
@@ -895,16 +884,16 @@ export const AdminVoucherFormModal = (props: {
             onChange={(e) => {
               patchDraft({ reason: e.target.value });
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button type="submit" variant="primary" size="sm" isLoading={props.isSubmitting}>
-            {t('common_save')}
+            Lưu thay đổi
           </Button>
         </div>
       </form>
@@ -925,7 +914,6 @@ const VoucherAutoGenerateCodesBar = (props: {
   onValidationError: (message: string | null) => void;
   onAppendGeneratedCodes: (codes: string[]) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const remainingQuotaGap = Math.max(
     0,
     props.voucher.totalQuantity - (props.voucher.availableQuantity + props.voucher.issuedCount),
@@ -942,7 +930,7 @@ const VoucherAutoGenerateCodesBar = (props: {
   const handleGenerateClick = () => {
     const requested = parseFormInt(countInput, 0);
     if (requested < 1 || requested > MAX_VOUCHER_AUTO_GENERATE_BATCH) {
-      props.onValidationError(t('vouchers_import_autogen_invalid_count'));
+      props.onValidationError('Số lượng mã cần sinh phải từ 1 đến 500');
       return;
     }
     props.onValidationError(null);
@@ -957,25 +945,23 @@ const VoucherAutoGenerateCodesBar = (props: {
   };
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-[#C9E3DC] bg-[#F2FAF7] p-3.5">
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold text-[#0E7C6B]">
-            {t('vouchers_import_autogen_title')}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
-            {t('vouchers_import_autogen_rule', { rule: rulePreview })}
+          <p className="text-xs font-extrabold text-[#EF6B5B]">Sinh mã tự động theo quy tắc</p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
+            {`Quy tắc định dạng: ${rulePreview} (chữ in hoa & số rõ nghĩa, chống trùng)`}
           </p>
         </div>
-        <span className="rounded-lg border border-[#B8DDD3] bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-[#0E7C6B]">
+        <span className="rounded-lg border border-[#ECE6DA] bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-[#EF6B5B]">
           {rulePreview}
         </span>
       </div>
 
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
         <div className="sm:w-48">
-          <label htmlFor="vc-autogen-count" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-            {t('vouchers_import_autogen_count_label')}
+          <label htmlFor="vc-autogen-count" className="mb-1 block text-xs font-bold text-[#23272D]">
+            Số lượng mã cần sinh (1–500)
           </label>
           <input
             id="vc-autogen-count"
@@ -986,7 +972,7 @@ const VoucherAutoGenerateCodesBar = (props: {
             onChange={(e) => {
               setCountInput(e.target.value);
             }}
-            className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-extrabold text-[#1C1F26]"
+            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-extrabold text-[#23272D]"
           />
         </div>
 
@@ -998,7 +984,7 @@ const VoucherAutoGenerateCodesBar = (props: {
               onClick={() => {
                 setCountInput(String(preset));
               }}
-              className="h-9 rounded-xl border border-[#C9C5BD] bg-white px-2.5 text-xs font-bold text-[#1C1F26] hover:border-[#0E7C6B] hover:text-[#0E7C6B]"
+              className="h-9 rounded-xl border border-[#ECE6DA] bg-white px-2.5 text-xs font-bold text-[#23272D] hover:border-[#EF6B5B] hover:text-[#EF6B5B]"
             >
               +{preset}
             </button>
@@ -1009,9 +995,9 @@ const VoucherAutoGenerateCodesBar = (props: {
               onClick={() => {
                 setCountInput(String(remainingQuotaGap));
               }}
-              className="h-9 rounded-xl border border-[#0E7C6B] bg-white px-2.5 text-xs font-bold text-[#0E7C6B]"
+              className="h-9 rounded-xl border border-[#EF6B5B] bg-white px-2.5 text-xs font-bold text-[#EF6B5B]"
             >
-              {t('vouchers_import_autogen_fill_remaining', { count: remainingQuotaGap })}
+              {`Đủ hạn ngạch thiếu (${remainingQuotaGap})`}
             </button>
           )}
         </div>
@@ -1024,7 +1010,7 @@ const VoucherAutoGenerateCodesBar = (props: {
             leftIcon={<AppIcon name="sparkle" size={14} />}
             onClick={handleGenerateClick}
           >
-            {t('vouchers_import_autogen_btn', { count: displayCount })}
+            {`Sinh ${displayCount} mã tự động`}
           </Button>
         </div>
       </div>
@@ -1050,7 +1036,6 @@ export const AdminVoucherImportCodesModal = (props: {
   onDismissError?: () => void;
   onSubmit: (input: AdminImportVoucherCodesInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const [sourceBatchRef, setSourceBatchRef] = useState('');
   const [partnerLicenseRef, setPartnerLicenseRef] = useState(
     props.voucher?.partnerLicenseRef ?? '',
@@ -1096,7 +1081,7 @@ export const AdminVoucherImportCodesModal = (props: {
 
     if (!checked.success) {
       const [issue] = checked.error.issues;
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -1117,14 +1102,14 @@ export const AdminVoucherImportCodesModal = (props: {
       isOpen
       size="lg"
       onClose={props.onClose}
-      title={t('vouchers_import_modal_title')}
+      title="Nhập hàng loạt mã ưu đãi vào kho"
       subtitle={`${props.voucher.codePrefix} — ${props.voucher.title}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -1146,8 +1131,8 @@ export const AdminVoucherImportCodesModal = (props: {
         />
 
         <div>
-          <label htmlFor="vc-import-file" className="mb-1.5 block text-xs font-bold text-[#1C1F26]">
-            {t('vouchers_import_file_label')}
+          <label htmlFor="vc-import-file" className="mb-1.5 block text-xs font-bold text-[#23272D]">
+            Nạp danh sách mã từ tệp .csv hoặc .txt
           </label>
           <input
             id="vc-import-file"
@@ -1156,14 +1141,14 @@ export const AdminVoucherImportCodesModal = (props: {
             onChange={(e) => {
               void handleFileLoad(e);
             }}
-            className="block w-full text-xs font-semibold text-[#1C1F26] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#0E7C6B] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
+            className="block w-full text-xs font-semibold text-[#23272D] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#EF6B5B] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
           />
         </div>
 
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <label htmlFor="vc-import-text" className="text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_import_textarea_label')} ({parsedLines.length})
+            <label htmlFor="vc-import-text" className="text-xs font-bold text-[#23272D]">
+              Danh sách mã chuẩn bị nhập ({parsedLines.length})
             </label>
             {parsedLines.length > 0 && (
               <Button
@@ -1174,7 +1159,7 @@ export const AdminVoucherImportCodesModal = (props: {
                   props.onRequestClearDraftCodes(parsedLines.length);
                 }}
               >
-                {t('vouchers_import_clear_btn', { count: parsedLines.length })}
+                {`Xóa danh sách (${parsedLines.length})`}
               </Button>
             )}
           </div>
@@ -1186,14 +1171,14 @@ export const AdminVoucherImportCodesModal = (props: {
               props.onChangeDraftCodesText(e.target.value);
             }}
             placeholder="GMV-2026-ABCD12&#10;GMV-2026-EFGH34"
-            className="w-full rounded-xl border border-[#C9C5BD] bg-white p-3 font-mono text-xs text-[#1C1F26]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-3 font-mono text-xs text-[#23272D]"
           />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="vc-batch-ref" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_import_batch_ref')}
+            <label htmlFor="vc-batch-ref" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Mã lô nhập
             </label>
             <input
               id="vc-batch-ref"
@@ -1202,13 +1187,13 @@ export const AdminVoucherImportCodesModal = (props: {
               onChange={(e) => {
                 setSourceBatchRef(e.target.value);
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-imp-license" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('vouchers_field_partner_license')}
+            <label htmlFor="vc-imp-license" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Mã tham chiếu ủy quyền đối tác
             </label>
             <input
               id="vc-imp-license"
@@ -1217,13 +1202,13 @@ export const AdminVoucherImportCodesModal = (props: {
               onChange={(e) => {
                 setPartnerLicenseRef(e.target.value);
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
             />
           </div>
 
           <div>
-            <label htmlFor="vc-imp-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('common_audit_reason')}
+            <label htmlFor="vc-imp-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Lý do thay đổi (nhật ký kiểm toán)
             </label>
             <input
               id="vc-imp-reason"
@@ -1232,14 +1217,14 @@ export const AdminVoucherImportCodesModal = (props: {
               onChange={(e) => {
                 setReason(e.target.value);
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -1248,7 +1233,7 @@ export const AdminVoucherImportCodesModal = (props: {
             disabled={parsedLines.length === 0}
             isLoading={props.isSubmitting}
           >
-            {t('vouchers_import_submit_btn', { count: parsedLines.length })}
+            {`Nhập ${parsedLines.length} mã vào kho`}
           </Button>
         </div>
       </form>
@@ -1328,18 +1313,16 @@ const matchesPoolCodeSearch = (
  * @returns Localized `Badge` component.
  */
 const PoolCodeStatusBadge = (props: { status: AdminVoucherPoolCodeStatus }) => {
-  const t = useTranslations('AdminBilling');
-
   if (props.status === 'AVAILABLE') {
-    return <Badge variant="success">{t('vouchers_pool_status_unused')}</Badge>;
+    return <Badge variant="success">Chưa sử dụng (Còn kho)</Badge>;
   }
   if (props.status === 'REDEEMED') {
-    return <Badge variant="primary">{t('vouchers_pool_status_redeemed')}</Badge>;
+    return <Badge variant="primary">Đã sử dụng (Hoàn tất)</Badge>;
   }
   if (props.status === 'ISSUED') {
-    return <Badge variant="warning">{t('vouchers_pool_status_issued')}</Badge>;
+    return <Badge variant="warning">Đã sử dụng (Đã cấp mã)</Badge>;
   }
-  return <Badge variant="neutral">{t('vouchers_pool_status_voided')}</Badge>;
+  return <Badge variant="neutral">Đã thu hồi / hết hạn</Badge>;
 };
 
 /**
@@ -1354,35 +1337,29 @@ const VoucherPoolCodeTableRow = (props: {
   isCopied: boolean;
   onCopy: (item: AdminVoucherPoolCodeItemDto) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const shownCode = props.showFullCode ? props.item.code : props.item.maskedCode;
   const timestamp = props.item.redeemedAt ?? props.item.issuedAt ?? props.item.createdAt;
-  const channelLabel =
-    props.item.channel === 'LUCKY_SPIN'
-      ? t('vouchers_pool_channel_spin')
-      : t('vouchers_pool_channel_wallet');
+  const channelLabel = props.item.channel === 'LUCKY_SPIN' ? 'Vòng quay may mắn' : 'Đổi bằng xu';
 
   return (
-    <tr className="hover:bg-[#FAF8F4]">
+    <tr className="hover:bg-[#FCF9F2]">
       <td className="px-2.5 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-extrabold tracking-wider text-[#1C1F26]">
+          <span className="font-mono text-xs font-extrabold tracking-wider text-[#23272D]">
             {shownCode}
           </span>
           <IconButton
             icon={props.isCopied ? 'check' : 'copy'}
             variant={props.isCopied ? 'success' : 'neutral'}
             size="sm"
-            label={props.isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
+            label={props.isCopied ? 'Đã chép' : 'Sao chép'}
             onClick={() => {
               props.onCopy(props.item);
             }}
           />
         </div>
         {props.item.sourceBatchRef && (
-          <p className="mt-0.5 text-[11px] text-[#5B6170]">
-            {t('vouchers_pool_batch_prefix', { batch: props.item.sourceBatchRef })}
-          </p>
+          <p className="mt-0.5 text-[11px] text-[#7D828A]">{`Lô: ${props.item.sourceBatchRef}`}</p>
         )}
       </td>
 
@@ -1392,16 +1369,16 @@ const VoucherPoolCodeTableRow = (props: {
 
       <td className="px-2.5 py-2.5 text-xs">
         {props.item.issuedToUserId === null ? (
-          <span className="text-[#5B6170]">{t('vouchers_pool_unassigned')}</span>
+          <span className="text-[#7D828A]">Chưa cấp phát</span>
         ) : (
           <div>
-            <p className="font-bold text-[#1C1F26]">User #{props.item.issuedToUserId}</p>
-            <p className="text-[11px] text-[#5B6170]">{channelLabel}</p>
+            <p className="font-bold text-[#23272D]">User #{props.item.issuedToUserId}</p>
+            <p className="text-[11px] text-[#7D828A]">{channelLabel}</p>
           </div>
         )}
       </td>
 
-      <td className="px-2.5 py-2.5 text-[11px] font-medium text-[#5B6170]">
+      <td className="px-2.5 py-2.5 text-[11px] font-medium text-[#7D828A]">
         {formatDateTimeVi(timestamp)}
       </td>
     </tr>
@@ -1418,7 +1395,6 @@ export const InlineVoucherCodeCopyBadge = (props: {
   code: string | null;
   maskedCode: string | null;
 }) => {
-  const t = useTranslations('AdminBilling');
   const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
@@ -1441,7 +1417,7 @@ export const InlineVoucherCodeCopyBadge = (props: {
 
   return (
     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-      <span className="font-mono text-[11px] font-extrabold tracking-wider text-[#0E7C6B] select-all">
+      <span className="font-mono text-[11px] font-extrabold tracking-wider text-[#EF6B5B] select-all">
         {displayCode}
       </span>
       {props.code && (
@@ -1449,7 +1425,7 @@ export const InlineVoucherCodeCopyBadge = (props: {
           icon={isCopied ? 'check' : 'copy'}
           variant={isCopied ? 'success' : 'neutral'}
           size="sm"
-          label={isCopied ? t('vouchers_pool_copied') : t('vouchers_pool_copy_btn')}
+          label={isCopied ? 'Đã chép' : 'Sao chép'}
           onClick={async () => {
             setIsCopied(await copyPoolCodeSafely(props.code ?? ''));
           }}
@@ -1467,7 +1443,6 @@ export const InlineVoucherCodeCopyBadge = (props: {
  * @returns Highlighted single-code display & copy card.
  */
 const VoucherSingleCodeInspector = (props: { code: string | null; maskedCode: string | null }) => {
-  const t = useTranslations('AdminBilling');
   const [showFullCode, setShowFullCode] = useState(true);
   const [isCopied, setIsCopied] = useState(false);
 
@@ -1488,14 +1463,12 @@ const VoucherSingleCodeInspector = (props: { code: string | null; maskedCode: st
     showFullCode && props.code ? props.code : (props.maskedCode ?? props.code ?? '—');
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold text-[#1C1F26]">
-            {t('vouchers_single_code_section_title')}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[#5B6170]">
-            {t('vouchers_single_code_section_desc')}
+          <p className="text-xs font-extrabold text-[#23272D]">Mã giảm giá phát hành</p>
+          <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
+            Mã ưu đãi dùng chung cho toàn bộ người dùng đổi chương trình này.
           </p>
         </div>
         {props.code && props.maskedCode && (
@@ -1508,13 +1481,13 @@ const VoucherSingleCodeInspector = (props: { code: string | null; maskedCode: st
               setShowFullCode((prev) => !prev);
             }}
           >
-            {showFullCode ? t('vouchers_pool_hide_codes') : t('vouchers_pool_show_codes')}
+            {showFullCode ? 'Che bớt mã' : 'Hiện đầy đủ mã'}
           </Button>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#C9E3DC] bg-[#F2FBF8] px-4 py-3">
-        <span className="font-mono text-base font-black tracking-wider text-[#0E7C6B] select-all">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3">
+        <span className="font-mono text-base font-black tracking-wider text-[#EF6B5B] select-all">
           {shownCode}
         </span>
         {props.code && (
@@ -1527,7 +1500,7 @@ const VoucherSingleCodeInspector = (props: { code: string | null; maskedCode: st
               setIsCopied(await copyPoolCodeSafely(props.code ?? ''));
             }}
           >
-            {isCopied ? t('vouchers_single_code_copied') : t('vouchers_single_code_copy_btn')}
+            {isCopied ? 'Đã sao chép' : 'Sao chép mã'}
           </Button>
         )}
       </div>
@@ -1546,7 +1519,6 @@ const VoucherPoolCodesInspector = (props: {
   poolCodes: readonly AdminVoucherPoolCodeItemDto[];
   onOpenImport?: () => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const [activeTab, setActiveTab] = useState<PoolCodeFilterTab>('ALL');
   const [searchText, setSearchText] = useState('');
   const [showFullCode, setShowFullCode] = useState(true);
@@ -1596,22 +1568,24 @@ const VoucherPoolCodesInspector = (props: {
   const filterTabs: { key: PoolCodeFilterTab; label: string; visible: boolean }[] = [
     {
       key: 'ALL',
-      label: t('vouchers_pool_tab_all', { count: props.poolCodes.length }),
+      label: `Tất cả (${props.poolCodes.length})`,
       visible: true,
     },
-    { key: 'UNUSED', label: t('vouchers_pool_tab_unused', { count: unusedCount }), visible: true },
-    { key: 'USED', label: t('vouchers_pool_tab_used', { count: usedCount }), visible: true },
+    { key: 'UNUSED', label: `Chưa sử dụng (${unusedCount})`, visible: true },
+    { key: 'USED', label: `Đã sử dụng (${usedCount})`, visible: true },
     {
       key: 'VOIDED',
-      label: t('vouchers_pool_tab_voided', { count: voidedCount }),
+      label: `Đã thu hồi / hết hạn (${voidedCount})`,
       visible: voidedCount > 0,
     },
   ];
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#E2DED6] bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-extrabold text-[#1C1F26]">{t('vouchers_pool_section_title')}</p>
+        <p className="text-xs font-extrabold text-[#23272D]">
+          Danh sách chi tiết mã ưu đãi trong kho
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -1622,7 +1596,7 @@ const VoucherPoolCodesInspector = (props: {
               setShowFullCode((prev) => !prev);
             }}
           >
-            {showFullCode ? t('vouchers_pool_hide_codes') : t('vouchers_pool_show_codes')}
+            {showFullCode ? 'Che bớt mã' : 'Hiện đầy đủ mã'}
           </Button>
           {props.onOpenImport && (
             <Button
@@ -1632,7 +1606,7 @@ const VoucherPoolCodesInspector = (props: {
               leftIcon={<AppIcon name="plus" size={14} />}
               onClick={props.onOpenImport}
             >
-              {t('vouchers_pool_import_more_btn')}
+              Nhập / sinh thêm mã
             </Button>
           )}
         </div>
@@ -1660,33 +1634,33 @@ const VoucherPoolCodesInspector = (props: {
         <input
           type="search"
           value={searchText}
-          placeholder={t('vouchers_pool_search_placeholder')}
+          placeholder="Tìm theo mã ưu đãi, lô nhập hoặc ID người dùng..."
           onChange={(e) => {
             setSearchText(e.target.value);
             setPage(1);
           }}
-          className="h-9 w-full rounded-xl border border-[#C9C5BD] bg-[#FAF8F4] px-3 text-xs font-medium text-[#1C1F26] sm:w-64"
+          className="h-9 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-xs font-medium text-[#23272D] sm:w-64"
         />
       </div>
 
       {pagedItems.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#D5D1C8] bg-[#FAF8F4] px-4 py-6 text-center text-xs font-semibold text-[#5B6170]">
+        <div className="rounded-xl border border-dashed border-[#ECE6DA] bg-[#FCF9F2] px-4 py-6 text-center text-xs font-semibold text-[#7D828A]">
           {props.poolCodes.length === 0
-            ? t('vouchers_pool_empty_all')
-            : t('vouchers_pool_empty_filtered')}
+            ? 'Kho chưa có mã ưu đãi nào được nhập.'
+            : 'Không có mã nào khớp bộ lọc hiện tại.'}
         </div>
       ) : (
-        <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-xl border border-[#E2DED6]">
+        <div className="max-h-72 overflow-x-auto overflow-y-auto rounded-xl border border-[#ECE6DA]">
           <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-[#FAF8F4] text-[11px] font-bold text-[#5B6170] uppercase">
-              <tr className="border-b border-[#E2DED6]">
-                <th className="px-2.5 py-2.5">{t('vouchers_pool_col_code')}</th>
-                <th className="px-2.5 py-2.5">{t('vouchers_pool_col_status')}</th>
-                <th className="px-2.5 py-2.5">{t('vouchers_pool_col_recipient')}</th>
-                <th className="px-2.5 py-2.5">{t('vouchers_pool_col_time')}</th>
+            <thead className="sticky top-0 bg-[#FCF9F2] text-[11px] font-bold text-[#7D828A] uppercase">
+              <tr className="border-b border-[#ECE6DA]">
+                <th className="px-2.5 py-2.5">Mã ưu đãi</th>
+                <th className="px-2.5 py-2.5">Trạng thái sử dụng</th>
+                <th className="px-2.5 py-2.5">Người nhận & kênh</th>
+                <th className="px-2.5 py-2.5">Thời điểm</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2DED6]">
+            <tbody className="divide-y divide-[#ECE6DA]">
               {pagedItems.map((item) => (
                 <VoucherPoolCodeTableRow
                   key={item.id}
@@ -1704,14 +1678,8 @@ const VoucherPoolCodesInspector = (props: {
       )}
 
       {filtered.length > POOL_CODES_PAGE_SIZE && (
-        <div className="flex items-center justify-between pt-1 text-xs font-semibold text-[#5B6170]">
-          <span>
-            {t('vouchers_pool_page_indicator', {
-              page: safePage,
-              totalPages,
-              total: filtered.length,
-            })}
-          </span>
+        <div className="flex items-center justify-between pt-1 text-xs font-semibold text-[#7D828A]">
+          <span>{`Trang ${safePage}/${totalPages} (${filtered.length} mã)`}</span>
           <div className="flex items-center gap-1.5">
             <Button
               type="button"
@@ -1753,7 +1721,6 @@ export const AdminVoucherDetailModal = (props: {
   onOpenImport?: (voucher: AdminVoucherItemDto) => void;
   onClose: () => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const labels = useAdminBillingLabels();
   const v = props.voucher;
 
@@ -1762,66 +1729,64 @@ export const AdminVoucherDetailModal = (props: {
       isOpen={Boolean(v)}
       size="xl"
       onClose={props.onClose}
-      title={t('vouchers_detail_modal_title')}
+      title="Chi tiết kho mã & định mức ưu đãi"
       subtitle={v ? `${v.codePrefix} — ${v.title}` : ''}
     >
       {v && (
         <div className="flex flex-col gap-4 text-xs">
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-4">
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_pool_available')}</p>
-              <p className="mt-1 text-lg font-black text-[#0E7C6B]">{v.availablePoolCodes}</p>
+              <p className="font-semibold text-[#7D828A]">Mã sẵn sàng trong kho</p>
+              <p className="mt-1 text-lg font-black text-[#EF6B5B]">{v.availablePoolCodes}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_pool_assigned')}</p>
-              <p className="mt-1 text-lg font-black text-[#1C1F26]">{v.assignedPoolCodes}</p>
+              <p className="font-semibold text-[#7D828A]">Mã đã gán</p>
+              <p className="mt-1 text-lg font-black text-[#23272D]">{v.assignedPoolCodes}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_pool_total')}</p>
-              <p className="mt-1 text-lg font-black text-[#1C1F26]">{v.totalPoolCodes}</p>
+              <p className="font-semibold text-[#7D828A]">Tổng mã đã nhập</p>
+              <p className="mt-1 text-lg font-black text-[#23272D]">{v.totalPoolCodes}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_pool_remaining_quota')}</p>
-              <p className="mt-1 text-lg font-black text-[#1C1F26]">{v.remainingQuota}</p>
+              <p className="font-semibold text-[#7D828A]">Hạn ngạch còn lại</p>
+              <p className="mt-1 text-lg font-black text-[#23272D]">{v.remainingQuota}</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2DED6] p-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] p-4 sm:grid-cols-3">
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_cost_coin')}</p>
+              <p className="font-semibold text-[#7D828A]">Giá đổi (xu)</p>
               <div className="mt-1">
                 <CoinBadge amount={v.costCoin} size="sm" />
               </div>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_valid_from')}</p>
-              <p className="mt-1 font-bold text-[#1C1F26]">{formatDateTimeVi(v.validFrom)}</p>
+              <p className="font-semibold text-[#7D828A]">Hiệu lực từ</p>
+              <p className="mt-1 font-bold text-[#23272D]">{formatDateTimeVi(v.validFrom)}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_valid_until')}</p>
-              <p className="mt-1 font-bold text-[#1C1F26]">{formatDateTimeVi(v.validUntil)}</p>
+              <p className="font-semibold text-[#7D828A]">Hết hạn lúc</p>
+              <p className="mt-1 font-bold text-[#23272D]">{formatDateTimeVi(v.validUntil)}</p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_source_type')}</p>
+              <p className="font-semibold text-[#7D828A]">Nguồn phát hành</p>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <Badge variant="neutral">{labels.formatVoucherSourceType(v.sourceType)}</Badge>
                 <Badge variant={v.codeMode === 'SINGLE_CODE' ? 'primary' : 'neutral'}>
-                  {v.codeMode === 'SINGLE_CODE'
-                    ? t('vouchers_badge_single_code')
-                    : t('vouchers_badge_multi_code')}
+                  {v.codeMode === 'SINGLE_CODE' ? '1 mã duy nhất' : 'Kho nhiều mã'}
                 </Badge>
               </div>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('vouchers_field_discount_type')}</p>
-              <p className="mt-1 font-bold text-[#1C1F26]">
+              <p className="font-semibold text-[#7D828A]">Loại ưu đãi</p>
+              <p className="mt-1 font-bold text-[#23272D]">
                 {labels.formatVoucherDiscountType(v.benefit.discountType)}:{' '}
                 {v.benefit.discountValue}
               </p>
             </div>
             <div>
-              <p className="font-semibold text-[#5B6170]">{t('common_version')}</p>
-              <p className="mt-1 font-mono font-bold text-[#1C1F26]">v{v.version}</p>
+              <p className="font-semibold text-[#7D828A]">Phiên bản</p>
+              <p className="mt-1 font-mono font-bold text-[#23272D]">v{v.version}</p>
             </div>
           </div>
 

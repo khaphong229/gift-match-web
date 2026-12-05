@@ -5,7 +5,6 @@
  * gồm cấu hình cơ bản và toàn bộ ô phần thưởng, chặn gửi khi tổng tỉ lệ các ô đang bật vượt quá 100%.
  */
 
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Button, Modal, Toast } from '@/components/ui';
@@ -72,22 +71,21 @@ const WheelSlotValueInput = (props: {
   activeVouchers: AdminVoucherItemDto[];
   onChange: (patch: Partial<WheelSlotRow>) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const inputClass =
-    'h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-bold text-[#1C1F26]';
+    'h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D]';
 
   if (props.row.rewardType === 'COIN') {
     return (
       <input
         type="number"
         min={1}
-        aria-label={`${t('spin_slot_field_coin_amount')} #${props.rowNumber}`}
-        placeholder={t('spin_slot_field_coin_amount')}
+        aria-label={`Số xu thưởng #${props.rowNumber}`}
+        placeholder="Số xu thưởng"
         value={props.row.coinAmount}
         onChange={(e) => {
           props.onChange({ coinAmount: e.target.value });
         }}
-        className={`${inputClass} text-[#0E7C6B]`}
+        className={`${inputClass} text-[#EF6B5B]`}
       />
     );
   }
@@ -97,8 +95,8 @@ const WheelSlotValueInput = (props: {
       <input
         type="number"
         min={1}
-        aria-label={`${t('spin_slot_field_extra_spins')} #${props.rowNumber}`}
-        placeholder={t('spin_slot_field_extra_spins')}
+        aria-label={`Số lượt quay cộng thêm #${props.rowNumber}`}
+        placeholder="Số lượt quay cộng thêm"
         value={props.row.extraSpins}
         onChange={(e) => {
           props.onChange({ extraSpins: e.target.value });
@@ -111,14 +109,14 @@ const WheelSlotValueInput = (props: {
   if (props.row.rewardType === 'VOUCHER') {
     return (
       <select
-        aria-label={`${t('spin_slot_field_voucher')} #${props.rowNumber}`}
+        aria-label={`Chọn phiếu ưu đãi đang hoạt động #${props.rowNumber}`}
         value={props.row.voucherId}
         onChange={(e) => {
           props.onChange({ voucherId: e.target.value });
         }}
         className={`${inputClass} text-xs`}
       >
-        <option value="">{t('spin_slot_select_voucher_placeholder')}</option>
+        <option value="">Chọn chương trình phiếu ưu đãi đang mở...</option>
         {props.activeVouchers.map((voucher) => (
           <option key={voucher.id} value={voucher.id}>
             {voucher.codePrefix} — {voucher.title} ({voucher.availableQuantity})
@@ -129,7 +127,7 @@ const WheelSlotValueInput = (props: {
   }
 
   return (
-    <div className="flex h-10 items-center rounded-xl border border-dashed border-[#DAD6CE] px-3 text-xs font-semibold text-[#5B6170]">
+    <div className="flex h-10 items-center rounded-xl border border-dashed border-[#ECE6DA] px-3 text-xs font-semibold text-[#7D828A]">
       —
     </div>
   );
@@ -149,8 +147,6 @@ const WheelSlotRowEditor = (props: {
   onChange: (patch: Partial<WheelSlotRow>) => void;
   onRemove: () => void;
 }) => {
-  const t = useTranslations('AdminBilling');
-
   const handleTypeChange = (next: AdminLuckySpinRewardType) => {
     props.onChange({
       rewardType: next,
@@ -161,23 +157,23 @@ const WheelSlotRowEditor = (props: {
   };
 
   return (
-    <div className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-[#E2DED6] bg-white p-3 sm:grid-cols-[2.5rem_minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_6.5rem_auto]">
-      <span className="font-mono text-xs font-extrabold text-[#5B6170]">
-        {t('spin_wheels_row_title', { row: props.rowNumber })}
+    <div className="grid grid-cols-1 items-center gap-2 rounded-2xl border border-[#ECE6DA] bg-white p-3 sm:grid-cols-[2.5rem_minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_6.5rem_auto]">
+      <span className="font-mono text-xs font-extrabold text-[#7D828A]">
+        {`#${props.rowNumber}`}
       </span>
       <input
         type="text"
         maxLength={100}
-        aria-label={`${t('spin_slot_field_name')} #${props.rowNumber}`}
-        placeholder={t('spin_slot_field_name')}
+        aria-label={`Tên ô phần thưởng #${props.rowNumber}`}
+        placeholder="Tên ô phần thưởng"
         value={props.row.name}
         onChange={(e) => {
           props.onChange({ name: e.target.value });
         }}
-        className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+        className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
       />
       <select
-        aria-label={`${t('spin_slot_field_type')} #${props.rowNumber}`}
+        aria-label={`Loại phần thưởng #${props.rowNumber}`}
         value={props.row.rewardType}
         onChange={(e) => {
           const v = e.target.value;
@@ -185,12 +181,12 @@ const WheelSlotRowEditor = (props: {
             handleTypeChange(v);
           }
         }}
-        className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-bold text-[#1C1F26]"
+        className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
       >
-        <option value="COIN">{t('spin_reward_type_coin')}</option>
-        <option value="VOUCHER">{t('spin_reward_type_voucher')}</option>
-        <option value="EXTRA_SPIN">{t('spin_reward_type_extra_spin')}</option>
-        <option value="NONE">{t('spin_reward_type_none')}</option>
+        <option value="COIN">Xu thưởng</option>
+        <option value="VOUCHER">Phiếu ưu đãi</option>
+        <option value="EXTRA_SPIN">Thêm lượt quay</option>
+        <option value="NONE">Không trúng thưởng</option>
       </select>
       <WheelSlotValueInput
         row={props.row}
@@ -204,35 +200,35 @@ const WheelSlotRowEditor = (props: {
           step="0.01"
           min="0.01"
           max="100"
-          aria-label={`${t('spin_wheels_field_pct')} #${props.rowNumber}`}
+          aria-label={`Tỉ lệ rơi (%) #${props.rowNumber}`}
           placeholder="0"
           value={props.row.probabilityPct}
           onChange={(e) => {
             props.onChange({ probabilityPct: e.target.value });
           }}
-          className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white pr-7 pl-3 text-sm font-extrabold text-[#0E7C6B]"
+          className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white pr-7 pl-3 text-sm font-extrabold text-[#EF6B5B]"
         />
-        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-[#5B6170]">
+        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-bold text-[#7D828A]">
           %
         </span>
       </div>
       <div className="flex items-center justify-between gap-2 sm:justify-end">
-        <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[#1C1F26]">
+        <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[#23272D]">
           <input
             type="checkbox"
             checked={props.row.isActive}
             onChange={(e) => {
               props.onChange({ isActive: e.target.checked });
             }}
-            className="h-4 w-4 accent-[#0E7C6B]"
+            className="h-4 w-4 accent-[#EF6B5B]"
           />
-          <span>{t('common_active')}</span>
+          <span>Đang mở</span>
         </label>
         <Button
           variant="ghost"
           size="sm"
           disabled={!props.canRemove}
-          aria-label={t('spin_wheels_remove_row', { row: props.rowNumber })}
+          aria-label={`Xóa ô #${props.rowNumber}`}
           onClick={props.onRemove}
         >
           <AppIcon name="trash" size={14} />
@@ -249,20 +245,17 @@ const WheelSlotRowEditor = (props: {
  * @returns Total indicator element.
  */
 const WheelTotalIndicator = (props: { totalPct: number }) => {
-  const t = useTranslations('AdminBilling');
   const isExceeded = props.totalPct > MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT;
   const isComplete = props.totalPct === MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT;
 
-  let toneClass = 'border-[#F0D9A8] bg-[#FBF0D9] text-[#7A5300]';
-  let message = t('spin_wheels_total_under', {
-    pct: Number((MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT - props.totalPct).toFixed(2)),
-  });
+  let toneClass = 'border-[#ECE6DA] bg-[#FDF3D8] text-[#7A5300]';
+  let message = `Còn thiếu ${Number((MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT - props.totalPct).toFixed(2))}% để đủ 100% — vẫn lưu nháp được nhưng chưa xuất bản được.`;
   if (isExceeded) {
-    toneClass = 'border-[#F2C4B8] bg-[#FCE8E2] text-[#C2321F]';
-    message = t('spin_wheels_total_exceeded');
+    toneClass = 'border-[#FDE8E1] bg-[#FDE8E1] text-[#C83E3B]';
+    message = 'Tổng tỉ lệ vượt quá 100%, hãy giảm tỉ lệ các ô.';
   } else if (isComplete) {
-    toneClass = 'border-[#BFDCCB] bg-[#E8F4EC] text-[#2E6B45]';
-    message = t('spin_wheels_total_ok');
+    toneClass = 'border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D]';
+    message = 'Đủ 100%, vòng quay sẵn sàng xuất bản.';
   }
 
   return (
@@ -272,7 +265,7 @@ const WheelTotalIndicator = (props: { totalPct: number }) => {
     >
       <span className="text-xs font-semibold">{message}</span>
       <span className="text-sm font-extrabold whitespace-nowrap">
-        {t('spin_wheels_total_label')}: {props.totalPct}% / {MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT}%
+        Tổng tỉ lệ đang bật: {props.totalPct}% / {MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT}%
       </span>
     </output>
   );
@@ -294,7 +287,6 @@ export const AdminLuckySpinCreateWheelModal = (props: {
   onDismissError?: () => void;
   onSubmit: (input: AdminCreateLuckySpinWheelInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
   const base = props.baseWheel;
 
   const [name, setName] = useState('');
@@ -343,12 +335,10 @@ export const AdminLuckySpinCreateWheelModal = (props: {
       const [issue] = parsed.error.issues;
       const rowIndex = issue?.path[0] === 'slots' ? issue.path[1] : undefined;
       if (issue && typeof rowIndex === 'number') {
-        setValidationError(
-          t('spin_wheels_row_error', { row: rowIndex + 1, message: issue.message }),
-        );
+        setValidationError(`Ô #${rowIndex + 1}: ${issue.message}`);
         return;
       }
-      setValidationError(issue?.message ?? t('form_validation_failed'));
+      setValidationError(issue?.message ?? 'Dữ liệu biểu mẫu chưa hợp lệ.');
       return;
     }
 
@@ -362,14 +352,14 @@ export const AdminLuckySpinCreateWheelModal = (props: {
       isOpen={props.isOpen}
       size="xl"
       onClose={props.onClose}
-      title={t('spin_wheels_create_title')}
-      subtitle={t('spin_wheels_create_subtitle')}
+      title="Thêm vòng quay mới"
+      subtitle="Nhập toàn bộ ô phần thưởng của vòng quay. Tổng tỉ lệ các ô đang bật không vượt quá 100% và cần đúng 100% để xuất bản."
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
           isOpen={alertMessage !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={alertMessage ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -379,8 +369,8 @@ export const AdminLuckySpinCreateWheelModal = (props: {
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="wheel-new-name" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('spin_field_wheel_name')} *
+            <label htmlFor="wheel-new-name" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Tên chiến dịch vòng quay *
             </label>
             <input
               id="wheel-new-name"
@@ -390,15 +380,15 @@ export const AdminLuckySpinCreateWheelModal = (props: {
               onChange={(e) => {
                 setName(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-sm font-medium text-[#1C1F26]"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
             />
           </div>
           <div>
             <label
               htmlFor="wheel-new-reason"
-              className="mb-1 block text-xs font-bold text-[#1C1F26]"
+              className="mb-1 block text-xs font-bold text-[#23272D]"
             >
-              {t('common_audit_reason')}
+              Lý do thay đổi (nhật ký kiểm toán)
             </label>
             <input
               id="wheel-new-reason"
@@ -408,43 +398,46 @@ export const AdminLuckySpinCreateWheelModal = (props: {
               onChange={(e) => {
                 setChangeReason(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium"
+              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
             />
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
               <input
                 type="checkbox"
                 checked={freeSpinEnabled}
                 onChange={(e) => {
                   setFreeSpinEnabled(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
-              <span>{t('spin_flag_free_enabled')}</span>
+              <span>Cho phép lượt quay miễn phí</span>
             </label>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#1C1F26]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
               <input
                 type="checkbox"
                 checked={exposeWeightsPublicly}
                 onChange={(e) => {
                   setExposeWeightsPublicly(e.target.checked);
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
+                className="h-4 w-4 accent-[#EF6B5B]"
               />
-              <span>{t('spin_flag_expose_weights')}</span>
+              <span>Công khai tỉ lệ rơi cho người dùng</span>
             </label>
           </div>
-          <p className="text-[11px] font-medium text-[#5B6170]">{t('spin_free_only_plan_note')}</p>
+          <p className="text-[11px] font-medium text-[#7D828A]">
+            Chỉ cho phép quay bằng lượt miễn phí (không dùng xu để quay). Số lượt miễn phí/ngày đã
+            được cấu hình tại Gói đăng ký (Free / Cao cấp).
+          </p>
         </div>
 
         <div className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-[#1C1F26]">
-              {t('spin_wheels_slots_heading', { count: rows.length, max: MAX_WHEEL_SLOTS })}
+            <h3 className="text-sm font-extrabold text-[#23272D]">
+              {`Các ô phần thưởng (${rows.length}/${MAX_WHEEL_SLOTS})`}
             </h3>
             <div className="flex items-center gap-2">
               <Button
@@ -455,7 +448,7 @@ export const AdminLuckySpinCreateWheelModal = (props: {
                   setRows((prev) => splitWheelPctEvenly(prev));
                 }}
               >
-                {t('spin_wheels_split_even_btn')}
+                Chia đều 100%
               </Button>
               <Button
                 variant="secondary"
@@ -466,7 +459,7 @@ export const AdminLuckySpinCreateWheelModal = (props: {
                   setRows((prev) => [...prev, createEmptyRow()]);
                 }}
               >
-                {t('spin_wheels_add_row_btn')}
+                Thêm ô
               </Button>
             </div>
           </div>
@@ -492,9 +485,9 @@ export const AdminLuckySpinCreateWheelModal = (props: {
           <WheelTotalIndicator totalPct={totalPct} />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -504,7 +497,7 @@ export const AdminLuckySpinCreateWheelModal = (props: {
             isLoading={props.isSubmitting}
             leftIcon={<AppIcon name="check" size={15} />}
           >
-            {t('spin_wheels_create_submit')}
+            Tạo vòng quay
           </Button>
         </div>
       </form>

@@ -49,7 +49,13 @@ export type NotificationSettings = {
 
   // Tùy chọn: Điểm danh & Gift Coin
   dailyCheckinReminder: boolean;
+  dailyCheckinRemindTime?: string;
   luckySpinReminder: boolean;
+
+  // Tùy chọn: Sự kiện đặc biệt & Ngày lễ cả nước (20/11, 20/10, 8/3, Tết...)
+  remindSpecialHolidays?: boolean;
+  specialHolidayRemindTime?: string;
+  specialHolidayDaysBefore?: number;
 
   // Kênh nhận thông báo
   channelWebPush: boolean;
@@ -61,6 +67,12 @@ export type NotificationListResponse = {
   items: NotificationItem[];
   total: number;
   unreadCount: number;
+  categoryCounts?: {
+    ALL: number;
+    REMINDER: number;
+    COIN: number;
+    SYSTEM: number;
+  };
   page?: number;
   limit?: number;
 };
@@ -69,6 +81,12 @@ export type NotificationState = {
   items: NotificationItem[];
   total: number;
   unreadCount: number;
+  categoryCounts?: {
+    ALL: number;
+    REMINDER: number;
+    COIN: number;
+    SYSTEM: number;
+  };
   selectedCategory: NotificationCategory;
   settings: NotificationSettings;
   status: 'idle' | 'loading' | 'succeeded' | 'failed';

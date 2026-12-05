@@ -9,7 +9,6 @@
  * - Ảnh bill chỉ lưu trữ và hiển thị nội bộ ở Admin, không gửi cho người dùng cuối.
  */
 
-import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
@@ -36,119 +35,99 @@ const ManualTransferVietQrPanel = (props: {
   info: AdminManualTransferInfoDto;
   copiedField: 'account' | 'content' | null;
   onCopy: (field: 'account' | 'content', value: string) => void;
-}) => {
-  const t = useTranslations('AdminBilling');
+}) => (
+  <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 md:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#ECE6DA] bg-white p-3">
+      <Image
+        src={props.info.vietQrImageUrl}
+        alt="Mã VietQR chuyển khoản thủ công"
+        width={208}
+        height={208}
+        unoptimized
+        className="h-52 w-52 rounded-xl object-contain"
+      />
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+        <span className="text-[11px] font-semibold text-[#7D828A]">Phương thức chuyển khoản:</span>
+        <Badge variant="primary">{props.info.payoutMethodLabel || 'Thủ công'}</Badge>
+      </div>
+    </div>
 
-  return (
-    <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#C7E4DD] bg-[#F4FAF8]/70 p-4 md:grid-cols-[220px_minmax(0,1fr)]">
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-[#DCE8E4] bg-white p-3">
-        <Image
-          src={props.info.vietQrImageUrl}
-          alt={t('wd_manual_qr_alt')}
-          width={208}
-          height={208}
-          unoptimized
-          className="h-52 w-52 rounded-xl object-contain"
-        />
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-          <span className="text-[11px] font-semibold text-[#5B6170]">
-            {t('wd_payout_method_label')}:
-          </span>
-          <Badge variant="primary">
-            {props.info.payoutMethodLabel || t('wd_payout_method_manual')}
-          </Badge>
+    <div className="flex min-w-0 flex-col justify-between gap-3">
+      <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#ECE6DA] bg-white p-3">
+        <div>
+          <p className="text-[11px] font-semibold text-[#7D828A]">Số xu rút</p>
+          <div className="mt-1">
+            <CoinBadge amount={props.info.coinAmount} size="sm" />
+          </div>
+        </div>
+        <div>
+          <p className="text-[11px] font-semibold text-[#7D828A]">Thực nhận VND</p>
+          <p className="mt-1 text-base font-black text-[#EF6B5B]">
+            {formatCurrencyVnd(props.info.netVnd)}
+          </p>
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col justify-between gap-3">
-        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#DCE8E4] bg-white p-3">
-          <div>
-            <p className="text-[11px] font-semibold text-[#5B6170]">{t('wd_col_coins')}</p>
-            <div className="mt-1">
-              <CoinBadge amount={props.info.coinAmount} size="sm" />
-            </div>
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold text-[#5B6170]">{t('conv_sim_net')}</p>
-            <p className="mt-1 text-base font-black text-[#0E7C6B]">
-              {formatCurrencyVnd(props.info.netVnd)}
-            </p>
-          </div>
+      <div className="space-y-2 rounded-xl border border-[#ECE6DA] bg-white p-3">
+        <div className="flex items-start justify-between gap-2">
+          <span className="font-semibold text-[#7D828A]">Tài khoản thụ hưởng</span>
+          <span className="text-right font-bold text-[#23272D]">
+            {props.info.bankName} (BIN: {props.info.bankBIN})
+          </span>
         </div>
 
-        <div className="space-y-2 rounded-xl border border-[#DCE8E4] bg-white p-3">
-          <div className="flex items-start justify-between gap-2">
-            <span className="font-semibold text-[#5B6170]">{t('wd_col_beneficiary')}</span>
-            <span className="text-right font-bold text-[#1C1F26]">
-              {props.info.bankName} (BIN: {props.info.bankBIN})
-            </span>
+        <div className="flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-[#7D828A]">Số tài khoản</p>
+            <p className="font-mono text-sm font-black text-[#23272D]">
+              {props.info.accountNumber}
+            </p>
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            leftIcon={
+              <AppIcon name={props.copiedField === 'account' ? 'check' : 'copy'} size={13} />
+            }
+            onClick={() => {
+              props.onCopy('account', props.info.accountNumber);
+            }}
+          >
+            {props.copiedField === 'account' ? 'Đã sao chép' : 'Sao chép'}
+          </Button>
+        </div>
 
-          <div className="flex items-center justify-between gap-2 border-t border-[#EEEAE2] pt-2">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-[#5B6170]">
-                {t('wd_manual_account_number_label')}
-              </p>
-              <p className="font-mono text-sm font-black text-[#1C1F26]">
-                {props.info.accountNumber}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              leftIcon={
-                <AppIcon name={props.copiedField === 'account' ? 'check' : 'copy'} size={13} />
-              }
-              onClick={() => {
-                props.onCopy('account', props.info.accountNumber);
-              }}
-            >
-              {props.copiedField === 'account'
-                ? t('wd_manual_copied_btn')
-                : t('wd_manual_copy_btn')}
-            </Button>
-          </div>
+        <div className="flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-2">
+          <span className="font-semibold text-[#7D828A]">Chủ tài khoản</span>
+          <span className="text-right font-extrabold text-[#23272D]">{props.info.accountName}</span>
+        </div>
 
-          <div className="flex items-center justify-between gap-2 border-t border-[#EEEAE2] pt-2">
-            <span className="font-semibold text-[#5B6170]">
-              {t('wd_manual_account_name_label')}
-            </span>
-            <span className="text-right font-extrabold text-[#1C1F26]">
-              {props.info.accountName}
-            </span>
+        <div className="flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-2">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-[#7D828A]">Nội dung chuyển khoản</p>
+            <p className="truncate font-mono text-xs font-bold text-[#23272D]">
+              {props.info.transferContent}
+            </p>
           </div>
-
-          <div className="flex items-center justify-between gap-2 border-t border-[#EEEAE2] pt-2">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-[#5B6170]">
-                {t('wd_manual_transfer_content_label')}
-              </p>
-              <p className="truncate font-mono text-xs font-bold text-[#1C1F26]">
-                {props.info.transferContent}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              leftIcon={
-                <AppIcon name={props.copiedField === 'content' ? 'check' : 'copy'} size={13} />
-              }
-              onClick={() => {
-                props.onCopy('content', props.info.transferContent);
-              }}
-            >
-              {props.copiedField === 'content'
-                ? t('wd_manual_copied_btn')
-                : t('wd_manual_copy_btn')}
-            </Button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            leftIcon={
+              <AppIcon name={props.copiedField === 'content' ? 'check' : 'copy'} size={13} />
+            }
+            onClick={() => {
+              props.onCopy('content', props.info.transferContent);
+            }}
+          >
+            {props.copiedField === 'content' ? 'Đã sao chép' : 'Sao chép'}
+          </Button>
         </div>
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 /**
  * Renders the mandatory bill/receipt image upload section inside `AdminManualTransferModal`.
@@ -162,57 +141,53 @@ const ManualTransferBillUploadBox = (props: {
   billPreviewUrl: string | null;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onClearFile: () => void;
-}) => {
-  const t = useTranslations('AdminBilling');
-
-  return (
-    <div className="rounded-2xl border border-[#DAD6CE] bg-[#FAF8F4]/70 p-4">
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor="wd-manual-bill-input" className="text-xs font-extrabold text-[#1C1F26]">
-          {t('wd_manual_bill_upload_label')} *
-        </label>
-        {props.billFile && (
-          <button
-            type="button"
-            onClick={props.onClearFile}
-            className="cursor-pointer text-[11px] font-bold text-[#0E7C6B] underline-offset-2 hover:underline"
-          >
-            {t('wd_manual_bill_clear_btn')}
-          </button>
-        )}
-      </div>
-      <p className="mb-3 text-[11px] text-[#5B6170]">{t('wd_manual_bill_upload_hint')}</p>
-
-      <input
-        key={props.inputResetKey}
-        id="wd-manual-bill-input"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={props.onFileChange}
-        className="block w-full cursor-pointer rounded-xl border border-dashed border-[#0E7C6B]/45 bg-white px-3 py-2.5 text-xs font-semibold text-[#1C1F26] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#E2F1EE] file:px-3 file:py-1 file:text-xs file:font-bold file:text-[#0E7C6B] hover:border-[#0E7C6B]"
-      />
-
-      {props.billPreviewUrl && props.billFile && (
-        <div className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-[#DCE8E4] bg-white p-3">
-          <div className="flex w-full items-center justify-between gap-2 text-[11px] font-semibold text-[#4E5563]">
-            <span className="truncate">{props.billFile.name}</span>
-            <span className="shrink-0">
-              {Math.max(1, Math.round(props.billFile.size / 1024))} KB
-            </span>
-          </div>
-          <Image
-            src={props.billPreviewUrl}
-            alt={t('wd_manual_bill_upload_label')}
-            width={360}
-            height={240}
-            unoptimized
-            className="max-h-60 w-auto rounded-lg border border-[#E2DED6] object-contain"
-          />
-        </div>
+}) => (
+  <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
+    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+      <label htmlFor="wd-manual-bill-input" className="text-xs font-extrabold text-[#23272D]">
+        Hình ảnh bill đã chuyển khoản (bắt buộc) *
+      </label>
+      {props.billFile && (
+        <button
+          type="button"
+          onClick={props.onClearFile}
+          className="cursor-pointer text-[11px] font-bold text-[#EF6B5B] underline-offset-2 hover:underline"
+        >
+          Chọn ảnh khác
+        </button>
       )}
     </div>
-  );
-};
+    <p className="mb-3 text-[11px] text-[#7D828A]">
+      Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB. Ảnh bill chỉ lưu trữ và hiển thị ở Admin.
+    </p>
+
+    <input
+      key={props.inputResetKey}
+      id="wd-manual-bill-input"
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      onChange={props.onFileChange}
+      className="block w-full cursor-pointer rounded-xl border border-dashed border-[#EF6B5B]/45 bg-white px-3 py-2.5 text-xs font-semibold text-[#23272D] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#FDE8E1] file:px-3 file:py-1 file:text-xs file:font-bold file:text-[#EF6B5B] hover:border-[#EF6B5B]"
+    />
+
+    {props.billPreviewUrl && props.billFile && (
+      <div className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-[#ECE6DA] bg-white p-3">
+        <div className="flex w-full items-center justify-between gap-2 text-[11px] font-semibold text-[#7D828A]">
+          <span className="truncate">{props.billFile.name}</span>
+          <span className="shrink-0">{Math.max(1, Math.round(props.billFile.size / 1024))} KB</span>
+        </div>
+        <Image
+          src={props.billPreviewUrl}
+          alt="Hình ảnh bill đã chuyển khoản (bắt buộc)"
+          width={360}
+          height={240}
+          unoptimized
+          className="max-h-60 w-auto rounded-lg border border-[#ECE6DA] object-contain"
+        />
+      </div>
+    )}
+  </div>
+);
 
 /**
  * Renders the Admin Manual Bank Transfer modal with VietQR code and mandatory transfer bill upload.
@@ -232,8 +207,6 @@ export const AdminManualTransferModal = (props: {
   onDismissError?: () => void;
   onConfirmManualTransfer: (input: AdminConfirmManualTransferInput) => void;
 }) => {
-  const t = useTranslations('AdminBilling');
-
   const [inputResetKey, setInputResetKey] = useState(0);
   const [billFile, setBillFile] = useState<File | null>(null);
   const [billPreviewUrl, setBillPreviewUrl] = useState<string | null>(null);
@@ -250,7 +223,7 @@ export const AdminManualTransferModal = (props: {
   const refPlaceholder =
     props.manualInfo && props.manualInfo.suggestedBankTransferReference.length > 0
       ? props.manualInfo.suggestedBankTransferReference
-      : t('wd_manual_ref_placeholder');
+      : 'VD: MB-FT2612050001 (để trống hệ thống tự sinh)';
 
   const handleCopy = async (field: 'account' | 'content', value: string) => {
     if (!value || typeof navigator === 'undefined' || !navigator.clipboard) {
@@ -275,13 +248,15 @@ export const AdminManualTransferModal = (props: {
     }
 
     if (!ALLOWED_BILL_MIME_TYPES.has(selected.type.toLowerCase())) {
-      setValidationError(t('wd_manual_bill_invalid_type_err'));
+      setValidationError('Chỉ chấp nhận tệp ảnh JPG, PNG hoặc WebP.');
       event.target.value = '';
       return;
     }
 
     if (selected.size > MAX_BILL_SIZE_BYTES) {
-      setValidationError(t('wd_manual_bill_upload_hint'));
+      setValidationError(
+        'Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB. Ảnh bill chỉ lưu trữ và hiển thị ở Admin.',
+      );
       event.target.value = '';
       return;
     }
@@ -315,7 +290,9 @@ export const AdminManualTransferModal = (props: {
     setValidationError(null);
 
     if (!billFile) {
-      setValidationError(t('wd_manual_bill_required_err'));
+      setValidationError(
+        'Bắt buộc tải lên hình ảnh bill đã chuyển khoản trước khi xác nhận đã thanh toán.',
+      );
       return;
     }
 
@@ -337,14 +314,14 @@ export const AdminManualTransferModal = (props: {
       isOpen
       size="lg"
       onClose={props.onClose}
-      title={t('wd_manual_modal_title')}
+      title="Chuyển tiền thủ công (VietQR)"
       subtitle={subtitleLabel}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs" noValidate>
         <Toast
           isOpen={activeError !== null}
           variant="error"
-          title={t('common_error_title')}
+          title="Thao tác không thành công"
           message={activeError ?? ''}
           onClose={() => {
             setValidationError(null);
@@ -353,9 +330,11 @@ export const AdminManualTransferModal = (props: {
         />
 
         {props.isLoadingInfo && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] px-4 py-10 text-center">
-            <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#0E7C6B] border-t-transparent" />
-            <p className="text-xs font-semibold text-[#5B6170]">{t('wd_manual_qr_loading')}</p>
+          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-4 py-10 text-center">
+            <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#EF6B5B] border-t-transparent" />
+            <p className="text-xs font-semibold text-[#7D828A]">
+              Đang lấy thông tin tài khoản và tạo mã VietQR...
+            </p>
           </div>
         )}
 
@@ -374,7 +353,7 @@ export const AdminManualTransferModal = (props: {
                   }
                 }}
               >
-                {t('common_retry')}
+                Tải lại
               </Button>
             </div>
           </div>
@@ -400,8 +379,8 @@ export const AdminManualTransferModal = (props: {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="wd-manual-ref" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('wd_manual_ref_label')}
+            <label htmlFor="wd-manual-ref" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Mã giao dịch / tham chiếu ngân hàng (tùy chọn)
             </label>
             <input
               id="wd-manual-ref"
@@ -411,13 +390,13 @@ export const AdminManualTransferModal = (props: {
                 setBankTransferReference(e.target.value);
               }}
               placeholder={refPlaceholder}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
             />
           </div>
 
           <div>
-            <label htmlFor="wd-manual-note" className="mb-1 block text-xs font-bold text-[#1C1F26]">
-              {t('banks_field_note')}
+            <label htmlFor="wd-manual-note" className="mb-1 block text-xs font-bold text-[#23272D]">
+              Ghi chú
             </label>
             <input
               id="wd-manual-note"
@@ -426,12 +405,12 @@ export const AdminManualTransferModal = (props: {
               onChange={(e) => {
                 setNote(e.target.value);
               }}
-              className="h-10 w-full rounded-xl border border-[#C9C5BD] bg-white px-3 text-xs font-medium text-[#1C1F26]"
+              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E2DED6] pt-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
           <Button
             type="button"
             variant="outline"
@@ -439,7 +418,7 @@ export const AdminManualTransferModal = (props: {
             onClick={props.onClose}
             disabled={props.isSubmitting}
           >
-            {t('common_cancel')}
+            Hủy
           </Button>
           <Button
             type="submit"
@@ -449,7 +428,7 @@ export const AdminManualTransferModal = (props: {
             disabled={!props.manualInfo || !billFile || props.isLoadingInfo}
             leftIcon={<AppIcon name="upload" size={15} />}
           >
-            {t('wd_manual_confirm_btn')}
+            Xác nhận đã thanh toán
           </Button>
         </div>
       </form>
