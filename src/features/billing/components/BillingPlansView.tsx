@@ -78,12 +78,9 @@ const resolveFallbackTier = (rawTier: string | undefined): SubscriptionTier => {
  * @param tier - Phân hạng gói (`FREE` / `PLUS` / `PRO`).
  * @returns Tên biến thể màu `Badge`.
  */
-const resolveTierBadgeVariant = (tier: SubscriptionTier): 'warning' | 'discount' | 'neutral' => {
-  if (tier === 'PRO') {
-    return 'warning';
-  }
+const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'neutral' => {
   if (tier === 'PLUS') {
-    return 'discount';
+    return 'primary';
   }
   return 'neutral';
 };
@@ -155,16 +152,16 @@ const resolveActivePlanCode = (options: {
  */
 const EntitlementStatusBadge = (props: { status: SubscriptionStatusView }) => {
   if (props.status === 'ACTIVE') {
-    return <Badge variant="success">Đang hoạt động</Badge>;
+    return <Badge variant="primary">Đang hoạt động</Badge>;
   }
   if (props.status === 'PENDING_PAYMENT') {
-    return <Badge variant="warning">Chờ thanh toán</Badge>;
+    return <Badge variant="neutral">Chờ thanh toán</Badge>;
   }
   if (props.status === 'PAID_PENDING_SYNC') {
     return <Badge variant="primary">Đang đồng bộ quyền lợi</Badge>;
   }
   if (props.status === 'CANCELLED') {
-    return <Badge variant="warning">Đã hủy gia hạn</Badge>;
+    return <Badge variant="neutral">Đã hủy gia hạn</Badge>;
   }
   if (props.status === 'EXPIRED') {
     return <Badge variant="error">Đã hết hạn</Badge>;
@@ -238,7 +235,9 @@ const CurrentEntitlementBanner = (props: {
     <section className={`flex flex-col gap-5 ${CLIENT_BILLING_CARD_CLASS}`}>
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-1 items-start gap-4 sm:items-center sm:gap-5">
-          <FeatureIcon name="gift-card" size={64} className="shrink-0" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-gm-primary-soft text-gm-primary-ink">
+            <AppIcon name="crown" size={22} />
+          </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className={CLIENT_BILLING_EYEBROW_CLASS}>QUYỀN LỢI GÓI HIỆN TẠI</span>

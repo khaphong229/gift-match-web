@@ -1,7 +1,8 @@
 # 🎨 Hướng Dẫn Viết File Design Giao Diện
 
-> **Dành cho:** Designer và Frontend Team khi làm lại giao diện Gift Match
-> **Mục đích:** Có một bộ mẫu chung để viết bản design (brief → token → màn hình → review), giúp giao diện bớt "trông như AI làm" và nhất quán giữa các màn.
+> **Dành cho:** Toàn bộ Frontend Team & Designer khi dựng hoặc nâng cấp màn hình GiftMatch
+> **Figma chuẩn:** [GiftMatch Design System & Screens](https://www.figma.com/design/zH7V6DbZgkctgiwtr8ggSJ) (`01 — Design System`, `02 — Client App Screens`, `03 — Admin Portal Screens`)
+> **Token & Component code:** `src/styles/global.css` · `@/components/ui`
 > **Đọc kèm:** [component-chung.md](./component-chung.md), [huong-dan-code.md](./huong-dan-code.md)
 
 ---
@@ -89,103 +90,80 @@ Copy khối dưới vào `docs/design/<ten-man>.md`:
 
 ---
 
-## 4. Mẫu B — Design Tokens (làm 1 lần cho cả app)
+## 4. Design Tokens Chính Thức & Cách Tích Hợp
 
-Đây là phần quan trọng nhất. Token chốt xong → khai báo trong `src/styles/global.css` (`@theme`) → **cấm** dùng giá trị ngoài token.
+Bộ token dưới đây đã được đồng bộ 1-1 giữa Figma (`01 — Design System`) và `src/styles/global.css` (`@theme`) trên nhánh `dev`. **Cấm** viết mã màu cứng hay kích thước bóng/bo góc tự chế khi đã có token tương ứng.
 
-```markdown
-# Gift Match — Design Tokens v2
+### Bảng màu (Warm Cream · Charcoal · Single Coral Accent)
 
-## 1. Màu
-### Thương hiệu (dùng TIẾT KIỆM: ≤ 10% diện tích màn)
-| Token | Giá trị | Dùng cho |
-|---|---|---|
-| gm-primary | #EF6B5B | Nút chính, link đang chọn. KHÔNG dùng làm nền khối lớn |
-| gm-primary-ink | #D95D4C | Hover/pressed của primary, chữ trên nền soft |
-| gm-primary-soft | #FDE8E1 | Nền chọn, highlight nhẹ |
-| gm-coin | #F2B544 | Chỉ cho xu / phần thưởng |
-
-### Trung tính (chiếm ~85% giao diện)
-| Token | Giá trị | Dùng cho |
-|---|---|---|
-| gm-canvas | #FCF9F2 | Nền trang |
-| gm-surface | #FFFFFF | Card, sheet |
-| gm-outline | #ECE6DA | Viền, đường chia |
-| gm-ink | #23272D | Chữ chính |
-| gm-ink-secondary | #4B5058 | Chữ phụ |
-| gm-ink-muted | #7D828A | Ghi chú, placeholder (kiểm tra tương phản ≥ 4.5:1) |
-
-### Trạng thái
-success / warning / error — chỉ dùng cho trạng thái thật, không dùng trang trí.
-
-## 2. Chữ
-- Font: <VD: "Be Vietnam Pro" hoặc "Inter" — phải hỗ trợ tiếng Việt đầy đủ dấu>
-- Chỉ 3 độ đậm: 400 (thường), 500 (nhấn nhẹ), 600 (tiêu đề). BỎ 700/800/900.
-
-| Token | Cỡ / dòng | Đậm | Dùng cho |
+| Nhóm | Token (`gm-*`) | Giá trị | Dùng cho |
 |---|---|---|---|
-| display | 28 / 34 | 600 | Tiêu đề trang (1 lần/màn) |
-| title | 20 / 28 | 600 | Tiêu đề khối |
-| subtitle | 16 / 24 | 500 | Tiêu đề card |
-| body | 15 / 22 | 400 | Nội dung chính |
-| caption | 13 / 18 | 400 | Ghi chú, meta |
-| micro | 12 / 16 | 500 | Badge, số đếm (tối thiểu — KHÔNG dưới 12px) |
+| Thương hiệu (≤ 10% màn) | `gm-primary` | `#EF6B5B` | Nút chính duy nhất, chấm tiến độ, trạng thái đang chọn |
+| Thương hiệu (nhấn chữ/hover) | `gm-primary-ink` / `gm-primary-hover` | `#D95D4C` | Chữ trên nền `gm-primary-soft`, link mũi tên, hover nút chính |
+| Thương hiệu (nền dịu) | `gm-primary-soft` | `#FDE8E1` | Ô squircle icon, hộp quote lời chúc, pill nhấn dịu không viền |
+| Nền trang | `gm-canvas` | `#FCF9F2` | Nền tổng thể toàn ứng dụng & `DateTile` mặc định |
+| Bề mặt card | `gm-surface` | `#FFFFFF` | Card chính, Modal, ô `MatchScore` trên `ProductCard` |
+| Bề mặt phụ | `gm-surface-muted` | `#F3EFE6` | Pill trung tính, thanh cam kết, nút disabled |
+| Viền / Đường chia | `gm-outline` | `#ECE6DA` | Viền mảnh `1px` cho card, divider |
+| Chữ | `gm-ink` · `gm-ink-secondary` · `gm-ink-muted` | `#23272D` · `#4B5058` · `#7D828A` | Tiêu đề/giá · Mô tả · Meta/gợi ý |
+| Trạng thái & Xu | `gm-coin*` · `gm-success*` · `gm-warning` · `gm-error*` | `#F2B544` · `#15803D`/`#E8F7EE` · `#D97706` · `#C83E3B`/`#FEF2F2` | Chỉ dùng đúng ngữ cảnh Xu, Thành công, Lỗi, tag giảm giá `-21%` |
 
-Cấm `uppercase` + `tracking-wider` cho nhãn tiếng Việt (chữ hoa có dấu khó đọc).
-
-## 3. Khoảng cách — thang 4px
-4 · 8 · 12 · 16 · 24 · 32 · 48 · 64
-- Trong component: 8–16. Giữa các khối: 24–32. Giữa các section: 48+.
-- Khoảng cách KHÁC NHAU tạo nhóm; khoảng cách đều nhau = không có nhóm.
-
-## 4. Bo góc — chỉ 4 giá trị
-| Token | Giá trị | Dùng cho |
-|---|---|---|
-| radius-sm | 6px | Input, badge, chip |
-| radius-md | 10px | Nút, card nhỏ |
-| radius-lg | 16px | Card lớn, modal, bottom sheet |
-| radius-full | 9999px | Avatar, nút icon tròn |
-
-## 5. Độ sâu — chọn VIỀN hoặc BÓNG, không cả hai
-| Token | Giá trị | Dùng cho |
-|---|---|---|
-| (mặc định) | border 1px gm-outline, không bóng | Card trong danh sách |
-| elevation-1 | 0 1px 2px rgba(35,39,45,.06) | Card nổi trên nền ảnh |
-| elevation-2 | 0 8px 24px rgba(35,39,45,.10) | Dropdown, popover |
-| elevation-3 | 0 16px 48px rgba(35,39,45,.16) | Modal |
-
-## 6. Chuyển động
-- Thời lượng: 120ms (hover), 200ms (mở/đóng), 300ms (chuyển màn).
-- Easing: cubic-bezier(.2,0,0,1). Không dùng hiệu ứng nảy (overshoot) cho UI thường;
-  chỉ giữ cho khoảnh khắc thưởng (nhận xu, ghép quà thành công).
-- Tôn trọng prefers-reduced-motion.
-
-## 7. Icon
-- 1 bộ duy nhất, nét 1.5px, cỡ 16/20/24.
-- Icon đứng trần cạnh chữ; chỉ đóng khung khi icon LÀ nút bấm.
-```
-
-### Cách áp vào code
+### Font, Bo Góc & Đổ Bóng Đã Khai Báo Trong `src/styles/global.css`
 
 ```css
-/* src/styles/global.css */
 @theme {
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-lora), Georgia, serif;
 
-  --text-display: 28px;  --text-display--line-height: 34px;
-  --text-title: 20px;    --text-title--line-height: 28px;
-  --text-body: 15px;     --text-body--line-height: 22px;
-  --text-caption: 13px;  --text-caption--line-height: 18px;
+  /* Brand & Neutrals */
+  --color-gm-primary: #ef6b5b;
+  --color-gm-primary-hover: #d95d4c;
+  --color-gm-primary-soft: #fde8e1;
+  --color-gm-primary-ink: #d95d4c;
+  --color-gm-canvas: #fcf9f2;
+  --color-gm-surface: #ffffff;
+  --color-gm-surface-muted: #f3efe6;
+  --color-gm-outline: #ece6da;
+  --color-gm-ink: #23272d;
+  --color-gm-ink-secondary: #4b5058;
+  --color-gm-ink-muted: #7d828a;
 
-  --shadow-elevation-1: 0 1px 2px rgb(35 39 45 / 0.06);
-  --shadow-elevation-2: 0 8px 24px rgb(35 39 45 / 0.1);
-  --shadow-elevation-3: 0 16px 48px rgb(35 39 45 / 0.16);
+  /* Semantic Soft & Borders */
+  --color-gm-success-soft: #e8f7ee;
+  --color-gm-error-soft: #fef2f2;
+  --color-gm-border-gold: #e5c687;
+  --color-gm-border-success: #bce3cb;
+
+  /* Elevation & Radii */
+  --shadow-gm-card-sm: 0 1px 2px rgba(28, 31, 38, 0.05), 0 4px 14px rgba(28, 31, 38, 0.05);
+  --shadow-gm-card-hover: 0 8px 24px rgba(28, 31, 38, 0.09);
+  --shadow-gm-modal: 0 20px 50px rgba(28, 31, 38, 0.14);
+
+  --radius-gm-tile: 16px;
+  --radius-gm-card: 20px;
+  --radius-gm-card-lg: 24px;
 }
 ```
 
-Sau đó thay dần: `bg-[#EF6B5B]` → `bg-gm-primary`, `rounded-[24px]` → `rounded-lg`, `text-[11px] font-black` → `text-micro font-medium`.
+### Quy Tắc Tích Hợp UI/UX Đã Chốt Cho Toàn Team
+
+1. **Một bảng màu thống nhất — không để "mỗi card một màu"**:
+   - Không phối xanh lá / vàng / hồng / đỏ cùng lúc trên một hàng card hay bộ badge. Bỏ viền màu gắt quanh pill (`border-gm-outline` hoặc không viền).
+   - Mỗi màn hình/nhóm card chỉ giữ **một điểm nhấn Coral duy nhất** (ví dụ: dịp gần nhất `Còn 3 ngày`, nút CTA chính, hoặc gói đề xuất).
+2. **Tách card độc lập thay vì dải dính liền**:
+   - Các khối như **Nhiệm vụ hôm nay** (`QuestCard`) và **Sự kiện sắp tới** (`EventCard`) phải tách thành từng card rời có khoảng cách (`gap-5`), không gộp chung một khung dài ngăn bằng vạch dọc.
+3. **Không dùng icon clipart "nhựa" cho card biên tập**:
+   - Card dịp lễ (`OccasionCard`), sự kiện (`EventCard`) dùng **`DateTile`** (lịch ngày/tháng với số font `Lora Bold`) thay cho minh hoạ đồ chơi.
+   - Các ô icon tính năng trong banner/quest ưu tiên icon nét mảnh `AppIcon` (`1.5px`) đặt trong ô squircle đồng nhất `bg-gm-primary-soft text-gm-primary-ink`.
+4. **Không lồng card-trong-card (`double border/shadow`)**:
+   - Khi bọc `ProductCard` bên trong một card lớn hơn (ví dụ 3 phương án ở `MatchingResults`), luôn truyền prop `embedded` (`<ProductCard embedded ... />`) để tắt nền/viền/bóng trùng lặp, đồng thời căn chiều cao các cột bằng nhau (`items-stretch`, CTA đẩy xuống đáy bằng `mt-auto`).
+5. **Thứ tự & vị trí nội dung Trang chủ (`/trang-chu`)**:
+   - Đưa `Hero` lên đầu, ngay dưới là `Nhiệm vụ hôm nay` (kèm link `Ví xu của bạn →`), rồi `Sự kiện sắp tới`, `Quà tặng xu hướng`, và đặt **Quà theo dịp lễ (`HomeOccasionGifts`)** ở phần dưới cùng (trước quote banner) để giữ nhịp khám phá mạch lạc.
+6. **Đồng nhất Brand Mark & Tách luồng Thanh toán**:
+   - Toàn bộ `UserHeader`, trang Auth và `AdminSidebar` dùng thống nhất `GigiMark` (`Icon / GigiMark` trên Figma).
+   - Tách riêng màn **Bảng giá (`/goi-cao-cap`)** và màn **Thanh toán QR payOS (`/thanh-toan`)**, không nhồi bảng giá và ô QR vào cùng 1 hàng 3 cột.
+
+Sau đó thay dần khi sửa feature cũ: `bg-[#EF6B5B]` → `bg-gm-primary`, `bg-[#FCF9F2]` → `bg-gm-canvas`, `border-[#ECE6DA]` → `border-gm-outline`, `text-[#23272D]` → `text-gm-ink`.
 
 ---
 
@@ -263,25 +241,27 @@ Mockup: docs/user/<file>.html · Route: /<route> · Brief: ./<ten-man>-brief.md
 
 ---
 
-## 7. Lộ Trình Làm Lại Giao Diện Đề Xuất
+## 7. Tiến Độ & Hướng Dẫn Tích Hợp Cho Toàn Team
 
-| Giai đoạn | Việc | Kết quả |
+| Giai đoạn | Trạng thái | Chi tiết đã triển khai trên `dev` |
 |---|---|---|
-| 1. Nền móng | Chốt Mẫu B, chọn font, khai báo `@theme`, thêm lint chặn giá trị tuỳ ý | Token v2 |
-| 2. Component chung | Sửa `Button`, `Badge`, `Modal`, `ProductCard`, `EmptyState` theo token | `components/ui` sạch |
-| 3. Màn trọng điểm | Trang chủ → Gợi ý quà → Kết quả → Chi tiết sản phẩm (luồng doanh thu) | 4 màn mẫu |
-| 4. Lan rộng | Các màn còn lại, mỗi PR 1 feature, thay màu cứng bằng token | Hết `bg-[#...]` |
-| 5. Admin | Áp cùng token, mật độ cao hơn (body 14px, padding 12) | Đồng bộ |
+| 1. Nền móng Token | ✅ Đã xong | Token `@theme` (`gm-*`, `shadow-gm-*`, `radius-gm-*`, `Be Vietnam Pro` + `Lora`) trong `src/styles/global.css` |
+| 2. Bộ Component Card & UI | ✅ Đã xong | `Card`, `DateTile`, `OccasionCard`, `EventCard`, `QuestCard`, `StatCard` + nâng cấp `Badge`, `ProductCard` (`embedded`) trong `@/components/ui` |
+| 3. Màn trọng điểm người dùng | ✅ Đã xong | Đồng bộ Trang chủ (`/trang-chu`), Kết quả gợi ý (`/goi-y-qua`), Gói thành viên (`/goi-cao-cap`) và Thanh toán QR (`/thanh-toan`) |
+| 4. Lan rộng sang các feature còn lại | 🔄 Tiếp tục | Mỗi PR sửa 1 feature: thay wrapper tự dựng bằng `Card` / `StatCard`, thay mã hex cứng bằng `gm-*`, kiểm tra bảng màu dịu |
+| 5. Admin Portal | 🔄 Tiếp tục | Giữ đồng bộ với Figma `03 — Admin Portal Screens` (16 màn), dùng `AdminStatCard`, `AdminTable`, `AdminPagination`, `AdminConfirmDialog` |
 
-**Lệnh soát nhanh tiến độ:**
+### Quy trình 3 bước khi áp Design System vào một màn hình mới
+
+1. **Import component có sẵn** từ `@/components/ui` (`Card`, `DateTile`, `OccasionCard`, `EventCard`, `QuestCard`, `StatCard`, `ProductCard`, `Button`, `Badge`, `Chip`) thay vì tự viết `div rounded-[...] border-[#...]`.
+2. **Áp token Tailwind `gm-*`** (`bg-gm-canvas`, `bg-gm-surface`, `border-gm-outline`, `text-gm-ink`, `shadow-gm-card-sm`, `rounded-gm-card`) — giữ bảng màu dịu, chỉ 1 điểm nhấn `bg-gm-primary` / `text-gm-primary-ink` trên mỗi vùng nhìn.
+3. **Kiểm tra trước khi commit**: chạy `npm run check:types`, `npm run lint` và `npx vitest run` cho test liên quan.
+
+**Lệnh soát nhanh mã màu cứng còn lại cần dọn dần:**
 
 ```bash
-grep -rEc "(bg|text|border)-\[#" src --include=*.tsx | awk -F: '{s+=$2} END {print s}'   # màu cứng còn lại
-grep -rEo "rounded-\[[^]]+\]|text-\[[0-9]+px\]" src --include=*.tsx | wc -l              # giá trị tuỳ ý
-grep -rEo "font-(extrabold|black)" src --include=*.tsx | wc -l                          # chữ quá đậm
+grep -rEc "(bg|text|border)-\[#" src --include=*.tsx | awk -F: '{s+=$2} END {print s}'
 ```
-
-Mục tiêu: cả ba lệnh về **0**.
 
 ---
 

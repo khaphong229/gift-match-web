@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { GiftIcon, HeartIcon } from '@/components/icons';
+import { GiftIcon, HeartIcon, SparkleIcon } from '@/components/icons';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { Badge } from './Badge';
 
@@ -91,10 +91,10 @@ const ProductThumbnail = (props: {
         type="button"
         aria-label={props.wishlistLabel}
         onClick={props.onToggleWishlist}
-        className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border shadow-sm transition-all ${
+        className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border shadow-gm-card-sm transition-all ${
           props.isWishlisted
-            ? 'border-[#EF6B5B] bg-[#EF6B5B] text-white'
-            : 'border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
+            ? 'border-gm-primary bg-gm-primary text-white'
+            : 'border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
         }`}
       >
         <HeartIcon size={18} className={props.isWishlisted ? 'fill-current' : ''} strokeWidth={2} />
@@ -104,14 +104,24 @@ const ProductThumbnail = (props: {
     {typeof props.matchScore === 'number' && (
       <div
         aria-label={props.matchScoreLabel}
-        className="absolute right-4 bottom-2 inline-flex items-baseline gap-1 rounded-full border border-[#ECE6DA] bg-[#FDF3D8] px-2.5 py-1 text-sm font-bold text-[#23272D] shadow-sm"
+        className="absolute right-4 bottom-3 inline-flex items-baseline gap-0.5 rounded-full border border-gm-outline bg-gm-surface px-2.5 py-1 text-sm font-bold shadow-gm-card-sm"
       >
-        <span className="text-base leading-none font-bold">{props.matchScore.toFixed(1)}</span>
-        <span className="text-[11px] font-semibold text-[#23272D]/80">/10 hợp</span>
+        <span className="text-sm leading-none font-bold text-gm-primary-ink tabular-nums">
+          {props.matchScore.toFixed(1)}
+        </span>
+        <span className="text-[11px] font-semibold text-gm-ink-muted">/10</span>
       </div>
     )}
   </div>
 );
+
+const formatMeaningQuoteText = (quote: string): string => {
+  const trimmed = quote.trim();
+  if (trimmed.startsWith('“') || trimmed.startsWith('"')) {
+    return trimmed;
+  }
+  return `“${trimmed}”`;
+};
 
 const ProductDetails = (props: {
   title: string;
@@ -125,58 +135,64 @@ const ProductDetails = (props: {
   giftForLabel?: string;
   onSelect?: () => void;
 }) => (
-  <div className="flex flex-1 flex-col gap-2 p-3.5 px-4">
+  <div className="flex flex-1 flex-col gap-2 px-4 pt-3 pb-4">
     {props.onSelect ? (
       <button
         type="button"
         onClick={props.onSelect}
-        className="line-clamp-2 cursor-pointer text-left text-[15px] leading-snug font-bold text-[#23272D] transition-colors hover:text-[#EF6B5B] focus:outline-hidden"
+        className="line-clamp-2 min-h-[44px] cursor-pointer text-left text-[15px] leading-[22px] font-bold text-gm-ink transition-colors hover:text-gm-primary focus:outline-hidden"
       >
         {props.title}
       </button>
     ) : (
       <Link
         href={props.targetHref}
-        className="line-clamp-2 text-[15px] leading-snug font-bold text-[#23272D] transition-colors hover:text-[#EF6B5B]"
+        className="line-clamp-2 min-h-[44px] text-[15px] leading-[22px] font-bold text-gm-ink transition-colors hover:text-gm-primary"
       >
         {props.title}
       </Link>
     )}
 
-    {props.meaningQuote ? (
-      <div className="rounded-[10px] bg-[#FDE8E1] p-2 text-xs leading-relaxed font-semibold text-[#D95D4C] italic">
-        {props.meaningQuote}
-      </div>
-    ) : null}
-
     {props.recipientName && props.giftForLabel && (
-      <div className="text-xs font-semibold text-[#7D828A]">{props.giftForLabel}</div>
+      <div className="text-xs font-semibold text-gm-ink-muted">{props.giftForLabel}</div>
     )}
 
-    <div className="mt-auto flex items-baseline gap-2 pt-1">
-      <span className="text-lg font-extrabold text-[#23272D] tabular-nums sm:text-xl">
+    <div className="mt-auto flex items-baseline gap-2 pt-0.5">
+      <span className="text-xl leading-7 font-extrabold text-gm-ink tabular-nums">
         {formatCurrencyVnd(props.price)}
       </span>
       {props.originalPrice && props.originalPrice > props.price ? (
-        <span className="text-xs font-semibold text-[#7D828A] tabular-nums line-through">
+        <span className="text-[13px] font-medium text-gm-ink-muted tabular-nums line-through">
           {formatCurrencyVnd(props.originalPrice)}
         </span>
       ) : null}
     </div>
 
     {(Boolean(props.merchantName) || Boolean(props.deliveryBadge)) && (
-      <div className="flex items-center gap-1.5 pt-0.5 text-xs font-semibold text-[#7D828A]">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-gm-ink-secondary">
         {props.merchantName && <span>{props.merchantName}</span>}
         {props.merchantName && props.deliveryBadge && (
-          <span className="h-1 w-1 rounded-full bg-[#7D828A]" />
+          <span className="h-1 w-1 rounded-full bg-gm-ink-muted" />
         )}
         {props.deliveryBadge && <span>{props.deliveryBadge}</span>}
       </div>
     )}
+
+    {props.meaningQuote ? (
+      <div
+        title={props.meaningQuote}
+        className="mt-1 flex items-start gap-2 rounded-xl bg-gm-primary-soft px-3 py-2.5"
+      >
+        <SparkleIcon size={14} className="mt-0.5 shrink-0 text-gm-primary" />
+        <span className="line-clamp-2 font-serif text-[13px] leading-[19px] text-gm-ink italic">
+          {formatMeaningQuoteText(props.meaningQuote)}
+        </span>
+      </div>
+    ) : null}
   </div>
 );
 
-// Reusable Product Card conforming to GiftMatch MVP visual standards (M03, M04, M07, M08).
+// Reusable Product Card conforming to GiftMatch Design System (Figma: `ProductCard`).
 export const ProductCard = (props: {
   id: string;
   title: string;
@@ -191,6 +207,7 @@ export const ProductCard = (props: {
   recipientName?: string;
   badgeLabel?: string;
   isWishlisted?: boolean;
+  embedded?: boolean;
   onToggleWishlist?: (id: string) => void;
   onSelect?: (id: string) => void;
   affiliateUrl?: string;
@@ -201,9 +218,13 @@ export const ProductCard = (props: {
   const bgClass = pastelBgList[(props.bgIndex ?? 0) % pastelBgList.length] ?? 'bg-[#FDF3D8]';
   const targetHref = props.href ?? `/products/${props.id}`;
 
+  const shellClasses = props.embedded
+    ? 'border-0 bg-transparent shadow-none'
+    : 'rounded-gm-card border border-gm-outline bg-gm-surface shadow-gm-card-sm transition-shadow duration-200 hover:shadow-gm-card-hover';
+
   return (
     <article
-      className={`group relative flex flex-col overflow-hidden rounded-[24px] border border-[#ECE6DA] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(28,31,38,0.1)] ${
+      className={`group relative flex flex-col overflow-hidden ${shellClasses} ${
         props.className ?? ''
       }`}
     >

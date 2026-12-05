@@ -1,77 +1,82 @@
 /**
  * Component HomeDailyQuests: Mục nhiệm vụ điểm danh tích xu và vòng quay may mắn.
  *
- * Khớp thiết kế mục nhiệm vụ trong V1-Home.html.
+ * Khớp thiết kế 2 card tách biệt (`HomeDailyQuests`) trên Figma.
  */
 
 'use client';
 
 import Link from 'next/link';
-import { ArrowRightIcon, FeatureIcon } from '@/components/icons';
-import { Button } from '@/components/ui';
+import { AppIcon, ArrowRightIcon } from '@/components/icons';
+import { Button, QuestCard } from '@/components/ui';
 
+const STREAK_DOTS = [true, true, true, false, false, false, false];
+
+/**
+ * Hiển thị khu vực Nhiệm vụ hôm nay gồm 2 thẻ tách biệt: Điểm danh và Vòng quay may mắn.
+ *
+ * @param props - Class tuỳ chỉnh bổ sung.
+ * @returns Khối section Nhiệm vụ hôm nay.
+ */
 export const HomeDailyQuests = (props: { className?: string }) => (
-  <section className={`grid grid-cols-1 gap-5 md:grid-cols-2 ${props.className ?? ''}`}>
-    {/* 1. Điểm danh nhận xu */}
-    <div className="flex flex-col justify-between gap-5 rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-sm">
-      <div className="flex items-start gap-4">
-        <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8E1]">
-          <FeatureIcon name="streak" size={32} />
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-black text-[#23272D]">Điểm danh mỗi ngày</h3>
-            <span className="rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[10px] font-black text-[#7A5300]">
-              +50 Xu
-            </span>
-          </div>
-          <p className="mt-1 text-xs font-medium text-[#7D828A]">
-            Bạn đã điểm danh liên tục 3 ngày. Giữ chuỗi 7 ngày để nhận rương quà VIP 500 xu!
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between border-t border-[#ECE6DA] pt-4">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-[#EF6B5B]">
-          <span>Đã nhận hôm nay</span>
-          <span>✓</span>
-        </div>
-        <Link
-          href="/vi-xu"
-          className="inline-flex items-center gap-1 text-xs font-bold text-[#7D828A] hover:text-[#23272D]"
-        >
-          <span>Ví xu của bạn</span>
-          <ArrowRightIcon size={12} />
-        </Link>
-      </div>
+  <section className={`flex flex-col gap-3.5 ${props.className ?? ''}`}>
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="text-[22px] leading-7 font-bold text-gm-ink">Nhiệm vụ hôm nay</h2>
+      <Link
+        href="/vi-xu"
+        className="inline-flex items-center gap-1.5 text-sm font-bold text-gm-primary-ink hover:underline"
+      >
+        <span>Ví xu của bạn</span>
+        <ArrowRightIcon size={14} />
+      </Link>
     </div>
 
-    {/* 2. Vòng quay may mắn */}
-    <div className="flex flex-col justify-between gap-5 rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-sm">
-      <div className="flex items-start gap-4">
-        <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8E1]">
-          <FeatureIcon name="lucky-spin" size={32} />
-        </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-lg font-black text-[#23272D]">Vòng quay may mắn</h3>
-            <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-black text-[#15803D]">
-              1 lượt miễn phí
-            </span>
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <QuestCard
+        icon={<AppIcon name="fire" size={20} />}
+        title="Điểm danh mỗi ngày"
+        description="Giữ chuỗi 7 ngày nhận rương quà 500 xu"
+        rewardLabel="+50 Xu"
+        footerLeft={
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              {STREAK_DOTS.map((done, index) => (
+                <span
+                  key={`streak-${index + 1}`}
+                  className={`h-2 w-2 rounded-full ${
+                    done ? 'bg-gm-primary' : 'border border-gm-outline bg-gm-surface-muted'
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-xs font-semibold text-gm-ink-secondary">Chuỗi 3/7 ngày</span>
           </div>
-          <p className="mt-1 text-xs font-medium text-[#7D828A]">
-            Quay ngay hôm nay để nhận voucher Shopee Mall lên tới 200.000 đ hoặc xu thưởng.
-          </p>
-        </div>
-      </div>
+        }
+        footerRight={
+          <span className="inline-flex items-center rounded-full bg-gm-primary-soft px-3 py-1 text-[11px] leading-4 font-bold text-gm-primary-ink">
+            ✓ Đã nhận hôm nay
+          </span>
+        }
+      />
 
-      <div className="flex items-center justify-between border-t border-[#ECE6DA] pt-4">
-        <Link href="/vi-xu?modal=lucky-spin" className="w-full">
-          <Button variant="accent" size="sm" fullWidth>
-            Quay ngay bây giờ
-          </Button>
-        </Link>
-      </div>
+      <QuestCard
+        icon={<AppIcon name="wheel" size={20} />}
+        title="Vòng quay may mắn"
+        description="Nhận voucher Shopee Mall lên tới 200.000đ hoặc xu thưởng"
+        rewardLabel="1 lượt miễn phí"
+        footerLeft={
+          <span className="text-xs font-medium text-gm-ink-muted">
+            Làm mới lượt miễn phí mỗi ngày
+          </span>
+        }
+        footerRight={
+          <Link href="/vi-xu?modal=lucky-spin">
+            <Button variant="primary" size="sm" rightIcon={<ArrowRightIcon size={13} />}>
+              Quay ngay
+            </Button>
+          </Link>
+        }
+      />
     </div>
   </section>
 );

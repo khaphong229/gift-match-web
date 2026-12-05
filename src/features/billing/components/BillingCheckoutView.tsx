@@ -15,7 +15,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { AppIcon, CheckIcon, FeatureIcon } from '@/components/icons';
+import { AppIcon, CheckIcon } from '@/components/icons';
 import { BackButton, Badge, Button, InlineAlert, Toast } from '@/components/ui';
 import { DEFAULT_SUBSCRIPTION_PLANS } from '@/features/billing/constants/billingPlans';
 import {
@@ -729,7 +729,7 @@ const OrderExpiryCountdown = (props: {
     return <Badge variant="error">{props.expiredLabel}</Badge>;
   }
 
-  return <Badge variant="warning">{props.formatLabel(formatCountdownMmSs(remaining))}</Badge>;
+  return <Badge variant="primary">{props.formatLabel(formatCountdownMmSs(remaining))}</Badge>;
 };
 
 /**
@@ -882,8 +882,8 @@ const ReconciliationStepsList = () => (
     </div>
 
     <div className="flex items-center gap-3.5">
-      <span className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-[#F2B544]" />
-      <span className="flex-1 text-[15px] font-bold text-[#23272D] sm:text-base">
+      <span className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-gm-primary-soft ring-2 ring-gm-primary/30" />
+      <span className="flex-1 text-[15px] font-bold text-gm-ink sm:text-base">
         Đối soát giao dịch
       </span>
     </div>
@@ -954,9 +954,9 @@ const CheckoutQrCardBody = (props: {
 
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-2xl border border-[#C83E3B]/40 bg-[#FDE8E1] p-4 text-sm leading-relaxed font-semibold text-[#C83E3B] sm:text-[15px]"
+          className="flex items-start gap-3 rounded-2xl border border-gm-outline bg-gm-canvas p-4 text-sm leading-relaxed font-medium text-gm-ink sm:text-[15px]"
         >
-          <AppIcon name="alert" size={18} className="mt-0.5 shrink-0 text-[#C83E3B]" />
+          <AppIcon name="info" size={18} className="mt-0.5 shrink-0 text-gm-primary-ink" />
           <span>
             Quét đúng mã QR hoặc nhập chính xác mã đơn trong nội dung chuyển khoản để hệ thống đối
             soát tức thì.
@@ -1035,7 +1035,7 @@ const CheckoutQrCard = (props: {
 
       {props.orderData && (
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-xs font-bold tracking-[0.1em] text-[#7A5300] uppercase sm:text-[13px]">
+          <span className="text-xs font-bold tracking-[0.06em] text-gm-ink-muted uppercase sm:text-[13px]">
             {`MÃ ĐƠN ${props.orderData.orderCode}`}
           </span>
           <OrderExpiryCountdown
@@ -1088,19 +1088,21 @@ const CheckoutPriceSummaryCard = (props: {
         <span className={CLIENT_BILLING_EYEBROW_CLASS}>ĐƠN HÀNG</span>
         <div className="flex items-center gap-1.5">
           {props.isRenewal && <Badge variant="primary">Gia hạn gói</Badge>}
-          <Badge variant={props.pricing.planTier === 'PRO' ? 'warning' : 'discount'}>
+          <Badge variant={props.pricing.planTier === 'PLUS' ? 'primary' : 'neutral'}>
             {props.pricing.planTier}
           </Badge>
         </div>
       </div>
 
       <div className="flex items-center gap-4">
-        <FeatureIcon name="gift-card" size={54} className="shrink-0" />
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-gm-primary-soft text-gm-primary-ink">
+          <AppIcon name="crown" size={22} />
+        </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-lg font-extrabold text-[#23272D] sm:text-xl">
+          <p className="truncate text-lg font-extrabold text-gm-ink sm:text-xl">
             {props.pricing.planName}
           </p>
-          <p className="mt-0.5 text-sm font-medium text-[#7D828A]">{cycleLabel}</p>
+          <p className="mt-0.5 text-sm font-medium text-gm-ink-muted">{cycleLabel}</p>
         </div>
       </div>
 
