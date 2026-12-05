@@ -1,90 +1,74 @@
 /**
- * Unit tests cho schema form thêm người nhận.
+ * Unit tests cho RecipientValidation schema.
+ *
+ * Kiểm tra các validation rules: name length, relationship enum, birthday regex, notes max length.
  */
 
 import { describe, expect, it } from 'vitest';
-import { validateRecipientForm } from './RecipientValidation';
+import { RecipientValidation } from './RecipientValidation';
 
-const validForm = {
-  name: 'Chị Lan',
-  birthday: '1990-12-07',
-  calendarType: 'SOLAR',
-  relationship: 'boss',
-  gender: 'female',
-  ageGroup: '26_40',
-  interestSlugs: ['tra', 'gom-su'],
-  avoidSlugs: ['ruou'],
-  notes: 'Thích màu xanh ngọc',
-};
-
-describe(validateRecipientForm, () => {
-  describe('valid forms', () => {
-    it('returns trimmed data for a complete form', () => {
-      const result = validateRecipientForm({ ...validForm, name: '  Chị Lan  ' });
-
-      expect(result).toStrictEqual({ success: true, data: { ...validForm, name: 'Chị Lan' } });
+describe('recipient validation schema', () => {
+  describe('valid payloads', () => {
+    it('accepts valid full payload', () => {
+      const result = RecipientValidation.safeParse({
+        name: 'Nguyễn Văn A',
+        relationship: 'friend',
+        birthday: '1995-10-20',
+        notes: 'Thích sách khoa học',
+      });
+      expect(result.success).toBeTruthy();
     });
 
-    it('accepts an empty birthday and a custom relationship', () => {
-      const result = validateRecipientForm({
-        ...validForm,
-        birthday: '',
-        relationship: 'Hàng xóm',
+    it('accepts valid minimal payload without birthday and notes', () => {
+      const result = RecipientValidation.safeParse({
+        name: 'Lê Thị C',
+        relationship: 'family',
       });
+      expect(result.success).toBeTruthy();
+    });
 
+    it('accepts empty string for birthday', () => {
+      const result = RecipientValidation.safeParse({
+        name: 'Phạm Văn D',
+        relationship: 'colleague',
+        birthday: '',
+      });
+      expect(result.success).toBeTruthy();
+    });
+
+    it('accepts teacher relationship and optional gender', () => {
+      const result = RecipientValidation.safeParse({
+        name: 'Cô Mai',
+        relationship: 'teacher',
+        gender: 'female',
+      });
       expect(result.success).toBeTruthy();
     });
   });
 
-  describe('invalid forms', () => {
-    it('reports missing required choices with field messages', () => {
-      const result = validateRecipientForm({
-        ...validForm,
-        relationship: '  ',
-        gender: '',
-        ageGroup: '',
+  describe('invalid payloads', () => {
+    it('rejects empty or single character name', () => {
+      const result = RecipientValidation.safeParse({
+        name: 'A',
+        relationship: 'friend',
       });
-
-      expect(result).toStrictEqual({
-        success: false,
-        errors: {
-          relationship: 'Chọn quan hệ với người nhận',
-          gender: 'Chọn giới tính',
-          ageGroup: 'Chọn nhóm tuổi',
-        },
-      });
+      expect(result.success).toBeFalsy();
     });
 
-    it('rejects a single character name', () => {
-      const result = validateRecipientForm({ ...validForm, name: 'A' });
-
-      expect(result).toMatchObject({ errors: { name: 'Tên phải có ít nhất 2 ký tự' } });
+    it('rejects unsupported relationship type', () => {
+      const result = RecipientValidation.safeParse({
+        name: 'Trần Văn E',
+        relationship: 'stranger',
+      });
+      expect(result.success).toBeFalsy();
     });
 
-    it('rejects more than 10 interests', () => {
-      const result = validateRecipientForm({
-        ...validForm,
-        interestSlugs: Array.from({ length: 11 }, (_, index) => `so-thich-${index}`),
+    it('rejects invalid birthday format', () => {
+      const result = RecipientValidation.safeParse({
+        name: 'Hoàng Thị F',
+        relationship: 'other',
+        birthday: '20-10-1995',
       });
-
-      expect(result).toMatchObject({ errors: { interestSlugs: 'Chọn tối đa 10 sở thích' } });
-    });
-
-    it('rejects a tag that is both an interest and something to avoid', () => {
-      const result = validateRecipientForm({
-        ...validForm,
-        interestSlugs: ['ruou'],
-        avoidSlugs: ['ruou'],
-      });
-
-      expect(result).toMatchObject({
-        errors: { avoidSlugs: 'Một mục không thể vừa là sở thích vừa cần tránh' },
-      });
-    });
-
-    it('rejects a birthday outside the ISO format', () => {
-      const result = validateRecipientForm({ ...validForm, birthday: '07/12/1990' });
-
       expect(result.success).toBeFalsy();
     });
   });

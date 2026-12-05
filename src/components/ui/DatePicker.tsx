@@ -15,8 +15,6 @@ export type DatePickerProps = {
   disableFuture?: boolean;
   minYear?: number;
   maxYear?: number;
-  /** `pill`: ô bo tròn cao 48px giống `TextField`. Mặc định `boxed` cho form quản trị. */
-  variant?: 'boxed' | 'pill';
 };
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -123,16 +121,9 @@ export const DatePicker = (props: DatePickerProps) => {
   ];
 
   const displayValue = formatDisplay(props.value);
-  const isPill = props.variant === 'pill';
-  const idleClass = isPill
-    ? 'border-[#C9C5BD] bg-white hover:border-gm-ink-muted'
-    : 'border-[#DAD6CE] bg-[#FAF9F5] hover:border-[#C9C5BD]';
   const borderClass = props.isInvalid
     ? 'border-gm-error bg-[#FEF6F5]'
-    : `${idleClass} ${isOpen ? 'border-gm-primary! bg-white ring-4 ring-gm-primary/10' : ''}`;
-  const shapeClass = isPill
-    ? 'h-12 rounded-full border-[1.5px] px-4.5 text-[15px]'
-    : 'h-11 rounded-xl border px-3.5 text-sm';
+    : `border-[#DAD6CE] bg-[#FAF9F5] hover:border-[#C9C5BD] ${isOpen ? 'border-gm-primary! bg-white ring-4 ring-gm-primary/10' : ''}`;
 
   return (
     <div ref={containerRef} className="relative w-full">
@@ -147,7 +138,7 @@ export const DatePicker = (props: DatePickerProps) => {
             openCalendar();
           }
         }}
-        className={`flex w-full cursor-pointer items-center justify-between gap-2 text-left transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 ${shapeClass} ${borderClass}`}
+        className={`flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 text-left text-sm transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 ${borderClass}`}
       >
         <span className={displayValue ? 'text-gm-ink' : 'text-[#A9AEB8]'}>
           {displayValue || (props.placeholder ?? 'dd/mm/yyyy')}

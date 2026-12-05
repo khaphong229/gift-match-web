@@ -1,121 +1,170 @@
+'use client';
+
 /**
- * RecipientCard — Thẻ tóm tắt một người nhận quà (Figma: U04 · Người nhận).
+ * RecipientCard — Hiển thị thông tin tóm tắt của 1 người nhận quà.
  *
- * Hiển thị avatar, quan hệ, sở thích, điều cần tránh, dịp sắp tới và lối tắt gợi ý quà.
+ * Component này nhận recipient data và callbacks từ parent (RecipientList).
+ * Không tự dispatch Redux action — logic đó thuộc về parent.
  */
 
-import Link from 'next/link';
-import { AppIcon } from '@/components/icons';
-import { Chip, InitialsAvatar } from '@/components/ui';
 import type { Recipient } from '../types';
-import { formatOccasion, isOccasionUrgent } from '../utils/recipientOccasion';
-import type { RecipientOccasion } from '../utils/recipientOccasion';
-import {
-  getAvoidLabel,
-  getInterestLabel,
-  getRecipientAvatarColors,
-  getRecipientInitials,
-  getRecipientSummary,
-  getRelationshipLabel,
-} from '../utils/recipientOptions';
 
-const OUTLINE_LINK_CLASS =
-  'inline-flex h-11 items-center justify-center rounded-full border-[1.5px] border-[#C9C5BD] bg-white px-4.5 text-[15px] font-semibold text-gm-ink transition-colors hover:border-gm-ink-muted hover:bg-gm-canvas';
+/** Map mối quan hệ sang emoji để hiển thị trực quan */
+const RELATIONSHIP_EMOJI: Record<string, string> = {
+  friend: '👫',
+  family: '👨‍👩‍👧',
+  colleague: '💼',
+  teacher: '📚',
+  other: '🤝',
+  mother: '👩‍👧',
+  father: '👨‍👧',
+  parent: '👨‍👩‍👧',
+  lover: '❤️',
+  partner: '🤝',
+  boss: '👔',
+  child: '👶',
+  MOTHER: '👩‍👧',
+  FATHER: '👨‍👧',
+  PARENT: '👨‍👩‍👧',
+  LOVER: '❤️',
+  PARTNER: '🤝',
+  BOSS: '👔',
+  COLLEAGUE: '💼',
+  FRIEND: '👫',
+  CHILD: '👶',
+  OTHER: '🤝',
+};
 
-const getGiftSuggestionHref = (recipient: Recipient) => {
-  const relationshipLabel = getRelationshipLabel(recipient);
-  const query =
-    relationshipLabel && relationshipLabel !== recipient.name
-      ? `Gợi ý quà cho ${recipient.name} (${relationshipLabel})`
-      : `Gợi ý quà cho ${recipient.name}`;
-  return `/goi-y-qua?q=${encodeURIComponent(query)}`;
+const RELATIONSHIP_LABELS: Record<string, string> = {
+  friend: 'Bạn bè',
+  family: 'Gia đình',
+  colleague: 'Đồng nghiệp',
+  other: 'Khác',
+  mother: 'Mẹ',
+  father: 'Bố',
+  parent: 'Bố mẹ',
+  lover: 'Người yêu',
+  partner: 'Đối tác / Bạn đời',
+  boss: 'Sếp',
+  child: 'Trẻ em / Bé yêu',
+  MOTHER: 'Mẹ',
+  FATHER: 'Bố',
+  PARENT: 'Bố mẹ',
+  LOVER: 'Người yêu',
+  PARTNER: 'Đối tác / Bạn đời',
+  BOSS: 'Sếp',
+  COLLEAGUE: 'Đồng nghiệp',
+  FRIEND: 'Bạn bè',
+  CHILD: 'Trẻ em / Bé yêu',
+  OTHER: 'Khác',
+};
+
+type RecipientCardProps = {
+  /** Dữ liệu người nhận quà */
+  recipient: Recipient;
+  /** Callback khi user chọn người nhận này */
+  onSelect: (id: string) => void;
+  /** Callback khi user muốn xóa người nhận này */
+  onDelete: (id: string) => void;
+  /** Có đang được chọn không — ảnh hưởng đến style */
+  isSelected?: boolean;
 };
 
 /**
- * Thẻ người nhận trong lưới danh sách.
+ * Card hiển thị thông tin một người nhận.
+ * Hỗ trợ trạng thái selected với border highlight.
  *
- * @param props - Người nhận, dịp sắp tới và vị trí trong danh sách (để chọn màu avatar).
- * @returns Thẻ người nhận.
+ * @param props - Component props bao gồm recipient data và callbacks.
+ * @returns Card element hiển thị thông tin người nhận.
  */
-export const RecipientCard = (props: {
-  recipient: Recipient;
-  occasion: RecipientOccasion | null;
-  index: number;
-}) => {
-  const avatarColors = getRecipientAvatarColors(props.index);
-  const interests = props.recipient.interestSlugs ?? [];
-  const avoids = props.recipient.avoidSlugs ?? [];
-  const isUrgent = props.occasion ? isOccasionUrgent(props.occasion) : false;
+export const RecipientCard = (props: RecipientCardProps) => {
+  const relKey = (props.recipient.relationship ?? 'other').toLowerCase();
+  const emoji =
+    RELATIONSHIP_EMOJI[props.recipient.relationship] ?? RELATIONSHIP_EMOJI[relKey] ?? '🎁';
+
+  let relationshipLabel =
+    RELATIONSHIP_LABELS[props.recipient.relationship] ??
+    RELATIONSHIP_LABELS[relKey] ??
+    props.recipient.relationship;
+
+  if (relKey === 'friend') {
+    relationshipLabel = 'Bạn bè';
+  } else if (relKey === 'family') {
+    relationshipLabel = 'Gia đình';
+  } else if (relKey === 'colleague') {
+    relationshipLabel = 'Đồng nghiệp';
+  } else if (relKey === 'other') {
+    relationshipLabel = 'Khác';
+  }
 
   return (
-    <article className="flex w-full flex-col gap-4 rounded-[28px] border border-gm-outline bg-white p-6 shadow-[0_8px_24px_rgba(20,33,61,0.08)]">
-      <div className="flex items-center gap-3.5">
-        <InitialsAvatar
-          initials={getRecipientInitials(props.recipient.name)}
-          size="lg"
-          bgColor={avatarColors.background}
-          textColor={avatarColors.text}
-          alt={props.recipient.name}
-          className="border-0! text-xs!"
-        />
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-xl leading-[1.3] font-semibold text-gm-ink">
-            {props.recipient.name}
-          </h2>
-          <p className="truncate text-sm text-gm-ink-muted">
-            {getRecipientSummary(props.recipient)}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-gm-ink-secondary">Sở thích</p>
-        {interests.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {interests.map((slug) => (
-              <Chip key={slug} tone="neutral">
-                {getInterestLabel(slug)}
-              </Chip>
-            ))}
-          </div>
-        ) : (
-          <p className="text-sm text-gm-ink-muted">Chưa thêm sở thích</p>
-        )}
-      </div>
-
-      {avoids.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-gm-ink-muted">Tránh:</span>
-          {avoids.map((slug) => (
-            <span
-              key={slug}
-              className="rounded-full bg-[#FBE4E2] px-2.5 py-1 text-xs font-semibold text-[#A8322F]"
-            >
-              {getAvoidLabel(slug)}
+    <div
+      className={[
+        'rounded-xl border p-4 transition-all duration-200',
+        props.isSelected
+          ? 'border-[#EF6B5B] bg-[#FDE8E1]/50 shadow-sm'
+          : 'border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/40 hover:shadow-md',
+      ].join(' ')}
+    >
+      {/* Header: emoji + tên + badge mối quan hệ */}
+      <div className="flex items-start justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            props.onSelect(props.recipient.id);
+          }}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left focus:outline-none"
+        >
+          <span className="text-2xl" aria-hidden="true">
+            {emoji}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-[#23272D]">{props.recipient.name}</p>
+            <span className="inline-block rounded-full bg-[#F3EFE6] px-2 py-0.5 text-xs text-[#7D828A]">
+              {props.recipient.customRelationship ?? relationshipLabel}
             </span>
-          ))}
-        </div>
+          </div>
+        </button>
+
+        {/* Nút xóa — stopPropagation để không trigger onSelect */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            // TODO: [Team] Thêm dialog xác nhận trước khi xóa
+            props.onDelete(props.recipient.id);
+          }}
+          aria-label={`Xóa ${props.recipient.name}`}
+          className="shrink-0 rounded-lg p-1.5 text-[#7D828A] transition-colors hover:bg-[#FEF2F2] hover:text-[#C83E3B] focus:ring-2 focus:ring-[#EF6B5B]/30 focus:outline-none"
+        >
+          {/* Icon thùng rác đơn giản bằng SVG */}
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="size-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+            />
+          </svg>
+        </button>
+      </div>
+
+      {/* Ngày sinh (nếu có) */}
+      {props.recipient.birthday && (
+        <p className="mt-2 text-sm text-[#7D828A]">🎂 Sinh nhật: {props.recipient.birthday}</p>
       )}
 
-      <div className="mt-auto flex flex-col gap-4 border-t border-gm-outline pt-4">
-        <p
-          className={`flex items-center gap-2 text-sm ${isUrgent ? 'text-[#A8322F]' : 'text-gm-ink-secondary'}`}
-        >
-          <AppIcon name="calendar" size={18} className="shrink-0 text-gm-primary-ink" />
-          {props.occasion ? formatOccasion(props.occasion) : 'Chưa có dịp sắp tới'}
-        </p>
-        <div className="flex gap-2.5">
-          <Link
-            href={getGiftSuggestionHref(props.recipient)}
-            className={`flex-1 ${OUTLINE_LINK_CLASS}`}
-          >
-            Gợi ý quà
-          </Link>
-          <Link href="/danh-sach-uoc" className={OUTLINE_LINK_CLASS}>
-            Wishlist
-          </Link>
-        </div>
-      </div>
-    </article>
+      {/* Ghi chú (nếu có) */}
+      {props.recipient.notes && (
+        <p className="mt-1 line-clamp-2 text-sm text-[#7D828A]">📝 {props.recipient.notes}</p>
+      )}
+    </div>
   );
 };
