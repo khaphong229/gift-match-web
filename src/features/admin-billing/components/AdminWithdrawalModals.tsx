@@ -10,6 +10,7 @@
  */
 
 import { useTranslations } from 'next-intl';
+import Image from 'next/image';
 import { useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, CoinBadge, InlineAlert, Modal, Toast } from '@/components/ui';
@@ -20,13 +21,22 @@ import type {
 } from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
 import { trimToUndefined } from '@/features/admin-billing/utils/adminFormParsers';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
-import type { WithdrawalBankAccountSnapshotDto } from '@/features/wallet/types/withdrawal.types';
+import type {
+  WithdrawalBankAccountSnapshotDto,
+  WithdrawalTimelineEntryDto,
+} from '@/features/wallet/types/withdrawal.types';
+import {
+  formatWithdrawalTimelineActionVi,
+  formatWithdrawalTimelineNoteVi,
+  resolveEffectiveWithdrawalPayoutMethod,
+} from '@/features/wallet/utils/withdrawalTimelineVi';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import {
   AdminApproveWithdrawalValidation,
   AdminRejectWithdrawalValidation,
 } from '@/validations/AdminBillingValidation';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { formatAdminUserLabel } from './shared/AdminTableLayout';
 
 /**
  * Formats beneficiary bank name/BIN and masked account safely.
@@ -101,7 +111,7 @@ export const AdminApproveWithdrawalModal = (props: {
       size="md"
       onClose={props.onClose}
       title={t('wd_approve_modal_title')}
-      subtitle={`${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`}
+      subtitle={`${props.order.withdrawalId} · ${formatAdminUserLabel(props.order)}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {isPayosUnconfigured && (
@@ -141,12 +151,6 @@ export const AdminApproveWithdrawalModal = (props: {
             </span>
           </div>
         </div>
-
-        <InlineAlert
-          variant="info"
-          title={t('wd_approve_payout_notice_title')}
-          message={t('wd_approve_payout_notice_desc')}
-        />
 
         <div>
           <label htmlFor="wd-app-reason" className="mb-1 block text-xs font-bold text-[#1C1F26]">
@@ -257,7 +261,7 @@ export const AdminRejectWithdrawalModal = (props: {
       size="md"
       onClose={props.onClose}
       title={t('wd_reject_modal_title')}
-      subtitle={`${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`}
+      subtitle={`${props.order.withdrawalId} · ${formatAdminUserLabel(props.order)}`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Toast
@@ -322,6 +326,247 @@ export const AdminRejectWithdrawalModal = (props: {
 };
 
 /**
+ * Resolves the dot & badge styling for an Admin withdrawal timeline milestone.
+ *
+ * @param status - Milestone status string.
+ * @param isLatest - Whether this milestone is the latest entry.
+ * @returns Dot classes and UI badge variant.
+ */
+const resolveAdminTimelineStyle = (
+  status: string,
+  isLatest: boolean,
+): { dotClass: string; badgeVariant: 'success' | 'warning' | 'error' | 'primary' | 'neutral' } => {
+  const upper = status.trim().toUpperCase();
+  if (upper === 'PAID') {
+    return { dotClass: 'bg-[#0E7C6B] ring-[#D6EFEA]', badgeVariant: 'success' };
+  }
+  if (upper === 'FAILED' || upper === 'REJECTED' || upper === 'AUTO_REJECTED') {
+    return { dotClass: 'bg-[#C2321F] ring-[#FCE6E3]', badgeVariant: 'error' };
+  }
+  if (upper === 'PROCESSING_PAYOUT' || upper === 'APPROVED') {
+    return { dotClass: 'bg-[#B36B00] ring-[#FBF1DF]', badgeVariant: 'warning' };
+  }
+  if (isLatest) {
+    return { dotClass: 'bg-[#0E7C6B] ring-[#E2F1EE]', badgeVariant: 'primary' };
+  }
+  return { dotClass: 'bg-[#9A958C] ring-[#F2EEE6]', badgeVariant: 'neutral' };
+};
+
+/**
+ * Resolves the effective payout method, badge label, and Admin-only bill image URL for a withdrawal order.
+ *
+ * @param order - Target withdrawal order.
+ * @param autoLabel - Localized auto payOS label.
+ * @param manualLabel - Localized manual transfer label.
+ * @returns Resolved payout method, badge text, and optional bill image URL.
+ */
+const resolveAdminOrderPayoutMeta = (
+  order: AdminWithdrawalItemDto,
+  autoLabel: string,
+  manualLabel: string,
+) => {
+  const effectiveMethod = resolveEffectiveWithdrawalPayoutMethod({
+    payoutMethod: order.payoutMethod,
+    provider: order.payoutTransaction?.provider,
+    timeline: order.timeline,
+  });
+  let methodLabel: string | null = order.payoutMethodLabel ?? null;
+  if (!methodLabel && effectiveMethod === 'AUTO') {
+    methodLabel = autoLabel;
+  } else if (!methodLabel && effectiveMethod === 'MANUAL') {
+    methodLabel = manualLabel;
+  }
+  const evidenceBillUrl =
+    order.payoutEvidence && typeof order.payoutEvidence.billImageUrl === 'string'
+      ? order.payoutEvidence.billImageUrl
+      : null;
+  return {
+    effectiveMethod,
+    methodLabel,
+    billImageUrl: order.billImageUrl ?? evidenceBillUrl,
+  };
+};
+
+/**
+ * Renders the Admin-only manual transfer bill/receipt image card inside `AdminWithdrawalDetailModal`.
+ *
+ * @param props - Uploaded bill image URL stored internally for Admin audit.
+ * @returns Bill image preview card with full-size link.
+ */
+const AdminWithdrawalBillCard = (props: { billImageUrl: string }) => {
+  const t = useTranslations('AdminBilling');
+
+  return (
+    <div className="rounded-2xl border border-[#C7E4DD] bg-[#F4FAF8]/75 p-4">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <p className="font-extrabold text-[#153F2D]">{t('wd_detail_bill_heading')}</p>
+        <a
+          href={props.billImageUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 rounded-full border border-[#0E7C6B]/30 bg-white px-2.5 py-1 text-[11px] font-bold text-[#0E7C6B] transition-colors hover:bg-[#E2F1EE]"
+        >
+          <AppIcon name="image" size={12} />
+          {t('wd_detail_bill_open_full')}
+        </a>
+      </div>
+      <a href={props.billImageUrl} target="_blank" rel="noreferrer" className="block">
+        <Image
+          src={props.billImageUrl}
+          alt={t('wd_detail_bill_heading')}
+          width={480}
+          height={288}
+          unoptimized
+          className="max-h-72 w-auto rounded-xl border border-[#DCE8E4] bg-white object-contain shadow-xs"
+        />
+      </a>
+    </div>
+  );
+};
+
+/**
+ * Extracts formatted beneficiary and payout reconciliation display strings for an Admin withdrawal order.
+ *
+ * @param order - Detailed withdrawal order DTO.
+ * @returns Normalized beneficiary and payout reference fields.
+ */
+const resolvePayoutCardDisplay = (order: AdminWithdrawalItemDto) => {
+  const snap = order.bankAccountSnapshot;
+  const tx = order.payoutTransaction;
+  return {
+    bankName: snap?.bankName ?? '—',
+    bankBin: snap?.bankBIN ?? snap?.bankBin ?? '—',
+    maskedAccount: snap?.maskedAccount ?? '—',
+    accountName: snap?.accountName ?? '—',
+    transferRef:
+      tx?.bankTransferReference ?? tx?.providerTxId ?? order.bankTransferReference ?? '—',
+  };
+};
+
+/**
+ * Renders the beneficiary bank & payout transaction card inside `AdminWithdrawalDetailModal`.
+ *
+ * @param props - Detailed withdrawal order and resolved payout method metadata.
+ * @returns Two-column beneficiary & payout reconciliation card.
+ */
+const AdminWithdrawalPayoutCard = (props: {
+  order: AdminWithdrawalItemDto;
+  effectiveMethod: 'AUTO' | 'MANUAL' | null;
+  methodLabel: string | null;
+}) => {
+  const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
+  const display = resolvePayoutCardDisplay(props.order);
+
+  return (
+    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2DED6] p-4 sm:grid-cols-2">
+      <div>
+        <p className="font-extrabold text-[#1C1F26]">{t('wd_col_beneficiary')}</p>
+        <p className="mt-1 font-semibold text-[#5B6170]">
+          {display.bankName} (BIN: {display.bankBin})
+        </p>
+        <p className="font-mono font-bold text-[#1C1F26]">
+          {display.maskedAccount} · {display.accountName}
+        </p>
+      </div>
+
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-extrabold text-[#1C1F26]">{t('wd_col_payout_tx')}</p>
+          {props.methodLabel && (
+            <Badge variant={props.effectiveMethod === 'MANUAL' ? 'primary' : 'neutral'}>
+              {props.methodLabel}
+            </Badge>
+          )}
+        </div>
+        {props.order.payoutTransaction ? (
+          <div className="mt-1 space-y-0.5 text-[#5B6170]">
+            <p className="font-bold text-[#1C1F26]">
+              {props.methodLabel ?? props.order.payoutTransaction.provider} ·{' '}
+              {labels.formatWithdrawalStatus(props.order.payoutTransaction.status)}
+            </p>
+            <p className="font-mono">
+              {t('wd_payout_ref_prefix')}: {display.transferRef}
+            </p>
+            {props.order.payoutTransaction.errorMessage && (
+              <p className="text-[#C2321F]">{props.order.payoutTransaction.errorMessage}</p>
+            )}
+          </div>
+        ) : (
+          <p className="mt-1 text-[#5B6170]">{props.methodLabel ?? '—'}</p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Renders the Vietnamese vertical stepper audit timeline inside `AdminWithdrawalDetailModal`.
+ *
+ * @param props - Chronological timeline entries for the withdrawal order.
+ * @returns Styled Vietnamese audit timeline list.
+ */
+const AdminWithdrawalTimelineSection = (props: { timeline: WithdrawalTimelineEntryDto[] }) => {
+  const t = useTranslations('AdminBilling');
+  const labels = useAdminBillingLabels();
+
+  if (props.timeline.length === 0) {
+    return null;
+  }
+
+  return (
+    <div>
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <p className="font-extrabold text-[#1C1F26]">{t('wd_timeline_heading')}</p>
+        <span className="rounded-full bg-[#F2EFE8] px-2.5 py-0.5 text-[11px] font-bold text-[#5B6170]">
+          {props.timeline.length}
+        </span>
+      </div>
+      <ol className="space-y-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4">
+        {props.timeline.map((entry, idx) => {
+          const isLatest = idx === props.timeline.length - 1;
+          const visual = resolveAdminTimelineStyle(entry.status, isLatest);
+          const titleText = formatWithdrawalTimelineActionVi(entry);
+          const noteText = formatWithdrawalTimelineNoteVi(entry.note);
+
+          return (
+            <li key={`${entry.status}-${entry.at}-${String(idx)}`} className="relative flex gap-3">
+              <div className="flex flex-col items-center pt-1">
+                <span className={`flex h-3 w-3 shrink-0 rounded-full ring-4 ${visual.dotClass}`} />
+                {!isLatest && <span className="mt-1.5 w-0.5 flex-1 rounded-full bg-[#DED8CC]" />}
+              </div>
+
+              <div
+                className={`min-w-0 flex-1 rounded-xl border px-3.5 py-2.5 ${
+                  isLatest ? 'border-[#C7E4DD] bg-white shadow-2xs' : 'border-[#E6E1D7] bg-white/80'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={visual.badgeVariant}>
+                      {labels.formatWithdrawalStatus(entry.status)}
+                    </Badge>
+                    <span className="text-xs font-extrabold text-[#1C1F26]">{titleText}</span>
+                  </div>
+                  <span className="rounded-full bg-[#FAF8F4] px-2 py-0.5 text-[11px] font-semibold text-[#5B6170] ring-1 ring-[#E5E0D6]">
+                    {formatDateTimeVi(entry.at)}
+                  </span>
+                </div>
+                {noteText && (
+                  <p className="mt-1.5 text-xs leading-relaxed font-medium text-[#4E5563]">
+                    {noteText}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+};
+
+/**
  * Renders the Withdrawal Order Detail & Timeline modal (`GET /admin/withdrawals/:id`).
  *
  * @param props - Detailed withdrawal order DTO and close handler.
@@ -332,7 +577,14 @@ export const AdminWithdrawalDetailModal = (props: {
   onClose: () => void;
 }) => {
   const t = useTranslations('AdminBilling');
-  const labels = useAdminBillingLabels();
+
+  const payoutMeta = props.order
+    ? resolveAdminOrderPayoutMeta(
+        props.order,
+        t('wd_payout_method_auto'),
+        t('wd_payout_method_manual'),
+      )
+    : null;
 
   return (
     <Modal
@@ -341,12 +593,10 @@ export const AdminWithdrawalDetailModal = (props: {
       onClose={props.onClose}
       title={t('wd_detail_modal_title')}
       subtitle={
-        props.order
-          ? `${props.order.withdrawalId} · ${t('common_user')} #${props.order.userId}`
-          : ''
+        props.order ? `${props.order.withdrawalId} · ${formatAdminUserLabel(props.order)}` : ''
       }
     >
-      {props.order && (
+      {props.order && payoutMeta && (
         <div className="flex flex-col gap-4 text-xs">
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-4 sm:grid-cols-4">
             <div>
@@ -375,45 +625,15 @@ export const AdminWithdrawalDetailModal = (props: {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2DED6] p-4 sm:grid-cols-2">
-            <div>
-              <p className="font-extrabold text-[#1C1F26]">{t('wd_col_beneficiary')}</p>
-              <p className="mt-1 font-semibold text-[#5B6170]">
-                {props.order.bankAccountSnapshot?.bankName ?? '—'} (BIN:{' '}
-                {props.order.bankAccountSnapshot?.bankBIN ??
-                  props.order.bankAccountSnapshot?.bankBin ??
-                  '—'}
-                )
-              </p>
-              <p className="font-mono font-bold text-[#1C1F26]">
-                {props.order.bankAccountSnapshot?.maskedAccount ?? '—'} ·{' '}
-                {props.order.bankAccountSnapshot?.accountName ?? '—'}
-              </p>
-            </div>
+          <AdminWithdrawalPayoutCard
+            order={props.order}
+            effectiveMethod={payoutMeta.effectiveMethod}
+            methodLabel={payoutMeta.methodLabel}
+          />
 
-            <div>
-              <p className="font-extrabold text-[#1C1F26]">{t('wd_col_payout_tx')}</p>
-              {props.order.payoutTransaction ? (
-                <div className="mt-1 space-y-0.5 text-[#5B6170]">
-                  <p className="font-bold text-[#1C1F26]">
-                    {props.order.payoutTransaction.provider} ·{' '}
-                    {labels.formatWithdrawalStatus(props.order.payoutTransaction.status)}
-                  </p>
-                  <p className="font-mono">
-                    {t('wd_payout_ref_prefix')}:{' '}
-                    {props.order.payoutTransaction.bankTransferReference ??
-                      props.order.payoutTransaction.providerTxId ??
-                      '—'}
-                  </p>
-                  {props.order.payoutTransaction.errorMessage && (
-                    <p className="text-[#C2321F]">{props.order.payoutTransaction.errorMessage}</p>
-                  )}
-                </div>
-              ) : (
-                <p className="mt-1 text-[#5B6170]">—</p>
-              )}
-            </div>
-          </div>
+          {payoutMeta.billImageUrl && (
+            <AdminWithdrawalBillCard billImageUrl={payoutMeta.billImageUrl} />
+          )}
 
           {props.order.status === 'FAILED' && !props.order.coinLocked && (
             <InlineAlert
@@ -423,28 +643,7 @@ export const AdminWithdrawalDetailModal = (props: {
             />
           )}
 
-          {props.order.timeline.length > 0 && (
-            <div>
-              <p className="mb-2 font-extrabold text-[#1C1F26]">{t('wd_timeline_heading')}</p>
-              <div className="space-y-2 rounded-2xl border border-[#E2DED6] bg-[#FAF8F4] p-3.5">
-                {props.order.timeline.map((entry, idx) => (
-                  <div
-                    key={`${entry.status}-${entry.at}-${idx}`}
-                    className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DED6] pb-2 last:border-b-0 last:pb-0"
-                  >
-                    <div>
-                      <Badge variant="neutral">{labels.formatWithdrawalStatus(entry.status)}</Badge>
-                      <span className="ml-2 font-bold text-[#1C1F26]">{entry.action}</span>
-                      {entry.note && <p className="mt-0.5 text-[#5B6170]">{entry.note}</p>}
-                    </div>
-                    <span className="text-[11px] font-medium text-[#5B6170]">
-                      {formatDateTimeVi(entry.at)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <AdminWithdrawalTimelineSection timeline={props.order.timeline} />
         </div>
       )}
     </Modal>

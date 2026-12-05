@@ -44,6 +44,7 @@ import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { parseOptionalFormInt, trimToUndefined } from '../utils/adminFormParsers';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import {
   AdminVoucherDetailModal,
   AdminVoucherFormModal,
@@ -54,6 +55,7 @@ import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
 import {
   ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_WRAP_CLASS,
@@ -63,6 +65,7 @@ import {
   ADMIN_TABLE_TD_CLASS,
   ADMIN_TABLE_TH_CLASS,
   AdminDataCard,
+  AdminEnrichedUserCell,
   AdminTableScroll,
   AdminTableStateBox,
 } from './shared/AdminTableLayout';
@@ -80,8 +83,11 @@ const VoucherRedemptionsTabPanel = () => {
 
   const [redPage, setRedPage] = useState(1);
   const [redSearch, setRedSearch] = useState('');
+  const debouncedRedSearch = useDebouncedValue(redSearch, 300);
   const [redUserId, setRedUserId] = useState('');
+  const debouncedRedUserId = useDebouncedValue(redUserId, 300);
   const [redVoucherId, setRedVoucherId] = useState('');
+  const debouncedRedVoucherId = useDebouncedValue(redVoucherId, 400);
   const [redStatus, setRedStatus] = useState<'ALL' | AdminVoucherRedemptionStatus>('ALL');
 
   const buildRedemptionsQuery = (targetPage = redPage) => {
@@ -97,17 +103,18 @@ const VoucherRedemptionsTabPanel = () => {
   };
 
   useEffect(() => {
-    const uid = parseOptionalFormInt(redUserId);
+    const uid = parseOptionalFormInt(debouncedRedUserId);
     void dispatch(
       fetchAdminVoucherRedemptions({
         page: redPage,
         limit: 20,
         status: redStatus === 'ALL' ? undefined : redStatus,
-        voucherId: trimToUndefined(redVoucherId),
+        voucherId: trimToUndefined(debouncedRedVoucherId),
         userId: uid && uid > 0 ? uid : undefined,
+        search: trimToUndefined(debouncedRedSearch),
       }),
     );
-  }, [dispatch, redPage, redStatus, redUserId, redVoucherId]);
+  }, [debouncedRedSearch, debouncedRedUserId, debouncedRedVoucherId, dispatch, redPage, redStatus]);
 
   return (
     <AdminDataCard
@@ -119,6 +126,7 @@ const VoucherRedemptionsTabPanel = () => {
               placeholder={t('vouchers_red_search_placeholder')}
               className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
               onChange={(e) => {
+                setRedPage(1);
                 setRedSearch(e.target.value);
               }}
               onSubmit={() => {
@@ -128,49 +136,53 @@ const VoucherRedemptionsTabPanel = () => {
             />
           </div>
 
-          <input
-            type="text"
-            aria-label={t('vouchers_filter_voucher_id')}
-            value={redVoucherId}
-            onChange={(e) => {
-              setRedVoucherId(e.target.value);
-            }}
-            placeholder={t('vouchers_filter_voucher_id')}
-            className={ADMIN_FILTER_INPUT_CLASS}
-          />
+          <div className={ADMIN_FILTER_GROUP_CLASS}>
+            <input
+              type="text"
+              aria-label={t('vouchers_filter_voucher_id')}
+              value={redVoucherId}
+              onChange={(e) => {
+                setRedPage(1);
+                setRedVoucherId(e.target.value);
+              }}
+              placeholder={t('vouchers_filter_voucher_id')}
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
 
-          <input
-            type="number"
-            min={1}
-            aria-label={t('common_filter_user_id')}
-            value={redUserId}
-            onChange={(e) => {
-              setRedUserId(e.target.value);
-            }}
-            placeholder={t('common_filter_user_id')}
-            className={ADMIN_FILTER_INPUT_CLASS}
-          />
+            <input
+              type="number"
+              min={1}
+              aria-label={t('common_filter_user_id')}
+              value={redUserId}
+              onChange={(e) => {
+                setRedPage(1);
+                setRedUserId(e.target.value);
+              }}
+              placeholder={t('common_filter_user_id')}
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
 
-          <select
-            value={redStatus}
-            aria-label={t('common_status')}
-            onChange={(e) => {
-              const v = e.target.value;
-              setRedPage(1);
-              if (v === 'ISSUED' || v === 'USED' || v === 'EXPIRED' || v === 'REVOKED') {
-                setRedStatus(v);
-              } else {
-                setRedStatus('ALL');
-              }
-            }}
-            className={ADMIN_FILTER_SELECT_CLASS}
-          >
-            <option value="ALL">{t('vouchers_filter_status_all')}</option>
-            <option value="ISSUED">{t('vouchers_red_status_issued')}</option>
-            <option value="USED">{t('vouchers_red_status_used')}</option>
-            <option value="EXPIRED">{t('status_expired')}</option>
-            <option value="REVOKED">{t('vouchers_red_status_revoked')}</option>
-          </select>
+            <select
+              value={redStatus}
+              aria-label={t('common_status')}
+              onChange={(e) => {
+                const v = e.target.value;
+                setRedPage(1);
+                if (v === 'ISSUED' || v === 'USED' || v === 'EXPIRED' || v === 'REVOKED') {
+                  setRedStatus(v);
+                } else {
+                  setRedStatus('ALL');
+                }
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">{t('vouchers_filter_status_all')}</option>
+              <option value="ISSUED">{t('vouchers_red_status_issued')}</option>
+              <option value="USED">{t('vouchers_red_status_used')}</option>
+              <option value="EXPIRED">{t('status_expired')}</option>
+              <option value="REVOKED">{t('vouchers_red_status_revoked')}</option>
+            </select>
+          </div>
         </div>
       }
       footer={
@@ -215,10 +227,13 @@ const VoucherRedemptionsTabPanel = () => {
                   >
                     {red.maskedCode}
                   </td>
-                  <td
-                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#1C1F26]`}
-                  >
-                    #{red.userId}
+                  <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44`}>
+                    <AdminEnrichedUserCell
+                      userId={red.userId}
+                      user={red.user}
+                      userFullName={red.userFullName}
+                      userEmail={red.userEmail}
+                    />
                   </td>
                   <td className={`${ADMIN_TABLE_TD_CLASS} min-w-48`}>
                     <div className="text-xs font-extrabold text-[#1C1F26]">{red.title}</div>
@@ -263,6 +278,7 @@ export const AdminVouchersView = () => {
   const [activeTab, setActiveTab] = useState<'vouchers' | 'redemptions'>('vouchers');
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [statusFilter, setStatusFilter] = useState<'ALL' | AdminVoucherStatus>('ALL');
   const [sourceFilter, setSourceFilter] = useState<'ALL' | 'INTERNAL' | 'THIRD_PARTY'>('ALL');
   const [formOpen, setFormOpen] = useState(false);
@@ -280,9 +296,10 @@ export const AdminVouchersView = () => {
         limit: 20,
         status: statusFilter === 'ALL' ? undefined : statusFilter,
         sourceType: sourceFilter === 'ALL' ? undefined : sourceFilter,
+        search: trimToUndefined(debouncedSearch),
       }),
     );
-  }, [activeTab, dispatch, page, sourceFilter, statusFilter]);
+  }, [activeTab, debouncedSearch, dispatch, page, sourceFilter, statusFilter]);
 
   const handleConfirmLocalDraft = (target: AdminDeleteConfirmTarget) => {
     if (target.kind === 'VOUCHER_IMPORT_CLEAR') {
@@ -387,6 +404,7 @@ export const AdminVouchersView = () => {
                   placeholder={t('vouchers_search_placeholder')}
                   className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                   onChange={(e) => {
+                    setPage(1);
                     setSearch(e.target.value);
                   }}
                   onSubmit={() => {
@@ -404,50 +422,52 @@ export const AdminVouchersView = () => {
                 />
               </div>
 
-              <select
-                value={statusFilter}
-                aria-label={t('common_status')}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setPage(1);
-                  if (
-                    v === 'DRAFT' ||
-                    v === 'ACTIVE' ||
-                    v === 'PAUSED' ||
-                    v === 'EXPIRED' ||
-                    v === 'DEPLETED' ||
-                    v === 'ARCHIVED'
-                  ) {
-                    setStatusFilter(v);
-                  } else {
-                    setStatusFilter('ALL');
-                  }
-                }}
-                className={ADMIN_FILTER_SELECT_CLASS}
-              >
-                <option value="ALL">{t('vouchers_filter_status_all')}</option>
-                <option value="ACTIVE">{t('status_active')}</option>
-                <option value="DRAFT">{t('status_draft')}</option>
-                <option value="PAUSED">{t('status_paused')}</option>
-                <option value="EXPIRED">{t('status_expired')}</option>
-                <option value="DEPLETED">{t('status_depleted')}</option>
-                <option value="ARCHIVED">{t('status_archived')}</option>
-              </select>
+              <div className={ADMIN_FILTER_GROUP_CLASS}>
+                <select
+                  value={statusFilter}
+                  aria-label={t('common_status')}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setPage(1);
+                    if (
+                      v === 'DRAFT' ||
+                      v === 'ACTIVE' ||
+                      v === 'PAUSED' ||
+                      v === 'EXPIRED' ||
+                      v === 'DEPLETED' ||
+                      v === 'ARCHIVED'
+                    ) {
+                      setStatusFilter(v);
+                    } else {
+                      setStatusFilter('ALL');
+                    }
+                  }}
+                  className={ADMIN_FILTER_SELECT_CLASS}
+                >
+                  <option value="ALL">{t('vouchers_filter_status_all')}</option>
+                  <option value="ACTIVE">{t('status_active')}</option>
+                  <option value="DRAFT">{t('status_draft')}</option>
+                  <option value="PAUSED">{t('status_paused')}</option>
+                  <option value="EXPIRED">{t('status_expired')}</option>
+                  <option value="DEPLETED">{t('status_depleted')}</option>
+                  <option value="ARCHIVED">{t('status_archived')}</option>
+                </select>
 
-              <select
-                value={sourceFilter}
-                aria-label={t('vouchers_field_source_type')}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setPage(1);
-                  setSourceFilter(v === 'INTERNAL' || v === 'THIRD_PARTY' ? v : 'ALL');
-                }}
-                className={ADMIN_FILTER_SELECT_CLASS}
-              >
-                <option value="ALL">{t('vouchers_filter_source_all')}</option>
-                <option value="INTERNAL">{t('vouchers_source_internal')}</option>
-                <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
-              </select>
+                <select
+                  value={sourceFilter}
+                  aria-label={t('vouchers_field_source_type')}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setPage(1);
+                    setSourceFilter(v === 'INTERNAL' || v === 'THIRD_PARTY' ? v : 'ALL');
+                  }}
+                  className={ADMIN_FILTER_SELECT_CLASS}
+                >
+                  <option value="ALL">{t('vouchers_filter_source_all')}</option>
+                  <option value="INTERNAL">{t('vouchers_source_internal')}</option>
+                  <option value="THIRD_PARTY">{t('vouchers_source_third_party')}</option>
+                </select>
+              </div>
             </div>
           }
           footer={

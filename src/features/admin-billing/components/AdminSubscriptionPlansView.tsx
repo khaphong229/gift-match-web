@@ -3,8 +3,8 @@
 /**
  * MỤC 2 — Màn hình Quản lý Gói đăng ký (`/admin/subscription-plans`):
  * - Cho phép chỉnh sửa thông tin & quyền lợi của gói mặc định `FREE` (giữ `priceVnd = 0`, `trialDays = 0` và khóa nút tắt `isActive = true`).
- * - Gắn nhãn lịch sử cho `PLUS_MONTHLY` (chỉ cho tắt nếu còn bật, không cho sửa).
- * - Biểu mẫu Tạo / Chỉnh sửa gói Pro khóa cứng `tier = 'PRO'` và chu kỳ `30` hoặc `365` ngày.
+ * - Chỉ hiển thị và quản lý các gói hiện hành `FREE` và `PRO` (ẩn hoàn toàn gói `PLUS` cũ).
+ * - Biểu mẫu Chỉnh sửa gói Pro khóa cứng `tier = 'PRO'` và chu kỳ `30` hoặc `365` ngày.
  */
 
 import { useTranslations } from 'next-intl';
@@ -14,7 +14,6 @@ import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from 
 import {
   clearAdminListErrors,
   clearAdminModuleErrors,
-  deactivateAdminLegacyPlan,
   fetchAdminSubscriptionPlans,
   updateAdminProPlan,
 } from '@/features/admin-billing/slices/adminBillingSlice';
@@ -30,9 +29,11 @@ import {
   AdminProSubscriptionPlanValidation,
 } from '@/validations/AdminBillingValidation';
 import { parseFormInt, trimToNull, trimToUndefined } from '../utils/adminFormParsers';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import {
   ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_SEARCH_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_WRAP_CLASS,
   ADMIN_FILTER_SELECT_CLASS,
@@ -549,23 +550,28 @@ export const AdminSubscriptionPlansView = () => {
   const plansState = useAppSelector((state) => state.adminBilling.plans);
 
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [tierFilter, setTierFilter] = useState<'ALL' | 'FREE' | 'PRO'>('ALL');
   const [includeInactive, setIncludeInactive] = useState(false);
   const [editingPlan, setEditingPlan] = useState<AdminSubscriptionPlanItemDto | null>(null);
   const [lastUpdatedPlanName, setLastUpdatedPlanName] = useState<string | null>(null);
 
+  const nonPlusPlans = plansState.items.filter(
+    (plan) => plan.tier !== 'PLUS' && !plan.code.toUpperCase().startsWith('PLUS'),
+  );
   const visiblePlans = includeInactive
-    ? plansState.items
-    : plansState.items.filter((plan) => plan.isActive);
+    ? nonPlusPlans
+    : nonPlusPlans.filter((plan) => plan.isActive);
 
   useEffect(() => {
     void dispatch(
       fetchAdminSubscriptionPlans({
         includeInactive,
         tier: tierFilter === 'ALL' ? undefined : tierFilter,
+        search: trimToUndefined(debouncedSearch),
       }),
     );
-  }, [dispatch, includeInactive, tierFilter]);
+  }, [debouncedSearch, dispatch, includeInactive, tierFilter]);
 
   const handleUpdateSubmit = async (input: AdminUpdateSubscriptionPlanInput) => {
     const res = await dispatch(updateAdminProPlan(input));
@@ -645,30 +651,32 @@ export const AdminSubscriptionPlansView = () => {
               />
             </div>
 
-            <select
-              value={tierFilter}
-              onChange={(e) => {
-                const v = e.target.value;
-                setTierFilter(v === 'FREE' || v === 'PRO' ? v : 'ALL');
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">{t('plans_filter_tier_all')}</option>
-              <option value="PRO">{t('plans_tier_pro')}</option>
-              <option value="FREE">{t('plans_tier_free')}</option>
-            </select>
-
-            <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-3.5 text-xs font-bold text-[#1C1F26] transition-colors hover:bg-[#FAF8F4] sm:w-auto">
-              <input
-                type="checkbox"
-                checked={includeInactive}
+            <div className={ADMIN_FILTER_GROUP_CLASS}>
+              <select
+                value={tierFilter}
                 onChange={(e) => {
-                  setIncludeInactive(e.target.checked);
+                  const v = e.target.value;
+                  setTierFilter(v === 'FREE' || v === 'PRO' ? v : 'ALL');
                 }}
-                className="h-4 w-4 accent-[#0E7C6B]"
-              />
-              <span>{t('plans_filter_include_inactive')}</span>
-            </label>
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">{t('plans_filter_tier_all')}</option>
+                <option value="PRO">{t('plans_tier_pro')}</option>
+                <option value="FREE">{t('plans_tier_free')}</option>
+              </select>
+
+              <label className="flex h-10 w-full cursor-pointer items-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-3.5 text-xs font-bold text-[#1C1F26] transition-colors hover:bg-[#FAF8F4] sm:w-auto">
+                <input
+                  type="checkbox"
+                  checked={includeInactive}
+                  onChange={(e) => {
+                    setIncludeInactive(e.target.checked);
+                  }}
+                  className="h-4 w-4 accent-[#0E7C6B]"
+                />
+                <span>{t('plans_filter_include_inactive')}</span>
+              </label>
+            </div>
           </div>
         }
       >
@@ -684,10 +692,9 @@ export const AdminSubscriptionPlansView = () => {
         )}
 
         {visiblePlans.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 p-4 sm:p-5 md:grid-cols-2 lg:grid-cols-3">
             {visiblePlans.map((plan) => {
               const isFree = plan.code === 'FREE' || plan.tier === 'FREE';
-              const isLegacyPlus = plan.tier === 'PLUS';
 
               return (
                 <div
@@ -704,9 +711,6 @@ export const AdminSubscriptionPlansView = () => {
                           {plan.isActive ? t('common_active') : t('common_inactive')}
                         </Badge>
                         {isFree && <Badge variant="primary">{t('plans_free_locked_badge')}</Badge>}
-                        {isLegacyPlus && (
-                          <Badge variant="warning">{t('plans_plus_legacy_badge')}</Badge>
-                        )}
                       </div>
                     </div>
 
@@ -743,36 +747,17 @@ export const AdminSubscriptionPlansView = () => {
                   </div>
 
                   <div className="flex items-center justify-end gap-2 border-t border-[#E2DED6] pt-3">
-                    {isLegacyPlus && plan.isActive && (
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={() => {
-                          void dispatch(
-                            deactivateAdminLegacyPlan({
-                              id: plan.id,
-                              expectedVersion: plan.version,
-                            }),
-                          );
-                        }}
-                      >
-                        {t('plans_deactivate_legacy_btn')}
-                      </Button>
-                    )}
-
-                    {!isLegacyPlus && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        leftIcon={<AppIcon name="edit" size={14} />}
-                        onClick={() => {
-                          dispatch(clearAdminModuleErrors());
-                          setEditingPlan(plan);
-                        }}
-                      >
-                        {t('common_edit')}
-                      </Button>
-                    )}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<AppIcon name="edit" size={14} />}
+                      onClick={() => {
+                        dispatch(clearAdminModuleErrors());
+                        setEditingPlan(plan);
+                      }}
+                    >
+                      {t('common_edit')}
+                    </Button>
                   </div>
                 </div>
               );

@@ -737,6 +737,9 @@ export type AdminVoucherRedemptionItemDto = {
   voucherId: string;
   title: string;
   userId: number;
+  user?: { fullName?: string | null; email?: string | null } | null;
+  userFullName?: string | null;
+  userEmail?: string | null;
   maskedCode: string;
   costCoin: number;
   source: string;

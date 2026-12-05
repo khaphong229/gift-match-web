@@ -27,11 +27,13 @@ import type {
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { trimToNull, trimToUndefined } from '../utils/adminFormParsers';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import type { BulkBankDraftRow } from './AdminBankModals';
 import { AdminBankFormModal, AdminBulkBanksModal } from './AdminBankModals';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import {
   ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_SEARCH_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_WRAP_CLASS,
   ADMIN_FILTER_SELECT_CLASS,
@@ -73,6 +75,7 @@ export const AdminBanksView = () => {
   const banksState = useAppSelector((state) => state.adminBilling.banks);
 
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [enabledFilter, setEnabledFilter] = useState<TriStateFilter>('ALL');
   const [withdrawalFilter, setWithdrawalFilter] = useState<TriStateFilter>('ALL');
 
@@ -90,11 +93,12 @@ export const AdminBanksView = () => {
   useEffect(() => {
     void dispatch(
       fetchAdminBanks({
+        search: trimToUndefined(debouncedSearch),
         enabled: parseTriStateBoolean(enabledFilter),
         supportsWithdrawal: parseTriStateBoolean(withdrawalFilter),
       }),
     );
-  }, [dispatch, enabledFilter, withdrawalFilter]);
+  }, [debouncedSearch, dispatch, enabledFilter, withdrawalFilter]);
 
   const handleConfirmLocalDraft = (target: AdminDeleteConfirmTarget) => {
     if (target.kind === 'BULK_BANK_ROW') {
@@ -211,33 +215,35 @@ export const AdminBanksView = () => {
               />
             </div>
 
-            <select
-              value={enabledFilter}
-              onChange={(e) => {
-                const v = e.target.value;
-                setEnabledFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
-              }}
-              aria-label={t('banks_flag_enabled')}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">{t('banks_filter_enabled_all')}</option>
-              <option value="TRUE">{t('banks_filter_enabled_true')}</option>
-              <option value="FALSE">{t('banks_filter_enabled_false')}</option>
-            </select>
+            <div className={ADMIN_FILTER_GROUP_CLASS}>
+              <select
+                value={enabledFilter}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setEnabledFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
+                }}
+                aria-label={t('banks_flag_enabled')}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">{t('banks_filter_enabled_all')}</option>
+                <option value="TRUE">{t('banks_filter_enabled_true')}</option>
+                <option value="FALSE">{t('banks_filter_enabled_false')}</option>
+              </select>
 
-            <select
-              value={withdrawalFilter}
-              onChange={(e) => {
-                const v = e.target.value;
-                setWithdrawalFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
-              }}
-              aria-label={t('banks_flag_withdrawal')}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">{t('banks_filter_wd_all')}</option>
-              <option value="TRUE">{t('banks_filter_wd_true')}</option>
-              <option value="FALSE">{t('banks_filter_wd_false')}</option>
-            </select>
+              <select
+                value={withdrawalFilter}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setWithdrawalFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
+                }}
+                aria-label={t('banks_flag_withdrawal')}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">{t('banks_filter_wd_all')}</option>
+                <option value="TRUE">{t('banks_filter_wd_true')}</option>
+                <option value="FALSE">{t('banks_filter_wd_false')}</option>
+              </select>
+            </div>
           </div>
         }
       >

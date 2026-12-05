@@ -14,15 +14,18 @@ import {
   clearAdminForbiddenAccess,
   clearAdminLastReviewedWithdrawal,
   clearAdminListErrors,
+  clearAdminManualTransferInfo,
   clearAdminVersionConflictNotice,
   clearAdminVoucherImportFeedback,
   confirmAdminDelete,
+  confirmAdminManualWithdrawalTransfer,
   createAdminLuckySpinWheel,
   createInitialAdminBillingState,
   deleteAdminLuckySpinWheel,
   fetchAdminBanks,
   fetchAdminCoinSettings,
   fetchAdminLuckySpinAll,
+  fetchAdminWithdrawalManualTransferInfo,
   fetchAdminWithdrawals,
   importAdminVoucherCodes,
   isAdminVersionConflictError,
@@ -577,6 +580,80 @@ describe('adminBilling Redux slice', () => {
         importCount: null,
         reviewed: null,
       });
+    });
+
+    it('loads manual transfer VietQR info and updates withdrawal order on manual confirmation', async () => {
+      vi.spyOn(adminBillingService, 'getWithdrawals').mockResolvedValueOnce({
+        items: [samplePendingWithdrawal],
+        meta: { page: 1, limit: 20, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
+      });
+      vi.spyOn(adminBillingService, 'getWithdrawalManualTransferInfo').mockResolvedValueOnce({
+        withdrawalId: 'wd-701',
+        userId: 42,
+        user: { fullName: 'Phúc Mai', email: 'phuc@example.com' },
+        userFullName: 'Phúc Mai',
+        userEmail: 'phuc@example.com',
+        status: 'PENDING',
+        statusLabel: 'Chờ duyệt',
+        version: 1,
+        coinAmount: 1000,
+        grossVnd: 100_000,
+        feeVnd: 3000,
+        netVnd: 97_000,
+        bankBIN: '01201001',
+        bankCode: 'SBV',
+        bankName: 'Ngân hàng UAT',
+        accountNumber: '01234568899',
+        maskedAccount: '•••• •••• 8899',
+        accountName: 'NGUYEN VAN PHUC',
+        transferContent: 'GM WD701',
+        suggestedBankTransferReference: 'MANUAL-WD701',
+        vietQrImageUrl:
+          'https://img.vietqr.io/image/01201001-01234568899-compact2.png?amount=97000',
+        payoutMethod: 'MANUAL',
+        payoutMethodLabel: 'Thủ công',
+      });
+      vi.spyOn(adminBillingService, 'confirmManualWithdrawalTransfer').mockResolvedValueOnce({
+        ...samplePendingWithdrawal,
+        status: 'PAID',
+        payoutMethod: 'MANUAL',
+        payoutMethodLabel: 'Thủ công',
+        billImageUrl: 'https://res.cloudinary.com/demo/image/upload/v1765000000/bill.png',
+        coinLocked: false,
+      });
+
+      const store = makeStore();
+      await store.dispatch(fetchAdminWithdrawals());
+      await store.dispatch(fetchAdminWithdrawalManualTransferInfo('wd-701'));
+
+      expect(store.getState().adminBilling.withdrawals.manualTransferInfo?.accountNumber).toBe(
+        '01234568899',
+      );
+
+      const billFile = new File(['png-bytes'], 'bill.png', { type: 'image/png' });
+      await store.dispatch(
+        confirmAdminManualWithdrawalTransfer({
+          id: 'wd-701',
+          file: billFile,
+          expectedVersion: 1,
+        }),
+      );
+
+      const wdState = store.getState().adminBilling.withdrawals;
+      expect({
+        status: wdState.items[0]?.status,
+        payoutMethod: wdState.items[0]?.payoutMethod,
+        billImageUrl: wdState.items[0]?.billImageUrl,
+        manualInfo: wdState.manualTransferInfo,
+      }).toStrictEqual({
+        status: 'PAID',
+        payoutMethod: 'MANUAL',
+        billImageUrl: 'https://res.cloudinary.com/demo/image/upload/v1765000000/bill.png',
+        manualInfo: null,
+      });
+
+      store.dispatch(clearAdminManualTransferInfo());
+      expect(store.getState().adminBilling.withdrawals.manualTransferInfoStatus).toBe('idle');
     });
   });
 });
