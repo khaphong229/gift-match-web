@@ -447,7 +447,6 @@ export const DailyCheckinCalendarModal = (props: {
       onClose={props.onClose}
       size="lg"
       title="Lịch điểm danh tháng"
-      subtitle="Múi giờ chuẩn Việt Nam (Asia/Ho_Chi_Minh) · Cộng xu tự động từ hệ thống"
       footer={modalFooter}
     >
       <div className="flex flex-col gap-5">

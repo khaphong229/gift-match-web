@@ -42,6 +42,10 @@
   --animate-gm-dropdown-in: gm-dropdown-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1) both;
   --animate-gm-ring-fill: gm-ring-fill 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   --animate-gm-modal-in: gm-modal-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-gm-wheel-bulb-a: gm-wheel-bulb-a 1.1s ease-in-out infinite;
+  --animate-gm-wheel-bulb-b: gm-wheel-bulb-b 1.1s ease-in-out infinite;
+  --animate-gm-wheel-bulb-a-fast: gm-wheel-bulb-a 0.34s ease-in-out infinite;
+  --animate-gm-wheel-bulb-b-fast: gm-wheel-bulb-b 0.34s ease-in-out infinite;
 }
 
 @layer base {
@@ -279,5 +283,25 @@
   }
   to {
     transform: scaleX(0);
+  }
+}
+
+@keyframes gm-wheel-bulb-a {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.28;
+  }
+}
+
+@keyframes gm-wheel-bulb-b {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 1;
   }
 }

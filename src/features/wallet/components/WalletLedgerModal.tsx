@@ -341,7 +341,6 @@ export const WalletLedgerModal = (props: {
       onClose={props.onClose}
       size="lg"
       title="Sổ cái biến động số dư"
-      subtitle="Đối soát chi tiết toàn bộ lịch sử cộng xu và tiêu xu theo thời gian thực."
       footer={modalFooter}
     >
       <div className="flex flex-col gap-4">

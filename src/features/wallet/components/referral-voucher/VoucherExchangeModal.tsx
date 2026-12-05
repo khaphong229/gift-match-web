@@ -382,9 +382,7 @@ export const VoucherExchangeModal = (props: {
       size="xl"
       title={isDetailStep ? 'Chi tiết & xác nhận đổi voucher' : 'Đổi voucher bằng xu'}
       subtitle={
-        isDetailStep
-          ? 'Kiểm tra điều kiện áp dụng trước khi xác nhận trừ Gift Coin.'
-          : 'Sử dụng số dư Gift Coin khả dụng để đổi ngay mã ưu đãi độc quyền từ GiftMatch và đối tác.'
+        isDetailStep ? 'Kiểm tra điều kiện áp dụng trước khi xác nhận trừ Gift Coin.' : undefined
       }
       headerExtra={
         <div className="hidden items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 sm:inline-flex">

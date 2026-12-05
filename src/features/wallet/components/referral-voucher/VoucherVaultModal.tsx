@@ -575,9 +575,7 @@ export const VoucherVaultModal = (props: {
       size="xl"
       title={isDetailStep ? 'Chi tiết voucher của tôi' : 'Kho voucher của bạn'}
       subtitle={
-        isDetailStep
-          ? 'Mã voucher được che mặc định để bảo mật tài khoản của bạn.'
-          : 'Tập hợp tất cả voucher đã đổi bằng Gift Coin và voucher trúng thưởng từ Vòng quay may mắn.'
+        isDetailStep ? 'Mã voucher được che mặc định để bảo mật tài khoản của bạn.' : undefined
       }
       headerExtra={
         <div className="hidden items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 sm:inline-flex">

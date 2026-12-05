@@ -579,7 +579,7 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
       subtitle={
         isHistoryScreen
           ? 'Theo dõi trạng thái xét duyệt và số xu nhận được từ các lượt giới thiệu.'
-          : 'Chia sẻ mã mời cá nhân để bạn và người được mời cùng nhận thưởng Gift Coin.'
+          : undefined
       }
       headerExtra={
         isHistoryScreen ? undefined : (

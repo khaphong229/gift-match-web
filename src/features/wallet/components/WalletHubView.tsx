@@ -381,10 +381,6 @@ export const WalletHubView = () => {
         <div>
           <span className={CLIENT_BILLING_EYEBROW_CLASS}>TRUNG TÂM GIFT COIN</span>
           <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Ví Gift Coin của bạn</h1>
-          <p className="mt-1.5 text-base font-medium text-[#7D828A] sm:text-lg">
-            Điểm danh chuỗi ngày, hoàn thành nhiệm vụ hàng ngày và theo dõi minh bạch mọi biến động
-            số dư.
-          </p>
         </div>
 
         <WalletFeedbackBanners

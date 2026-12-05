@@ -1,7 +1,7 @@
 'use client';
 
-import { AppIcon, CheckIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button } from '@/components/ui';
+import { CheckIcon, FeatureIcon } from '@/components/icons';
+import { Button } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type {
   CheckinRewardPolicyDto,
@@ -19,63 +19,46 @@ const DEFAULT_REWARD_SCHEDULE: readonly CheckinRewardScheduleItemDto[] = [
 ];
 
 /**
- * Renders the 7-step (or server-configured) streak reward strip inside the check-in quest card.
+ * Renders the compact 7-day circular streak badges (N1–N7) inside the check-in bar.
  *
- * @param props - Schedule tiers, current streak progress, milestone day, and today check-in flag.
- * @returns Horizontal milestone reward strip.
+ * @param props - Schedule tiers, current streak count, and calendar modal trigger.
+ * @returns Row of interactive circular streak day indicators.
  */
-const CheckinRewardScheduleStrip = (props: {
+const CheckinDayCircles = (props: {
   schedule: readonly CheckinRewardScheduleItemDto[];
   currentStreak: number;
-  nextStreakDay: number;
-  milestoneStreakDays: number;
-  todayCheckedIn: boolean;
+  onOpenCalendar: () => void;
 }) => (
-  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-7 lg:gap-3.5">
+  <div className="flex flex-wrap items-center gap-2">
     {props.schedule.map((tier) => {
       const isCompleted = tier.streakDay <= props.currentStreak;
-      const isNextTarget = !props.todayCheckedIn && tier.streakDay === props.nextStreakDay;
-      const isMilestone = tier.streakDay === props.milestoneStreakDays;
-
-      let cardClass = 'border-[#ECE6DA] bg-[#FCF9F2] text-[#7D828A]';
-      if (isCompleted) {
-        cardClass = 'border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]';
-      } else if (isNextTarget) {
-        cardClass = 'border-[#F2B544] bg-[#FDF3D8] text-[#23272D] ring-2 ring-[#F2B544]/40';
-      } else if (isMilestone) {
-        cardClass = 'border-[#F2B544]/70 bg-[#FDF3D8]/65 text-[#7A5300]';
-      }
+      const circleClass = isCompleted
+        ? 'border-[#F19486] bg-[#FDE8E1] text-[#D95D4C] hover:border-[#EF6B5B]'
+        : 'border-[#ECE6DA] bg-[#F7F4EE] text-[#7D828A] hover:border-[#DCD4C5]';
+      const label = `Ngày ${tier.streakDay}: +${formatCoinAmount(tier.coins)} xu — Xem lịch tháng`;
 
       return (
-        <div
+        <button
           key={tier.streakDay}
-          className={`flex flex-col items-center justify-between gap-1.5 rounded-2xl border px-3 py-3.5 text-center transition-colors sm:py-4 ${cardClass}`}
+          type="button"
+          onClick={props.onOpenCalendar}
+          title={label}
+          aria-label={label}
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-[1.5px] text-xs font-extrabold transition-colors sm:h-[38px] sm:w-[38px] ${circleClass}`}
         >
-          <span className="text-xs font-bold sm:text-[13px]">{`Ngày ${tier.streakDay}`}</span>
-
-          <div className="my-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-xs">
-            {isCompleted ? (
-              <CheckIcon size={18} className="text-[#EF6B5B]" />
-            ) : (
-              <FeatureIcon name={isMilestone ? 'gift' : 'coin'} size={22} />
-            )}
-          </div>
-
-          <span className="text-sm font-extrabold sm:text-base">
-            +{formatCoinAmount(tier.coins)}
-          </span>
-        </div>
+          {`N${tier.streakDay}`}
+        </button>
       );
     })}
   </div>
 );
 
 /**
- * Renders the primary Daily Streak Check-in quest card on `/vi-xu` with instant check-in
- * and quick trigger for the monthly check-in calendar modal.
+ * Renders the compact horizontal Daily Streak Check-in capsule bar on `/vi-xu`
+ * with streak summary, N1–N7 day circles, instant check-in CTA, and calendar modal trigger.
  *
  * @param props - Streak counters, server reward policy, loading states, and action callbacks.
- * @returns Daily streak check-in card element.
+ * @returns Daily streak check-in bar element.
  */
 export const DailyCheckinQuestCard = (props: {
   currentStreak: number;
@@ -94,85 +77,55 @@ export const DailyCheckinQuestCard = (props: {
       ? props.rewardPolicy.schedule
       : DEFAULT_REWARD_SCHEDULE;
   const baseCoins = props.rewardPolicy?.baseCoins ?? schedule[0]?.coins ?? 10;
-  const milestoneStreakDays = props.rewardPolicy?.milestoneStreakDays ?? 7;
-  const milestoneCoins = props.rewardPolicy?.milestoneCoins ?? 50;
   const displayTodayReward = props.todayRewardCoins > 0 ? props.todayRewardCoins : baseCoins;
 
   return (
     <div
-      className={`flex flex-col justify-between gap-6 rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-[0_8px_28px_rgba(28,31,38,0.06)] sm:p-7 lg:p-8 ${
+      className={`flex flex-col gap-4 rounded-[28px] border border-[#ECE6DA] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(28,31,38,0.04)] lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:rounded-full lg:px-7 ${
         props.className ?? ''
       }`}
     >
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-        <div className="flex items-start gap-4 sm:gap-5">
-          <div className="flex h-15 w-15 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8E1]">
-            <FeatureIcon name="streak" size={40} />
-          </div>
+      <div className="flex min-w-0 items-center gap-3.5">
+        <FeatureIcon name="streak" size={28} className="shrink-0" />
 
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h3 className="text-xl font-extrabold text-[#23272D] sm:text-2xl">
-                Điểm danh chuỗi ngày
-              </h3>
-              <Badge
-                variant="primary"
-                icon={<AppIcon name="fire" size={14} className="text-[#D95D4C]" />}
-              >
-                {`Chuỗi ${props.currentStreak} ngày`}
-              </Badge>
-              {props.streakBroken && (
-                <Badge variant="warning">Chuỗi vừa đặt lại — bắt đầu chu kỳ mới hôm nay</Badge>
-              )}
-            </div>
-
-            <p className="mt-1.5 text-sm leading-relaxed font-medium text-[#7D828A] sm:text-base">
-              {`Điểm danh mỗi ngày nhận +${formatCoinAmount(baseCoins)} Xu, chạm mốc ${milestoneStreakDays} ngày nhận thưởng lớn +${formatCoinAmount(milestoneCoins)} Xu.`}
-            </p>
-          </div>
+        <div className="min-w-0">
+          <h3 className="text-[15px] leading-snug font-extrabold text-[#23272D] sm:text-base">
+            {`Điểm danh hằng ngày • Chuỗi ${props.currentStreak} ngày`}
+          </h3>
+          <p className="mt-0.5 text-xs font-medium text-[#7D828A] sm:text-[13px]">
+            Nhận thêm xu để đổi voucher &amp; quay thưởng
+          </p>
         </div>
       </div>
 
-      <CheckinRewardScheduleStrip
+      <CheckinDayCircles
         schedule={schedule}
         currentStreak={props.currentStreak}
-        nextStreakDay={props.nextStreakDay > 0 ? props.nextStreakDay : props.currentStreak + 1}
-        milestoneStreakDays={milestoneStreakDays}
-        todayCheckedIn={props.todayCheckedIn}
+        onOpenCalendar={props.onOpenCalendar}
       />
 
-      <div className="flex flex-col gap-3 border-t border-[#ECE6DA] pt-5 sm:flex-row sm:items-center sm:justify-between">
+      {props.todayCheckedIn ? (
         <Button
-          variant={props.todayCheckedIn ? 'secondary' : 'primary'}
+          variant="accent"
+          size="md"
+          leftIcon={<CheckIcon size={15} className="text-[#D95D4C]" />}
+          onClick={props.onOpenCalendar}
+          className="h-10 shrink-0 self-start border-transparent px-5 text-[13px] font-bold shadow-none sm:text-sm lg:self-auto"
+        >
+          Đã điểm danh
+        </Button>
+      ) : (
+        <Button
+          variant="primary"
           size="md"
           isLoading={props.isSubmitting}
           loadingText="Đang điểm danh..."
-          disabled={props.todayCheckedIn}
-          leftIcon={
-            props.todayCheckedIn ? (
-              <CheckIcon size={18} className="text-[#EF6B5B]" />
-            ) : (
-              <FeatureIcon name="coin" size={20} />
-            )
-          }
           onClick={props.onCheckin}
-          className="h-12 px-6 text-[15px] sm:min-w-64"
+          className="h-10 shrink-0 self-start px-5 text-[13px] font-extrabold sm:text-sm lg:self-auto"
         >
-          {props.todayCheckedIn
-            ? 'Đã điểm danh hôm nay'
-            : `Điểm danh nhận +${formatCoinAmount(displayTodayReward)} Xu`}
+          {`Điểm danh +${formatCoinAmount(displayTodayReward)} xu`}
         </Button>
-
-        <Button
-          variant="outline"
-          size="md"
-          className="h-12 px-6 text-[15px]"
-          leftIcon={<AppIcon name="calendar" size={18} />}
-          onClick={props.onOpenCalendar}
-        >
-          Xem lịch tháng
-        </Button>
-      </div>
+      )}
     </div>
   );
 };
