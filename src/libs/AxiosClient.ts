@@ -7,7 +7,7 @@
 /* oxlint-disable promise/prefer-await-to-callbacks */
 import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { create, isAxiosError } from 'axios';
-import { getAuthCookie } from './AuthCookie';
+import { getAuthCookie, removeAuthCookie, setAuthCookie } from './AuthCookie';
 import { Env } from './Env';
 
 export type ApiErrorOptions<T = unknown> = {
@@ -203,6 +203,85 @@ const normalizeRequestUrl = (url?: string): string | undefined => {
   return url;
 };
 
+const LOGIN_PATH = '/dang-nhap';
+
+const readAccessToken = (): string | null =>
+  localStorage.getItem('token') ??
+  localStorage.getItem('auth_token') ??
+  sessionStorage.getItem('token') ??
+  getAuthCookie();
+
+/** Request đã được thử lại sau khi refresh token, để không lặp vô hạn khi vẫn bị 401. */
+const retriedRequests = new WeakSet<InternalAxiosRequestConfig>();
+
+/**
+ * Endpoint xác thực (đăng nhập, đăng ký, refresh...) tự xử lý 401, trừ `/auth/me`.
+ *
+ * @param url - Đường dẫn request đã chuẩn hóa.
+ * @returns `true` nếu là endpoint xác thực.
+ */
+const isAuthEndpoint = (url?: string): boolean =>
+  url !== undefined && url.startsWith('/auth/') && url !== '/auth/me';
+
+const isRefreshResult = (data: unknown): data is { token: string; refreshToken: string } =>
+  isRecord(data) && typeof data.token === 'string' && typeof data.refreshToken === 'string';
+
+/**
+ * Gọi `POST /auth/refresh` bằng Refresh Token đã lưu và lưu lại cặp token mới.
+ *
+ * @param baseURL - Base URL của API Gateway.
+ * @returns Access Token mới, hoặc `null` khi không có Refresh Token hoặc refresh thất bại.
+ */
+const requestNewAccessToken = async (baseURL: string): Promise<string | null> => {
+  const refreshToken = localStorage.getItem('refreshToken');
+  if (!refreshToken) {
+    return null;
+  }
+  try {
+    const response = await create({ baseURL }).post<unknown>('/auth/refresh', undefined, {
+      headers: { Authorization: `Bearer ${refreshToken}` },
+    });
+    const data = unwrapApiResponse(response.data);
+    if (!isRefreshResult(data)) {
+      return null;
+    }
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('refreshToken', data.refreshToken);
+    setAuthCookie(data.token);
+    return data.token;
+  } catch {
+    return null;
+  }
+};
+
+let pendingRefresh: Promise<string | null> | null = null;
+
+/**
+ * Lấy Access Token mới bằng Refresh Token; nhiều request cùng bị 401 sẽ dùng chung một lần refresh.
+ *
+ * @param baseURL - Base URL của API Gateway.
+ * @returns Access Token mới, hoặc `null` khi không refresh được.
+ */
+const refreshAccessToken = async (baseURL: string): Promise<string | null> => {
+  pendingRefresh ??= requestNewAccessToken(baseURL);
+  const token = await pendingRefresh;
+  pendingRefresh = null;
+  return token;
+};
+
+/**
+ * Xóa phiên đăng nhập đã hết hạn và chuyển về trang đăng nhập.
+ */
+const redirectToLogin = (): void => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('refreshToken');
+  localStorage.removeItem('auth_user');
+  removeAuthCookie();
+  if (window.location.pathname !== LOGIN_PATH) {
+    window.location.assign(LOGIN_PATH);
+  }
+};
+
 /**
  * Khởi tạo và cấu hình Axios HTTP client kết nối API Gateway.
  *
@@ -228,11 +307,7 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
         config.url = normalizeRequestUrl(config.url);
       }
       if (typeof window !== 'undefined') {
-        const token =
-          localStorage.getItem('token') ??
-          localStorage.getItem('auth_token') ??
-          sessionStorage.getItem('token') ??
-          getAuthCookie();
+        const token = readAccessToken();
         if (token && config.headers && !config.headers.Authorization) {
           config.headers.Authorization = `Bearer ${token}`;
         }
@@ -267,8 +342,29 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
       }
       return response;
     },
-    (error: unknown) => {
-      throw normalizeApiError(error);
+    // Response 401: thử refresh token một lần rồi gửi lại request; không được thì về trang đăng nhập
+    async (error: unknown) => {
+      const apiError = normalizeApiError(error);
+      const config = isAxiosError(error) ? error.config : undefined;
+      if (
+        apiError.status !== 401 ||
+        !config ||
+        typeof window === 'undefined' ||
+        retriedRequests.has(config) ||
+        isAuthEndpoint(config.url) ||
+        !readAccessToken()
+      ) {
+        throw apiError;
+      }
+
+      const newToken = await refreshAccessToken(baseURL);
+      if (!newToken) {
+        redirectToLogin();
+        throw apiError;
+      }
+      retriedRequests.add(config);
+      config.headers.Authorization = `Bearer ${newToken}`;
+      return await instance(config);
     },
   );
 

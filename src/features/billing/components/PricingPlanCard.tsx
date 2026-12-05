@@ -49,12 +49,9 @@ const resolvePeriodLabel = (
  * @param tier - Phân hạng gói (`FREE` / `PLUS` / `PRO`).
  * @returns Tên biến thể màu `Badge`.
  */
-const resolveTierBadgeVariant = (tier: SubscriptionTier): 'warning' | 'discount' | 'neutral' => {
-  if (tier === 'PRO') {
-    return 'warning';
-  }
+const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'neutral' => {
   if (tier === 'PLUS') {
-    return 'discount';
+    return 'primary';
   }
   return 'neutral';
 };
@@ -147,7 +144,7 @@ const PlanRibbonBadge = (props: {
   if (props.isCurrentPlan) {
     return (
       <div className="absolute -top-3.5 right-6">
-        <Badge variant="success" className="rounded-[10px] px-2.5 py-0.5 text-xs">
+        <Badge variant="neutral" className="px-3 py-1 text-xs font-bold">
           {props.currentLabel}
         </Badge>
       </div>
@@ -157,7 +154,7 @@ const PlanRibbonBadge = (props: {
   if (props.isHighlighted) {
     return (
       <div className="absolute -top-3.5 right-6">
-        <Badge variant="score" className="rounded-[10px] px-2.5 py-0.5 text-xs">
+        <Badge variant="time" className="px-3 py-1 text-xs font-bold">
           {props.popularLabel}
         </Badge>
       </div>
@@ -167,7 +164,7 @@ const PlanRibbonBadge = (props: {
   if (props.tier === 'PRO') {
     return (
       <div className="absolute -top-3.5 right-6">
-        <Badge variant="tag" className="rounded-[10px] px-2.5 py-0.5 text-xs">
+        <Badge variant="neutral" className="px-3 py-1 text-xs font-bold">
           {props.vipLabel}
         </Badge>
       </div>
@@ -224,18 +221,18 @@ export const PricingPlanCard = (props: {
   }
 
   const cardSurfaceClass = props.isHighlighted
-    ? 'border-2 border-[#EF6B5B] bg-white text-[#23272D] shadow-[0_14px_34px_rgba(239,107,91,0.12)]'
-    : 'border border-[#ECE6DA] bg-white text-[#23272D] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)]';
-  const primaryTextClass = 'text-[#23272D]';
-  const mutedTextClass = 'text-[#7D828A]';
-  const checkIconClass = props.isHighlighted ? 'text-[#EF6B5B]' : 'text-[#15803D]';
+    ? 'border border-gm-outline bg-gm-surface text-gm-ink shadow-gm-card-hover'
+    : 'border border-gm-outline bg-gm-surface text-gm-ink shadow-gm-card-sm';
+  const primaryTextClass = 'text-gm-ink';
+  const mutedTextClass = 'text-gm-ink-muted';
+  const checkIconClass = 'text-gm-primary-ink';
   const trialButtonClass = props.isHighlighted
-    ? 'border-[#ECE6DA] bg-[#FDE8E1] text-[#D95D4C] hover:bg-[#FAD6CB]'
-    : 'border-[#ECE6DA] bg-[#FCF9F2] text-[#EF6B5B] hover:bg-[#FDE8E1]';
+    ? 'border-gm-outline bg-gm-primary-soft text-gm-primary-ink hover:bg-gm-primary-soft/80'
+    : 'border-gm-outline bg-gm-canvas text-gm-primary-ink hover:bg-gm-primary-soft';
 
   return (
     <div
-      className={`relative flex min-w-0 flex-col gap-4 rounded-[32px] p-7 transition-transform sm:p-8 lg:p-9 ${cardSurfaceClass}`}
+      className={`relative flex h-full min-w-0 flex-col justify-between gap-4 rounded-gm-card-lg p-7 transition-shadow sm:p-8 lg:p-9 ${cardSurfaceClass}`}
     >
       <PlanRibbonBadge
         isCurrentPlan={props.isCurrentPlan}

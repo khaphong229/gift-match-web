@@ -110,7 +110,7 @@ export const MatchingResults = () => {
     {
       role: 'safe' as const,
       badgeLabel: 'Lựa chọn thiết thực',
-      badgeClass: 'bg-[#ECFDF5] text-[#15803D] border-[#ECE6DA]',
+      badgeClass: 'bg-gm-surface-muted text-gm-ink-secondary border-transparent',
       titlePrefix: 'An Toàn & Chu Đáo',
       psychologyStrategy: 'Dễ dùng mỗi ngày · Vừa ngân sách',
       psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay)
@@ -122,7 +122,7 @@ export const MatchingResults = () => {
     {
       role: 'unique' as const,
       badgeLabel: 'GiGi khuyên chọn',
-      badgeClass: 'bg-[#EF6B5B] text-white border-[#D95D4C]',
+      badgeClass: 'bg-gm-primary text-white border-transparent',
       titlePrefix: 'Độc Lạ & Bất Ngờ',
       psychologyStrategy: 'Cân bằng giữa bất ngờ và tinh tế',
       psychologyReason: /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay)
@@ -134,7 +134,7 @@ export const MatchingResults = () => {
     {
       role: 'premium' as const,
       badgeLabel: 'Trang trọng & tinh tế',
-      badgeClass: 'bg-[#FDF3D8] text-[#7A5300] border-[#ECE6DA]',
+      badgeClass: 'bg-gm-surface-muted text-gm-ink-secondary border-transparent',
       titlePrefix: 'Đẳng Cấp & Nâng Niu',
       psychologyStrategy: 'Chỉn chu & nâng tầm cảm xúc',
       psychologyReason: `Hoàn thiện sắc sảo và chỉn chu hơn về hình thức lẫn chất liệu, thể hiện trọn vẹn sự trân trọng dành cho ${recipientDisplay}.`,
@@ -198,19 +198,19 @@ export const MatchingResults = () => {
 
       {/* Dải Nút Lọc Nhanh (Quick Tags) & Nút Mở Bộ Lọc */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-[#23272D] px-4 py-2 text-xs font-bold text-white shadow-xs">
+        <span className="rounded-full bg-gm-primary-soft px-4 py-2 text-xs font-bold text-gm-primary-ink">
           {relationshipLabel}
         </span>
-        <span className="rounded-full bg-[#23272D] px-4 py-2 text-xs font-bold text-white shadow-xs">
+        <span className="rounded-full bg-gm-primary-soft px-4 py-2 text-xs font-bold text-gm-primary-ink">
           {criteria.occasion}
         </span>
-        <span className="rounded-full bg-[#23272D] px-4 py-2 text-xs font-bold text-white shadow-xs">
+        <span className="rounded-full bg-gm-primary-soft px-4 py-2 text-xs font-bold text-gm-primary-ink">
           {(criteria.budgetMin / 1000).toFixed(0)}K – {(criteria.budgetMax / 1000).toFixed(0)}K
         </span>
         {criteria.meanings.map((m) => (
           <span
             key={m}
-            className="rounded-full bg-[#23272D] px-4 py-2 text-xs font-bold text-white shadow-xs"
+            className="rounded-full bg-gm-primary-soft px-4 py-2 text-xs font-bold text-gm-primary-ink"
           >
             {m}
           </span>
@@ -221,7 +221,7 @@ export const MatchingResults = () => {
         <button
           type="button"
           onClick={() => dispatch(setFilterOpen(true))}
-          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-4 py-2 text-xs font-bold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2]"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-gm-outline bg-gm-surface px-4 py-2 text-xs font-bold text-gm-ink shadow-gm-card-sm transition-colors hover:bg-gm-canvas"
         >
           <FilterIcon size={14} />
           <span>Bộ lọc nâng cao</span>
@@ -234,29 +234,30 @@ export const MatchingResults = () => {
           {psychologicalChoices.map((choice) => (
             <div
               key={choice.role}
-              className={`flex flex-col rounded-[24px] border transition-all duration-300 ${
+              className={`flex h-full flex-col rounded-gm-card-lg border border-gm-outline bg-gm-surface transition-shadow duration-200 ${
                 choice.isHero
-                  ? 'relative border-2 border-[#EF6B5B] bg-white shadow-[0_16px_40px_rgba(239,107,91,0.14)] lg:-translate-y-2'
-                  : 'border-[#ECE6DA] bg-white shadow-xs hover:border-[#EF6B5B]/50 hover:shadow-md'
+                  ? 'shadow-gm-card-hover'
+                  : 'shadow-gm-card-sm hover:shadow-gm-card-hover'
               }`}
             >
               {/* Header tâm lý */}
-              <div className="border-b border-[#ECE6DA]/70 p-4 pb-3">
+              <div className="border-b border-gm-outline/70 p-4 pb-3">
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black tracking-wide ${choice.badgeClass}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${choice.badgeClass}`}
                   >
                     {choice.badgeLabel}
                   </span>
-                  <span className="text-xs font-bold text-[#7D828A]">
+                  <span className="text-xs font-semibold text-gm-ink-muted">
                     {choice.psychologyStrategy}
                   </span>
                 </div>
               </div>
 
-              {/* Thẻ sản phẩm */}
-              <div className="flex flex-1 flex-col p-2">
+              {/* Thẻ sản phẩm nhúng liền khối (không lồng viền/bóng kép) */}
+              <div className="flex flex-1 flex-col px-2 pt-2">
                 <ProductCard
+                  embedded
                   id={choice.product.id}
                   title={choice.product.title}
                   price={choice.product.price}
@@ -281,9 +282,9 @@ export const MatchingResults = () => {
 
               {/* Giải mã tâm lý học vì sao nên chọn món này */}
               <div className="mt-auto p-4 pt-2">
-                <div className="rounded-[14px] border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-xs leading-relaxed text-[#7D828A]">
-                  <div className="mb-1 flex items-center gap-1.5 font-bold text-[#23272D]">
-                    <SparkleIcon size={13} className="text-[#EF6B5B]" />
+                <div className="rounded-[14px] border border-gm-outline bg-gm-canvas p-3 text-xs leading-relaxed text-gm-ink-secondary">
+                  <div className="mb-1 flex items-center gap-1.5 font-bold text-gm-ink">
+                    <SparkleIcon size={13} className="text-gm-primary" />
                     <span>Lý do tâm lý học:</span>
                   </div>
                   {choice.psychologyReason}
@@ -294,10 +295,10 @@ export const MatchingResults = () => {
                   onClick={() => {
                     handleSelectProduct(choice.product);
                   }}
-                  className={`mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition-all ${
+                  className={`mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-bold transition-colors ${
                     choice.isHero
-                      ? 'bg-[#EF6B5B] text-white shadow-sm hover:bg-[#D95D4C]'
-                      : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
+                      ? 'bg-gm-primary text-white shadow-gm-card-sm hover:bg-gm-primary-hover'
+                      : 'border border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
                   }`}
                 >
                   <span>Xem chi tiết & Mua</span>

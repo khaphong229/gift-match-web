@@ -1,8 +1,9 @@
 # 🧩 Hướng Dẫn Dùng Component Chung
 
 > **Dành cho:** Toàn bộ thành viên Frontend Team
-> **Mục đích:** Biết dự án đã có sẵn component nào, dùng ở đâu, dùng thế nào, để không ai phải tự dựng lại bảng, modal, ô chọn, thông báo…
-> **Đọc kèm:** [huong-dan-code.md](./huong-dan-code.md) (kiến trúc và quy tắc code chung)
+> **Mục đích:** Biết dự án đã có sẵn component nào, dùng ở đâu, dùng thế nào, để không ai phải tự dựng lại card, bảng, modal, ô chọn, thông báo…
+> **Figma chuẩn:** [GiftMatch Design System & Screens](https://www.figma.com/design/zH7V6DbZgkctgiwtr8ggSJ)
+> **Đọc kèm:** [huong-dan-design.md](./huong-dan-design.md) (bộ Design Tokens & quy tắc UI/UX), [huong-dan-code.md](./huong-dan-code.md) (kiến trúc và quy tắc code chung)
 
 ---
 
@@ -32,6 +33,7 @@
 ```
 src/components/
 ├── ui/          ← Component dùng cho MỌI màn (người dùng + admin)
+│   ├── Card, DateTile, OccasionCard, EventCard, QuestCard, StatCard
 │   ├── Button, IconButton, BackButton
 │   ├── Badge, Chip, CoinBadge, InitialsAvatar
 │   ├── Modal, Select, DatePicker, SearchInput, TextField
@@ -56,22 +58,25 @@ import { AdminTable, AdminPagination } from '@/components/admin';
 import { AppIcon, PlusIcon } from '@/components/icons';
 ```
 
-**Đối chiếu với Figma** (file _Gợi ý tặng quà_, trang **Design System**): thấy component nào trong thiết kế thì dùng component code tương ứng, không dựng lại.
+**Đối chiếu với Figma** ([GiftMatch Design File](https://www.figma.com/design/zH7V6DbZgkctgiwtr8ggSJ), trang **01 — Design System**): thấy component nào trong thiết kế thì dùng component code tương ứng, không dựng lại.
 
-| Figma | Code |
-|---|---|
-| `Button` (Type × Size L/M/S) | `Button` với `variant` cùng tên viết thường, `size` `lg`/`md`/`sm`. Riêng Figma `Danger` là nút viền đỏ, còn code `danger` là nút nền đỏ |
-| `Chip` (Style) | `Chip`: `Default` → mặc định, `Active` → `isSelected`, `Teal` → `tone="neutral"`, các style khác → `tone` cùng tên |
-| `Input` (State Default/Focus/Error) | `TextField`: viền focus tự đổi màu, `error` để hiện trạng thái lỗi |
-| `Avatar` | `InitialsAvatar` |
-| `NavItem`, `TopBar / User` | `UserHeader` (`@/components/user`) |
-| `SideItem`, `Sidebar / Admin` | `AdminSidebar` |
-| `ProductCard` | `ProductCard` |
-| `StatCard` | `AdminStatCard` |
-| `icon/search`, `icon/bell`… | `AppIcon name="…"`. Khác tên: `icon/arrow` → `arrow-right`, `icon/back` → `arrow-left`, `icon/chevron` → `chevron-right` |
-| `illustration/*` | `GiftIllustration name="…"` |
-| `mascot/gigi-*` | `GigiMascot variant="…"` |
-| `icon/<mã>` (vd. `icon/a17547ab`) | Không dùng, không màn nào trong Figma dùng tới. Loại nhỏ (≤ 24px) là bản sao icon nét → dùng `AppIcon`. Loại lớn là bản chụp đồ hoạ đã có trong code: vòng quay → `LuckySpinSvgWheel`, ảnh sản phẩm → `GiftIllustration` |
+| Figma (`01 — Design System`) | Code (`@/components/*`) | Ghi chú |
+|---|---|---|
+| `Button` (`variant` × `size`) | `Button` | Đầy đủ `sm`/`md`/`lg` cho các variant `primary`, `secondary`, `accent`, `amber`, `dark`, `outline`, `ghost`, `danger` |
+| `FilterPill` / `Chip` | `Chip` | `default` → mặc định, `active` → `isSelected`, các style khác → `tone` |
+| `TextField` (`Default` / `Focus` / `Error`) | `TextField` | Viền focus tự đổi theo `gm-primary`, truyền `error` để báo lỗi |
+| `InitialsAvatarSet` | `InitialsAvatar` | Avatar chữ viết tắt của User/Admin |
+| `UserHeader` | `UserHeader` (`@/components/user`) | Dùng logo `GigiMark` (`Icon / GigiMark`) thống nhất |
+| `AdminSidebar` | `AdminSidebar` (`@/components/admin`) | 5 nhóm trạng thái mở rộng, icon từ `AppIcon` |
+| `ProductCard` (`catalog` / `matching`) | `ProductCard` | Truyền `embedded` khi đặt lồng trong wrapper card (như `MatchingResults`) |
+| `OccasionTile` (`default` / `upcoming`) | `OccasionCard` + `DateTile` | Phong cách lịch biên tập (`Lora Bold`), không dùng icon clipart |
+| `HomeUpcomingOccasionsBar` | `EventCard` + `DateTile` | 3 card tách rời nhau (`gap-5`), không dính viền |
+| `HomeDailyQuests` | `QuestCard` | 2 card tách rời nhau, icon squircle `bg-gm-primary-soft` |
+| `StatCard` | `StatCard` (`@/components/ui`) / `AdminStatCard` (`@/components/admin`) | Thẻ số liệu kèm pill tăng/giảm |
+| `Icon / GigiMark` | `GigiMark` | Logo hộp quà chính thức của UserHeader, Auth & AdminSidebar |
+| `Icon / App / <name>` | `AppIcon name="…"` | Đủ 62 icon nét đồng bộ |
+| `Illustration / Gift / <name>` | `GiftIllustration name="…"` | 8 hình minh hoạ quà tặng |
+| `Mascot / GiGi *` | `GigiMascot variant="…"` | 7 biểu cảm GiGi |
 
 ---
 
@@ -135,10 +140,12 @@ Quay lại trang trước. Nếu không có lịch sử thì chuyển tới `fal
 
 | `variant` | Dùng cho |
 |---|---|
-| `primary` | Nhấn mạnh (vai trò Admin, gói đặc biệt) |
-| `neutral` | Mặc định, thông tin phụ |
-| `success` · `warning` · `error` | Trạng thái thành công / cảnh báo / lỗi |
-| `score` · `discount` · `time` · `tag` | Thẻ sản phẩm phía người dùng |
+| `primary` | Nhấn mạnh dịu (`bg-gm-primary-soft text-gm-primary-ink`), dùng cho badge gói Plus, countdown, nhãn ưu tiên |
+| `neutral` | Mặc định trung tính (`bg-gm-surface-muted text-gm-ink-secondary`), không viền gắt |
+| `success` · `warning` · `error` | **Chỉ** dùng đúng trạng thái thành công / cảnh báo / lỗi |
+| `score` | Điểm phù hợp AI trên `ProductCard` (`bg-gm-surface border-gm-outline text-gm-primary-ink`) |
+| `discount` | Nhãn giảm giá đặt góc trên-trái ảnh `ProductCard` (`bg-gm-error text-white`, vd. `-21%`) |
+| `time` · `tag` | Thời gian nổi bật (`bg-gm-primary text-white`) · Thẻ phụ trung tính |
 
 ### 3.5. `CoinBadge`, `InitialsAvatar`
 
@@ -308,7 +315,114 @@ Có logo GiftMatch, vòng tròn tự điền và chấm nhảy. `tone`: `client`
 
 <img src="./assets/components/product-card.png" alt="ProductCard" width="608">
 
-Thẻ quà ở trang người dùng: ảnh, giá, điểm phù hợp, giảm giá, yêu thích. Xem đủ props trong `src/components/ui/ProductCard.tsx`.
+Thẻ quà ở trang người dùng theo chuẩn Figma (`3:119`): giảm giá `-X%` đặt góc trên-trái ảnh, nút tim yêu thích `36×36` góc trên-phải, điểm phù hợp `9.8/10` góc dưới-phải (nền trắng viền mảnh), tiêu đề giữ tối thiểu 2 dòng để giá các thẻ cùng hàng thẳng nhau, lời chúc trong hộp hồng nhạt chữ serif nghiêng `Lora`.
+
+```tsx
+// Dùng độc lập trong lưới Kho quà / Trang chủ
+<ProductCard
+  id="gift-1"
+  title="Bộ quà Trà Thảo Mộc Đông Trùng Hạ Thảo"
+  price={650_000}
+  originalPrice={820_000}
+  discountPercent={21}
+  meaningQuote="Gửi gắm lời chúc sức khỏe bền lâu và sự thư thái mỗi ngày."
+  merchantName="Shopee Mall"
+/>
+
+// Đặt bên trong card bọc lớn (như 3 phương án của MatchingResults): thêm `embedded` để không lồng 2 lớp viền/bóng
+<ProductCard embedded id="gift-2" title="..." price={390_000} matchScore={9.8} />
+```
+
+Xem đủ props trong `src/components/ui/ProductCard.tsx`.
+
+### 3.17. `Card`: khung thẻ bề mặt chuẩn
+
+Dùng `Card` thay vì tự viết lại `rounded-[20px] border border-[#ECE6DA] bg-white shadow-...` trong feature:
+
+```tsx
+import { Card } from '@/components/ui';
+
+<Card variant="default" padding="md">Nội dung card</Card>
+<Card variant="interactive" padding="lg">Card có hiệu ứng hover nổi nhẹ</Card>
+<Card variant="embedded" padding="none">Khung nhúng không viền không bóng</Card>
+```
+
+| Prop | Giá trị | Mặc định |
+|---|---|---|
+| `variant` | `default` · `elevated` · `muted` · `interactive` · `embedded` | `default` |
+| `padding` | `none` · `sm` (`16px`) · `md` (`20px`) · `lg` (`24px/28px`) | `md` |
+| `radius` | `md` (`20px`) · `lg` (`24px`) | `md` |
+| `as` | `div` · `section` · `article` | `div` |
+
+### 3.18. `DateTile`: ô lịch ngày/tháng biên tập
+
+Hiển thị ngày (font `Lora Bold` ở cỡ `md`) và tháng viết hoa phía trên/dưới cho `EventCard` và `OccasionCard`:
+
+```tsx
+<DateTile day="13" month="TH11" size="sm" />
+<DateTile day="24" month="THÁNG 12" size="md" tone="accent" />
+```
+
+### 3.19. `OccasionCard`: thẻ dịp lễ (`OccasionTile`)
+
+Thẻ khám phá quà theo dịp lễ phong cách biên tập (không dùng icon clipart):
+
+```tsx
+<OccasionCard
+  title="Giáng sinh"
+  day="24"
+  month="THÁNG 12"
+  subtitle="Nến thơm, khăn len & hộp quà ấm áp"
+  meta="124 gợi ý quà"
+  isUpcoming
+  countdownLabel="Còn 19 ngày"
+  href="/products?occasion=giang-sinh"
+/>
+```
+
+### 3.20. `EventCard`: thẻ sự kiện sắp tới
+
+Card tách rời hiển thị ngày sự kiện, tên người nhận, nhãn đếm ngược và link `Tìm quà →`:
+
+```tsx
+<EventCard
+  day="13"
+  month="TH11"
+  recipientName="Chị Lan"
+  relationship="Chị gái"
+  occasionTitle="Sinh nhật lần thứ 28"
+  daysLeftLabel="Còn 3 ngày"
+  isUrgent
+  href="/goi-y-qua"
+/>
+```
+
+### 3.21. `QuestCard`: thẻ nhiệm vụ hằng ngày
+
+Card tách rời gồm ô squircle icon `44×44` (`bg-gm-primary-soft`), tiêu đề, mô tả, pill thưởng và vùng chân `footerLeft` / `footerRight`:
+
+```tsx
+<QuestCard
+  icon={<AppIcon name="fire" size={20} />}
+  title="Điểm danh mỗi ngày"
+  description="Giữ chuỗi 7 ngày nhận rương quà 500 xu"
+  rewardLabel="+50 Xu"
+  footerLeft={<span>Chuỗi 3/7 ngày</span>}
+  footerRight={<Badge variant="primary">✓ Đã nhận hôm nay</Badge>}
+/>
+```
+
+### 3.22. `StatCard`: thẻ chỉ số thống kê
+
+```tsx
+<StatCard
+  label="Tổng gợi ý tuần này"
+  value="1.280"
+  icon={<AppIcon name="sparkle" size={18} />}
+  delta="+18%"
+  deltaTone="success"
+/>
+```
 
 ### 3.15. `Chip`: viên lọc và nhãn
 
@@ -668,22 +782,25 @@ import { GiftIllustration } from '@/components/icons';
 
 ---
 
-## 6. Màu Sắc (Design Token)
+## 6. Design Token: Màu Sắc, Bo Góc, Đổ Bóng & Font
 
-Token khai báo trong `src/styles/global.css`, dùng như class Tailwind thường: `bg-gm-primary`, `text-gm-ink-muted`, `border-gm-outline`…
+Token khai báo đầy đủ trong `src/styles/global.css` (`@theme`), dùng trực tiếp như class Tailwind thường (`bg-gm-primary`, `text-gm-ink-muted`, `border-gm-outline`, `shadow-gm-card-sm`, `rounded-gm-card`, `font-serif`…):
 
-| Token | Màu | Dùng cho |
+| Token | Giá trị | Dùng cho |
 |---|---|---|
-| `gm-primary` | `#EF6B5B` | **Màu chính của web**: nút chính, viền focus, mục đang chọn |
-| `gm-primary-soft` | `#FDE8E1` | Nền nhạt của mục đang chọn |
-| `gm-primary-ink` | `#D95D4C` | Chữ trên nền nhạt, hover nút chính |
-| `gm-coin`, `gm-coin-soft`, `gm-coin-ink` | vàng | Xu, phần thưởng, cảnh báo nhẹ |
-| `gm-ink`, `gm-ink-secondary`, `gm-ink-muted` | | Chữ chính, chữ phụ, chữ mờ |
-| `gm-canvas` | `#FCF9F2` | Nền kem của trang |
-| `gm-outline` | `#ECE6DA` | Viền thẻ, đường kẻ bảng |
-| `gm-success`, `gm-warning`, `gm-error` | | **Chỉ** cho trạng thái thành công / cảnh báo / lỗi |
+| `gm-primary` · `gm-primary-hover` | `#EF6B5B` · `#D95D4C` | **Màu chính duy nhất của web**: nút chính, viền focus, mục đang chọn |
+| `gm-primary-soft` · `gm-primary-ink` | `#FDE8E1` · `#D95D4C` | Nền nhạt của mục đang chọn, hộp quote lời chúc, squircle icon |
+| `gm-coin` · `gm-coin-soft` · `gm-coin-ink` | `#F2B544` · `#FDF3D8` · `#7A5300` | Chỉ cho Xu & phần thưởng (tránh lạm dụng trang trí) |
+| `gm-canvas` · `gm-surface` · `gm-surface-muted` | `#FCF9F2` · `#FFFFFF` · `#F3EFE6` | Nền trang kem ấm · Bề mặt card · Pill/nền trung tính |
+| `gm-outline` | `#ECE6DA` | Viền mảnh `1px` cho card, đường kẻ bảng |
+| `gm-ink` · `gm-ink-secondary` · `gm-ink-muted` | `#23272D` · `#4B5058` · `#7D828A` | Chữ chính · Chữ phụ · Chữ mờ / gạch ngang giá gốc |
+| `gm-success` · `gm-success-soft` · `gm-border-success` | `#15803D` · `#E8F7EE` · `#BCE3CB` | Trạng thái thành công thực tế |
+| `gm-warning` · `gm-error` · `gm-error-soft` | `#D97706` · `#C83E3B` · `#FEF2F2` | Trạng thái cảnh báo / lỗi thực tế / nhãn giảm giá `-X%` |
+| `shadow-gm-card-sm` · `shadow-gm-card-hover` · `shadow-gm-modal` | — | Đổ bóng chuẩn theo cấp độ thẻ và modal |
+| `rounded-gm-tile` · `rounded-gm-card` · `rounded-gm-card-lg` | `16px` · `20px` · `24px` | Bo góc chuẩn cho ô ngày, card tiêu chuẩn và card lớn |
+| `font-sans` · `font-serif` | `Be Vietnam Pro` · `Lora` | Font chính toàn app · Font serif cho quote lời chúc & số ngày `DateTile` |
 
-> ⚠️ Màu xanh `#0E7C6B` **không còn là màu nhấn** của Admin. Màn cũ nào còn dùng thì đổi sang `gm-primary` khi sửa.
+> ⚠️ Màu xanh `#0E7C6B` **không còn là màu nhấn** của Admin. Màn cũ nào còn dùng thì đổi sang `gm-primary` khi sửa. Không trộn nhiều màu badge sặc sỡ trên cùng một hàng card.
 
 ---
 
@@ -720,8 +837,10 @@ Khi không còn màn nào import `src/features/admin-billing/components/shared/A
 
 ## 9. Checklist Trước Khi Tạo Pull Request
 
+- [ ] Dùng `Card`, `DateTile`, `OccasionCard`, `EventCard`, `QuestCard`, `StatCard` có sẵn thay vì tự dựng khung card mới; đặt thẻ riêng rẽ (`gap-5`), không dính thành dải.
+- [ ] Không lồng card-trong-card có viền/bóng kép (luôn truyền `embedded` cho `ProductCard` nằm trong wrapper).
+- [ ] Không phối màu cầu vồng trên cùng một nhóm card/badge; màu lấy từ token `gm-*` trong `src/styles/global.css`.
 - [ ] Không còn `<select>`, `<input type="date">`, popup `fixed inset-0` hay `<table>` tự dựng (trong Admin).
 - [ ] Thông báo dùng `toast`, xác nhận xoá dùng `AdminConfirmDialog` / `Modal`.
-- [ ] Không ghi đè màu nút. Màu lấy từ token `gm-*`.
-- [ ] Sửa component chung thì đã chạy lại test: `npx vitest run --project ui`.
-- [ ] Đã chạy lint và type-check (hook pre-commit tự chạy khi commit).
+- [ ] Không ghi đè màu nút. Sửa component chung thì đã chạy lại test: `npx vitest run --project ui`.
+- [ ] Đã chạy `npm run check:types` và `npm run lint`.
