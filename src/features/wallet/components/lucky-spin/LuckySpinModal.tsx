@@ -86,11 +86,11 @@ const StarryBackdropSvg = () => (
  * @returns Row of status pills above the wheel.
  */
 const WheelTopStatusRow = (props: { availableCoin: number; remainingFreeSpins: number }) => (
-  <div className="relative z-10 flex flex-wrap items-center justify-center gap-2.5">
-    <CoinBadge amount={props.availableCoin} size="md" />
+  <div className="relative z-10 flex flex-wrap items-center justify-center gap-2">
+    <CoinBadge amount={props.availableCoin} size="sm" className="h-9 px-3 text-[13px]" />
 
-    <span className="inline-flex h-10.5 items-center gap-1.5 rounded-full bg-[#F2B544] px-4 text-sm font-extrabold text-[#23272D] shadow-xs">
-      <AppIcon name="star" size={15} strokeWidth={2.4} />
+    <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F2B544] px-3.5 text-[13px] font-extrabold text-[#23272D] shadow-xs">
+      <AppIcon name="star" size={14} strokeWidth={2.4} />
       <span>{`${props.remainingFreeSpins} lượt miễn phí`}</span>
     </span>
   </div>
@@ -214,8 +214,8 @@ const SpinResultCelebrationCard = (props: {
   }
 
   return (
-    <div className="relative z-10 flex items-center gap-3.5 rounded-2xl border border-[#F2B544]/45 bg-white/10 p-4 backdrop-blur-xs">
-      <GigiMascot variant={mascotVariant} size={58} className="shrink-0" />
+    <div className="relative z-10 flex w-full max-w-[420px] items-center gap-3 rounded-2xl border border-[#F2B544]/45 bg-white/10 p-3.5 backdrop-blur-xs">
+      <GigiMascot variant={mascotVariant} size={48} className="shrink-0" />
 
       <div className="min-w-0 flex-1">
         <span className="text-[11px] font-extrabold tracking-widest text-[#F2B544] uppercase">
@@ -272,15 +272,15 @@ const SpinActionButtonsPanel = (props: {
   }
 
   return (
-    <div className="relative z-10 flex w-full flex-col gap-2.5 sm:flex-row">
+    <div className="relative z-10 flex w-full max-w-[420px] flex-col gap-2 sm:flex-row">
       <Button
         variant="accent"
-        size="lg"
+        size="md"
         fullWidth
         disabled={!props.canSpinFree || props.isBusy}
-        leftIcon={<AppIcon name="star" size={18} />}
+        leftIcon={<AppIcon name="star" size={16} />}
         onClick={props.onSpinFree}
-        className="shadow-[0_10px_24px_rgba(242,181,68,0.3)]"
+        className="shadow-[0_8px_20px_rgba(242,181,68,0.26)]"
       >
         {freeLabel}
       </Button>
@@ -303,7 +303,7 @@ const RecentSpinsMiniCard = (props: {
   const recentThree = props.items.slice(0, 3);
 
   return (
-    <div className="relative z-10 flex w-full flex-col gap-2.5 rounded-[18px] border border-white/10 bg-white/6 p-4">
+    <div className="relative z-10 flex w-full max-w-[420px] flex-col gap-2 rounded-2xl border border-white/10 bg-white/6 p-3.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-extrabold tracking-wider text-[#ECE6DA] uppercase">
           LƯỢT QUAY GẦN ĐÂY CỦA BẠN
@@ -409,8 +409,8 @@ const LuckySpinWheelScreen = (props: {
 }) => {
   if (props.isLoadingConfig && !props.config) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-        <div className="h-64 w-64 animate-pulse rounded-full border-4 border-[#F2B544]/40 bg-white/8" />
+      <div className="flex flex-col items-center justify-center gap-4 py-10 text-center">
+        <div className="h-56 w-56 animate-pulse rounded-full border-4 border-[#F2B544]/40 bg-white/8" />
         <p className="text-sm font-bold text-[#ECE6DA]">Đang nạp cấu hình vòng quay...</p>
       </div>
     );
@@ -455,7 +455,7 @@ const LuckySpinWheelScreen = (props: {
   };
 
   return (
-    <div className="relative flex flex-col gap-4">
+    <div className="relative flex flex-col items-center gap-3.5">
       <StarryBackdropSvg />
 
       <WheelTopStatusRow
@@ -737,7 +737,7 @@ export const LuckySpinModal = (props: {
         backLabel={isHistoryView ? 'Vòng quay' : undefined}
         headerExtra={headerHistoryTrigger}
         surface="navy"
-        size="lg"
+        size={isHistoryView ? 'lg' : 'md'}
         closeOnBackdrop={!isWheelAnimating && !activeRewardModalResult}
         title={isHistoryView ? 'Lịch sử lượt quay của tôi' : 'Lucky Spin'}
         subtitle={modalSubtitle}

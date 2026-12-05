@@ -43,7 +43,7 @@ export const WalletQuestCardsGrid = (props: {
       icon: 'lucky-spin',
       iconBgClass: 'bg-[#FDF3D8]',
       title: 'Vòng quay may mắn GiGi',
-      description: 'Thử vận may mỗi ngày để săn xu thưởng và mã giảm giá đối tác độc quyền.',
+      description: 'Tích cực quay tay, vận may sẽ đến.',
       badgeText: `Còn ${props.todaySpinsLeft} lượt hôm nay`,
       badgeVariant: props.todaySpinsLeft > 0 ? 'success' : 'primary',
       actionLabel: 'Mở vòng quay',
@@ -54,7 +54,7 @@ export const WalletQuestCardsGrid = (props: {
       icon: 'swipe',
       iconBgClass: 'bg-[#FDE8E1]',
       title: 'Lướt quà nhận xu',
-      description: 'Khám phá gợi ý quà tặng hợp gu và nhận xu thưởng cho mỗi lượt tương tác.',
+      description: 'Lướt quà nhận xu ngay hôm nay!',
       badgeText: 'Nhiệm vụ tương tác',
       badgeVariant: 'discount',
       actionLabel: 'Bắt đầu lướt quà',
@@ -65,7 +65,7 @@ export const WalletQuestCardsGrid = (props: {
       icon: 'video',
       iconBgClass: 'bg-[#FDF3D8]',
       title: 'Xem video nhận xu',
-      description: 'Xem trọn vẹn clip ngắn từ thương hiệu đối tác để cộng thêm Gift Coin vào ví.',
+      description: 'Xem video từ đối tác, nhận thêm xu thưởng.',
       badgeText: 'Tối đa 5 lượt/ngày',
       badgeVariant: 'warning',
       actionLabel: 'Xem video ngay',
@@ -76,8 +76,7 @@ export const WalletQuestCardsGrid = (props: {
       icon: 'people',
       iconBgClass: 'bg-[#ECFDF5]',
       title: 'Mời bạn bè nhận xu',
-      description:
-        'Chia sẻ mã giới thiệu của bạn để cả hai cùng nhận thưởng Gift Coin khi đăng ký.',
+      description: 'Mời bạn tham gia để cùng tích lũy xu nhé bạn!',
       badgeText: 'Thưởng đôi +50 Xu',
       badgeVariant: 'success',
       actionLabel: 'Lấy mã giới thiệu',
@@ -87,14 +86,9 @@ export const WalletQuestCardsGrid = (props: {
 
   return (
     <section className="flex flex-col gap-5">
-      <div>
-        <h2 className="text-xl font-extrabold text-[#23272D] sm:text-2xl">
-          Nhiệm vụ nhận xu mỗi ngày
-        </h2>
-        <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-base">
-          Hoàn thành các hoạt động tương tác cùng GiGi để tích lũy thêm Gift Coin.
-        </p>
-      </div>
+      <h2 className="text-xl font-extrabold text-[#23272D] sm:text-2xl">
+        Nhiệm vụ nhận xu mỗi ngày
+      </h2>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
         <DailyCheckinQuestCard

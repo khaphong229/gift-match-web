@@ -807,7 +807,6 @@ const resolveModalHeaderCopy = (
   step: WithdrawalModalStepState,
   labels: {
     rootTitle: string;
-    rootSubtitle: string;
     quoteTitle: string;
     quoteSubtitle: string;
     backEditCoins: string;
@@ -843,7 +842,7 @@ const resolveModalHeaderCopy = (
   }
   return {
     title: labels.rootTitle,
-    subtitle: labels.rootSubtitle,
+    subtitle: undefined,
     backLabel: labels.backEditCoins,
   };
 };
@@ -974,8 +973,6 @@ export const CoinWithdrawalModal = (props: {
 
   const headerCopy = resolveModalHeaderCopy(step, {
     rootTitle: 'Rút thưởng từ Ví Gift Coin',
-    rootSubtitle:
-      'Quy đổi Gift Coin hợp lệ sang VNĐ, quản lý ngân hàng thụ hưởng và theo dõi đối soát chi trả.',
     quoteTitle: 'Xác nhận báo giá & chọn ngân hàng',
     quoteSubtitle:
       'Kiểm tra số tiền thực nhận trong thời gian hiệu lực báo giá trước khi gửi yêu cầu.',
