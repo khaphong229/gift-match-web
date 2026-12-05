@@ -7,6 +7,7 @@ import { BellIcon } from '@/components/icons';
 import { InitialsAvatar } from '@/components/ui';
 import { fetchAdminNotificationLogs } from '@/features/admin/services/adminNotificationApi';
 import type { AdminNotificationLogItem } from '@/features/admin/types/notificationLog';
+import { LogoutConfirmDialog } from '@/features/auth/components/LogoutConfirmDialog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
 type AdminHeaderProps = {
@@ -137,6 +138,7 @@ export const AdminHeader = (props: AdminHeaderProps) => {
   const [logs, setLogs] = useState<AdminNotificationLogItem[]>([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const adminName = user?.name ?? 'Admin Master';
@@ -191,121 +193,135 @@ export const AdminHeader = (props: AdminHeaderProps) => {
   }, [isDropdownOpen]);
 
   const handleLogout = () => {
+    setIsLogoutConfirmOpen(false);
     logout();
     router.push('/dang-nhap?redirect=/admin');
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E2DED6] bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-      <div className="flex min-w-0 items-center gap-3">
-        {props.onToggleSidebar && (
-          <button
-            type="button"
-            onClick={props.onToggleSidebar}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#1C1F26] hover:bg-[#F7F5F0] lg:hidden"
-            aria-label="Mở menu quản trị"
-          >
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2"
-              stroke="currentColor"
-              aria-hidden="true"
+    <>
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E2DED6] bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          {props.onToggleSidebar && (
+            <button
+              type="button"
+              onClick={props.onToggleSidebar}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#1C1F26] hover:bg-[#F7F5F0] lg:hidden"
+              aria-label="Mở menu quản trị"
             >
-              <path
+              <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+                />
+              </svg>
+            </button>
+          )}
+
+          <div className="min-w-0">
+            <h1 className="truncate text-base font-extrabold text-[#1C1F26] sm:text-lg">
+              {props.title ?? 'Bảng điều khiển Quản trị'}
+            </h1>
+            {props.subtitle && (
+              <p className="hidden truncate text-xs text-[#7C8293] sm:block">{props.subtitle}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div ref={dropdownRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setIsDropdownOpen(!isDropdownOpen);
+              }}
+              className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#5B6170] transition-colors hover:bg-[#F7F5F0] hover:text-[#1C1F26]"
+              aria-label="Nhật ký thông báo hệ thống"
+              title="Nhật ký thông báo hệ thống"
+            >
+              <BellIcon size={18} />
+              {failedCount > 0 && (
+                <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E5484D] px-1 text-[10px] font-bold text-white">
+                  {failedCount}
+                </span>
+              )}
+            </button>
+
+            {isDropdownOpen && (
+              <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-96 rounded-2xl border border-[#E2DED6] bg-white p-4 shadow-xl">
+                <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
+                  <span className="text-sm font-bold text-[#1C1F26]">Nhật ký thông báo</span>
+                  <Link
+                    href="/admin/notification-logs"
+                    onClick={() => {
+                      setIsDropdownOpen(false);
+                    }}
+                    className="text-xs font-semibold text-gm-primary-ink hover:underline"
+                  >
+                    Xem tất cả
+                  </Link>
+                </div>
+
+                <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
+                  {renderLogsContent(isLoadingLogs, logs)}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="mx-1 h-6 w-px bg-[#E2DED6]" />
+
+          <div className="flex items-center gap-2.5">
+            <InitialsAvatar initials={adminInitials} imageUrl={user?.avatarUrl} alt={adminName} />
+            <div className="hidden flex-col leading-tight md:flex">
+              <span className="text-sm font-bold text-[#1C1F26]">{adminName}</span>
+              <span className="text-[11px] text-[#7C8293]">{adminRoleLabel}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIsLogoutConfirmOpen(true);
+              }}
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#7C8293] transition-colors hover:bg-[#FEECEC] hover:text-[#E5484D]"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-              />
-            </svg>
-          </button>
-        )}
-
-        <div className="min-w-0">
-          <h1 className="truncate text-base font-extrabold text-[#1C1F26] sm:text-lg">
-            {props.title ?? 'Bảng điều khiển Quản trị'}
-          </h1>
-          {props.subtitle && (
-            <p className="hidden truncate text-xs text-[#7C8293] sm:block">{props.subtitle}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-        <div ref={dropdownRef} className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              setIsDropdownOpen(!isDropdownOpen);
-            }}
-            className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#5B6170] transition-colors hover:bg-[#F7F5F0] hover:text-[#1C1F26]"
-            aria-label="Nhật ký thông báo hệ thống"
-            title="Nhật ký thông báo hệ thống"
-          >
-            <BellIcon size={18} />
-            {failedCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E5484D] px-1 text-[10px] font-bold text-white">
-                {failedCount}
-              </span>
-            )}
-          </button>
-
-          {isDropdownOpen && (
-            <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-96 rounded-2xl border border-[#E2DED6] bg-white p-4 shadow-xl">
-              <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
-                <span className="text-sm font-bold text-[#1C1F26]">Nhật ký thông báo</span>
-                <Link
-                  href="/admin/notification-logs"
-                  onClick={() => {
-                    setIsDropdownOpen(false);
-                  }}
-                  className="text-xs font-semibold text-gm-primary-ink hover:underline"
-                >
-                  Xem tất cả
-                </Link>
-              </div>
-
-              <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
-                {renderLogsContent(isLoadingLogs, logs)}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="mx-1 h-6 w-px bg-[#E2DED6]" />
-
-        <div className="flex items-center gap-2.5">
-          <InitialsAvatar initials={adminInitials} imageUrl={user?.avatarUrl} alt={adminName} />
-          <div className="hidden flex-col leading-tight md:flex">
-            <span className="text-sm font-bold text-[#1C1F26]">{adminName}</span>
-            <span className="text-[11px] text-[#7C8293]">{adminRoleLabel}</span>
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            title="Đăng xuất"
-            aria-label="Đăng xuất"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#7C8293] transition-colors hover:bg-[#FEECEC] hover:text-[#E5484D]"
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-          </button>
         </div>
-      </div>
-    </header>
+      </header>
+
+      <LogoutConfirmDialog
+        isOpen={isLogoutConfirmOpen}
+        description="Bạn có chắc muốn đăng xuất khỏi trang quản trị?"
+        onConfirm={handleLogout}
+        onCancel={() => {
+          setIsLogoutConfirmOpen(false);
+        }}
+      />
+    </>
   );
 };
