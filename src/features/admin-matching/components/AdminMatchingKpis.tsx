@@ -14,7 +14,7 @@ export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) 
       title: 'Tổng số phiên gợi ý',
       value: stats ? stats.totalSessions.toLocaleString('vi-VN') : '...',
       subText: `${stats?.pendingSessions ?? 0} đang chờ xử lý`,
-      badge: 'matching_db',
+      badge: 'Tổng phiên',
       badgeColor: 'bg-[#FDE8E1] text-[#D95D4C] border-[#ECE6DA]',
       icon: SparkleIcon,
       iconBg: 'bg-[#FDE8E1] text-[#D95D4C]',
@@ -24,7 +24,7 @@ export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) 
       title: 'Phiên hoàn tất thành công',
       value: stats ? stats.completedSessions.toLocaleString('vi-VN') : '...',
       subText: `${stats?.failedCompensatedSessions ?? 0} phiên bồi hoàn`,
-      badge: 'Saga Completed',
+      badge: 'Hoàn tất',
       badgeColor: 'bg-[#ECFDF5] text-[#15803D] border-[#ECE6DA]',
       icon: CheckIcon,
       iconBg: 'bg-[#ECFDF5] text-[#15803D]',
@@ -33,8 +33,8 @@ export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) 
     {
       title: 'Tỉ lệ gợi ý thành công',
       value: stats ? `${stats.successRatePercentage}%` : '...',
-      subText: 'Chuẩn SLA hệ thống >= 90%',
-      badge: stats && stats.successRatePercentage >= 90 ? 'Vượt SLA' : 'Đang tối ưu',
+      subText: 'Chuẩn vận hành ≥ 90%',
+      badge: stats && stats.successRatePercentage >= 90 ? 'Đạt chuẩn' : 'Đang tối ưu',
       badgeColor: 'bg-[#FDF3D8] text-[#7A5300] border-[#ECE6DA]',
       icon: GiftIcon,
       iconBg: 'bg-[#FDF3D8] text-[#7A5300]',
@@ -48,7 +48,7 @@ export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) 
       subText: stats
         ? `${(stats.averageBudget.avgBudgetMin / 1000).toFixed(0)}k – ${(stats.averageBudget.avgBudgetMax / 1000).toFixed(0)}k đ`
         : 'Đang tải...',
-      badge: 'Sweet Spot Proximity',
+      badge: 'Khoảng phổ biến',
       badgeColor: 'bg-[#F3EFE6] text-[#23272D] border-[#ECE6DA]',
       icon: CoinIcon,
       iconBg: 'bg-[#FDE8E1] text-[#D95D4C]',
@@ -63,12 +63,10 @@ export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) 
         return (
           <div
             key={card.title}
-            className="group relative overflow-hidden rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-[#EF6B5B]/40 hover:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.08)]"
+            className="group relative overflow-hidden rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] transition-colors hover:border-[#EF6B5B]/40"
           >
             {/* Top accent bar */}
-            <div
-              className={`absolute inset-x-0 top-0 h-1 ${card.accentBar} opacity-80 transition-opacity group-hover:opacity-100`}
-            />
+            <div className={`absolute inset-x-0 top-0 h-1 ${card.accentBar} opacity-80`} />
 
             <div className="flex items-start justify-between">
               <div>
@@ -77,23 +75,22 @@ export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) 
                 </span>
                 <div className="mt-1 flex items-center gap-1.5">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${card.badgeColor}`}
+                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${card.badgeColor}`}
                   >
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current opacity-70" />
                     {card.badge}
                   </span>
                 </div>
               </div>
 
               <div
-                className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-xs transition-transform duration-300 group-hover:scale-105 ${card.iconBg}`}
+                className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-xs ${card.iconBg}`}
               >
                 <Icon size={22} strokeWidth={2.4} />
               </div>
             </div>
 
             <div className="mt-4">
-              <div className="text-3xl font-black tracking-tight text-[#23272D]">
+              <div className="text-3xl font-black tracking-tight text-[#23272D] tabular-nums">
                 {isLoading ? (
                   <span className="inline-block h-8 w-24 animate-pulse rounded-lg bg-[#F3EFE6]" />
                 ) : (

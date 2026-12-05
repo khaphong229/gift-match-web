@@ -107,7 +107,18 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           <rect x="40" y="150" width="120" height="13" fill="#F2B544" />
           <rect x="40" y="163" width="120" height="3" fill="#23272D" opacity=".25" />
         </g>
-        <rect x="32" y="72" width="136" height="30" rx="14" fill="#6CC3B7" />
+        <rect
+          x="40"
+          y="88"
+          width="120"
+          height="92"
+          rx="26"
+          fill="none"
+          stroke="#23272D"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <rect x="32" y="72" width="136" height="30" rx="14" fill="#F7B9B2" />
         <rect x="88" y="72" width="24" height="30" fill="#F2B544" />
         <rect
           x="32"
@@ -121,7 +132,7 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeLinejoin="round"
         />
         <rect x="44" y="78" width="30" height="5" rx="2.5" fill="#fff" opacity=".4" />
-        <g transform="rotate(0 100 70)">
+        <g transform="translate(0 -4)">
           <path
             d="M100 70 C 84 40 50 40 56 60 C 60 74 86 76 100 70Z"
             fill="#F2B544"
@@ -146,23 +157,12 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           />
           <circle cx="100" cy="68" r="10" fill="#F2B544" stroke="#23272D" strokeWidth="4" />
         </g>
-        <rect
-          x="40"
-          y="88"
-          width="120"
-          height="92"
-          rx="26"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
         <ellipse cx="76" cy="122" rx="7" ry="9" fill="#23272D" />
         <circle cx="78.5" cy="118.5" r="2.6" fill="#fff" />
         <ellipse cx="124" cy="122" rx="7" ry="9" fill="#23272D" />
         <circle cx="126.5" cy="118.5" r="2.6" fill="#fff" />
-        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
-        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
+        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
         <path
           d="M91 134 Q100 143 109 134"
           fill="none"
@@ -238,7 +238,18 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           <rect x="40" y="150" width="120" height="13" fill="#F2B544" />
           <rect x="40" y="163" width="120" height="3" fill="#23272D" opacity=".25" />
         </g>
-        <rect x="32" y="72" width="136" height="30" rx="14" fill="#6CC3B7" />
+        <rect
+          x="40"
+          y="88"
+          width="120"
+          height="92"
+          rx="26"
+          fill="none"
+          stroke="#23272D"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <rect x="32" y="72" width="136" height="30" rx="14" fill="#F7B9B2" />
         <rect x="88" y="72" width="24" height="30" fill="#F2B544" />
         <rect
           x="32"
@@ -252,7 +263,7 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeLinejoin="round"
         />
         <rect x="44" y="78" width="30" height="5" rx="2.5" fill="#fff" opacity=".4" />
-        <g transform="rotate(-6 100 70)">
+        <g transform="translate(0 -4) rotate(-6 100 70)">
           <path
             d="M100 70 C 84 40 50 40 56 60 C 60 74 86 76 100 70Z"
             fill="#F2B544"
@@ -277,17 +288,6 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           />
           <circle cx="100" cy="68" r="10" fill="#F2B544" stroke="#23272D" strokeWidth="4" />
         </g>
-        <rect
-          x="40"
-          y="88"
-          width="120"
-          height="92"
-          rx="26"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
         <path
           d="M68 124 Q76 114 84 124"
           fill="none"
@@ -302,10 +302,10 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeWidth="4"
           strokeLinecap="round"
         />
-        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
-        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
+        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
         <path d="M88 132 Q100 150 112 132Z" fill="#23272D" />
-        <path d="M93 139 Q100 146 107 139" fill="#FF7A6B" />
+        <path d="M93 139 Q100 146 107 139" fill="#EF6B5B" />
         <path d="M24 51 Q24 60 33 60 Q24 60 24 69 Q24 60 15 60 Q24 60 24 51Z" fill="#F2B544" />
         <path
           d="M178 49 Q178 58 187 58 Q178 58 178 67 Q178 58 169 58 Q178 58 178 49Z"
@@ -379,7 +379,18 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           <rect x="40" y="150" width="120" height="13" fill="#F2B544" />
           <rect x="40" y="163" width="120" height="3" fill="#23272D" opacity=".25" />
         </g>
-        <rect x="32" y="72" width="136" height="30" rx="14" fill="#6CC3B7" />
+        <rect
+          x="40"
+          y="88"
+          width="120"
+          height="92"
+          rx="26"
+          fill="none"
+          stroke="#23272D"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <rect x="32" y="72" width="136" height="30" rx="14" fill="#F7B9B2" />
         <rect x="88" y="72" width="24" height="30" fill="#F2B544" />
         <rect
           x="32"
@@ -393,7 +404,7 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeLinejoin="round"
         />
         <rect x="44" y="78" width="30" height="5" rx="2.5" fill="#fff" opacity=".4" />
-        <g transform="rotate(0 100 70)">
+        <g transform="translate(0 -4)">
           <path
             d="M100 70 C 84 40 50 40 56 60 C 60 74 86 76 100 70Z"
             fill="#F2B544"
@@ -418,17 +429,6 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           />
           <circle cx="100" cy="68" r="10" fill="#F2B544" stroke="#23272D" strokeWidth="4" />
         </g>
-        <rect
-          x="40"
-          y="88"
-          width="120"
-          height="92"
-          rx="26"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
         <ellipse cx="76" cy="122" rx="7" ry="9" fill="#23272D" />
         <circle cx="79" cy="117" r="2.6" fill="#fff" />
         <ellipse cx="124" cy="122" rx="7" ry="9" fill="#23272D" />
@@ -447,8 +447,8 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeWidth="3"
           strokeLinecap="round"
         />
-        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
-        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
+        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
         <path
           d="M93 138 Q101 134 108 138"
           fill="none"
@@ -534,7 +534,18 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           <rect x="40" y="150" width="120" height="13" fill="#F2B544" />
           <rect x="40" y="163" width="120" height="3" fill="#23272D" opacity=".25" />
         </g>
-        <rect x="32" y="72" width="136" height="30" rx="14" fill="#6CC3B7" />
+        <rect
+          x="40"
+          y="88"
+          width="120"
+          height="92"
+          rx="26"
+          fill="none"
+          stroke="#23272D"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <rect x="32" y="72" width="136" height="30" rx="14" fill="#F7B9B2" />
         <rect x="88" y="72" width="24" height="30" fill="#F2B544" />
         <rect
           x="32"
@@ -548,7 +559,7 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeLinejoin="round"
         />
         <rect x="44" y="78" width="30" height="5" rx="2.5" fill="#fff" opacity=".4" />
-        <g transform="rotate(0 100 70)">
+        <g transform="translate(0 -4)">
           <path
             d="M100 70 C 84 40 50 40 56 60 C 60 74 86 76 100 70Z"
             fill="#F2B544"
@@ -573,23 +584,12 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           />
           <circle cx="100" cy="68" r="10" fill="#F2B544" stroke="#23272D" strokeWidth="4" />
         </g>
-        <rect
-          x="40"
-          y="88"
-          width="120"
-          height="92"
-          rx="26"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
         <ellipse cx="76" cy="122" rx="7" ry="9" fill="#23272D" />
         <circle cx="78.5" cy="118.5" r="2.6" fill="#fff" />
         <ellipse cx="124" cy="122" rx="7" ry="9" fill="#23272D" />
         <circle cx="126.5" cy="118.5" r="2.6" fill="#fff" />
-        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
-        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
+        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
         <ellipse cx="100" cy="138" rx="6" ry="7" fill="#23272D" />
         <g transform="translate(168 96) rotate(18)">
           <path
@@ -679,7 +679,18 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           <rect x="40" y="150" width="120" height="13" fill="#F2B544" />
           <rect x="40" y="163" width="120" height="3" fill="#23272D" opacity=".25" />
         </g>
-        <rect x="32" y="72" width="136" height="30" rx="14" fill="#6CC3B7" />
+        <rect
+          x="40"
+          y="88"
+          width="120"
+          height="92"
+          rx="26"
+          fill="none"
+          stroke="#23272D"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <rect x="32" y="72" width="136" height="30" rx="14" fill="#F7B9B2" />
         <rect x="88" y="72" width="24" height="30" fill="#F2B544" />
         <rect
           x="32"
@@ -693,7 +704,7 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeLinejoin="round"
         />
         <rect x="44" y="78" width="30" height="5" rx="2.5" fill="#fff" opacity=".4" />
-        <g transform="rotate(12 100 70)">
+        <g transform="translate(0 -4) rotate(12 100 70)">
           <path
             d="M100 70 C 84 40 50 40 56 60 C 60 74 86 76 100 70Z"
             fill="#F2B544"
@@ -718,25 +729,14 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           />
           <circle cx="100" cy="68" r="10" fill="#F2B544" stroke="#23272D" strokeWidth="4" />
         </g>
-        <rect
-          x="40"
-          y="88"
-          width="120"
-          height="92"
-          rx="26"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
         <ellipse cx="76" cy="124" rx="6.5" ry="8" fill="#23272D" />
         <circle cx="78" cy="121" r="2.4" fill="#fff" />
         <ellipse cx="124" cy="124" rx="6.5" ry="8" fill="#23272D" />
         <circle cx="126" cy="121" r="2.4" fill="#fff" />
         <path d="M66 114 L83 108" stroke="#23272D" strokeWidth="3" strokeLinecap="round" />
         <path d="M134 114 L117 108" stroke="#23272D" strokeWidth="3" strokeLinecap="round" />
-        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
-        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
+        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
         <path
           d="M92 140 Q100 133 108 140"
           fill="none"
@@ -744,7 +744,7 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeWidth="3.5"
           strokeLinecap="round"
         />
-        <path d="M136 130 Q132 138 136 142 Q140 138 136 130Z" fill="#7FC4E8" />
+        <path d="M136 130 Q132 138 136 142 Q140 138 136 130Z" fill="#FDF3D8" />
       </>
     ),
   },
@@ -808,7 +808,18 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           <rect x="40" y="150" width="120" height="13" fill="#F2B544" />
           <rect x="40" y="163" width="120" height="3" fill="#23272D" opacity=".25" />
         </g>
-        <rect x="32" y="72" width="136" height="30" rx="14" fill="#6CC3B7" />
+        <rect
+          x="40"
+          y="88"
+          width="120"
+          height="92"
+          rx="26"
+          fill="none"
+          stroke="#23272D"
+          strokeWidth="4"
+          strokeLinejoin="round"
+        />
+        <rect x="32" y="72" width="136" height="30" rx="14" fill="#F7B9B2" />
         <rect x="88" y="72" width="24" height="30" fill="#F2B544" />
         <rect
           x="32"
@@ -822,7 +833,7 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeLinejoin="round"
         />
         <rect x="44" y="78" width="30" height="5" rx="2.5" fill="#fff" opacity=".4" />
-        <g transform="rotate(0 100 70)">
+        <g transform="translate(0 -4)">
           <path
             d="M100 70 C 84 40 50 40 56 60 C 60 74 86 76 100 70Z"
             fill="#F2B544"
@@ -847,17 +858,6 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           />
           <circle cx="100" cy="68" r="10" fill="#F2B544" stroke="#23272D" strokeWidth="4" />
         </g>
-        <rect
-          x="40"
-          y="88"
-          width="120"
-          height="92"
-          rx="26"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
         <path
           d="M68 124 Q76 114 84 124"
           fill="none"
@@ -872,8 +872,8 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
           strokeWidth="4"
           strokeLinecap="round"
         />
-        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
-        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#F3B9A8" opacity=".85" />
+        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
         <path
           d="M91 134 Q100 143 109 134"
           fill="none"

@@ -704,7 +704,7 @@ export const AdminSubscriptionPlansView = () => {
                     </div>
 
                     <h3 className="mt-2 text-lg font-extrabold text-[#23272D]">{plan.name}</h3>
-                    <p className="mt-1 text-2xl font-black text-[#EF6B5B]">
+                    <p className="mt-1 text-2xl font-black text-[#EF6B5B] tabular-nums">
                       {formatCurrencyVnd(plan.priceVnd)}
                       <span className="ml-1 text-xs font-semibold text-[#7D828A]">
                         / {`${plan.billingCycleDays} ngày`}

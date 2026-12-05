@@ -6,9 +6,15 @@
 
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRightIcon, CalendarIcon, CoinIcon, SparkleIcon, UsersIcon } from '@/components/icons';
+import {
+  ArrowRightIcon,
+  CalendarIcon,
+  CoinIcon,
+  FeatureIcon,
+  SparkleIcon,
+  UsersIcon,
+} from '@/components/icons';
 
 export const HomeBentoGrid = (props: { className?: string }) => (
   <div
@@ -23,12 +29,7 @@ export const HomeBentoGrid = (props: { className?: string }) => (
     >
       <div className="flex items-start justify-between">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FDE8E1] transition-transform group-hover:scale-105">
-          <Image
-            src="/assets/giftmatch/feature/png/gift.png"
-            alt="Tặng quà thông minh"
-            width={34}
-            height={34}
-          />
+          <FeatureIcon name="gift" size={34} />
         </div>
         <span className="rounded-full bg-[#FDF3D8] px-3 py-1 text-xs font-bold text-[#7A5300]">
           Nổi bật nhất

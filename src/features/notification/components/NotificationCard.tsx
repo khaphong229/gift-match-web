@@ -127,22 +127,22 @@ export const NotificationCard: FC<NotificationCardProps> = ({
       {/* Content */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <h3 className="truncate font-sans text-[15px] leading-snug font-bold text-[#1C1F26]">
+          <h3 className="truncate font-sans text-[15px] leading-snug font-bold text-[#23272D]">
             {notification.title}
           </h3>
           {notification.isMandatory && (
             <span
               title="Thông báo quan trọng từ hệ thống"
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FBF0D9] px-2 py-0.5 text-[10px] font-bold text-[#A46700]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[10px] font-bold text-[#7A5300]"
             >
-              🔒 Bắt buộc
+              Bắt buộc
             </span>
           )}
         </div>
-        <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed font-semibold text-[#5B6170]">
+        <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed font-semibold text-[#7D828A]">
           {notification.body}
         </p>
-        <span className="mt-1 block text-xs font-bold text-[#5B6170]">{timeText}</span>
+        <span className="mt-1 block text-xs font-bold text-[#7D828A]">{timeText}</span>
       </div>
 
       {/* Right Actions */}
@@ -156,7 +156,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
                 onMarkAsRead(notification.id);
               }
             }}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-[#DAD6CE] bg-white px-4 text-sm font-bold whitespace-nowrap text-[#1C1F26] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#F7F5F0] hover:text-[#0E7C6B] active:scale-98"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-4 text-sm font-bold whitespace-nowrap text-[#23272D] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#FCF9F2] hover:text-[#D95D4C] active:scale-98"
           >
             {actionLabel ?? 'Xem ngay'}
           </Link>
@@ -167,7 +167,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
           <span
             aria-label="Chưa đọc"
             title="Chưa đọc"
-            className="h-3 w-3 shrink-0 rounded-full border border-[#ECE6DA] bg-[#FDE8E1]"
+            className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#EF6B5B]"
           />
         )}
 
@@ -181,7 +181,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
             }}
             aria-label="Xóa thông báo"
             title="Xóa thông báo"
-            className="hidden h-8 w-8 items-center justify-center rounded-full text-[#7C8293] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-white hover:text-[#E5484D] sm:inline-flex"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7D828A] transition-opacity hover:bg-white hover:text-[#C83E3B] focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
           >
             <svg
               width="15"

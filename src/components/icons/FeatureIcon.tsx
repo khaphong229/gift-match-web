@@ -36,7 +36,7 @@ const featureIconMap: Record<FeatureIconName, React.ReactNode> = {
       />
       <path
         d="M10 26h44V22a8 8 0 0 0-8-8H18a8 8 0 0 0-8 8Z"
-        fill="#D9573D"
+        fill="#EF6B5B"
         stroke="#23272D"
         strokeWidth="2.2"
         strokeLinejoin="round"
@@ -79,7 +79,7 @@ const featureIconMap: Record<FeatureIconName, React.ReactNode> = {
       />
       <path
         d="M32 46c-6-4-6-9-3-10 1.5-.5 2.5.3 3 1.2.5-.9 1.5-1.7 3-1.2 3 1 3 6-3 10Z"
-        fill="#D9573D"
+        fill="#EF6B5B"
         stroke="#23272D"
         strokeWidth="2.2"
         strokeLinejoin="round"
@@ -304,7 +304,7 @@ const featureIconMap: Record<FeatureIconName, React.ReactNode> = {
       />
       <path
         d="M26 6h12l-6 9Z"
-        fill="#D9573D"
+        fill="#EF6B5B"
         stroke="#23272D"
         strokeWidth="2.2"
         strokeLinejoin="round"
@@ -481,7 +481,7 @@ const featureIconMap: Record<FeatureIconName, React.ReactNode> = {
         cx="46"
         cy="16"
         r="6"
-        fill="#D9573D"
+        fill="#EF6B5B"
         stroke="#23272D"
         strokeWidth="2.2"
         strokeLinejoin="round"
@@ -493,7 +493,7 @@ const featureIconMap: Record<FeatureIconName, React.ReactNode> = {
     <>
       <path
         d="M32 56c-10 0-17-7-17-16 0-9 7-13 9-22 4 4 6 8 6 12 2-2 3-5 3-9 8 6 16 13 16 21 0 8-7 14-17 14Z"
-        fill="#D9573D"
+        fill="#EF6B5B"
         stroke="#23272D"
         strokeWidth="2.2"
         strokeLinejoin="round"
@@ -584,7 +584,7 @@ const featureIconMap: Record<FeatureIconName, React.ReactNode> = {
     <>
       <path
         d="M32 52C12 39 10 26 18 20c5-4 11-1 14 4 3-5 9-8 14-4 8 6 6 19-14 32Z"
-        fill="#FCE8E2"
+        fill="#FDE8E1"
         stroke="#23272D"
         strokeWidth="2.2"
         strokeLinejoin="round"

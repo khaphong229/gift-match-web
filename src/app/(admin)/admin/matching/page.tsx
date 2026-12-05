@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshIcon, SparkleIcon } from '@/components/icons';
+import { RefreshIcon } from '@/components/icons';
 import {
   AdminMatchingKpis,
   AdminMatchingOccasions,
@@ -77,27 +77,17 @@ export default function AdminMatchingPage() {
       {/* Page Header */}
       <div className="relative overflow-hidden rounded-3xl border border-[#ECE6DA] bg-white p-6 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.05)] sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDE8E1] px-3 py-1 text-xs font-extrabold text-[#D95D4C] shadow-2xs">
-                <SparkleIcon size={14} />
-                SVC-3: Matching Service (:3003)
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-[#15803D]">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#15803D]" />
-                Live PostgreSQL
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#FDF3D8] px-2.5 py-1 text-[11px] font-bold text-[#23272D]">
-                MMR Diversity Ready
-              </span>
-            </div>
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center rounded-full bg-[#FDE8E1] px-3 py-1 text-[11px] font-bold tracking-wider text-[#D95D4C] uppercase">
+              Quản trị gợi ý quà
+            </span>
 
             <h1 className="text-2xl font-black tracking-tight text-[#23272D] sm:text-3xl">
-              Quản trị Gợi ý Quà & Thuật toán AI Matching
+              Quản trị Gợi ý Quà & Thuật toán Matching
             </h1>
             <p className="max-w-2xl text-xs font-medium text-[#7D828A] sm:text-sm">
-              Theo dõi hiệu năng các phiên gợi ý quà, phân tích xu hướng dịp tặng và tinh chỉnh
-              trọng số chấm điểm thuật toán thời gian thực
+              Theo dõi hiệu năng các phiên gợi ý quà, phân tích xu hướng dịp tặng và điều chỉnh
+              trọng số chấm điểm theo thời gian thực
             </p>
           </div>
 

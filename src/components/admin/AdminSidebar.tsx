@@ -19,6 +19,7 @@ import {
 type AdminSidebarProps = {
   isOpen?: boolean;
   onClose?: () => void;
+  onLogout?: () => void;
 };
 
 type IconComponentProps = {
@@ -55,6 +56,15 @@ type SidebarNavEntry = LeafNavItem | GroupNavItem;
 const WalletNavIcon = (props: IconComponentProps) => (
   <AppIcon
     name="wallet"
+    size={props.size}
+    className={props.className}
+    strokeWidth={props.strokeWidth}
+  />
+);
+
+const HomeNavIcon = (props: IconComponentProps) => (
+  <AppIcon
+    name="home"
     size={props.size}
     className={props.className}
     strokeWidth={props.strokeWidth}
@@ -298,7 +308,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       kind: 'link',
       label: 'Bảng điều khiển',
       href: '/admin',
-      icon: SparkleIcon,
+      icon: HomeNavIcon,
     },
     {
       kind: 'link',

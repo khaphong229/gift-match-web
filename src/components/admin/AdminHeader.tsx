@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BellIcon } from '@/components/icons';
 import { InitialsAvatar } from '@/components/ui';
@@ -14,6 +14,35 @@ type AdminHeaderProps = {
   title?: string;
   subtitle?: string;
   onToggleSidebar?: () => void;
+};
+
+const ADMIN_ROUTE_TITLES: { prefix: string; title: string }[] = [
+  { prefix: '/admin/matching', title: 'Gợi ý & AI Matching' },
+  { prefix: '/admin/notification-logs', title: 'Nhật ký thông báo' },
+  { prefix: '/admin/banks', title: 'Ngân hàng hỗ trợ' },
+  { prefix: '/admin/subscription-plans', title: 'Gói đăng ký' },
+  { prefix: '/admin/payments', title: 'Giao dịch gói cước' },
+  { prefix: '/admin/withdrawal-settings', title: 'Quy đổi & Hạn mức rút' },
+  { prefix: '/admin/coin-conversion-rules', title: 'Quy đổi & Hạn mức rút' },
+  { prefix: '/admin/withdrawals', title: 'Duyệt rút tiền' },
+  { prefix: '/admin/reward-videos', title: 'Video nhận xu' },
+  { prefix: '/admin/lucky-spin', title: 'Vòng quay may mắn' },
+  { prefix: '/admin/vouchers', title: 'Kho voucher' },
+  { prefix: '/admin/wallet/ledger', title: 'Ví xu & Sổ cái' },
+  { prefix: '/admin/wallets', title: 'Ví xu & Sổ cái' },
+  { prefix: '/admin/referrals', title: 'Theo dõi giới thiệu' },
+  { prefix: '/admin/coin-settings', title: 'Cấu hình thưởng mời bạn' },
+  { prefix: '/admin', title: 'Bảng điều khiển Quản trị' },
+];
+
+const resolveAdminHeaderTitle = (pathname: string | null): string => {
+  if (!pathname) {
+    return 'Bảng điều khiển Quản trị';
+  }
+  const matched = ADMIN_ROUTE_TITLES.find((entry) =>
+    entry.prefix === '/admin' ? pathname === '/admin' : pathname.startsWith(entry.prefix),
+  );
+  return matched?.title ?? 'Bảng điều khiển Quản trị';
 };
 
 const formatAdminLogTime = (createdAt?: string): string => {
@@ -43,24 +72,24 @@ const getStatusBadge = (status: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAI
   if (status === 'SENT') {
     return {
       label: 'Thành công',
-      className: 'bg-[#E2F1EE] text-[#0E7C6B]',
+      className: 'bg-[#ECFDF5] text-[#15803D]',
     };
   }
   if (status === 'SENT_WITH_FALLBACK') {
     return {
-      label: 'Fallback',
-      className: 'bg-[#FBF0D9] text-[#A46700]',
+      label: 'Gửi dự phòng',
+      className: 'bg-[#FDF3D8] text-[#7A5300]',
     };
   }
   if (status === 'FAILED') {
     return {
       label: 'Thất bại',
-      className: 'bg-[#FEECEC] text-[#E5484D]',
+      className: 'bg-[#FEF2F2] text-[#C83E3B]',
     };
   }
   return {
     label: 'Chờ gửi',
-    className: 'bg-[#F0EDE7] text-[#5B6170]',
+    className: 'bg-[#F3EFE6] text-[#7D828A]',
   };
 };
 
@@ -68,12 +97,12 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
   const safeLogs = Array.isArray(logs) ? logs : [];
   if (isLoading) {
     return (
-      <div className="py-6 text-center text-xs font-medium text-[#7C8293]">Đang tải nhật ký...</div>
+      <div className="py-6 text-center text-xs font-medium text-[#7D828A]">Đang tải nhật ký...</div>
     );
   }
   if (safeLogs.length === 0) {
     return (
-      <div className="py-6 text-center text-xs font-medium text-[#7C8293]">
+      <div className="py-6 text-center text-xs font-medium text-[#7D828A]">
         Chưa có nhật ký gửi thông báo nào trong hệ thống.
       </div>
     );
@@ -81,12 +110,12 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
   return safeLogs.map((log) => {
     const statusInfo = getStatusBadge(log.sendStatus);
     const channelBadgeClass =
-      log.channel === 'EMAIL' ? 'bg-[#EBF2FE] text-[#1D63ED]' : 'bg-[#E2F1EE] text-[#0E7C6B]';
+      log.channel === 'EMAIL' ? 'bg-[#FDF3D8] text-[#7A5300]' : 'bg-[#FDE8E1] text-[#D95D4C]';
 
     return (
       <div
         key={log.id}
-        className="flex flex-col gap-1 rounded-xl border border-[#EFECE6] bg-[#FAF9F5] p-3 text-left transition-colors hover:border-[#DAD6CE] hover:bg-white"
+        className="flex flex-col gap-1 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-left transition-colors hover:border-[#D95D4C]/40 hover:bg-white"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -101,23 +130,23 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
               {statusInfo.label}
             </span>
           </div>
-          <span className="text-[10px] font-medium text-[#7C8293]">
+          <span className="text-[10px] font-medium text-[#7D828A]">
             {formatAdminLogTime(log.createdAt)}
           </span>
         </div>
 
-        <p className="mt-1 truncate text-xs font-bold text-[#1C1F26]">{log.title}</p>
-        <div className="flex items-center justify-between text-[11px] text-[#5B6170]">
+        <p className="mt-1 truncate text-xs font-bold text-[#23272D]">{log.title}</p>
+        <div className="flex items-center justify-between text-[11px] text-[#7D828A]">
           <span className="truncate">
             Gửi tới: {log.targetEmail?.length ? log.targetEmail : 'N/A'}
           </span>
           {(log.retryCount ?? 0) > 0 && (
-            <span className="font-semibold text-[#A46700]">(Thử lại: {log.retryCount})</span>
+            <span className="font-semibold text-[#7A5300]">(Thử lại: {log.retryCount})</span>
           )}
         </div>
 
         {log.lastError && (
-          <p className="mt-0.5 line-clamp-1 text-[10px] font-medium text-[#E5484D]">
+          <p className="mt-0.5 line-clamp-1 text-[10px] font-medium text-[#C83E3B]">
             Lỗi: {log.lastError}
           </p>
         )}
@@ -133,6 +162,7 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
  * @returns Responsive admin header element.
  */
 export const AdminHeader = (props: AdminHeaderProps) => {
+  const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
   const [logs, setLogs] = useState<AdminNotificationLogItem[]>([]);

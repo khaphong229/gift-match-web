@@ -3,6 +3,12 @@
 @import 'tailwindcss';
 
 @theme {
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-lora), Georgia, serif;
+
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-lora), Georgia, serif;
+
   --color-gm-primary: #ef6b5b;
   --color-gm-primary-soft: #fde8e1;
   --color-gm-primary-ink: #d95d4c;
@@ -36,6 +42,56 @@
   --animate-gm-dropdown-in: gm-dropdown-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1) both;
   --animate-gm-ring-fill: gm-ring-fill 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   --animate-gm-modal-in: gm-modal-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-gm-canvas);
+    color: var(--color-gm-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-gm-canvas);
+    color: var(--color-gm-ink);
+    font-family: var(--font-sans);
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-gm-primary);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-gm-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-gm-outline);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-gm-ink-muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @keyframes gm-mascot-ready {

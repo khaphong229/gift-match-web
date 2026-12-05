@@ -32,7 +32,7 @@ export const CoinBadge = (props: {
   const content = (
     <>
       <GigiCoinIcon size={iconSize} className="shrink-0" />
-      <span className="leading-none font-bold text-[#23272D]">
+      <span className="leading-none font-bold text-[#23272D] tabular-nums">
         {props.showPlus ? '+' : ''}
         {typeof props.amount === 'number' ? props.amount.toLocaleString('vi-VN') : props.amount}
       </span>

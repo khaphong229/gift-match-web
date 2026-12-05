@@ -66,7 +66,7 @@ export const WalletBalanceHeroCard = (props: {
                     <div className="h-7 w-36 animate-pulse rounded-full bg-white/60" />
                   )
                 ) : (
-                  <span className="text-xl font-extrabold tracking-tight text-[#23272D]/85 sm:text-2xl">
+                  <span className="text-xl font-extrabold tracking-tight text-[#23272D]/85 tabular-nums sm:text-2xl">
                     {`= ${formatCoinAmount(estimatedVndNumber)} VND`}
                   </span>
                 )}

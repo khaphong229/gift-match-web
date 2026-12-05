@@ -1,6 +1,8 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import { AdminGuard } from './AdminGuard';
 import { AdminHeader } from './AdminHeader';
 import { AdminSidebar } from './AdminSidebar';
@@ -19,17 +21,25 @@ type AdminLayoutProps = {
  * @returns Master Admin layout structure.
  */
 export const AdminLayout = (props: AdminLayoutProps) => {
+  const router = useRouter();
+  const { logout } = useAuth();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    router.push('/dang-nhap?redirect=/admin');
+  };
 
   return (
     <AdminGuard skipAuthCheck={props.skipAuthCheck}>
-      <div className="flex min-h-screen bg-[#F4F2EB] font-sans text-[#1C1F26] antialiased">
+      <div className="flex min-h-screen bg-[#FCF9F2] font-sans text-[#23272D] antialiased">
         {/* 1. Sidebar Navigation (Desktop fixed + Mobile Drawer) */}
         <AdminSidebar
           isOpen={isMobileSidebarOpen}
           onClose={() => {
             setIsMobileSidebarOpen(false);
           }}
+          onLogout={handleLogout}
         />
 
         {/* 2. Main Content Column */}

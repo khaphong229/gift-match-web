@@ -154,11 +154,11 @@ const ProductDetails = (props: {
     )}
 
     <div className="mt-auto flex items-baseline gap-2 pt-1">
-      <span className="text-lg font-extrabold text-[#23272D] sm:text-xl">
+      <span className="text-lg font-extrabold text-[#23272D] tabular-nums sm:text-xl">
         {formatCurrencyVnd(props.price)}
       </span>
       {props.originalPrice && props.originalPrice > props.price ? (
-        <span className="text-xs font-semibold text-[#7D828A] line-through">
+        <span className="text-xs font-semibold text-[#7D828A] tabular-nums line-through">
           {formatCurrencyVnd(props.originalPrice)}
         </span>
       ) : null}
@@ -199,7 +199,7 @@ export const ProductCard = (props: {
   className?: string;
 }) => {
   const bgClass = pastelBgList[(props.bgIndex ?? 0) % pastelBgList.length] ?? 'bg-[#FDF3D8]';
-  const targetHref = props.href ?? `/dashboard/products/${props.id}`;
+  const targetHref = props.href ?? `/products/${props.id}`;
 
   return (
     <article

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CoinIcon, GiftIcon, SparkleIcon, UsersIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
+import { AdminDashboardAffiliatePanel } from '@/features/catalog/components/admin/AdminDashboardAffiliatePanel';
 
 export function generateMetadata(): Metadata {
   return {
@@ -114,7 +115,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <div className="text-2xl font-black tracking-tight text-[#23272D] sm:text-3xl">
+                <div className="text-2xl font-black tracking-tight text-[#23272D] tabular-nums sm:text-3xl">
                   {kpi.value}
                 </div>
                 <div className="mt-1 text-xs font-semibold text-[#15803D]">{kpi.change}</div>
@@ -123,6 +124,9 @@ export default function AdminDashboardPage() {
           );
         })}
       </div>
+
+      {/* Live SVC-2 Affiliate Stats Panel (ADM04) */}
+      <AdminDashboardAffiliatePanel />
 
       {/* Top Products Table */}
       <div className="rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-sm">
@@ -147,13 +151,15 @@ export default function AdminDashboardPage() {
                 <tr key={gift.id} className="transition-colors hover:bg-[#FCF9F2]/60">
                   <td className="px-2 py-3.5 font-bold text-[#23272D]">{gift.title}</td>
                   <td className="px-2 py-3.5 font-semibold text-[#7D828A]">{gift.platform}</td>
-                  <td className="px-2 py-3.5 text-right font-semibold text-[#23272D]">
+                  <td className="px-2 py-3.5 text-right font-semibold text-[#23272D] tabular-nums">
                     {gift.matches.toLocaleString()}
                   </td>
-                  <td className="px-2 py-3.5 text-right font-semibold text-[#EF6B5B]">
+                  <td className="px-2 py-3.5 text-right font-semibold text-[#EF6B5B] tabular-nums">
                     {gift.clicks.toLocaleString()}
                   </td>
-                  <td className="px-2 py-3.5 text-right font-bold text-[#23272D]">{gift.rate}</td>
+                  <td className="px-2 py-3.5 text-right font-bold text-[#23272D] tabular-nums">
+                    {gift.rate}
+                  </td>
                 </tr>
               ))}
             </tbody>
