@@ -7,6 +7,7 @@ export type AppIconName =
   | 'bag'
   | 'bell'
   | 'calendar'
+  | 'chart'
   | 'chat'
   | 'check'
   | 'chevron-down'
@@ -16,6 +17,7 @@ export type AppIconName =
   | 'coin'
   | 'compare'
   | 'copy'
+  | 'crown'
   | 'edit'
   | 'eye'
   | 'eye-off'
@@ -30,6 +32,7 @@ export type AppIconName =
   | 'image'
   | 'info'
   | 'link'
+  | 'list'
   | 'lock'
   | 'logout'
   | 'mail'
@@ -41,6 +44,7 @@ export type AppIconName =
   | 'play'
   | 'plus'
   | 'power'
+  | 'qr'
   | 'refresh'
   | 'search'
   | 'settings'
@@ -87,6 +91,7 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
       <path d="M3 10h18M8 3v4M16 3v4" />
     </>
   ),
+  chart: <path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6" />,
   chat: <path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z" />,
   check: <path d="M20 6 9 17l-5-5" />,
   'chevron-down': <path d="m6 9 6 6 6-6" />,
@@ -116,6 +121,7 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
       <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
     </>
   ),
+  crown: <path d="M4 18h16l1-10-5 4-4-6-4 6-5-4Z" />,
   edit: (
     <>
       <path d="M12 20h9" />
@@ -195,6 +201,7 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
       <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
     </>
   ),
+  list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   lock: (
     <>
       <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -244,6 +251,14 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
     <>
       <path d="M12 3v9" />
       <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
+    </>
+  ),
+  qr: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1" />
+      <path d="M18 18h2.5v2.5M13.5 13.5h3v3h-3Z" />
     </>
   ),
   refresh: (
@@ -360,7 +375,7 @@ export type AppIconProps = {
   strokeWidth?: number;
 } & Omit<SVGProps<SVGSVGElement>, 'name'>;
 
-// Reusable Line Icon component with 52 typed icons from the GiftMatch design system. / export const
+// Reusable Line Icon component with typed icons from the GiftMatch design system. / export const
 export const AppIcon = (props: AppIconProps) => {
   const iconNode = lineIconMap[props.name];
 

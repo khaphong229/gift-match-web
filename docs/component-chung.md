@@ -33,8 +33,8 @@
 src/components/
 ├── ui/          ← Component dùng cho MỌI màn (người dùng + admin)
 │   ├── Button, IconButton, BackButton
-│   ├── Badge, CoinBadge, InitialsAvatar
-│   ├── Modal, Select, DatePicker, SearchInput
+│   ├── Badge, Chip, CoinBadge, InitialsAvatar
+│   ├── Modal, Select, DatePicker, SearchInput, TextField
 │   ├── Toast (toast, ToastViewport), InlineAlert, EmptyState
 │   ├── BrandLoadingScreen, ProductCard
 │   └── index.ts          → import từ '@/components/ui'
@@ -45,7 +45,7 @@ src/components/
 │   ├── AdminConfirmDialog, AdminDetailList, AdminAccessDenied
 │   ├── form/   (AdminFormSection, AdminFormField, AdminOptionCards, ADMIN_INPUT_CLASS)
 │   └── index.ts          → import từ '@/components/admin'
-└── icons/       ← Icon và mascot GiGi → import từ '@/components/icons'
+└── icons/       ← Icon, hình minh hoạ quà và mascot GiGi → import từ '@/components/icons'
 ```
 
 Luôn import qua file `index.ts`:
@@ -56,15 +56,36 @@ import { AdminTable, AdminPagination } from '@/components/admin';
 import { AppIcon, PlusIcon } from '@/components/icons';
 ```
 
+**Đối chiếu với Figma** (file _Gợi ý tặng quà_, trang **Design System**): thấy component nào trong thiết kế thì dùng component code tương ứng, không dựng lại.
+
+| Figma | Code |
+|---|---|
+| `Button` (Type × Size L/M/S) | `Button` với `variant` cùng tên viết thường, `size` `lg`/`md`/`sm`. Riêng Figma `Danger` là nút viền đỏ, còn code `danger` là nút nền đỏ |
+| `Chip` (Style) | `Chip`: `Default` → mặc định, `Active` → `isSelected`, `Teal` → `tone="neutral"`, các style khác → `tone` cùng tên |
+| `Input` (State Default/Focus/Error) | `TextField`: viền focus tự đổi màu, `error` để hiện trạng thái lỗi |
+| `Avatar` | `InitialsAvatar` |
+| `NavItem`, `TopBar / User` | `UserHeader` (`@/components/user`) |
+| `SideItem`, `Sidebar / Admin` | `AdminSidebar` |
+| `ProductCard` | `ProductCard` |
+| `StatCard` | `AdminStatCard` |
+| `icon/search`, `icon/bell`… | `AppIcon name="…"`. Khác tên: `icon/arrow` → `arrow-right`, `icon/back` → `arrow-left`, `icon/chevron` → `chevron-right` |
+| `illustration/*` | `GiftIllustration name="…"` |
+| `mascot/gigi-*` | `GigiMascot variant="…"` |
+| `icon/<mã>` (vd. `icon/a17547ab`) | Không dùng, không màn nào trong Figma dùng tới. Loại nhỏ (≤ 24px) là bản sao icon nét → dùng `AppIcon`. Loại lớn là bản chụp đồ hoạ đã có trong code: vòng quay → `LuckySpinSvgWheel`, ảnh sản phẩm → `GiftIllustration` |
+
 ---
 
 ## 3. Component Chung (`@/components/ui`)
 
+Ảnh dưới mỗi mục được chụp từ chính component trong code, nên đúng với giao diện thật.
+
 ### 3.1. `Button`: nút bấm
+
+<img src="./assets/components/button.png" alt="Button" width="865">
 
 | Prop | Giá trị | Ghi chú |
 |---|---|---|
-| `variant` | `primary` · `secondary` · `accent` · `outline` · `ghost` · `danger` | Mặc định `secondary` |
+| `variant` | `primary` · `secondary` · `accent` · `amber` · `dark` · `outline` · `ghost` · `danger` | Mặc định `secondary` |
 | `size` | `sm` · `md` · `lg` | Mặc định `md` |
 | `isLoading`, `loadingText` | | Hiện spinner và khoá nút |
 | `leftIcon`, `rightIcon` | ReactNode | |
@@ -78,9 +99,13 @@ import { AppIcon, PlusIcon } from '@/components/icons';
 ```
 
 - `primary`: hành động chính, mỗi khu vực chỉ nên có 1 nút này.
+- `amber`: hành động liên quan tới xu, phần thưởng.
+- `dark`: hành động nổi bật đặt trên nền sáng hoặc ảnh (ví dụ banner).
 - `danger`: xoá hoặc thao tác không hoàn tác được.
 
 ### 3.2. `IconButton`: nút chỉ có icon
+
+<img src="./assets/components/icon-button.png" alt="IconButton" width="485">
 
 ```tsx
 <IconButton icon="trash" label="Xoá" variant="danger" size="sm" onClick={onDelete} />
@@ -90,6 +115,8 @@ import { AppIcon, PlusIcon } from '@/components/icons';
 
 ### 3.3. `BackButton`: nút quay lại
 
+<img src="./assets/components/back-button.png" alt="BackButton" width="154">
+
 ```tsx
 <BackButton label="Quay lại" fallbackHref="/vi-xu" />
 ```
@@ -97,6 +124,8 @@ import { AppIcon, PlusIcon } from '@/components/icons';
 Quay lại trang trước. Nếu không có lịch sử thì chuyển tới `fallbackHref`.
 
 ### 3.4. `Badge`: nhãn trạng thái
+
+<img src="./assets/components/badge.png" alt="Badge" width="687">
 
 ```tsx
 <Badge variant="success">Hoạt động</Badge>
@@ -113,12 +142,16 @@ Quay lại trang trước. Nếu không có lịch sử thì chuyển tới `fal
 
 ### 3.5. `CoinBadge`, `InitialsAvatar`
 
+<img src="./assets/components/coin-badge-avatar.png" alt="CoinBadge và InitialsAvatar" width="432">
+
 ```tsx
 <CoinBadge amount={1200} size="md" showPlus href="/vi-xu" />
 <InitialsAvatar initials="TD" size="md" />
 ```
 
 ### 3.6. `Modal`: mọi popup
+
+<img src="./assets/components/modal.png" alt="Modal" width="640">
 
 | Prop | Ghi chú |
 |---|---|
@@ -152,6 +185,8 @@ Modal đã có sẵn hiệu ứng mở, khoá cuộn trang nền và đóng bằ
 
 ### 3.7. `Select`: ô chọn
 
+<img src="./assets/components/select.png" alt="Select" width="439">
+
 Thay cho `<select>` gốc: danh sách xổ xuống có hiệu ứng và dấu ✓, dùng được bằng bàn phím (mũi tên, Esc).
 
 | Prop | Ghi chú |
@@ -177,6 +212,8 @@ const STATUS_OPTIONS = [
 
 ### 3.8. `DatePicker`: ô chọn ngày
 
+<img src="./assets/components/date-picker.png" alt="DatePicker" width="400">
+
 Thay cho `<input type="date">` gốc: lịch theo tháng, chọn nhanh tháng và năm, nút "Hôm nay" và "Xoá".
 
 | Prop | Ghi chú |
@@ -193,6 +230,8 @@ Thay cho `<input type="date">` gốc: lịch theo tháng, chọn nhanh tháng v�
 ```
 
 ### 3.9. `toast`: thông báo nổi
+
+<img src="./assets/components/toast.png" alt="toast" width="520">
 
 Gọi trực tiếp ở bất cứ đâu, không cần state:
 
@@ -217,6 +256,8 @@ toast.dismiss(id);
 
 ### 3.10. `InlineAlert`: thông báo ngay trong trang
 
+<img src="./assets/components/inline-alert.png" alt="InlineAlert" width="512">
+
 Dùng khi lỗi cần nằm cố định trong trang, ví dụ lỗi tải danh sách hoặc lỗi chung của form:
 
 ```tsx
@@ -231,6 +272,8 @@ Dùng khi lỗi cần nằm cố định trong trang, ví dụ lỗi tải danh 
 
 ### 3.11. `EmptyState`: trạng thái trống
 
+<img src="./assets/components/empty-state.png" alt="EmptyState" width="448">
+
 ```tsx
 <EmptyState
   title="Chưa có người nhận"
@@ -243,6 +286,8 @@ Dùng khi lỗi cần nằm cố định trong trang, ví dụ lỗi tải danh 
 
 ### 3.12. `SearchInput`: ô tìm kiếm (trang người dùng)
 
+<img src="./assets/components/search-input.png" alt="SearchInput" width="512">
+
 ```tsx
 <SearchInput value={query} placeholder="Tìm quà..." onChange={(e) => setQuery(e.target.value)} />
 ```
@@ -250,6 +295,8 @@ Dùng khi lỗi cần nằm cố định trong trang, ví dụ lỗi tải danh 
 Trong Admin thì dùng `AdminSearchInput` (mục 4.2).
 
 ### 3.13. `BrandLoadingScreen`: màn chờ toàn trang
+
+<img src="./assets/components/brand-loading.png" alt="BrandLoadingScreen" width="420">
 
 ```tsx
 <BrandLoadingScreen tone="client" message="Đang tải dữ liệu" />
@@ -259,7 +306,65 @@ Có logo GiftMatch, vòng tròn tự điền và chấm nhảy. `tone`: `client`
 
 ### 3.14. `ProductCard`: thẻ sản phẩm gợi ý
 
+<img src="./assets/components/product-card.png" alt="ProductCard" width="608">
+
 Thẻ quà ở trang người dùng: ảnh, giá, điểm phù hợp, giảm giá, yêu thích. Xem đủ props trong `src/components/ui/ProductCard.tsx`.
+
+### 3.15. `Chip`: viên lọc và nhãn
+
+<img src="./assets/components/chip.png" alt="Chip" width="692">
+
+Có `onClick` thì là nút bật/tắt (dùng cho bộ lọc), không có thì là nhãn tĩnh.
+
+```tsx
+{OCCASIONS.map((item) => (
+  <Chip
+    key={item.value}
+    isSelected={occasion === item.value}
+    onClick={() => setOccasion(item.value)}
+  >
+    {item.label}
+  </Chip>
+))}
+
+<Chip tone="amber">Bán chạy</Chip>
+```
+
+| Prop | Ghi chú |
+|---|---|
+| `tone` | `default` · `neutral` · `amber` · `coral` · `navy` · `muted`. Mặc định `default` (nền trắng, có viền) |
+| `isSelected` | Chip đang chọn (nền đen, chữ trắng), tự gắn `aria-pressed` |
+| `icon` | Icon nhỏ đứng trước chữ |
+
+Nhãn trạng thái nhỏ trong bảng (Hoạt động, Lỗi…) vẫn dùng `Badge`.
+
+### 3.16. `TextField`: ô nhập có nhãn
+
+<img src="./assets/components/text-field.png" alt="TextField" width="1000">
+
+```tsx
+<TextField
+  id="recipient-name"
+  label="Tên người nhận"
+  required
+  value={name}
+  placeholder="VD: Mẹ"
+  helperText="Tên này chỉ mình bạn thấy."
+  error={errors.name}
+  onChange={(e) => setName(e.target.value)}
+/>
+```
+
+| Prop | Ghi chú |
+|---|---|
+| `id`, `label` | Bắt buộc. Nhãn gắn với ô nhập để trình đọc màn hình đọc được |
+| `helperText` | Gợi ý dưới ô, bị thay bằng `error` khi có lỗi |
+| `error` | Viền đỏ, chữ đỏ, tự gắn `aria-invalid` |
+| `type` | `text` · `email` · `password` · `tel` · `url` · `number` · `search` |
+| `leftIcon` | Icon trong ô, ví dụ `<AppIcon name="mail" size={18} />` |
+| `value`, `onChange`, `onBlur`, `name`, `placeholder`, `autoComplete`, `disabled`, `required` | Như `input` thường |
+
+Form trong Admin vẫn dùng `AdminFormField` + `ADMIN_INPUT_CLASS` (mục 4.5).
 
 ---
 
@@ -303,6 +408,8 @@ import { Button, Select } from '@/components/ui';
 - `AdminSearchInput` có sẵn nút ✕ để xoá từ khoá.
 
 ### 4.3. Thẻ KPI
+
+<img src="./assets/components/admin-stat-card.png" alt="AdminStatCard" width="1125">
 
 ```tsx
 <AdminStatGrid>
@@ -475,18 +582,89 @@ import { Select } from '@/components/ui';
 
 ## 5. Icon (`@/components/icons`)
 
-```tsx
-import { AppIcon, PlusIcon, GigiMascot } from '@/components/icons';
+Tìm icon trong các bảng dưới, chép **tên** in dưới ảnh rồi dùng theo mẫu của nhóm đó. Không tải file SVG về dán thẳng vào code: mọi icon đều đã có sẵn trong component.
 
-<AppIcon name="trash" size={16} />
-<PlusIcon size={16} />
-<GigiMascot variant="happy" size={80} />
+| Nhóm | Component | Dùng cho |
+|---|---|---|
+| Icon nét (62) | `AppIcon` | Nút, menu, ô nhập, trạng thái. Màu theo màu chữ |
+| Icon tính năng (17) | `FeatureIcon` | Thẻ tính năng, màn giới thiệu. Nhiều màu, không đổi màu được |
+| Mascot GiGi (7) | `GigiMascot` | Trạng thái trống, chờ, thông báo, logo thu nhỏ |
+| Hình minh hoạ quà (8) | `GiftIllustration` | Ảnh thay thế khi sản phẩm chưa có ảnh |
+
+### 5.1. Icon nét: `AppIcon`
+
+```tsx
+import { AppIcon } from '@/components/icons';
+
+<AppIcon name="search" size={20} className="text-gm-ink-muted" />
 ```
 
-- `AppIcon`: icon nét, chọn bằng `name` (`check`, `x`, `alert`, `info`, `trash`, `edit`, `search`, `coin`, `bell`, `lock`, `chevron-down`…). Xem đủ danh sách ở `AppIconName` trong `src/components/icons/AppIcon.tsx`.
-- Một số icon có tên riêng cho tiện: `PlusIcon`, `CloseIcon`, `RefreshIcon`, `SearchIcon`, `CheckIcon`, `ChevronDownIcon`, `TrashIcon`…
-- `GigiMascot`: mascot GiGi, `variant` gồm `mark` · `default` · `happy` · `thinking` · `reminder` · `empty` · `coin`.
-- **Không cài thêm thư viện icon** (lucide, heroicons…). Thiếu icon thì bổ sung vào `AppIcon.tsx`.
+- `size` mặc định 20, `strokeWidth` mặc định 2. Đổi màu bằng class `text-*`.
+- Một số icon có tên riêng cho tiện: `PlusIcon`, `CloseIcon` (= `x`), `RefreshIcon`, `SearchIcon`, `CheckIcon`, `ChevronDownIcon`, `TrashIcon`…
+- Tên khác Figma: `icon/arrow` → `arrow-right`, `icon/back` → `arrow-left`, `icon/chevron` → `chevron-right`.
+
+|   |   |   |   |   |   |   |   |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="./assets/icons/line/alert.svg" width="48" alt="alert"><br>`alert` | <img src="./assets/icons/line/arrow-left.svg" width="48" alt="arrow-left"><br>`arrow-left` | <img src="./assets/icons/line/arrow-right.svg" width="48" alt="arrow-right"><br>`arrow-right` | <img src="./assets/icons/line/bag.svg" width="48" alt="bag"><br>`bag` | <img src="./assets/icons/line/bell.svg" width="48" alt="bell"><br>`bell` | <img src="./assets/icons/line/calendar.svg" width="48" alt="calendar"><br>`calendar` | <img src="./assets/icons/line/chart.svg" width="48" alt="chart"><br>`chart` | <img src="./assets/icons/line/chat.svg" width="48" alt="chat"><br>`chat` |
+| <img src="./assets/icons/line/check.svg" width="48" alt="check"><br>`check` | <img src="./assets/icons/line/chevron-down.svg" width="48" alt="chevron-down"><br>`chevron-down` | <img src="./assets/icons/line/chevron-left.svg" width="48" alt="chevron-left"><br>`chevron-left` | <img src="./assets/icons/line/chevron-right.svg" width="48" alt="chevron-right"><br>`chevron-right` | <img src="./assets/icons/line/clock.svg" width="48" alt="clock"><br>`clock` | <img src="./assets/icons/line/coin.svg" width="48" alt="coin"><br>`coin` | <img src="./assets/icons/line/compare.svg" width="48" alt="compare"><br>`compare` | <img src="./assets/icons/line/copy.svg" width="48" alt="copy"><br>`copy` |
+| <img src="./assets/icons/line/crown.svg" width="48" alt="crown"><br>`crown` | <img src="./assets/icons/line/edit.svg" width="48" alt="edit"><br>`edit` | <img src="./assets/icons/line/eye.svg" width="48" alt="eye"><br>`eye` | <img src="./assets/icons/line/eye-off.svg" width="48" alt="eye-off"><br>`eye-off` | <img src="./assets/icons/line/file-text.svg" width="48" alt="file-text"><br>`file-text` | <img src="./assets/icons/line/filter.svg" width="48" alt="filter"><br>`filter` | <img src="./assets/icons/line/fire.svg" width="48" alt="fire"><br>`fire` | <img src="./assets/icons/line/gift.svg" width="48" alt="gift"><br>`gift` |
+| <img src="./assets/icons/line/globe.svg" width="48" alt="globe"><br>`globe` | <img src="./assets/icons/line/heart.svg" width="48" alt="heart"><br>`heart` | <img src="./assets/icons/line/history.svg" width="48" alt="history"><br>`history` | <img src="./assets/icons/line/home.svg" width="48" alt="home"><br>`home` | <img src="./assets/icons/line/image.svg" width="48" alt="image"><br>`image` | <img src="./assets/icons/line/info.svg" width="48" alt="info"><br>`info` | <img src="./assets/icons/line/link.svg" width="48" alt="link"><br>`link` | <img src="./assets/icons/line/list.svg" width="48" alt="list"><br>`list` |
+| <img src="./assets/icons/line/lock.svg" width="48" alt="lock"><br>`lock` | <img src="./assets/icons/line/logout.svg" width="48" alt="logout"><br>`logout` | <img src="./assets/icons/line/mail.svg" width="48" alt="mail"><br>`mail` | <img src="./assets/icons/line/map-pin.svg" width="48" alt="map-pin"><br>`map-pin` | <img src="./assets/icons/line/minus.svg" width="48" alt="minus"><br>`minus` | <img src="./assets/icons/line/moon.svg" width="48" alt="moon"><br>`moon` | <img src="./assets/icons/line/package.svg" width="48" alt="package"><br>`package` | <img src="./assets/icons/line/phone.svg" width="48" alt="phone"><br>`phone` |
+| <img src="./assets/icons/line/play.svg" width="48" alt="play"><br>`play` | <img src="./assets/icons/line/plus.svg" width="48" alt="plus"><br>`plus` | <img src="./assets/icons/line/power.svg" width="48" alt="power"><br>`power` | <img src="./assets/icons/line/qr.svg" width="48" alt="qr"><br>`qr` | <img src="./assets/icons/line/refresh.svg" width="48" alt="refresh"><br>`refresh` | <img src="./assets/icons/line/search.svg" width="48" alt="search"><br>`search` | <img src="./assets/icons/line/settings.svg" width="48" alt="settings"><br>`settings` | <img src="./assets/icons/line/share.svg" width="48" alt="share"><br>`share` |
+| <img src="./assets/icons/line/sort.svg" width="48" alt="sort"><br>`sort` | <img src="./assets/icons/line/sparkle.svg" width="48" alt="sparkle"><br>`sparkle` | <img src="./assets/icons/line/star.svg" width="48" alt="star"><br>`star` | <img src="./assets/icons/line/tag.svg" width="48" alt="tag"><br>`tag` | <img src="./assets/icons/line/target.svg" width="48" alt="target"><br>`target` | <img src="./assets/icons/line/trash.svg" width="48" alt="trash"><br>`trash` | <img src="./assets/icons/line/truck.svg" width="48" alt="truck"><br>`truck` | <img src="./assets/icons/line/upload.svg" width="48" alt="upload"><br>`upload` |
+| <img src="./assets/icons/line/user.svg" width="48" alt="user"><br>`user` | <img src="./assets/icons/line/users.svg" width="48" alt="users"><br>`users` | <img src="./assets/icons/line/wallet.svg" width="48" alt="wallet"><br>`wallet` | <img src="./assets/icons/line/wheel.svg" width="48" alt="wheel"><br>`wheel` | <img src="./assets/icons/line/wifi-off.svg" width="48" alt="wifi-off"><br>`wifi-off` | <img src="./assets/icons/line/x.svg" width="48" alt="x"><br>`x` |  |  |
+
+### 5.2. Icon tính năng: `FeatureIcon`
+
+```tsx
+import { FeatureIcon } from '@/components/icons';
+
+<FeatureIcon name="lucky-spin" size={48} />
+```
+
+`size` mặc định 48.
+
+|   |   |   |   |   |   |   |   |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="./assets/icons/feature/calendar.svg" width="72" alt="calendar"><br>`calendar` | <img src="./assets/icons/feature/cart.svg" width="72" alt="cart"><br>`cart` | <img src="./assets/icons/feature/coin.svg" width="72" alt="coin"><br>`coin` | <img src="./assets/icons/feature/delivery.svg" width="72" alt="delivery"><br>`delivery` | <img src="./assets/icons/feature/fate.svg" width="72" alt="fate"><br>`fate` | <img src="./assets/icons/feature/gift-card.svg" width="72" alt="gift-card"><br>`gift-card` | <img src="./assets/icons/feature/gift.svg" width="72" alt="gift"><br>`gift` | <img src="./assets/icons/feature/lucky-spin.svg" width="72" alt="lucky-spin"><br>`lucky-spin` |
+| <img src="./assets/icons/feature/meaning.svg" width="72" alt="meaning"><br>`meaning` | <img src="./assets/icons/feature/people.svg" width="72" alt="people"><br>`people` | <img src="./assets/icons/feature/price-scan.svg" width="72" alt="price-scan"><br>`price-scan` | <img src="./assets/icons/feature/profile.svg" width="72" alt="profile"><br>`profile` | <img src="./assets/icons/feature/reminder.svg" width="72" alt="reminder"><br>`reminder` | <img src="./assets/icons/feature/streak.svg" width="72" alt="streak"><br>`streak` | <img src="./assets/icons/feature/swipe.svg" width="72" alt="swipe"><br>`swipe` | <img src="./assets/icons/feature/video.svg" width="72" alt="video"><br>`video` |
+| <img src="./assets/icons/feature/wishlist.svg" width="72" alt="wishlist"><br>`wishlist` |  |  |  |  |  |  |  |
+
+### 5.3. Mascot GiGi: `GigiMascot`
+
+```tsx
+import { GigiMascot } from '@/components/icons';
+
+<GigiMascot variant="empty" size={120} alt="Chưa có người nhận" />
+```
+
+`size` mặc định 120. `mark` là logo thu nhỏ, đặt cạnh chữ GiftMatch (có sẵn bản rút gọn `<GigiMark />`).
+
+|   |   |   |   |
+|:---:|:---:|:---:|:---:|
+| <img src="./assets/mascot/mark.svg" width="112" alt="mark"><br>`mark` | <img src="./assets/mascot/default.svg" width="112" alt="default"><br>`default` | <img src="./assets/mascot/happy.svg" width="112" alt="happy"><br>`happy` | <img src="./assets/mascot/thinking.svg" width="112" alt="thinking"><br>`thinking` |
+| <img src="./assets/mascot/reminder.svg" width="112" alt="reminder"><br>`reminder` | <img src="./assets/mascot/empty.svg" width="112" alt="empty"><br>`empty` | <img src="./assets/mascot/coin.svg" width="112" alt="coin"><br>`coin` |  |
+
+### 5.4. Hình minh hoạ quà: `GiftIllustration`
+
+```tsx
+import { GiftIllustration } from '@/components/icons';
+
+<GiftIllustration name="tea" size={96} />
+```
+
+`size` mặc định 120. Mặc định chỉ để trang trí, truyền `alt` nếu hình mang nội dung.
+
+|   |   |   |   |
+|:---:|:---:|:---:|:---:|
+| <img src="./assets/illustration/book.svg" width="112" alt="book"><br>`book` | <img src="./assets/illustration/box.svg" width="112" alt="box"><br>`box` | <img src="./assets/illustration/candle.svg" width="112" alt="candle"><br>`candle` | <img src="./assets/illustration/clock.svg" width="112" alt="clock"><br>`clock` |
+| <img src="./assets/illustration/plant.svg" width="112" alt="plant"><br>`plant` | <img src="./assets/illustration/scarf.svg" width="112" alt="scarf"><br>`scarf` | <img src="./assets/illustration/tea.svg" width="112" alt="tea"><br>`tea` | <img src="./assets/illustration/vase.svg" width="112" alt="vase"><br>`vase` |
+
+### 5.5. Thêm icon mới
+
+- **Không cài thêm thư viện icon** (lucide, heroicons…).
+- Thiếu icon nét: lấy SVG từ Figma (khung 24×24, nét 2px), thêm tên vào `AppIconName` và hình vào `lineIconMap` trong `src/components/icons/AppIcon.tsx`.
+- Thêm ảnh xem trước vào `docs/assets/icons/line/` (chép một file có sẵn rồi thay phần `<path>`) và thêm một ô vào bảng 5.1 để cả team thấy.
 
 ---
 
