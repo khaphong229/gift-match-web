@@ -16,8 +16,14 @@ const TONE_CLASSES: Record<AdminStatTone, { card: string; value: string }> = {
  * @param props - Các `AdminStatCard`.
  * @returns Lưới thẻ chỉ số.
  */
-export const AdminStatGrid = (props: { children: React.ReactNode }) => (
-  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">{props.children}</div>
+export const AdminStatGrid = (props: { children: React.ReactNode; columns?: 3 | 4 }) => (
+  <div
+    className={`grid grid-cols-1 gap-3.5 sm:grid-cols-2 ${
+      props.columns === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+    }`}
+  >
+    {props.children}
+  </div>
 );
 
 /**

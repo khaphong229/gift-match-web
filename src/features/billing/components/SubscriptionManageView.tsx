@@ -5,8 +5,7 @@
  * tái sử dụng toàn bộ nội dung từ `SubscriptionManageContent`.
  */
 
-import Link from 'next/link';
-import { ArrowLeftIcon } from '@/components/icons';
+import { BackButton } from '@/components/ui';
 import {
   CLIENT_BILLING_CONTAINER_CLASS,
   CLIENT_BILLING_EYEBROW_CLASS,
@@ -15,23 +14,17 @@ import {
 import { SubscriptionManageContent } from './SubscriptionManageModal';
 
 /**
- * Hiển thị trang quản lý gói thành viên hiện tại, gia hạn chủ động qua QR payOS và lịch sử thanh toán.
+ * Renders the standalone subscription management, payOS QR renewal, and payment history screen.
  *
- * @returns Phần tử giao diện Quản lý gói & gia hạn.
+ * @returns Subscription management page view.
  */
 export const SubscriptionManageView = () => (
   <div className={CLIENT_BILLING_CONTAINER_CLASS}>
-    <Link
-      href="/tai-khoan"
-      className="inline-flex h-10 items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white pr-4 pl-3 text-sm font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
-    >
-      <ArrowLeftIcon size={18} />
-      <span>Quay lại · Tài khoản</span>
-    </Link>
+    <BackButton fallbackHref="/tai-khoan" label="Quay lại · Tài khoản" />
 
     <div>
-      <span className={CLIENT_BILLING_EYEBROW_CLASS}>TÀI KHOẢN</span>
-      <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Quản lý gói & gia hạn</h1>
+      <span className={CLIENT_BILLING_EYEBROW_CLASS}>Tài khoản</span>
+      <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Quản lý gói &amp; gia hạn</h1>
     </div>
 
     <SubscriptionManageContent />

@@ -11,19 +11,21 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { ADMIN_INPUT_CLASS, AdminFormField, AdminFormSection } from '@/components/admin';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, Modal, Toast } from '@/components/ui';
+import { Badge, Button, CoinBadge, InlineAlert, Modal } from '@/components/ui';
 import type {
   AdminConfirmManualTransferInput,
   AdminManualTransferInfoDto,
   AdminWithdrawalItemDto,
 } from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
 import { trimToUndefined } from '@/features/admin-billing/utils/adminFormParsers';
+import { formatAdminUserLabel } from '@/features/admin-billing/utils/adminUserLabel';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
-import { formatAdminUserLabel } from './shared/AdminTableLayout';
 
 const ALLOWED_BILL_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_BILL_SIZE_BYTES = 10 * 1024 * 1024;
+const MANUAL_TRANSFER_FORM_ID = 'admin-manual-transfer-form';
 
 /**
  * Renders the VietQR image and decrypted beneficiary transfer info card inside `AdminManualTransferModal`.
@@ -36,8 +38,8 @@ const ManualTransferVietQrPanel = (props: {
   copiedField: 'account' | 'content' | null;
   onCopy: (field: 'account' | 'content', value: string) => void;
 }) => (
-  <div className="grid grid-cols-1 gap-4 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 md:grid-cols-[220px_minmax(0,1fr)]">
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-[#ECE6DA] bg-white p-3">
+  <div className="grid grid-cols-1 gap-4 rounded-gm-tile border border-gm-outline bg-gm-canvas p-4 md:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="flex flex-col items-center justify-center rounded-gm-tile border border-gm-outline bg-gm-surface p-3">
       <Image
         src={props.info.vietQrImageUrl}
         alt="Mã VietQR chuyển khoản thủ công"
@@ -47,41 +49,39 @@ const ManualTransferVietQrPanel = (props: {
         className="h-52 w-52 rounded-xl object-contain"
       />
       <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-        <span className="text-[11px] font-semibold text-[#7D828A]">Phương thức chuyển khoản:</span>
+        <span className="text-xs font-medium text-gm-ink-muted">Phương thức chuyển khoản:</span>
         <Badge variant="primary">{props.info.payoutMethodLabel || 'Thủ công'}</Badge>
       </div>
     </div>
 
     <div className="flex min-w-0 flex-col justify-between gap-3">
-      <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#ECE6DA] bg-white p-3">
+      <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-gm-outline bg-gm-surface p-3">
         <div>
-          <p className="text-[11px] font-semibold text-[#7D828A]">Số xu rút</p>
+          <p className="text-xs font-medium text-gm-ink-muted">Số xu rút</p>
           <div className="mt-1">
             <CoinBadge amount={props.info.coinAmount} size="sm" />
           </div>
         </div>
         <div>
-          <p className="text-[11px] font-semibold text-[#7D828A]">Thực nhận VND</p>
-          <p className="mt-1 text-base font-black text-[#EF6B5B]">
+          <p className="text-xs font-medium text-gm-ink-muted">Thực nhận VND</p>
+          <p className="mt-1 text-base font-bold text-gm-primary tabular-nums">
             {formatCurrencyVnd(props.info.netVnd)}
           </p>
         </div>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-[#ECE6DA] bg-white p-3">
+      <div className="space-y-2 rounded-xl border border-gm-outline bg-gm-surface p-3 text-xs">
         <div className="flex items-start justify-between gap-2">
-          <span className="font-semibold text-[#7D828A]">Tài khoản thụ hưởng</span>
-          <span className="text-right font-bold text-[#23272D]">
+          <span className="font-medium text-gm-ink-muted">Tài khoản thụ hưởng</span>
+          <span className="text-right font-semibold text-gm-ink">
             {props.info.bankName} (BIN: {props.info.bankBIN})
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-2">
+        <div className="flex items-center justify-between gap-2 border-t border-gm-outline pt-2">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-[#7D828A]">Số tài khoản</p>
-            <p className="font-mono text-sm font-black text-[#23272D]">
-              {props.info.accountNumber}
-            </p>
+            <p className="text-xs font-medium text-gm-ink-muted">Số tài khoản</p>
+            <p className="font-mono text-sm font-bold text-gm-ink">{props.info.accountNumber}</p>
           </div>
           <Button
             type="button"
@@ -98,15 +98,15 @@ const ManualTransferVietQrPanel = (props: {
           </Button>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-2">
-          <span className="font-semibold text-[#7D828A]">Chủ tài khoản</span>
-          <span className="text-right font-extrabold text-[#23272D]">{props.info.accountName}</span>
+        <div className="flex items-center justify-between gap-2 border-t border-gm-outline pt-2">
+          <span className="font-medium text-gm-ink-muted">Chủ tài khoản</span>
+          <span className="text-right font-semibold text-gm-ink">{props.info.accountName}</span>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-2">
+        <div className="flex items-center justify-between gap-2 border-t border-gm-outline pt-2">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-[#7D828A]">Nội dung chuyển khoản</p>
-            <p className="truncate font-mono text-xs font-bold text-[#23272D]">
+            <p className="text-xs font-medium text-gm-ink-muted">Nội dung chuyển khoản</p>
+            <p className="truncate font-mono text-xs font-semibold text-gm-ink">
               {props.info.transferContent}
             </p>
           </div>
@@ -142,22 +142,19 @@ const ManualTransferBillUploadBox = (props: {
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onClearFile: () => void;
 }) => (
-  <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
+  <div className="rounded-gm-tile border border-gm-outline bg-gm-canvas p-4">
     <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-      <label htmlFor="wd-manual-bill-input" className="text-xs font-extrabold text-[#23272D]">
-        Hình ảnh bill đã chuyển khoản (bắt buộc) *
+      <label htmlFor="wd-manual-bill-input" className="text-xs font-semibold text-gm-ink">
+        Hình ảnh bill đã chuyển khoản (bắt buộc)
+        <span className="ml-0.5 text-gm-error">*</span>
       </label>
       {props.billFile && (
-        <button
-          type="button"
-          onClick={props.onClearFile}
-          className="cursor-pointer text-[11px] font-bold text-[#EF6B5B] underline-offset-2 hover:underline"
-        >
+        <Button variant="ghost" size="sm" onClick={props.onClearFile}>
           Chọn ảnh khác
-        </button>
+        </Button>
       )}
     </div>
-    <p className="mb-3 text-[11px] text-[#7D828A]">
+    <p className="mb-3 text-xs text-gm-ink-muted">
       Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB. Ảnh bill chỉ lưu trữ và hiển thị ở Admin.
     </p>
 
@@ -167,12 +164,12 @@ const ManualTransferBillUploadBox = (props: {
       type="file"
       accept="image/jpeg,image/png,image/webp"
       onChange={props.onFileChange}
-      className="block w-full cursor-pointer rounded-xl border border-dashed border-[#EF6B5B]/45 bg-white px-3 py-2.5 text-xs font-semibold text-[#23272D] file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-[#FDE8E1] file:px-3 file:py-1 file:text-xs file:font-bold file:text-[#EF6B5B] hover:border-[#EF6B5B]"
+      className="block w-full cursor-pointer rounded-xl border border-dashed border-gm-primary/45 bg-gm-surface px-3 py-2.5 text-xs font-semibold text-gm-ink file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-gm-primary-soft file:px-3 file:py-1 file:text-xs file:font-semibold file:text-gm-primary-ink hover:border-gm-primary"
     />
 
     {props.billPreviewUrl && props.billFile && (
-      <div className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-[#ECE6DA] bg-white p-3">
-        <div className="flex w-full items-center justify-between gap-2 text-[11px] font-semibold text-[#7D828A]">
+      <div className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-gm-outline bg-gm-surface p-3">
+        <div className="flex w-full items-center justify-between gap-2 text-xs font-medium text-gm-ink-muted">
           <span className="truncate">{props.billFile.name}</span>
           <span className="shrink-0">{Math.max(1, Math.round(props.billFile.size / 1024))} KB</span>
         </div>
@@ -182,7 +179,7 @@ const ManualTransferBillUploadBox = (props: {
           width={360}
           height={240}
           unoptimized
-          className="max-h-60 w-auto rounded-lg border border-[#ECE6DA] object-contain"
+          className="max-h-60 w-auto rounded-lg border border-gm-outline object-contain"
         />
       </div>
     )}
@@ -313,50 +310,74 @@ export const AdminManualTransferModal = (props: {
     <Modal
       isOpen
       size="lg"
+      closeOnBackdrop={!props.isSubmitting}
       onClose={props.onClose}
       title="Chuyển tiền thủ công (VietQR)"
       subtitle={subtitleLabel}
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={props.onClose}
+            disabled={props.isSubmitting}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            form={MANUAL_TRANSFER_FORM_ID}
+            variant="primary"
+            size="sm"
+            isLoading={props.isSubmitting}
+            disabled={!props.manualInfo || !billFile || props.isLoadingInfo}
+            leftIcon={<AppIcon name="upload" size={15} />}
+          >
+            Xác nhận đã thanh toán
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs" noValidate>
-        <Toast
-          isOpen={activeError !== null}
-          variant="error"
-          title="Thao tác không thành công"
-          message={activeError ?? ''}
-          onClose={() => {
-            setValidationError(null);
-            props.onDismissError?.();
-          }}
-        />
+      <form
+        id={MANUAL_TRANSFER_FORM_ID}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {activeError && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={activeError}
+            onClose={() => {
+              setValidationError(null);
+              props.onDismissError?.();
+            }}
+          />
+        )}
 
         {props.isLoadingInfo && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-4 py-10 text-center">
-            <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#EF6B5B] border-t-transparent" />
-            <p className="text-xs font-semibold text-[#7D828A]">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-gm-tile border border-gm-outline bg-gm-canvas px-4 py-10 text-center">
+            <span className="h-7 w-7 animate-spin rounded-full border-2 border-gm-primary border-t-transparent" />
+            <p className="text-xs font-semibold text-gm-ink-muted">
               Đang lấy thông tin tài khoản và tạo mã VietQR...
             </p>
           </div>
         )}
 
         {!props.isLoadingInfo && props.infoError && (
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#F3C5BF] bg-[#FEF4F2] p-4">
-            <p className="font-bold text-[#B42318]">{props.infoError}</p>
-            <div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                leftIcon={<AppIcon name="refresh" size={14} />}
-                onClick={() => {
-                  if (props.order) {
-                    props.onRetryLoadInfo(props.order.id);
-                  }
-                }}
-              >
-                Tải lại
-              </Button>
-            </div>
-          </div>
+          <InlineAlert
+            variant="error"
+            title="Không thể tải thông tin chuyển khoản"
+            message={props.infoError}
+            actionLabel="Tải lại"
+            onActionClick={() => {
+              if (props.order) {
+                props.onRetryLoadInfo(props.order.id);
+              }
+            }}
+          />
         )}
 
         {!props.isLoadingInfo && props.manualInfo && (
@@ -377,11 +398,8 @@ export const AdminManualTransferModal = (props: {
           onClearFile={handleClearBillFile}
         />
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="wd-manual-ref" className="mb-1 block text-xs font-bold text-[#23272D]">
-              Mã giao dịch / tham chiếu ngân hàng (tùy chọn)
-            </label>
+        <AdminFormSection title="Thông tin đối soát">
+          <AdminFormField id="wd-manual-ref" label="Mã giao dịch / tham chiếu ngân hàng (tùy chọn)">
             <input
               id="wd-manual-ref"
               type="text"
@@ -390,14 +408,11 @@ export const AdminManualTransferModal = (props: {
                 setBankTransferReference(e.target.value);
               }}
               placeholder={refPlaceholder}
-              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
+              className={ADMIN_INPUT_CLASS}
             />
-          </div>
+          </AdminFormField>
 
-          <div>
-            <label htmlFor="wd-manual-note" className="mb-1 block text-xs font-bold text-[#23272D]">
-              Ghi chú
-            </label>
+          <AdminFormField id="wd-manual-note" label="Ghi chú">
             <input
               id="wd-manual-note"
               type="text"
@@ -405,32 +420,10 @@ export const AdminManualTransferModal = (props: {
               onChange={(e) => {
                 setNote(e.target.value);
               }}
-              className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
+              className={ADMIN_INPUT_CLASS}
             />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={props.onClose}
-            disabled={props.isSubmitting}
-          >
-            Hủy
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            isLoading={props.isSubmitting}
-            disabled={!props.manualInfo || !billFile || props.isLoadingInfo}
-            leftIcon={<AppIcon name="upload" size={15} />}
-          >
-            Xác nhận đã thanh toán
-          </Button>
-        </div>
+          </AdminFormField>
+        </AdminFormSection>
       </form>
     </Modal>
   );

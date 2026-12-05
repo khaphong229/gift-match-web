@@ -104,6 +104,8 @@ const FloatingTooltip = (props: { label: string; position: TooltipPosition | nul
     <span
       role="tooltip"
       style={{
+        position: 'fixed',
+        pointerEvents: 'none',
         top: props.position.top,
         left: props.position.left,
         right: props.position.right,

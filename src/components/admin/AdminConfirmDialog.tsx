@@ -15,9 +15,11 @@ import { Button, Modal } from '@/components/ui';
 export const AdminConfirmDialog = (props: {
   isOpen: boolean;
   title: string;
+  subtitle?: string;
   description?: React.ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
+  size?: 'sm' | 'md';
   tone?: 'danger' | 'default';
   icon?: AppIconName;
   isSubmitting?: boolean;
@@ -38,8 +40,9 @@ export const AdminConfirmDialog = (props: {
       isOpen={props.isOpen}
       onClose={handleCancel}
       closeOnBackdrop={!props.isSubmitting}
-      size="sm"
+      size={props.size ?? 'sm'}
       title={props.title}
+      subtitle={props.subtitle}
       footer={
         <div className="flex items-center justify-end gap-2.5">
           <Button

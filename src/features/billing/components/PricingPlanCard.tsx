@@ -3,14 +3,14 @@
 /**
  * PricingPlanCard — Thẻ hiển thị từng gói thành viên (FREE / PLUS / PRO) từ SVC-5.
  *
- * Tuân thủ thiết kế V1-Premium.html kết hợp dữ liệu thực tế từ `SubscriptionPlanDto`:
- * - Nổi bật gói đề xuất (PLUS) trên nền tím indigo (#4F5BD5) và nút CTA màu mint (#ECFDF5)
+ * Dùng surface `Card` và nút `Button` theo token hệ thống `gm-*`:
+ * - Nổi bật gói đề xuất (PLUS) bằng biến thể `Card` elevated và CTA `primary` duy nhất trên khung nhìn
  * - Hiển thị hạn mức hồ sơ người nhận, lượt quay miễn phí mỗi ngày và Gift Coin thưởng
- * - Hỗ trợ cả 2 thao tác: Nâng cấp gói trả phí (/thanh-toan?planCode=...) và Dùng thử miễn phí (Modal)
+ * - Hỗ trợ cả 2 thao tác: Nâng cấp gói trả phí và Dùng thử miễn phí (Modal)
  */
 
 import { AppIcon, CheckIcon } from '@/components/icons';
-import { Badge, CoinBadge } from '@/components/ui';
+import { Badge, Button, Card, CoinBadge } from '@/components/ui';
 import type { SubscriptionPlanDto, SubscriptionTier } from '@/features/billing/types';
 import {
   DEFAULT_SUBSCRIPTION_VAT_RATE,
@@ -19,35 +19,30 @@ import {
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 
 /**
- * Định dạng nhãn chu kỳ thanh toán dựa trên số ngày `billingCycleDays` của gói.
+ * Resolves the Vietnamese billing period suffix based on cycle days and tier.
  *
- * @param billingCycleDays - Số ngày trong một chu kỳ gói (0, 30, 365,...).
- * @param tier - Phân hạng gói hiện tại.
- * @param labels - Tập chuỗi dịch cho tháng, năm và số ngày tùy chỉnh.
- * @returns Chuỗi hậu tố chu kỳ hoặc `null` đối với gói miễn phí.
+ * @param billingCycleDays - Number of days in one billing cycle (0, 30, 365, ...).
+ * @param tier - Subscription tier of the plan.
+ * @returns Period suffix string or `null` for free plans.
  */
-const resolvePeriodLabel = (
-  billingCycleDays: number,
-  tier: SubscriptionTier,
-  labels: { month: string; year: string; customDays: string },
-): string | null => {
+const resolvePeriodLabel = (billingCycleDays: number, tier: SubscriptionTier): string | null => {
   if (tier === 'FREE' || billingCycleDays <= 0) {
     return null;
   }
   if (billingCycleDays === 30) {
-    return labels.month;
+    return '/tháng';
   }
   if (billingCycleDays === 365) {
-    return labels.year;
+    return '/năm';
   }
-  return labels.customDays;
+  return `/${billingCycleDays} ngày`;
 };
 
 /**
- * Ánh xạ phân hạng gói sang biến thể màu của `Badge`.
+ * Maps a subscription tier to its standardized `Badge` variant.
  *
- * @param tier - Phân hạng gói (`FREE` / `PLUS` / `PRO`).
- * @returns Tên biến thể màu `Badge`.
+ * @param tier - Subscription tier (`FREE` / `PLUS` / `PRO`).
+ * @returns `Badge` variant name.
  */
 const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'neutral' => {
   if (tier === 'PLUS') {
@@ -57,33 +52,22 @@ const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'neutral' 
 };
 
 /**
- * Xây dựng danh sách dòng quyền lợi hiển thị trên thẻ gói thành viên.
+ * Builds the ordered list of plan perk bullet lines for a pricing card.
  *
- * @param options - Dữ liệu gói cước và tập nhãn đa ngữ đã định dạng.
- * @returns Mảng chuỗi mô tả tính năng theo thứ tự ưu tiên.
+ * @param plan - Subscription plan DTO from backend catalog.
+ * @returns Ordered feature strings for rendering.
  */
-const buildPlanFeatureItems = (options: {
-  plan: SubscriptionPlanDto;
-  labels: {
-    recipientsUnlimited: string;
-    recipientsCount: string;
-    dailySpins: string;
-    bonusCoins: string;
-    noBonusCoins: string;
-    adFree: string;
-    adSupported: string;
-    aiDeep: string;
-    prioritySupport: string;
-  };
-}): string[] => {
-  const { features, tier } = options.plan;
+const buildPlanFeatureItems = (plan: SubscriptionPlanDto): string[] => {
+  const { features, tier } = plan;
   const isUnlimitedRecipients = features.maxRecipients < 0 || features.maxRecipients >= 9999;
   const maxRecipientsText = isUnlimitedRecipients
-    ? options.labels.recipientsUnlimited
-    : options.labels.recipientsCount;
+    ? 'Hồ sơ người nhận không giới hạn'
+    : `Tối đa ${features.maxRecipients} hồ sơ người nhận quà`;
 
   const bonusCoinsText =
-    features.bonusCoins > 0 ? options.labels.bonusCoins : options.labels.noBonusCoins;
+    features.bonusCoins > 0
+      ? `Tặng thêm ${formatCoinAmount(features.bonusCoins)} Gift Coin mỗi chu kỳ`
+      : 'Nhận Gift Coin qua nhiệm vụ hằng ngày';
   const isAdFree = typeof features.adFree === 'boolean' ? features.adFree : tier !== 'FREE';
   const hasDeepAi =
     typeof features.aiDeepInsights === 'boolean' ? features.aiDeepInsights : tier !== 'FREE';
@@ -92,60 +76,38 @@ const buildPlanFeatureItems = (options: {
 
   const items: string[] = [
     maxRecipientsText,
-    options.labels.dailySpins,
+    `${features.dailyFreeSpins} lượt Vòng quay may mắn miễn phí/ngày`,
     bonusCoinsText,
-    isAdFree ? options.labels.adFree : options.labels.adSupported,
+    isAdFree ? 'Trải nghiệm không quảng cáo' : 'Có hiển thị quảng cáo',
   ];
 
   if (hasDeepAi) {
-    items.push(options.labels.aiDeep);
+    items.push('Gợi ý AI chuyên sâu theo lịch sử tặng quà');
   }
 
   if (hasPrioritySupport) {
-    items.push(options.labels.prioritySupport);
+    items.push('Ưu tiên hỗ trợ thành viên VIP');
   }
 
   return items;
 };
 
 /**
- * Xác định chuỗi class Tailwind cho nút hành động chính trên thẻ gói.
+ * Renders the top-right floating ribbon badge on a pricing card when applicable.
  *
- * @param options - Trạng thái vô hiệu hóa và cờ gói nổi bật.
- * @returns Chuỗi class định kiểu nút bấm.
- */
-const resolvePrimaryButtonClass = (options: {
-  isDisabled: boolean;
-  isHighlighted: boolean;
-}): string => {
-  if (options.isDisabled) {
-    return 'cursor-not-allowed border-2 border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A]';
-  }
-  if (options.isHighlighted) {
-    return 'cursor-pointer border border-[#EF6B5B] bg-[#EF6B5B] text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(239,107,91,0.2)] hover:bg-[#D95D4C] active:scale-[0.98]';
-  }
-  return 'cursor-pointer border border-[#EF6B5B] bg-[#EF6B5B] text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] hover:bg-[#D95D4C] active:scale-[0.98]';
-};
-
-/**
- * Hiển thị nhãn ruy-băng góc trên bên phải của thẻ gói thành viên.
- *
- * @param props - Trạng thái gói hiện tại, gói đề xuất và phân hạng gói.
- * @returns Huy hiệu nổi hoặc `null` nếu không áp dụng.
+ * @param props - Current-plan flag, highlight flag, and plan tier.
+ * @returns Ribbon badge element or `null`.
  */
 const PlanRibbonBadge = (props: {
   isCurrentPlan: boolean;
   isHighlighted: boolean;
   tier: SubscriptionTier;
-  currentLabel: string;
-  popularLabel: string;
-  vipLabel: string;
 }) => {
   if (props.isCurrentPlan) {
     return (
       <div className="absolute -top-3.5 right-6">
-        <Badge variant="neutral" className="px-3 py-1 text-xs font-bold">
-          {props.currentLabel}
+        <Badge variant="neutral" className="px-3 py-1 text-xs font-semibold">
+          Đang dùng
         </Badge>
       </div>
     );
@@ -154,8 +116,8 @@ const PlanRibbonBadge = (props: {
   if (props.isHighlighted) {
     return (
       <div className="absolute -top-3.5 right-6">
-        <Badge variant="time" className="px-3 py-1 text-xs font-bold">
-          {props.popularLabel}
+        <Badge variant="time" className="px-3 py-1 text-xs font-semibold">
+          Phổ biến nhất
         </Badge>
       </div>
     );
@@ -164,8 +126,8 @@ const PlanRibbonBadge = (props: {
   if (props.tier === 'PRO') {
     return (
       <div className="absolute -top-3.5 right-6">
-        <Badge variant="neutral" className="px-3 py-1 text-xs font-bold">
-          {props.vipLabel}
+        <Badge variant="neutral" className="px-3 py-1 text-xs font-semibold">
+          Đặc quyền tối đa
         </Badge>
       </div>
     );
@@ -175,10 +137,10 @@ const PlanRibbonBadge = (props: {
 };
 
 /**
- * Hiển thị thẻ gói thành viên cùng danh sách quyền lợi định lượng và các nút thao tác.
+ * Renders a membership pricing card with quantitative entitlements and upgrade/trial actions.
  *
- * @param props - Cấu hình gói cước, trạng thái gói hiện tại, điều kiện dùng thử và callback hành động.
- * @returns Phần tử thẻ gói thành viên.
+ * @param props - Plan catalog item, current/highlight states, trial eligibility, and action handlers.
+ * @returns Pricing plan card element.
  */
 export const PricingPlanCard = (props: {
   plan: SubscriptionPlanDto;
@@ -191,27 +153,8 @@ export const PricingPlanCard = (props: {
   const isFreePlan = props.plan.tier === 'FREE' || props.plan.price <= 0;
   const isUpgradeDisabled = props.isCurrentPlan || isFreePlan;
   const showTrialButton = props.canStartTrial && !isUpgradeDisabled;
-
-  const periodLabel = resolvePeriodLabel(props.plan.billingCycleDays, props.plan.tier, {
-    month: '/tháng',
-    year: '/năm',
-    customDays: `/${props.plan.billingCycleDays} ngày`,
-  });
-
-  const featureItems = buildPlanFeatureItems({
-    plan: props.plan,
-    labels: {
-      recipientsUnlimited: 'Hồ sơ người nhận không giới hạn',
-      recipientsCount: `Tối đa ${props.plan.features.maxRecipients} hồ sơ người nhận quà`,
-      dailySpins: `${props.plan.features.dailyFreeSpins} lượt Vòng quay may mắn miễn phí/ngày`,
-      bonusCoins: `Tặng thêm ${formatCoinAmount(props.plan.features.bonusCoins)} Gift Coin mỗi chu kỳ`,
-      noBonusCoins: 'Nhận Gift Coin qua nhiệm vụ hằng ngày',
-      adFree: 'Trải nghiệm không quảng cáo',
-      adSupported: 'Có hiển thị quảng cáo',
-      aiDeep: 'Gợi ý AI chuyên sâu theo lịch sử tặng quà',
-      prioritySupport: 'Ưu tiên hỗ trợ thành viên VIP',
-    },
-  });
+  const periodLabel = resolvePeriodLabel(props.plan.billingCycleDays, props.plan.tier);
+  const featureItems = buildPlanFeatureItems(props.plan);
 
   let primaryCtaLabel = 'Nâng cấp gói này';
   if (props.isCurrentPlan) {
@@ -220,27 +163,17 @@ export const PricingPlanCard = (props: {
     primaryCtaLabel = 'Miễn phí';
   }
 
-  const cardSurfaceClass = props.isHighlighted
-    ? 'border border-gm-outline bg-gm-surface text-gm-ink shadow-gm-card-hover'
-    : 'border border-gm-outline bg-gm-surface text-gm-ink shadow-gm-card-sm';
-  const primaryTextClass = 'text-gm-ink';
-  const mutedTextClass = 'text-gm-ink-muted';
-  const checkIconClass = 'text-gm-primary-ink';
-  const trialButtonClass = props.isHighlighted
-    ? 'border-gm-outline bg-gm-primary-soft text-gm-primary-ink hover:bg-gm-primary-soft/80'
-    : 'border-gm-outline bg-gm-canvas text-gm-primary-ink hover:bg-gm-primary-soft';
-
   return (
-    <div
-      className={`relative flex h-full min-w-0 flex-col justify-between gap-4 rounded-gm-card-lg p-7 transition-shadow sm:p-8 lg:p-9 ${cardSurfaceClass}`}
+    <Card
+      variant={props.isHighlighted ? 'elevated' : 'default'}
+      radius="lg"
+      padding="lg"
+      className="relative flex h-full min-w-0 flex-col justify-between gap-4"
     >
       <PlanRibbonBadge
         isCurrentPlan={props.isCurrentPlan}
         isHighlighted={props.isHighlighted}
         tier={props.plan.tier}
-        currentLabel="Đang dùng"
-        popularLabel="Phổ biến nhất"
-        vipLabel="Đặc quyền tối đa"
       />
 
       <div className="flex items-center justify-between gap-2">
@@ -251,13 +184,11 @@ export const PricingPlanCard = (props: {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <h2
-          className={`text-[28px] leading-[34px] font-bold tracking-tight sm:text-[32px] sm:leading-[38px] ${primaryTextClass}`}
-        >
+        <h2 className="text-2xl font-bold tracking-tight text-gm-ink sm:text-3xl">
           {props.plan.name}
         </h2>
         {props.plan.description && (
-          <p className={`text-sm leading-relaxed font-medium ${mutedTextClass}`}>
+          <p className="text-sm leading-relaxed font-medium text-gm-ink-muted">
             {props.plan.description}
           </p>
         )}
@@ -265,19 +196,17 @@ export const PricingPlanCard = (props: {
 
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-2">
-          <span
-            className={`text-[42px] leading-[50px] font-extrabold tabular-nums sm:text-[48px] sm:leading-[56px] ${primaryTextClass}`}
-          >
+          <span className="text-3xl font-semibold tracking-tight text-gm-ink tabular-nums sm:text-4xl">
             {formatCurrencyVnd(props.plan.price)}
           </span>
           {periodLabel && (
-            <span className={`text-base font-bold sm:text-lg ${mutedTextClass}`}>
+            <span className="text-base font-semibold text-gm-ink-muted sm:text-lg">
               {periodLabel}
             </span>
           )}
         </div>
         {!isFreePlan && (
-          <span className={`text-xs font-medium sm:text-[13px] ${mutedTextClass}`}>
+          <span className="text-xs font-medium text-gm-ink-muted">
             {`Chưa gồm ${Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100)}% thuế VAT`}
           </span>
         )}
@@ -289,11 +218,9 @@ export const PricingPlanCard = (props: {
             <CheckIcon
               size={18}
               strokeWidth={2.5}
-              className={`mt-0.5 shrink-0 ${checkIconClass}`}
+              className="mt-0.5 shrink-0 text-gm-primary-ink"
             />
-            <span
-              className={`text-[15px] leading-6 font-semibold sm:text-base ${primaryTextClass}`}
-            >
+            <span className="text-sm leading-6 font-medium text-gm-ink sm:text-base">
               {featureText}
             </span>
           </li>
@@ -301,37 +228,34 @@ export const PricingPlanCard = (props: {
       </ul>
 
       <div className="mt-auto flex flex-col gap-3 pt-4">
-        <button
-          type="button"
+        <Button
+          variant={props.isHighlighted ? 'primary' : 'secondary'}
+          size="lg"
+          fullWidth
           disabled={isUpgradeDisabled}
           onClick={() => {
             if (!isUpgradeDisabled) {
               props.onUpgradePlan(props.plan);
             }
           }}
-          className={`flex h-13 w-full items-center justify-center rounded-full px-6 text-base font-bold transition-all ${resolvePrimaryButtonClass(
-            {
-              isDisabled: isUpgradeDisabled,
-              isHighlighted: props.isHighlighted,
-            },
-          )}`}
         >
           {primaryCtaLabel}
-        </button>
+        </Button>
 
         {showTrialButton && (
-          <button
-            type="button"
+          <Button
+            variant="accent"
+            size="md"
+            fullWidth
+            leftIcon={<AppIcon name="sparkle" size={16} />}
             onClick={() => {
               props.onOpenTrial(props.plan);
             }}
-            className={`inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-5 text-sm font-bold transition-colors ${trialButtonClass}`}
           >
-            <AppIcon name="sparkle" size={16} />
-            <span>Dùng thử miễn phí</span>
-          </button>
+            Dùng thử miễn phí
+          </Button>
         )}
       </div>
-    </div>
+    </Card>
   );
 };

@@ -40,14 +40,14 @@ const FlyingCoinCelebration = (props: { claimKey: string; coinsEarned: number })
       {COIN_PARTICLE_CLASSES.map((particleClass) => (
         <span
           key={particleClass}
-          className={`absolute top-0 left-0 animate-gm-coin-fly opacity-0 ${particleClass}`}
+          className={`absolute top-0 left-0 animate-gm-coin-fly opacity-0 motion-reduce:animate-none ${particleClass}`}
         >
-          <GigiCoinIcon size={22} className="drop-shadow-[0_4px_10px_rgba(242,181,68,0.75)]" />
+          <GigiCoinIcon size={22} className="drop-shadow-sm" />
         </span>
       ))}
     </div>
 
-    <span className="absolute top-3 left-16 inline-flex animate-gm-plus-rise items-center gap-1 rounded-full border border-[#F2B544] bg-[#23272D]/90 px-3 py-1 text-xs font-extrabold whitespace-nowrap text-[#F2B544] shadow-[0_8px_20px_rgba(0,0,0,0.45)]">
+    <span className="absolute top-3 left-16 inline-flex animate-gm-plus-rise items-center gap-1 rounded-full border border-gm-coin bg-gm-ink/90 px-3 py-1 text-xs font-semibold whitespace-nowrap text-gm-coin shadow-gm-modal motion-reduce:animate-none">
       <GigiCoinIcon size={15} />
       <span>{`+${formatCoinAmount(props.coinsEarned)} xu`}</span>
     </span>
@@ -78,10 +78,10 @@ const resolveMascotVariant = (options: {
 };
 
 /**
- * Resolves the SVG stroke color for the circular mascot progress ring.
+ * Resolves the SVG stroke color for the circular mascot progress ring using design tokens.
  *
  * @param options - Rewarded, eligible, and paused flags.
- * @returns CSS color string.
+ * @returns CSS token color string.
  */
 const resolveRingStroke = (options: {
   isRewarded: boolean;
@@ -89,12 +89,12 @@ const resolveRingStroke = (options: {
   isPaused: boolean;
 }): string => {
   if (options.isRewarded) {
-    return '#EF6B5B';
+    return 'var(--color-gm-primary)';
   }
   if (options.isPaused && !options.eligibleToClaim) {
-    return 'rgba(242,181,68,0.48)';
+    return 'color-mix(in srgb, var(--color-gm-coin) 48%, transparent)';
   }
-  return '#F2B544';
+  return 'var(--color-gm-coin)';
 };
 
 /**
@@ -109,9 +109,9 @@ const resolveRingTransitionClass = (isAnimating: boolean, stepMs?: number): stri
     return 'transition-none';
   }
   if (stepMs && stepMs >= 800) {
-    return 'transition-[stroke-dashoffset] duration-1000 ease-linear';
+    return 'transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none';
   }
-  return 'transition-[stroke-dashoffset] duration-150 ease-linear';
+  return 'transition-[stroke-dashoffset] duration-150 ease-linear motion-reduce:transition-none';
 };
 
 /**
@@ -154,8 +154,8 @@ export const GiftMatchMascotReward = (props: {
   );
 
   const buttonGlowClass = props.eligibleToClaim
-    ? 'shadow-[0_0_24px_rgba(242,181,68,0.85)] ring-2 ring-[#F2B544]/75'
-    : 'shadow-[0_6px_18px_rgba(0,0,0,0.45)]';
+    ? 'shadow-gm-modal ring-2 ring-gm-coin/75'
+    : 'shadow-gm-card-hover';
 
   const formattedCoins = formatCoinAmount(Math.max(0, props.coinReward));
   const ariaLabel = props.eligibleToClaim
@@ -173,7 +173,7 @@ export const GiftMatchMascotReward = (props: {
         {props.eligibleToClaim && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-1.5 animate-gm-mascot-glow rounded-full bg-[#F2B544]/40 blur-xs"
+            className="pointer-events-none absolute -inset-1.5 animate-gm-mascot-glow rounded-full bg-gm-coin/40 blur-xs motion-reduce:animate-none"
           />
         )}
 
@@ -219,8 +219,8 @@ export const GiftMatchMascotReward = (props: {
 
           <span
             className={`inline-flex items-center justify-center ${
-              props.eligibleToClaim ? 'animate-gm-mascot-ready' : ''
-            } ${props.isClaiming ? 'animate-pulse' : ''}`}
+              props.eligibleToClaim ? 'animate-gm-mascot-ready motion-reduce:animate-none' : ''
+            } ${props.isClaiming ? 'animate-pulse motion-reduce:animate-none' : ''}`}
           >
             <GigiMascot variant={mascotVariant} size={36} />
           </span>
@@ -228,7 +228,7 @@ export const GiftMatchMascotReward = (props: {
           {props.isRewarded && (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#23272D] bg-[#15803D] text-white"
+              className="absolute -right-0.5 -bottom-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-gm-ink bg-gm-success text-white"
             >
               <AppIcon name="check" size={11} strokeWidth={3} />
             </span>
@@ -251,7 +251,7 @@ export const GiftMatchMascotReward = (props: {
             event.stopPropagation();
             props.onPressMascot();
           }}
-          className="inline-flex animate-gm-mascot-ready cursor-pointer items-center gap-1 rounded-full border border-[#F2B544] bg-[#23272D]/85 px-3 py-1 text-xs font-extrabold text-[#F2B544] shadow-[0_6px_18px_rgba(0,0,0,0.4)] backdrop-blur-md active:scale-95"
+          className="inline-flex animate-gm-mascot-ready cursor-pointer items-center gap-1 rounded-full border border-gm-coin bg-gm-ink/85 px-3 py-1 text-xs font-semibold text-gm-coin shadow-gm-card-hover backdrop-blur-md active:scale-95 motion-reduce:animate-none"
         >
           <AppIcon name="sparkle" size={13} />
           <span>{`+${formattedCoins} xu · Chạm nhận`}</span>
@@ -259,7 +259,7 @@ export const GiftMatchMascotReward = (props: {
       )}
 
       {!props.eligibleToClaim && props.celebrationKey === null && props.transientHint !== null && (
-        <span className="pointer-events-none max-w-[260px] truncate rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[11px] font-semibold text-white/95 backdrop-blur-md">
+        <span className="pointer-events-none max-w-65 truncate rounded-full border border-white/15 bg-black/65 px-3 py-1 text-xs font-semibold text-white/95 backdrop-blur-md">
           {props.transientHint}
         </span>
       )}

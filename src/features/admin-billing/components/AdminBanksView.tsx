@@ -6,8 +6,12 @@
  */
 
 import { useEffect, useState } from 'react';
+import type { AdminTableColumn } from '@/components/admin';
+import { AdminDataCard, AdminSearchInput, AdminTable, AdminToolbar } from '@/components/admin';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, IconButton, SearchInput, Toast } from '@/components/ui';
+import type { SelectOption } from '@/components/ui';
+import { Badge, Button, IconButton, InlineAlert, Select, toast } from '@/components/ui';
+import { AdminBillingShell } from '@/features/admin-billing/components/shared/AdminBillingShell';
 import {
   bulkUpsertAdminBanks,
   clearAdminBanksBulkFeedback,
@@ -23,29 +27,25 @@ import type {
   AdminBankItemDto,
   AdminBankListQueryParams,
 } from '@/features/admin-billing/types/adminM09.types';
-import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
+import { trimToNull, trimToUndefined } from '@/features/admin-billing/utils/adminFormParsers';
+import { useDebouncedValue } from '@/features/admin-billing/utils/useDebouncedValue';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
-import { trimToNull, trimToUndefined } from '../utils/adminFormParsers';
-import { useDebouncedValue } from '../utils/useDebouncedValue';
 import type { BulkBankDraftRow } from './AdminBankModals';
 import { AdminBankFormModal, AdminBulkBanksModal } from './AdminBankModals';
-import { AdminBillingShell } from './shared/AdminBillingShell';
-import {
-  ADMIN_FILTER_BAR_CLASS,
-  ADMIN_FILTER_GROUP_CLASS,
-  ADMIN_FILTER_SEARCH_INPUT_CLASS,
-  ADMIN_FILTER_SEARCH_WRAP_CLASS,
-  ADMIN_FILTER_SELECT_CLASS,
-  ADMIN_TABLE_CLASS,
-  ADMIN_TABLE_HEAD_ROW_CLASS,
-  ADMIN_TABLE_TD_CLASS,
-  ADMIN_TABLE_TH_CLASS,
-  AdminDataCard,
-  AdminTableScroll,
-  AdminTableStateBox,
-} from './shared/AdminTableLayout';
 
 type TriStateFilter = 'ALL' | 'TRUE' | 'FALSE';
+
+const ENABLED_FILTER_OPTIONS: SelectOption<TriStateFilter>[] = [
+  { value: 'ALL', label: 'Mọi trạng thái' },
+  { value: 'TRUE', label: 'Đang bật' },
+  { value: 'FALSE', label: 'Đang tắt' },
+];
+
+const WITHDRAWAL_FILTER_OPTIONS: SelectOption<TriStateFilter>[] = [
+  { value: 'ALL', label: 'Mọi trạng thái rút tiền' },
+  { value: 'TRUE', label: 'Có hỗ trợ rút tiền' },
+  { value: 'FALSE', label: 'Không hỗ trợ rút tiền' },
+];
 
 /**
  * Converts a tri-state UI select (`'ALL' | 'TRUE' | 'FALSE'`) into an optional boolean query param.
@@ -98,6 +98,16 @@ export const AdminBanksView = () => {
     );
   }, [debouncedSearch, dispatch, enabledFilter, withdrawalFilter]);
 
+  useEffect(() => {
+    if (banksState.lastBulkUpsertedCount === null) {
+      return;
+    }
+    toast.success('Hoàn tất nhập hàng loạt ngân hàng', {
+      message: `Đã đồng bộ thành công ${banksState.lastBulkUpsertedCount} bản ghi ngân hàng.`,
+    });
+    dispatch(clearAdminBanksBulkFeedback());
+  }, [banksState.lastBulkUpsertedCount, dispatch]);
+
   const handleConfirmLocalDraft = (target: AdminDeleteConfirmTarget) => {
     if (target.kind === 'BULK_BANK_ROW') {
       setBulkDraftRows((prev) => prev.filter((row) => row.rowId !== target.rowId));
@@ -140,6 +150,92 @@ export const AdminBanksView = () => {
     }
   };
 
+  const columns: AdminTableColumn<AdminBankItemDto>[] = [
+    {
+      key: 'bankName',
+      header: 'Tên đầy đủ',
+      className: 'min-w-56',
+      render: (bank) => <span className="font-semibold text-gm-ink">{bank.bankName}</span>,
+    },
+    {
+      key: 'bankBin',
+      header: 'Mã BIN',
+      className: 'whitespace-nowrap',
+      render: (bank) => (
+        <span className="font-mono text-xs font-semibold text-gm-ink">{bank.bankBin}</span>
+      ),
+    },
+    {
+      key: 'shortName',
+      header: 'Tên viết tắt',
+      className: 'whitespace-nowrap',
+      render: (bank) => (
+        <span className="font-semibold text-gm-ink">
+          {bank.shortName && bank.shortName.trim().length > 0 ? bank.shortName : bank.bankCode}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      className: 'whitespace-nowrap',
+      render: (bank) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant={bank.enabled ? 'success' : 'error'}>
+            {bank.enabled ? 'Đang bật' : 'Đang tắt'}
+          </Badge>
+          <Badge variant={bank.supportsWithdrawal ? 'success' : 'error'}>
+            {bank.supportsWithdrawal ? 'Rút tiền bật' : 'Rút tiền tắt'}
+          </Badge>
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Các thao tác',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (bank) => (
+        <div className="flex flex-nowrap items-center justify-end gap-1.5">
+          <IconButton
+            icon="power"
+            variant={bank.enabled ? 'warning' : 'success'}
+            label={bank.enabled ? 'Tắt' : 'Bật'}
+            onClick={() => {
+              handleQuickToggleEnabled(bank);
+            }}
+          />
+          <IconButton
+            icon="edit"
+            variant="primary"
+            label="Chỉnh sửa"
+            onClick={() => {
+              dispatch(clearAdminModuleErrors());
+              setEditingBank(bank);
+              setFormOpen(true);
+            }}
+          />
+          <IconButton
+            icon="trash"
+            variant="danger"
+            label="Xóa"
+            onClick={() => {
+              dispatch(
+                requestAdminDeleteConfirm({
+                  kind: 'BANK',
+                  id: bank.id,
+                  bankCode: bank.bankCode,
+                  bankName: bank.bankName,
+                  bankBin: bank.bankBin,
+                }),
+              );
+            }}
+          />
+        </div>
+      ),
+    },
+  ];
+
   return (
     <AdminBillingShell
       title="Quản lý ngân hàng hỗ trợ"
@@ -172,202 +268,61 @@ export const AdminBanksView = () => {
         </>
       }
     >
-      <Toast
-        isOpen={banksState.lastBulkUpsertedCount !== null}
-        variant="success"
-        title="Hoàn tất nhập hàng loạt ngân hàng"
-        message={`Đã đồng bộ thành công ${banksState.lastBulkUpsertedCount ?? 0} bản ghi ngân hàng.`}
-        onClose={() => {
-          dispatch(clearAdminBanksBulkFeedback());
-        }}
-      />
-
-      <Toast
-        isOpen={Boolean(banksState.error)}
-        variant="error"
-        title="Thao tác không thành công"
-        message={banksState.error ?? ''}
-        actionLabel="Tải lại"
-        onActionClick={() => {
-          void dispatch(fetchAdminBanks(buildQuery()));
-        }}
-        onClose={() => {
-          dispatch(clearAdminListErrors());
-        }}
-      />
+      {banksState.error && (
+        <InlineAlert
+          variant="error"
+          title="Không thể tải danh sách ngân hàng"
+          message={banksState.error}
+          actionLabel="Tải lại"
+          onActionClick={() => {
+            void dispatch(fetchAdminBanks(buildQuery()));
+          }}
+          onClose={() => {
+            dispatch(clearAdminListErrors());
+          }}
+        />
+      )}
 
       <AdminDataCard
         toolbar={
-          <div className={ADMIN_FILTER_BAR_CLASS}>
-            <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
-              <SearchInput
-                value={search}
-                placeholder="Tìm theo mã BIN, mã ngân hàng, tên hoặc ghi chú..."
-                className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                }}
-                onSubmit={() => {
-                  void dispatch(fetchAdminBanks(buildQuery()));
-                }}
-              />
-            </div>
-
-            <div className={ADMIN_FILTER_GROUP_CLASS}>
-              <select
-                value={enabledFilter}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setEnabledFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
-                }}
-                aria-label="Kích hoạt chung"
-                className={ADMIN_FILTER_SELECT_CLASS}
-              >
-                <option value="ALL">Mọi trạng thái</option>
-                <option value="TRUE">Đang bật</option>
-                <option value="FALSE">Đang tắt</option>
-              </select>
-
-              <select
-                value={withdrawalFilter}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setWithdrawalFilter(v === 'TRUE' || v === 'FALSE' ? v : 'ALL');
-                }}
-                aria-label="Hỗ trợ rút tiền"
-                className={ADMIN_FILTER_SELECT_CLASS}
-              >
-                <option value="ALL">Mọi trạng thái rút tiền</option>
-                <option value="TRUE">Có hỗ trợ rút tiền</option>
-                <option value="FALSE">Không hỗ trợ rút tiền</option>
-              </select>
-            </div>
-          </div>
+          <AdminToolbar>
+            <AdminSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Tìm theo mã BIN, mã ngân hàng, tên hoặc ghi chú..."
+              ariaLabel="Tìm kiếm ngân hàng hỗ trợ"
+            />
+            <Select
+              label="Trạng thái"
+              ariaLabel="Kích hoạt chung"
+              value={enabledFilter}
+              options={ENABLED_FILTER_OPTIONS}
+              onChange={setEnabledFilter}
+            />
+            <Select
+              label="Rút tiền"
+              ariaLabel="Hỗ trợ rút tiền"
+              value={withdrawalFilter}
+              options={WITHDRAWAL_FILTER_OPTIONS}
+              onChange={setWithdrawalFilter}
+            />
+          </AdminToolbar>
         }
       >
-        {banksState.status === 'loading' && banksState.items.length === 0 && (
-          <AdminTableStateBox>
-            <div className="h-40 animate-pulse rounded-2xl bg-[#F3EFE6]" />
-          </AdminTableStateBox>
-        )}
-
-        {banksState.status !== 'loading' && banksState.items.length === 0 && (
-          <AdminTableStateBox>
-            <EmptyState
-              mascotVariant="empty"
-              mascotSize={96}
-              title="Chưa có ngân hàng hỗ trợ"
-              description="Không có ngân hàng nào khớp với bộ lọc hiện tại."
-              actionLabel="Thêm ngân hàng"
-              onActionClick={() => {
-                setEditingBank(null);
-                setFormOpen(true);
-              }}
-            />
-          </AdminTableStateBox>
-        )}
-
-        {banksState.items.length > 0 && (
-          <AdminTableScroll>
-            <table className={ADMIN_TABLE_CLASS}>
-              <thead>
-                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Mã BIN</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Ngân hàng</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Nghiệp vụ hỗ trợ</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Nguồn & cập nhật</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Phiên bản</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECE6DA]">
-                {banksState.items.map((bank) => (
-                  <tr key={bank.id || bank.bankBin} className="hover:bg-[#FCF9F2]/60">
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
-                    >
-                      {bank.bankBin}
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} min-w-52`}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-extrabold text-[#23272D]">{bank.bankCode}</span>
-                        <Badge variant={bank.enabled ? 'success' : 'neutral'}>
-                          {bank.enabled ? 'Đang bật' : 'Đang tắt'}
-                        </Badge>
-                      </div>
-                      <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
-                        {bank.bankName}
-                        {bank.shortName ? ` (${bank.shortName})` : ''}
-                      </p>
-                    </td>
-                    <td
-                      aria-label="Nghiệp vụ hỗ trợ"
-                      className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
-                    >
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge variant={bank.supportsWithdrawal ? 'primary' : 'neutral'}>
-                          {bank.supportsWithdrawal ? 'Rút tiền bật' : 'Rút tiền tắt'}
-                        </Badge>
-                      </div>
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#7D828A]`}
-                    >
-                      <div>{bank.provider || 'VIETQR'}</div>
-                      <div className="text-[11px]">{formatDateTimeVi(bank.updatedAt)}</div>
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
-                    >
-                      v{bank.version}
-                    </td>
-                    <td
-                      aria-label="Thao tác"
-                      className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
-                    >
-                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
-                        <IconButton
-                          icon="power"
-                          variant={bank.enabled ? 'warning' : 'success'}
-                          label={bank.enabled ? 'Tắt' : 'Bật'}
-                          onClick={() => {
-                            handleQuickToggleEnabled(bank);
-                          }}
-                        />
-                        <IconButton
-                          icon="edit"
-                          variant="primary"
-                          label="Chỉnh sửa"
-                          onClick={() => {
-                            dispatch(clearAdminModuleErrors());
-                            setEditingBank(bank);
-                            setFormOpen(true);
-                          }}
-                        />
-                        <IconButton
-                          icon="trash"
-                          variant="danger"
-                          label="Xóa"
-                          onClick={() => {
-                            dispatch(
-                              requestAdminDeleteConfirm({
-                                kind: 'BANK',
-                                id: bank.id,
-                                bankCode: bank.bankCode,
-                                bankName: bank.bankName,
-                                bankBin: bank.bankBin,
-                              }),
-                            );
-                          }}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </AdminTableScroll>
-        )}
+        <AdminTable
+          columns={columns}
+          rows={banksState.items}
+          getRowKey={(bank) => bank.id || bank.bankBin}
+          isLoading={banksState.status === 'loading'}
+          emptyTitle="Chưa có ngân hàng hỗ trợ"
+          emptyDescription="Không có ngân hàng nào khớp với bộ lọc hiện tại."
+          emptyActionLabel="Thêm ngân hàng"
+          onEmptyAction={() => {
+            dispatch(clearAdminModuleErrors());
+            setEditingBank(null);
+            setFormOpen(true);
+          }}
+        />
       </AdminDataCard>
 
       {formOpen && (

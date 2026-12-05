@@ -118,7 +118,7 @@ describe('Unified AdminConversionAndWithdrawalSettingsView', () => {
     );
 
     // Wait for newer withdrawal settings maxCoinAmount (100000) to populate the single unified input
-    const maxCoinInput = page.getByLabelText(`Xu tối đa / lệnh *`);
+    const maxCoinInput = page.getByLabelText(/Xu tối đa \/ lệnh/u);
     await expect.element(maxCoinInput).toHaveValue(100_000);
 
     // Ensure duplicate inputs do not exist (only 1 min/max coin input and 0 legacy conv-min/max inputs)

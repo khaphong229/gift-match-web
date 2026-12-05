@@ -18,8 +18,10 @@ export type SelectProps<T extends string> = {
   ariaLabel?: string;
   id?: string;
   isInvalid?: boolean;
+  disabled?: boolean;
   fullWidth?: boolean;
   size?: 'sm' | 'md';
+  surface?: 'light' | 'navy';
   placement?: 'bottom' | 'top';
   className?: string;
 };
@@ -27,6 +29,42 @@ export type SelectProps<T extends string> = {
 const TRIGGER_SIZE_CLASSES = {
   sm: 'h-8 rounded-full px-3 text-xs',
   md: 'h-10.5 rounded-xl px-3.5 text-sm',
+};
+
+const resolveSelectTriggerStyle = (options: {
+  isInvalid?: boolean;
+  isNavy: boolean;
+  isOpen: boolean;
+}) => {
+  const triggerBaseClass = options.isNavy
+    ? 'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] font-semibold text-white transition-all outline-none focus-visible:border-gm-coin focus-visible:ring-4 focus-visible:ring-gm-coin/15 disabled:cursor-not-allowed disabled:opacity-50'
+    : 'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] bg-gm-surface font-semibold text-gm-ink transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink';
+
+  if (options.isInvalid) {
+    return { triggerBaseClass, borderClass: 'border-gm-error bg-gm-error-soft' };
+  }
+  if (options.isNavy) {
+    return {
+      triggerBaseClass,
+      borderClass: `border-white/20 bg-white/10 text-white hover:border-white/35 ${options.isOpen ? 'border-gm-coin! ring-4 ring-gm-coin/15' : ''}`,
+    };
+  }
+  return {
+    triggerBaseClass,
+    borderClass: `border-[#DAD6CE] hover:border-[#C9C5BD] ${options.isOpen ? 'border-gm-primary! ring-4 ring-gm-primary/10' : ''}`,
+  };
+};
+
+const resolveSelectOptionClass = (isNavy: boolean, isSelected: boolean) => {
+  if (isNavy) {
+    return isSelected
+      ? 'font-semibold text-gm-coin hover:bg-white/10 focus-visible:bg-white/10'
+      : 'text-white/90 hover:bg-white/10 focus-visible:bg-white/10';
+  }
+  if (isSelected) {
+    return 'font-semibold text-gm-primary-ink hover:bg-gm-surface-muted focus-visible:bg-gm-surface-muted';
+  }
+  return 'text-gm-ink hover:bg-gm-surface-muted focus-visible:bg-gm-surface-muted';
 };
 
 /**
@@ -49,6 +87,8 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
   );
   const selectedOption = props.options[selectedIndex];
   const size = props.size ?? 'md';
+  const isNavy = props.surface === 'navy';
+  const isDisabled = Boolean(props.disabled);
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -88,9 +128,11 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
     }
   };
 
-  const borderClass = props.isInvalid
-    ? 'border-[#C83E3B] bg-[#FEF6F5]'
-    : `border-[#DAD6CE] hover:border-[#C9C5BD] ${isOpen ? 'border-[#0E7C6B]! ring-4 ring-[#0E7C6B]/10' : ''}`;
+  const { triggerBaseClass, borderClass } = resolveSelectTriggerStyle({
+    isInvalid: props.isInvalid,
+    isNavy,
+    isOpen,
+  });
 
   return (
     <div
@@ -101,23 +143,28 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
         ref={triggerRef}
         id={props.id}
         type="button"
+        disabled={isDisabled}
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
         aria-label={props.ariaLabel ?? props.label}
         onClick={() => {
-          setIsOpen(!isOpen);
+          if (!isDisabled) {
+            setIsOpen(!isOpen);
+          }
         }}
         onKeyDown={(event) => {
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          if (!isDisabled && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
             event.preventDefault();
             setIsOpen(true);
           }
         }}
-        className={`inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] bg-white font-semibold text-[#1C1F26] transition-all outline-none focus-visible:border-[#0E7C6B] focus-visible:ring-4 focus-visible:ring-[#0E7C6B]/10 ${TRIGGER_SIZE_CLASSES[size]} ${borderClass} ${props.fullWidth ? 'w-full justify-between' : ''}`}
+        className={`${triggerBaseClass} ${TRIGGER_SIZE_CLASSES[size]} ${borderClass} ${props.fullWidth ? 'w-full justify-between' : ''}`}
       >
         <span className="flex min-w-0 items-center gap-1.5">
           {props.label && (
-            <span className="text-xs font-semibold whitespace-nowrap text-[#7C8293]">
+            <span
+              className={`text-xs font-semibold whitespace-nowrap ${isNavy ? 'text-white/70' : 'text-gm-ink-muted'}`}
+            >
               {props.label}:
             </span>
           )}
@@ -125,14 +172,16 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
         </span>
         <ChevronDownIcon
           size={16}
-          className={`shrink-0 text-[#7C8293] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          className={`shrink-0 transition-transform duration-200 ${isNavy ? 'text-white/70' : 'text-gm-ink-muted'} ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 
-      {isOpen && (
+      {isOpen && !isDisabled && (
         <div
           id={panelId}
-          className={`absolute right-0 z-40 flex max-h-64 min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-xl border border-[#E2DED6] bg-white p-1 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none ${
+          className={`absolute right-0 z-40 flex max-h-64 min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-xl border p-1 shadow-gm-modal motion-reduce:animate-none ${
+            isNavy ? 'border-white/15 bg-gm-ink text-white' : 'border-gm-outline bg-gm-surface'
+          } ${
             props.placement === 'top'
               ? 'bottom-full mb-1.5 origin-bottom'
               : 'top-full mt-1.5 origin-top'
@@ -140,6 +189,8 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
         >
           {props.options.map((option, index) => {
             const isSelected = index === selectedIndex;
+            const optionClass = resolveSelectOptionClass(isNavy, isSelected);
+
             return (
               <button
                 key={option.value}
@@ -155,14 +206,12 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 onKeyDown={(event) => {
                   handleOptionKeyDown(event, index);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors outline-none hover:bg-[#F3F1EC] focus-visible:bg-[#F3F1EC] ${
-                  isSelected ? 'font-semibold text-[#0A5F52]' : 'text-[#1C1F26]'
-                }`}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors outline-none ${optionClass}`}
               >
                 <span>{option.label}</span>
                 <CheckIcon
                   size={15}
-                  className={`shrink-0 text-[#0E7C6B] ${isSelected ? 'opacity-100' : 'opacity-0'}`}
+                  className={`shrink-0 ${isNavy ? 'text-gm-coin' : 'text-gm-primary'} ${isSelected ? 'opacity-100' : 'opacity-0'}`}
                 />
               </button>
             );

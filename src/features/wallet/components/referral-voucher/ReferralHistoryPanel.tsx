@@ -6,7 +6,15 @@
  * hỗ trợ lọc theo trạng thái xét duyệt và phân trang `GET /referrals/history`.
  */
 
-import { Badge, Button, CoinBadge, EmptyState, InitialsAvatar, Toast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Chip,
+  CoinBadge,
+  EmptyState,
+  InitialsAvatar,
+  InlineAlert,
+} from '@/components/ui';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   ReferralHistoryFiltersState,
@@ -25,21 +33,25 @@ const STATUS_FILTER_OPTIONS: readonly ('ALL' | ReferralRecordStatus)[] = [
 ];
 
 const AVATAR_PALETTE: readonly { bg: string; text: string }[] = [
-  { bg: '#ECFDF5', text: '#15803D' },
-  { bg: '#FDF3D8', text: '#7A5300' },
-  { bg: '#FDE8E1', text: '#D95D4C' },
-  { bg: '#FDE8E1', text: '#D95D4C' },
+  { bg: 'var(--color-gm-success-soft)', text: 'var(--color-gm-success)' },
+  { bg: 'var(--color-gm-coin-soft)', text: 'var(--color-gm-coin-ink)' },
+  { bg: 'var(--color-gm-primary-soft)', text: 'var(--color-gm-primary-ink)' },
 ];
 
 /**
- * Picks a deterministic pastel avatar color pair from a numeric user identifier.
+ * Picks a deterministic pastel avatar token pair from a numeric user identifier.
  *
  * @param seed - Numeric user or record ID.
- * @returns Background and text hex color pair.
+ * @returns Background and text CSS token pair.
  */
 const pickAvatarColors = (seed: number) => {
   const index = Math.abs(Math.trunc(seed)) % AVATAR_PALETTE.length;
-  return AVATAR_PALETTE[index] ?? { bg: '#ECFDF5', text: '#15803D' };
+  return (
+    AVATAR_PALETTE[index] ?? {
+      bg: 'var(--color-gm-success-soft)',
+      text: 'var(--color-gm-success)',
+    }
+  );
 };
 
 /**
@@ -119,25 +131,26 @@ const renderFilterLabel = (option: 'ALL' | ReferralRecordStatus): string => {
 };
 
 /**
- * Renders a single referral history record row inspired by `Coin-Wallet-yndy-ln09.html`.
+ * Renders a single referral history record row.
  *
  * @param props - Referral history item DTO.
  * @returns Styled list row with `InitialsAvatar`, status `Badge`, and `CoinBadge`.
  */
 const ReferralHistoryRow = (props: { item: ReferralHistoryItemDto }) => {
-  const { item } = props;
-  const counterpartId = item.role === 'REFERRER' ? item.referredUserId : item.referrerUserId;
+  const counterpartId =
+    props.item.role === 'REFERRER' ? props.item.referredUserId : props.item.referrerUserId;
   const palette = pickAvatarColors(counterpartId);
-  const initials = item.role === 'REFERRER' ? `U${counterpartId}` : item.referralCode.slice(0, 2);
-  const resolvedCoins = resolveHistoryRowCoins(item);
+  const initials =
+    props.item.role === 'REFERRER' ? `U${counterpartId}` : props.item.referralCode.slice(0, 2);
+  const resolvedCoins = resolveHistoryRowCoins(props.item);
 
   const roleTitle =
-    item.role === 'REFERRER'
-      ? `Bạn đã mời thành viên #${item.referredUserId}`
-      : `Bạn nhập mã mời ${item.referralCode}`;
+    props.item.role === 'REFERRER'
+      ? `Bạn đã mời thành viên #${props.item.referredUserId}`
+      : `Bạn nhập mã mời ${props.item.referralCode}`;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ECE6DA] bg-white px-4 py-3.5 transition-colors hover:bg-[#FCF9F2]">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-gm-tile border border-gm-outline bg-gm-surface px-4 py-3.5 transition-colors hover:bg-gm-canvas">
       <div className="flex min-w-0 items-center gap-3">
         <InitialsAvatar
           initials={initials}
@@ -146,17 +159,17 @@ const ReferralHistoryRow = (props: { item: ReferralHistoryItemDto }) => {
           textColor={palette.text}
         />
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-[#23272D]">{roleTitle}</p>
-          <p className="mt-0.5 text-xs font-medium text-[#7D828A]">
-            {`${formatDateTimeVi(item.rewardedAt ?? item.createdAt)} · Mã ${item.referralCode}`}
+          <p className="truncate text-sm font-semibold text-gm-ink">{roleTitle}</p>
+          <p className="mt-0.5 text-xs font-medium text-gm-ink-muted">
+            {`${formatDateTimeVi(props.item.rewardedAt ?? props.item.createdAt)} · Mã ${props.item.referralCode}`}
           </p>
         </div>
       </div>
 
       <div className="flex shrink-0 items-center gap-2.5">
         {resolvedCoins > 0 && <CoinBadge amount={resolvedCoins} size="sm" showPlus />}
-        <Badge variant={resolveReferralStatusBadgeVariant(item.status)}>
-          {resolveStatusLabel(item.status)}
+        <Badge variant={resolveReferralStatusBadgeVariant(props.item.status)}>
+          {resolveStatusLabel(props.item.status)}
         </Badge>
       </div>
     </div>
@@ -179,7 +192,7 @@ const ReferralHistoryListContent = (props: {
         {[1, 2, 3, 4].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-17 animate-pulse rounded-2xl border border-[#ECE6DA] bg-[#F3EFE6]"
+            className="h-17 animate-pulse rounded-gm-tile border border-gm-outline bg-gm-surface-muted"
           />
         ))}
       </div>
@@ -207,7 +220,7 @@ const ReferralHistoryListContent = (props: {
 };
 
 /**
- * Renders the Referral History filter pills, loading skeletons, empty state, and record rows.
+ * Renders the Referral History filter chips, loading skeletons, empty state, and record rows.
  *
  * @param props - History items, filters, loading/error flags, and filter/retry callbacks.
  * @returns Referral history body panel inside `ReferralModal`.
@@ -223,39 +236,32 @@ export const ReferralHistoryPanel = (props: {
 }) => (
   <div className="flex flex-col gap-4">
     <div className="flex flex-wrap items-center gap-2">
-      {STATUS_FILTER_OPTIONS.map((option) => {
-        const isActive = props.filters.status === option;
-        return (
-          <button
-            key={option}
-            type="button"
-            onClick={() => {
-              const parsed = ReferralHistoryStatusFilterSchema.safeParse(option);
-              if (parsed.success) {
-                props.onSelectStatus(parsed.data);
-              }
-            }}
-            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-              isActive
-                ? 'bg-[#15803D] text-white'
-                : 'border border-[#ECE6DA] bg-[#FCF9F2] text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
-            }`}
-          >
-            {renderFilterLabel(option)}
-          </button>
-        );
-      })}
+      {STATUS_FILTER_OPTIONS.map((option) => (
+        <Chip
+          key={option}
+          isSelected={props.filters.status === option}
+          onClick={() => {
+            const parsed = ReferralHistoryStatusFilterSchema.safeParse(option);
+            if (parsed.success) {
+              props.onSelectStatus(parsed.data);
+            }
+          }}
+        >
+          {renderFilterLabel(option)}
+        </Chip>
+      ))}
     </div>
 
-    <Toast
-      isOpen={Boolean(props.errorMessage)}
-      variant="error"
-      title="Không thể tải lịch sử giới thiệu"
-      message={props.errorMessage ?? ''}
-      actionLabel="Tải lại"
-      onActionClick={props.onRetry}
-      onClose={props.onDismissError}
-    />
+    {props.errorMessage && (
+      <InlineAlert
+        variant="error"
+        title="Không thể tải lịch sử giới thiệu"
+        message={props.errorMessage}
+        actionLabel="Tải lại"
+        onActionClick={props.onRetry}
+        onClose={props.onDismissError}
+      />
+    )}
 
     <ReferralHistoryListContent isLoading={props.isLoading} items={props.items} />
   </div>
@@ -276,7 +282,7 @@ export const ReferralHistoryFooter = (props: {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-semibold text-[#7D828A]">
+      <span className="text-xs font-semibold text-gm-ink-muted">
         {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} lượt`}
       </span>
 

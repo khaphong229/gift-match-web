@@ -1,7 +1,7 @@
 /**
- * Dá»‹ch vá»¥ HTTP gá»i cÃ¡c endpoint LÆ°á»›t QuÃ  Nháº­n Xu vÃ  Xem Video Nháº­n Xu (`SVC-5`) qua
- * API Gateway (`:8080/api/v1`). Payload Ä‘Æ°á»£c lá»c tráº¯ng: client khÃ´ng bao giá» gá»­i
- * `rewardCoin`, `elapsedSeconds` hay `startedAt`; server tá»± Ä‘o thá»i lÆ°á»£ng há»£p lá»‡.
+ * Dịch vụ HTTP gọi các endpoint Lướt Quà Nhận Xu và Xem Video Nhận Xu (`SVC-5`) qua
+ * API Gateway (`:8080/api/v1`). Payload được lọc trắng: client không bao giờ gửi
+ * `rewardCoin`, `elapsedSeconds` hay `startedAt`; server tự đo thời lượng hợp lệ.
  */
 
 import { buildIdempotentConfig, createIdempotencyKey } from '@/features/billing/utils/billingHttp';

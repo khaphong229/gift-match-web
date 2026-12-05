@@ -11,8 +11,8 @@
 
 import type * as React from 'react';
 import { useState } from 'react';
-import { CheckIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
+import { AppIcon, CheckIcon } from '@/components/icons';
+import { Badge, Button, InlineAlert, Modal, TextField } from '@/components/ui';
 import type {
   PreviewCheckoutVoucherResponseDto,
   SubscriptionPlanDto,
@@ -27,23 +27,19 @@ import { BillingCheckoutValidation } from '@/validations/BillingValidation';
 const VOUCHER_MODAL_FORM_ID = 'upgrade-voucher-modal-form';
 
 /**
- * Resolves the localized billing cycle label for a subscription plan.
+ * Resolves the Vietnamese billing cycle label for a subscription plan.
  *
  * @param billingCycleDays - Number of days per cycle.
- * @param labels - Localized cycle label strings.
  * @returns Human-readable billing cycle label.
  */
-const resolvePlanCycleLabel = (
-  billingCycleDays: number,
-  labels: { yearly: string; monthly: string; customDays: string },
-): string => {
+const resolvePlanCycleLabel = (billingCycleDays: number): string => {
   if (billingCycleDays >= 365) {
-    return labels.yearly;
+    return '365 ngày / năm';
   }
   if (billingCycleDays === 30) {
-    return labels.monthly;
+    return '30 ngày / tháng';
   }
-  return labels.customDays;
+  return `${billingCycleDays} ngày`;
 };
 
 /**
@@ -124,51 +120,52 @@ const AppliedVoucherPreviewCard = (props: {
     props.preview.vatAmount === undefined ? vatPricing.finalAmount : props.preview.finalAmount;
 
   return (
-    <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-[#EF6B5B]/30 bg-[#FDE8E1]/50 p-3.5">
+    <div className="mt-3 flex flex-col gap-2.5 rounded-2xl border border-gm-primary/30 bg-gm-primary-soft/50 p-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold text-[#EF6B5B]">
+          <p className="truncate text-xs font-semibold text-gm-primary-ink">
             {`Đã áp dụng mã ${voucher.code} · giảm ${formatCurrencyVnd(voucher.discountAmount)}`}
           </p>
-          <p className="truncate text-[11px] font-medium text-[#7D828A]">{voucher.title}</p>
+          <p className="truncate text-xs font-medium text-gm-ink-muted">{voucher.title}</p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={props.isSubmitting}
           onClick={props.onRemove}
-          className="shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-bold text-[#C83E3B] hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-60"
+          className="shrink-0 text-gm-error hover:bg-gm-error-soft hover:text-gm-error"
         >
           Gỡ mã
-        </button>
+        </Button>
       </div>
 
       {props.isFreeAfterDiscount ? (
-        <div className="flex items-start gap-2 rounded-xl bg-white/80 px-3 py-2 text-xs text-[#23272D]">
-          <CheckIcon size={15} className="mt-0.5 shrink-0 text-[#EF6B5B]" />
+        <div className="flex items-start gap-2 rounded-xl bg-gm-surface/90 px-3 py-2 text-xs text-gm-ink">
+          <CheckIcon size={15} className="mt-0.5 shrink-0 text-gm-primary-ink" />
           <div className="min-w-0">
-            <p className="font-bold">Miễn phí 100% nhờ mã giảm giá</p>
-            <p className="mt-0.5 text-[11px] font-medium text-[#7D828A]">
+            <p className="font-semibold">Miễn phí 100% nhờ mã giảm giá</p>
+            <p className="mt-0.5 text-xs font-medium text-gm-ink-muted">
               {`Mã ${voucher.code} đã giảm toàn bộ chi phí gói. Nhấn nút bên dưới để kích hoạt gói Premium ngay mà không cần chuyển khoản.`}
             </p>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5 border-t border-[#EF6B5B]/15 pt-2 text-xs">
+        <div className="flex flex-col gap-1.5 border-t border-gm-primary/15 pt-2 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-medium text-[#7D828A]">
+            <span className="font-medium text-gm-ink-muted">
               {`Thuế VAT (${vatPricing.vatPercent}%)`}
             </span>
-            <span className="font-bold text-[#23272D]">
+            <span className="font-semibold text-gm-ink tabular-nums">
               {formatCurrencyVnd(displayedVatAmount)}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">Giá cuối cùng</span>
+            <span className="font-semibold text-gm-ink-muted">Giá cuối cùng</span>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-semibold text-[#7D828A] line-through">
+              <span className="font-semibold text-gm-ink-muted tabular-nums line-through">
                 {formatCurrencyVnd(vatPricing.originalTotalWithVat)}
               </span>
-              <span className="text-sm font-extrabold text-[#EF6B5B]">
+              <span className="text-sm font-semibold text-gm-primary-ink tabular-nums">
                 {formatCurrencyVnd(displayedFinalAmount)}
               </span>
             </div>
@@ -214,11 +211,7 @@ const UpgradeVoucherModalBody = (props: {
     appliedVoucher && activePreview?.isFreeAfterDiscount && activePreview.finalAmount === 0,
   );
   const displayError = props.localFormatError ?? props.voucherErrorMessage;
-  const cycleLabel = resolvePlanCycleLabel(props.plan.billingCycleDays, {
-    yearly: '365 ngày / năm',
-    monthly: '30 ngày / tháng',
-    customDays: `${props.plan.billingCycleDays} ngày`,
-  });
+  const cycleLabel = resolvePlanCycleLabel(props.plan.billingCycleDays);
 
   const handleApplyVoucher = async () => {
     if (trimmedCode.length === 0) {
@@ -283,24 +276,26 @@ const UpgradeVoucherModalBody = (props: {
       />
 
       {/* Tóm tắt gói đang nâng cấp */}
-      <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#F3EFE6] bg-[#FCF9F2] p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-gm-outline bg-gm-canvas p-4 sm:p-5">
         <div className="flex min-w-0 items-center gap-3.5">
-          <FeatureIcon name="gift-card" size={48} className="shrink-0" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
+            <AppIcon name="crown" size={22} />
+          </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-base font-extrabold text-[#23272D]">{props.plan.name}</p>
-              <Badge variant={props.plan.tier === 'PRO' ? 'warning' : 'discount'}>
+              <p className="truncate text-base font-semibold text-gm-ink">{props.plan.name}</p>
+              <Badge variant={props.plan.tier === 'PLUS' ? 'primary' : 'neutral'}>
                 {props.plan.tier}
               </Badge>
             </div>
-            <p className="mt-0.5 text-sm font-medium text-[#7D828A]">{cycleLabel}</p>
+            <p className="mt-0.5 text-sm font-medium text-gm-ink-muted">{cycleLabel}</p>
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <span className="block text-lg font-extrabold text-[#23272D]">
+          <span className="block text-lg font-semibold text-gm-ink tabular-nums">
             {formatCurrencyVnd(props.plan.price)}
           </span>
-          <span className="block text-xs font-medium text-[#7D828A]">
+          <span className="block text-xs font-medium text-gm-ink-muted">
             {`Chưa gồm ${Math.round((props.plan.vatRate ?? DEFAULT_SUBSCRIPTION_VAT_RATE) * 100)}% thuế VAT`}
           </span>
         </div>
@@ -308,47 +303,36 @@ const UpgradeVoucherModalBody = (props: {
 
       {/* Ô nhập mã giảm giá */}
       <div>
-        <label
-          htmlFor="billing-upgrade-voucher-code"
-          className="mb-2 block text-sm font-bold text-[#23272D]"
-        >
-          Mã giảm giá
-        </label>
-        <div className="flex h-12 items-center gap-2 rounded-xl border border-[#ECE6DA] bg-white px-3.5 focus-within:border-[#EF6B5B]">
-          <input
-            id="billing-upgrade-voucher-code"
-            type="text"
-            value={props.couponInput}
-            placeholder="Nhập mã"
-            disabled={props.isSubmitting || props.isVoucherLoading}
-            onChange={(event) => {
-              props.onCouponInputChange(event.target.value);
-              if (props.localFormatError) {
-                props.onLocalFormatErrorChange(null);
-              }
-              if (props.voucherErrorMessage) {
-                props.onClearVoucher();
-              }
-            }}
-            className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[#23272D] placeholder-[#7D828A] outline-none"
-          />
-          <button
-            type="button"
-            disabled={props.isSubmitting || props.isVoucherLoading || trimmedCode.length === 0}
-            onClick={() => {
-              void handleApplyVoucher();
-            }}
-            className="shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-bold text-[#EF6B5B] hover:bg-[#FDE8E1] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {props.isVoucherLoading ? 'Đang kiểm tra...' : 'Áp dụng'}
-          </button>
-        </div>
-
-        {displayError && (
-          <p className="mt-1.5 text-xs font-semibold text-[#C83E3B]" role="alert">
-            {displayError}
-          </p>
-        )}
+        <TextField
+          id="billing-upgrade-voucher-code"
+          label="Mã giảm giá"
+          value={props.couponInput}
+          placeholder="Nhập mã"
+          disabled={props.isSubmitting || props.isVoucherLoading}
+          error={displayError ?? undefined}
+          onChange={(event) => {
+            props.onCouponInputChange(event.target.value);
+            if (props.localFormatError) {
+              props.onLocalFormatErrorChange(null);
+            }
+            if (props.voucherErrorMessage) {
+              props.onClearVoucher();
+            }
+          }}
+          rightSlot={
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={props.isSubmitting || props.isVoucherLoading || trimmedCode.length === 0}
+              onClick={() => {
+                void handleApplyVoucher();
+              }}
+              className="-mr-2"
+            >
+              {props.isVoucherLoading ? 'Đang kiểm tra...' : 'Áp dụng'}
+            </Button>
+          }
+        />
 
         {appliedVoucher && !displayError && activePreview && (
           <AppliedVoucherPreviewCard
@@ -424,15 +408,12 @@ const UpgradeVoucherModalSession = (props: {
       </Button>
       <Button
         type="submit"
+        form={VOUCHER_MODAL_FORM_ID}
         variant="primary"
         size="md"
         disabled={props.isSubmitting || props.isVoucherLoading || trimmedCode.length === 0}
         isLoading={props.isSubmitting && props.submittingAction === 'continue'}
         loadingText="Đang xử lý..."
-        onClick={() => {
-          const formElement = document.querySelector<HTMLFormElement>(`#${VOUCHER_MODAL_FORM_ID}`);
-          formElement?.requestSubmit();
-        }}
       >
         {continueLabel}
       </Button>

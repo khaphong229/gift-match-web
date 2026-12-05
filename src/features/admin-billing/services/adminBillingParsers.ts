@@ -4,18 +4,10 @@
  */
 
 import type {
-  ConversionFeeType,
-  ConversionRoundingMode,
-  WithdrawalBankAccountSnapshotDto,
-  WithdrawalPayoutMethod,
-  WithdrawalStatus,
-  WithdrawalTimelineEntryDto,
-} from '@/features/wallet/types/withdrawal.types';
-import type {
   AdminDashboardCoinsSummaryDto,
   AdminDeletionMode,
   AdminPaginationMetaDto,
-} from '../types/adminCommon.types';
+} from '@/features/admin-billing/types/adminCommon.types';
 import type {
   AdminLuckySpinConfigDto,
   AdminLuckySpinRewardItemDto,
@@ -37,18 +29,18 @@ import type {
   CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
-} from '../types/adminEarnSpinVoucher.types';
+} from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import {
   DEFAULT_MAX_LUCKY_SPIN_DRAFT_WHEELS,
   DEFAULT_MAX_LUCKY_SPIN_TOTAL_PCT,
-} from '../types/adminEarnSpinVoucher.types';
+} from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import type {
   AdminBankItemDto,
   AdminPaymentListItemDto,
   AdminPlanAuditEntryDto,
   AdminSubscriptionPlanBenefitsDto,
   AdminSubscriptionPlanItemDto,
-} from '../types/adminM09.types';
+} from '@/features/admin-billing/types/adminM09.types';
 import type {
   AdminCoinConversionRuleItemDto,
   AdminCoinSettingsCheckinDto,
@@ -64,7 +56,15 @@ import type {
   AdminWalletLedgerItemDto,
   AdminWithdrawalItemDto,
   AdminWithdrawalSettingsDto,
-} from '../types/adminWithdrawalWalletReferral.types';
+} from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
+import type {
+  ConversionFeeType,
+  ConversionRoundingMode,
+  WithdrawalBankAccountSnapshotDto,
+  WithdrawalPayoutMethod,
+  WithdrawalStatus,
+  WithdrawalTimelineEntryDto,
+} from '@/features/wallet/types/withdrawal.types';
 
 /**
  * Checks whether an unknown value is a non-null plain object record.

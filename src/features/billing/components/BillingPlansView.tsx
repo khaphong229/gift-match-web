@@ -14,12 +14,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AppIcon, FeatureIcon, GigiMascot } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, InlineAlert, Toast } from '@/components/ui';
+import { AppIcon, GigiMascot } from '@/components/icons';
+import { Badge, Button, Card, EmptyState, InlineAlert, StatCard } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { SUBSCRIPTION_FEATURE_FLAGS } from '@/features/billing/constants/billingPlans';
 import {
-  CLIENT_BILLING_CARD_CLASS,
   CLIENT_BILLING_CONTAINER_CLASS,
   CLIENT_BILLING_EYEBROW_CLASS,
   CLIENT_BILLING_PAGE_TITLE_CLASS,
@@ -47,7 +46,11 @@ import type {
   SubscriptionStatusView,
   SubscriptionTier,
 } from '@/features/billing/types';
-import { createIdempotencyKey, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
+import {
+  createIdempotencyKey,
+  formatCoinAmount,
+  formatDateTimeVi,
+} from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { PlanComparisonModal } from './PlanComparisonModal';
@@ -57,10 +60,10 @@ import { SubscriptionManageModal } from './SubscriptionManageModal';
 import { UpgradeVoucherModal } from './UpgradeVoucherModal';
 
 /**
- * Chuẩn hóa phân hạng từ hồ sơ Auth cục bộ trước khi API `/subscriptions/me` phản hồi.
+ * Normalizes a raw subscription tier from local Auth user data before `/subscriptions/me` settles.
  *
- * @param rawTier - Chuỗi phân hạng lưu trên đối tượng `AuthUser`.
- * @returns Phân hạng `SubscriptionTier` hợp lệ.
+ * @param rawTier - Raw tier string stored on `AuthUser`.
+ * @returns Normalized `SubscriptionTier`.
  */
 const resolveFallbackTier = (rawTier: string | undefined): SubscriptionTier => {
   if (rawTier === 'PRO') {
@@ -73,10 +76,10 @@ const resolveFallbackTier = (rawTier: string | undefined): SubscriptionTier => {
 };
 
 /**
- * Ánh xạ phân hạng gói sang biến thể màu của `Badge`.
+ * Maps a subscription tier to its standardized `Badge` variant.
  *
- * @param tier - Phân hạng gói (`FREE` / `PLUS` / `PRO`).
- * @returns Tên biến thể màu `Badge`.
+ * @param tier - Subscription tier (`FREE` / `PLUS` / `PRO`).
+ * @returns `Badge` variant name.
  */
 const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'neutral' => {
   if (tier === 'PLUS') {
@@ -86,10 +89,10 @@ const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'neutral' 
 };
 
 /**
- * Tổng hợp quyền lợi hiệu lực hiện tại từ `mySubscription` hoặc gói miễn phí mặc định.
+ * Builds the effective subscription entitlement from backend state or default free plan fallback.
  *
- * @param options - Trạng thái gói của user, gói miễn phí từ danh mục và phân hạng dự phòng.
- * @returns Đối tượng quyền lợi `SubscriptionEntitlementDto` sẵn sàng hiển thị.
+ * @param options - User subscription payload, catalog free plan, fallback tier, and default name.
+ * @returns Display-ready `SubscriptionEntitlementDto`.
  */
 const buildEffectiveEntitlement = (options: {
   mySubscription: SubscriptionMeResponseDto | null;
@@ -122,10 +125,10 @@ const buildEffectiveEntitlement = (options: {
 };
 
 /**
- * Xác định mã gói `planCode` đang áp dụng để đánh dấu thẻ gói hiện tại.
+ * Resolves the currently active `planCode` used to highlight the user's current plan card.
  *
- * @param options - Dữ liệu gói hiện tại, danh sách gói và phân hạng dự phòng.
- * @returns Mã gói `planCode` đang hoạt động.
+ * @param options - Current subscription payload, catalog plans, free plan, and fallback tier.
+ * @returns Active subscription `planCode`.
  */
 const resolveActivePlanCode = (options: {
   mySubscription: SubscriptionMeResponseDto | null;
@@ -145,7 +148,7 @@ const resolveActivePlanCode = (options: {
 };
 
 /**
- * Renders the localized status badge for the current user subscription entitlement.
+ * Renders the status badge for the current user subscription entitlement.
  *
  * @param props - Normalized subscription status view.
  * @returns Styled `Badge` element.
@@ -210,10 +213,10 @@ const resolveEntitlementRenewalState = (
 };
 
 /**
- * Hiển thị thẻ tóm tắt quyền lợi gói hiện tại (`entitlement`) của người dùng.
+ * Renders the current subscription entitlement summary banner with KPI stat cards and quick actions.
  *
- * @param props - Thông tin quyền lợi, gói đăng ký hiện tại và các nút mở Modal nhanh.
- * @returns Khối banner tóm tắt quyền lợi hiện hành.
+ * @param props - Effective entitlement, backend subscription state, and modal trigger callbacks.
+ * @returns Entitlement overview card section.
  */
 const CurrentEntitlementBanner = (props: {
   entitlement: SubscriptionEntitlementDto;
@@ -230,35 +233,43 @@ const CurrentEntitlementBanner = (props: {
     props.mySubscription,
     props.referenceTimeMs,
   );
+  const recipientsValue =
+    props.entitlement.maxRecipients < 0 || props.entitlement.maxRecipients >= 9999
+      ? 'Không giới hạn'
+      : `Tối đa ${props.entitlement.maxRecipients} hồ sơ`;
+  const bonusCoinsValue =
+    props.entitlement.bonusCoins > 0
+      ? `+${formatCoinAmount(props.entitlement.bonusCoins)} xu`
+      : '0 xu';
 
   return (
-    <section className={`flex flex-col gap-5 ${CLIENT_BILLING_CARD_CLASS}`}>
+    <Card as="section" radius="lg" padding="lg" className="flex flex-col gap-5">
       <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-1 items-start gap-4 sm:items-center sm:gap-5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-gm-primary-soft text-gm-primary-ink">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
             <AppIcon name="crown" size={22} />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={CLIENT_BILLING_EYEBROW_CLASS}>QUYỀN LỢI GÓI HIỆN TẠI</span>
+              <span className={CLIENT_BILLING_EYEBROW_CLASS}>Quyền lợi gói hiện tại</span>
               <Badge variant={resolveTierBadgeVariant(props.entitlement.tier)}>
                 {props.entitlement.tier}
               </Badge>
               <EntitlementStatusBadge status={currentStatus} />
             </div>
 
-            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl lg:text-[26px]">
+            <h2 className="mt-1 text-xl font-semibold tracking-tight text-gm-ink sm:text-2xl">
               {props.entitlement.planName}
             </h2>
 
             {props.mySubscription?.expiresAt ? (
-              <p className="mt-1 text-sm font-semibold text-[#7D828A]">
+              <p className="mt-1 text-sm font-medium text-gm-ink-muted">
                 {isExpiredForRenewal
                   ? `Đã hết hạn vào ${formatDateTimeVi(props.mySubscription.expiresAt)}`
                   : `Hiệu lực đến ${formatDateTimeVi(props.mySubscription.expiresAt)} · Gửi email nhắc gia hạn trước 3 ngày`}
               </p>
             ) : (
-              <p className="mt-1 text-sm font-semibold text-[#7D828A]">
+              <p className="mt-1 text-sm font-medium text-gm-ink-muted">
                 Bạn đang sử dụng gói mặc định miễn phí. Dùng thử hoặc nâng cấp để mở khóa trọn bộ
                 đặc quyền.
               </p>
@@ -271,7 +282,7 @@ const CurrentEntitlementBanner = (props: {
             {isExpiredForRenewal && (
               <Link
                 href={`/thanh-toan?planCode=${encodeURIComponent(renewTargetPlanCode)}&renew=1`}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gm-primary px-5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
               >
                 <AppIcon name="refresh" size={16} />
                 <span>Gia hạn gói qua QR</span>
@@ -300,14 +311,14 @@ const CurrentEntitlementBanner = (props: {
               </Button>
             )}
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={<AppIcon name="wallet" size={16} />}
               onClick={props.onOpenManage}
-              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-5 text-sm font-bold text-[#EF6B5B] transition-colors hover:bg-[#FDE8E1]"
             >
-              <AppIcon name="wallet" size={16} />
-              <span>Quản lý gói & lịch sử thanh toán</span>
-            </button>
+              Quản lý gói &amp; lịch sử thanh toán
+            </Button>
           </div>
 
           <div className="hidden shrink-0 sm:block">
@@ -316,46 +327,34 @@ const CurrentEntitlementBanner = (props: {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 border-t border-[#F3EFE6] pt-5 sm:grid-cols-3">
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
-          <FeatureIcon name="people" size={44} className="shrink-0" />
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[#7D828A] uppercase">Hồ sơ người nhận</p>
-            <p className="mt-0.5 text-base font-extrabold text-[#23272D] sm:text-lg">
-              {props.entitlement.maxRecipients < 0 || props.entitlement.maxRecipients >= 9999
-                ? 'Không giới hạn'
-                : `Tối đa ${props.entitlement.maxRecipients} hồ sơ`}
-            </p>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-4 border-t border-gm-outline pt-5 sm:grid-cols-3">
+        <StatCard
+          label="Hồ sơ người nhận"
+          value={recipientsValue}
+          icon={<AppIcon name="users" size={18} />}
+        />
 
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
-          <FeatureIcon name="lucky-spin" size={44} className="shrink-0" />
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[#7D828A] uppercase">Vòng quay mỗi ngày</p>
-            <p className="mt-0.5 text-base font-extrabold text-[#23272D] sm:text-lg">
-              {`${props.entitlement.dailyFreeSpins} lượt/ngày`}
-            </p>
-          </div>
-        </div>
+        <StatCard
+          label="Vòng quay mỗi ngày"
+          value={`${props.entitlement.dailyFreeSpins} lượt/ngày`}
+          icon={<AppIcon name="wheel" size={18} />}
+        />
 
-        <div className="flex items-center gap-3.5 rounded-2xl bg-[#FCF9F2] px-5 py-4">
-          <FeatureIcon name="coin" size={44} className="shrink-0" />
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-xs font-bold text-[#7D828A] uppercase">Xu thưởng định kỳ</p>
-            <CoinBadge amount={props.entitlement.bonusCoins} size="md" showPlus />
-          </div>
-        </div>
+        <StatCard
+          label="Xu thưởng định kỳ"
+          value={bonusCoinsValue}
+          icon={<AppIcon name="coin" size={18} />}
+        />
       </div>
-    </section>
+    </Card>
   );
 };
 
 /**
- * Hiển thị lưới các thẻ gói thành viên hoặc khung tải/trống tương ứng.
+ * Renders the 3-column pricing plan grid or its loading skeleton / empty state fallback.
  *
- * @param props - Trạng thái tải, danh sách gói và các hàm xử lý chọn gói hoặc mở dùng thử.
- * @returns Khu vực danh sách gói thành viên 3 cột.
+ * @param props - Loading flag, plan catalog, active/highlighted codes, and upgrade/trial callbacks.
+ * @returns Subscription plan grid section.
  */
 const SubscriptionPlansGrid = (props: {
   isLoading: boolean;
@@ -375,10 +374,14 @@ const SubscriptionPlansGrid = (props: {
         className="grid grid-cols-1 gap-6 pt-3 md:grid-cols-2 lg:grid-cols-3 lg:gap-7"
       >
         {[1, 2, 3].map((placeholderId) => (
-          <div
+          <Card
             key={placeholderId}
-            className="h-[480px] animate-pulse rounded-[32px] border border-[#ECE6DA] bg-white p-8"
-          />
+            radius="lg"
+            padding="lg"
+            className="h-120 animate-pulse motion-reduce:animate-none"
+          >
+            <span className="sr-only">Đang tải gói thành viên</span>
+          </Card>
         ))}
       </div>
     );
@@ -415,9 +418,58 @@ const SubscriptionPlansGrid = (props: {
 };
 
 /**
- * Hiển thị trang Bảng giá Gói Cao Cấp, Quyền lợi Gói hiện tại & Kích hoạt Dùng thử.
+ * Renders top-level overview error, pending payment warning, and entitlement sync alerts.
  *
- * @returns Giao diện chọn gói thành viên trên `/goi-cao-cap`.
+ * @param props - Visibility flags, error/pending-payment details, and recovery callbacks.
+ * @returns Stacked `InlineAlert` elements for the plans screen.
+ */
+const BillingOverviewAlerts = (props: {
+  showOverviewError: boolean;
+  errorMessage: string | null;
+  pendingPayment: SubscriptionMeResponseDto['pendingPayment'];
+  isPendingSync: boolean;
+  onRefreshAll: () => void;
+  onDismissError: () => void;
+  onContinuePendingPayment: (orderCode: string) => void;
+}) => (
+  <>
+    {props.showOverviewError && (
+      <InlineAlert
+        variant="error"
+        title="Thông báo đồng bộ thanh toán"
+        message={props.errorMessage ?? ''}
+        actionLabel="Tải lại danh sách gói"
+        onActionClick={props.onRefreshAll}
+        onClose={props.onDismissError}
+      />
+    )}
+
+    {props.pendingPayment && (
+      <InlineAlert
+        variant="warning"
+        title={`Đơn thanh toán ${props.pendingPayment.orderCode} đang chờ hoàn tất`}
+        message={`Gói ${props.pendingPayment.planCode} (${formatCurrencyVnd(props.pendingPayment.amount)}) đang chờ xác nhận thanh toán trước ${formatDateTimeVi(props.pendingPayment.expiresAt)}.`}
+        actionLabel="Tiếp tục thanh toán"
+        onActionClick={() => {
+          props.onContinuePendingPayment(props.pendingPayment?.orderCode ?? '');
+        }}
+      />
+    )}
+
+    {props.isPendingSync && (
+      <InlineAlert
+        variant="info"
+        title="Quyền lợi gói đang được đồng bộ"
+        message="Hệ thống đã ghi nhận gói mới và đang cập nhật hạn mức sang tài khoản của bạn trong giây lát."
+      />
+    )}
+  </>
+);
+
+/**
+ * Renders the GiftMatch Premium plans pricing, current entitlement banner, and trial/voucher modals.
+ *
+ * @returns Client membership pricing view on `/goi-cao-cap`.
  */
 export const BillingPlansView = () => {
   const router = useRouter();
@@ -605,51 +657,31 @@ export const BillingPlansView = () => {
   const pendingPayment = mySubscription?.pendingPayment ?? null;
   const isPendingSync =
     mySubscription?.syncStatus === 'PENDING_SYNC' || mySubscription?.status === 'PAID_PENDING_SYNC';
+  const showOverviewError =
+    !upgradeModalPlan && !isManageModalOpen && status === 'failed' && Boolean(errorMessage);
 
   return (
     <div className={CLIENT_BILLING_CONTAINER_CLASS}>
       {/* Header */}
       <div>
-        <span className={CLIENT_BILLING_EYEBROW_CLASS}>GÓI THÀNH VIÊN</span>
+        <span className={CLIENT_BILLING_EYEBROW_CLASS}>Gói thành viên</span>
         <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>GiftMatch Premium</h1>
       </div>
 
-      {/* Thông báo lỗi tải dữ liệu */}
-      <Toast
-        isOpen={
-          !upgradeModalPlan && !isManageModalOpen && status === 'failed' && Boolean(errorMessage)
-        }
-        variant="error"
-        title="Thông báo đồng bộ thanh toán"
-        message={errorMessage ?? ''}
-        actionLabel="Tải lại danh sách gói"
-        onActionClick={handleRefreshAll}
-        onClose={() => {
+      {/* Thông báo trạng thái tải dữ liệu, đơn chờ thanh toán và đồng bộ quyền lợi */}
+      <BillingOverviewAlerts
+        showOverviewError={showOverviewError}
+        errorMessage={errorMessage}
+        pendingPayment={pendingPayment}
+        isPendingSync={isPendingSync}
+        onRefreshAll={handleRefreshAll}
+        onDismissError={() => {
           dispatch(clearBillingError());
         }}
+        onContinuePendingPayment={(orderCode) => {
+          router.push(`/thanh-toan?orderId=${encodeURIComponent(orderCode)}`);
+        }}
       />
-
-      {/* Cảnh báo đơn thanh toán đang chờ hoàn tất */}
-      {pendingPayment && (
-        <InlineAlert
-          variant="warning"
-          title={`Đơn thanh toán ${pendingPayment.orderCode} đang chờ hoàn tất`}
-          message={`Gói ${pendingPayment.planCode} (${formatCurrencyVnd(pendingPayment.amount)}) đang chờ xác nhận thanh toán trước ${formatDateTimeVi(pendingPayment.expiresAt)}.`}
-          actionLabel="Tiếp tục thanh toán"
-          onActionClick={() => {
-            router.push(`/thanh-toan?orderId=${encodeURIComponent(pendingPayment.orderCode)}`);
-          }}
-        />
-      )}
-
-      {/* Thông báo đồng bộ quyền lợi */}
-      {isPendingSync && (
-        <InlineAlert
-          variant="info"
-          title="Quyền lợi gói đang được đồng bộ"
-          message="Hệ thống đã ghi nhận gói mới và đang cập nhật hạn mức sang tài khoản của bạn trong giây lát."
-        />
-      )}
 
       {/* Banner tóm tắt quyền lợi gói đang dùng */}
       <CurrentEntitlementBanner

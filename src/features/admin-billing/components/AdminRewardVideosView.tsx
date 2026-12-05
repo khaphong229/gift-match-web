@@ -10,16 +10,24 @@
 
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import { AppIcon } from '@/components/icons';
+import type { AdminTableColumn } from '@/components/admin';
 import {
-  Badge,
-  Button,
-  CoinBadge,
-  EmptyState,
-  IconButton,
-  SearchInput,
-  Toast,
-} from '@/components/ui';
+  AdminDataCard,
+  AdminPagination,
+  AdminSearchInput,
+  AdminStatCard,
+  AdminStatGrid,
+  AdminTable,
+  AdminToolbar,
+} from '@/components/admin';
+import { AppIcon } from '@/components/icons';
+import { Badge, Button, CoinBadge, IconButton, InlineAlert, Select, toast } from '@/components/ui';
+import {
+  AdminRewardVideoFormModal,
+  AdminVideoPreviewModal,
+  AdminVideoRewardSettingsModal,
+} from '@/features/admin-billing/components/AdminRewardVideoModals';
+import { AdminBillingShell } from '@/features/admin-billing/components/shared/AdminBillingShell';
 import {
   clearAdminListErrors,
   clearAdminModuleErrors,
@@ -42,32 +50,20 @@ import type {
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
 } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
+import { trimToUndefined } from '@/features/admin-billing/utils/adminFormParsers';
+import { useAdminBillingLabels } from '@/features/admin-billing/utils/useAdminBillingLabels';
+import { useDebouncedValue } from '@/features/admin-billing/utils/useDebouncedValue';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
-import { trimToUndefined } from '../utils/adminFormParsers';
-import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
-import { useDebouncedValue } from '../utils/useDebouncedValue';
-import {
-  AdminRewardVideoFormModal,
-  AdminVideoPreviewModal,
-  AdminVideoRewardSettingsModal,
-} from './AdminRewardVideoModals';
-import { AdminBillingShell } from './shared/AdminBillingShell';
-import { AdminPaginationBar } from './shared/AdminPaginationBar';
-import {
-  ADMIN_FILTER_BAR_CLASS,
-  ADMIN_FILTER_GROUP_CLASS,
-  ADMIN_FILTER_SEARCH_INPUT_CLASS,
-  ADMIN_FILTER_SEARCH_WRAP_CLASS,
-  ADMIN_FILTER_SELECT_CLASS,
-  ADMIN_TABLE_CLASS,
-  ADMIN_TABLE_HEAD_ROW_CLASS,
-  ADMIN_TABLE_TD_CLASS,
-  ADMIN_TABLE_TH_CLASS,
-  AdminDataCard,
-  AdminTableScroll,
-  AdminTableStateBox,
-} from './shared/AdminTableLayout';
+
+const VIDEO_STATUS_OPTIONS = [
+  { value: 'ALL', label: 'Tất cả trạng thái video' },
+  { value: 'PUBLISHED', label: 'Đã xuất bản' },
+  { value: 'DRAFT', label: 'Bản nháp' },
+  { value: 'PAUSED', label: 'Tạm dừng' },
+  { value: 'UNPUBLISHED', label: 'Đã gỡ xuất bản' },
+  { value: 'ARCHIVED', label: 'Đã lưu trữ' },
+];
 
 /**
  * Maps a reward video status to a `Badge` variant.
@@ -187,6 +183,7 @@ export const AdminRewardVideosView = () => {
     const res = await dispatch(createAdminRewardVideo(input));
     if (res.meta.requestStatus === 'fulfilled') {
       setFormOpen(false);
+      toast.success('Đã tạo video nhận xu', { message: input.title });
     }
   };
 
@@ -194,6 +191,7 @@ export const AdminRewardVideosView = () => {
     const res = await dispatch(updateAdminRewardVideo(input));
     if (res.meta.requestStatus === 'fulfilled') {
       setFormOpen(false);
+      toast.success('Đã cập nhật video nhận xu');
     }
   };
 
@@ -201,10 +199,146 @@ export const AdminRewardVideosView = () => {
     const res = await dispatch(updateAdminVideoRewardSettings(input));
     if (res.meta.requestStatus === 'fulfilled') {
       setSettingsOpen(false);
+      toast.success('Đã lưu cấu hình xem video nhận xu');
     }
   };
 
   const { settings } = videosState;
+  const isLoading = videosState.status === 'loading';
+
+  const columns: AdminTableColumn<RewardVideoItemDto>[] = [
+    {
+      key: 'video',
+      header: 'Video nhận xu',
+      className: 'min-w-60',
+      render: (video) => (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewVideo(video);
+            }}
+            className="relative flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-gm-outline bg-gm-ink text-white"
+            aria-label="Xem thử"
+          >
+            {video.thumbnailUrl ? (
+              <>
+                <Image
+                  src={video.thumbnailUrl}
+                  alt={video.title}
+                  fill
+                  sizes="40px"
+                  className="object-cover"
+                  unoptimized
+                />
+                <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-black/55">
+                  <AppIcon name="play" size={13} />
+                </span>
+              </>
+            ) : (
+              <AppIcon name="play" size={16} />
+            )}
+          </button>
+          <div className="min-w-0">
+            <p className="font-semibold text-gm-ink">{video.title}</p>
+            <p className="font-mono text-xs text-gm-ink-muted">
+              #{video.videoId} · {video.aspectRatio} · #{video.displayOrder}
+            </p>
+            <p className="text-xs text-gm-ink-muted">{formatDateTimeVi(video.updatedAt)}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'duration',
+      header: 'Thời lượng (giây)',
+      className: 'whitespace-nowrap',
+      render: (video) => (
+        <span className="font-mono text-xs font-semibold text-gm-ink">
+          100% ({video.durationSeconds}s)
+        </span>
+      ),
+    },
+    {
+      key: 'coin',
+      header: 'Xu thưởng',
+      className: 'whitespace-nowrap',
+      render: (video) => <CoinBadge amount={video.rewardCoin ?? 0} size="sm" />,
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      className: 'whitespace-nowrap',
+      render: (video) => (
+        <Badge variant={resolveVideoBadgeVariant(video.status)}>
+          {labels.formatVideoStatus(video.status)}
+        </Badge>
+      ),
+    },
+    {
+      key: 'version',
+      header: 'Phiên bản',
+      className: 'whitespace-nowrap',
+      render: (video) => (
+        <span className="font-mono text-xs font-semibold text-gm-ink-muted">v{video.version}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (video) => (
+        <div className="flex flex-nowrap items-center justify-end gap-1.5">
+          <IconButton
+            icon="play"
+            variant="neutral"
+            label="Xem thử"
+            onClick={() => {
+              setPreviewVideo(video);
+            }}
+          />
+          {video.status !== 'ARCHIVED' && (
+            <IconButton
+              icon={video.status === 'PUBLISHED' ? 'eye-off' : 'globe'}
+              variant={video.status === 'PUBLISHED' ? 'warning' : 'success'}
+              label={video.status === 'PUBLISHED' ? 'Gỡ xuất bản' : 'Xuất bản'}
+              onClick={() => {
+                handleQuickPublishToggle(video);
+              }}
+            />
+          )}
+          <IconButton
+            icon="edit"
+            variant="primary"
+            label="Chỉnh sửa"
+            onClick={() => {
+              dispatch(clearAdminModuleErrors());
+              dispatch(clearUploadedRewardVideo());
+              setEditingVideo(video);
+              setFormOpen(true);
+            }}
+          />
+          <IconButton
+            icon="trash"
+            variant="danger"
+            label="Xóa"
+            onClick={() => {
+              dispatch(
+                requestAdminDeleteConfirm({
+                  kind: 'REWARD_VIDEO',
+                  videoId: video.videoId,
+                  title: video.title,
+                  durationSeconds: video.durationSeconds,
+                  status: video.status,
+                }),
+              );
+            }}
+          />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <AdminBillingShell
@@ -239,270 +373,106 @@ export const AdminRewardVideosView = () => {
       }
     >
       {settings && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-            <p className="text-xs font-semibold text-[#7D828A]">Bật tính năng xem video nhận xu</p>
-            <div className="mt-1">
-              <Badge variant={settings.enabled ? 'success' : 'neutral'}>
-                {settings.enabled ? 'Đang bật' : 'Đang tắt'}
-              </Badge>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-            <p className="text-xs font-semibold text-[#7D828A]">Lượt nhận xu miễn phí / ngày</p>
-            <p className="mt-1 text-sm font-extrabold text-[#EF6B5B]">
-              {`${settings.maxViewsPerDay} lượt / ngày`}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-            <p className="text-xs font-semibold text-[#7D828A]">Giới hạn mỗi video</p>
-            <p className="mt-1 text-sm font-extrabold text-[#EF6B5B]">
-              1 lần / 1 tài khoản / 1 ngày
-            </p>
-          </div>
-        </div>
+        <AdminStatGrid columns={3}>
+          <AdminStatCard
+            label="Tính năng xem video nhận xu"
+            value={settings.enabled ? 'Đang bật' : 'Đang tắt'}
+            tone={settings.enabled ? 'success' : 'neutral'}
+          />
+          <AdminStatCard
+            label="Lượt nhận xu miễn phí / ngày"
+            value={`${settings.maxViewsPerDay} lượt`}
+            tone="primary"
+          />
+          <AdminStatCard
+            label="Giới hạn mỗi video"
+            value="1 lần / ngày"
+            hint="1 lần / 1 tài khoản / 1 ngày"
+          />
+        </AdminStatGrid>
       )}
 
-      <Toast
-        isOpen={Boolean(videosState.error)}
-        variant="error"
-        title="Thao tác không thành công"
-        message={videosState.error ?? ''}
-        actionLabel="Tải lại"
-        onActionClick={() => {
-          void dispatch(
-            fetchAdminRewardVideos({
-              page,
-              limit: 20,
-              status: statusFilter === 'ALL' ? undefined : statusFilter,
-              search: trimToUndefined(search),
-            }),
-          );
-        }}
-        onClose={() => {
-          dispatch(clearAdminListErrors());
-        }}
-      />
+      {videosState.error && (
+        <InlineAlert
+          variant="error"
+          title="Thao tác không thành công"
+          message={videosState.error}
+          actionLabel="Tải lại"
+          onActionClick={() => {
+            void dispatch(
+              fetchAdminRewardVideos({
+                page,
+                limit: 20,
+                status: statusFilter === 'ALL' ? undefined : statusFilter,
+                search: trimToUndefined(search),
+              }),
+            );
+          }}
+          onClose={() => {
+            dispatch(clearAdminListErrors());
+          }}
+        />
+      )}
 
       <AdminDataCard
         toolbar={
-          <div className={ADMIN_FILTER_BAR_CLASS}>
-            <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
-              <SearchInput
-                value={search}
-                placeholder="Tìm theo tiêu đề hoặc mã video..."
-                className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
-                onChange={(e) => {
-                  setPage(1);
-                  setSearch(e.target.value);
-                }}
-                onSubmit={() => {
-                  setPage(1);
-                  void dispatch(
-                    fetchAdminRewardVideos({
-                      page: 1,
-                      limit: 20,
-                      status: statusFilter === 'ALL' ? undefined : statusFilter,
-                      search: trimToUndefined(search),
-                    }),
-                  );
-                }}
-              />
-            </div>
-
-            <div className={ADMIN_FILTER_GROUP_CLASS}>
-              <select
-                value={statusFilter}
-                aria-label="Trạng thái"
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setPage(1);
-                  if (
-                    v === 'DRAFT' ||
-                    v === 'PUBLISHED' ||
-                    v === 'PAUSED' ||
-                    v === 'UNPUBLISHED' ||
-                    v === 'ARCHIVED'
-                  ) {
-                    setStatusFilter(v);
-                  } else {
-                    setStatusFilter('ALL');
-                  }
-                }}
-                className={ADMIN_FILTER_SELECT_CLASS}
-              >
-                <option value="ALL">Tất cả trạng thái video</option>
-                <option value="PUBLISHED">Đã xuất bản</option>
-                <option value="DRAFT">Bản nháp</option>
-                <option value="PAUSED">Tạm dừng</option>
-                <option value="UNPUBLISHED">Đã gỡ xuất bản</option>
-                <option value="ARCHIVED">Đã lưu trữ</option>
-              </select>
-            </div>
-          </div>
+          <AdminToolbar>
+            <AdminSearchInput
+              value={search}
+              onChange={(value) => {
+                setPage(1);
+                setSearch(value);
+              }}
+              placeholder="Tìm theo tiêu đề hoặc mã video..."
+            />
+            <Select
+              label="Trạng thái"
+              value={statusFilter}
+              options={VIDEO_STATUS_OPTIONS}
+              onChange={(value) => {
+                setPage(1);
+                if (
+                  value === 'DRAFT' ||
+                  value === 'PUBLISHED' ||
+                  value === 'PAUSED' ||
+                  value === 'UNPUBLISHED' ||
+                  value === 'ARCHIVED'
+                ) {
+                  setStatusFilter(value);
+                } else {
+                  setStatusFilter('ALL');
+                }
+              }}
+            />
+          </AdminToolbar>
         }
         footer={
-          <AdminPaginationBar
-            meta={videosState.meta}
-            isLoading={videosState.status === 'loading'}
+          <AdminPagination
+            page={videosState.meta.page}
+            hasNext={videosState.meta.hasNext}
+            total={videosState.meta.total}
+            totalPages={videosState.meta.totalPages}
+            isLoading={isLoading}
             onPageChange={(nextPage) => {
               setPage(nextPage);
             }}
           />
         }
       >
-        {videosState.status !== 'loading' && videosState.items.length === 0 && (
-          <AdminTableStateBox>
-            <EmptyState
-              mascotVariant="empty"
-              mascotSize={92}
-              title="Chưa có video nhận xu"
-              description="Đăng tải các video dọc ngắn để người dùng xem hết 100% thời lượng nhận xu thưởng."
-              actionLabel="Đăng tải video mới"
-              onActionClick={() => {
-                dispatch(clearUploadedRewardVideo());
-                setEditingVideo(null);
-                setFormOpen(true);
-              }}
-            />
-          </AdminTableStateBox>
-        )}
-
-        {videosState.items.length > 0 && (
-          <AdminTableScroll>
-            <table className={ADMIN_TABLE_CLASS}>
-              <thead>
-                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Video nhận xu</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Thời lượng (giây)</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Xu thưởng</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Phiên bản</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECE6DA]">
-                {videosState.items.map((video) => {
-                  const effectiveCoin = video.rewardCoin ?? 0;
-
-                  return (
-                    <tr key={video.videoId} className="hover:bg-[#FCF9F2]/60">
-                      <td className={`${ADMIN_TABLE_TD_CLASS} min-w-60`}>
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPreviewVideo(video);
-                            }}
-                            className="relative flex h-14 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-[#ECE6DA] bg-[#23272D] text-white"
-                            aria-label="Xem thử"
-                          >
-                            {video.thumbnailUrl ? (
-                              <>
-                                <Image
-                                  src={video.thumbnailUrl}
-                                  alt={video.title}
-                                  fill
-                                  sizes="40px"
-                                  className="object-cover"
-                                  unoptimized
-                                />
-                                <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-black/55">
-                                  <AppIcon name="play" size={13} />
-                                </span>
-                              </>
-                            ) : (
-                              <AppIcon name="play" size={16} />
-                            )}
-                          </button>
-                          <div className="min-w-0">
-                            <p className="font-extrabold text-[#23272D]">{video.title}</p>
-                            <p className="font-mono text-[11px] text-[#7D828A]">
-                              #{video.videoId} · {video.aspectRatio} · #{video.displayOrder}
-                            </p>
-                            <p className="text-[11px] text-[#7D828A]">
-                              {formatDateTimeVi(video.updatedAt)}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td
-                        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-extrabold whitespace-nowrap text-[#23272D]`}
-                      >
-                        100% ({video.durationSeconds}s)
-                      </td>
-                      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                        <CoinBadge amount={effectiveCoin} size="sm" />
-                      </td>
-                      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                        <Badge variant={resolveVideoBadgeVariant(video.status)}>
-                          {labels.formatVideoStatus(video.status)}
-                        </Badge>
-                      </td>
-                      <td
-                        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
-                      >
-                        v{video.version}
-                      </td>
-                      <td
-                        aria-label="Thao tác"
-                        className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
-                      >
-                        <div className="flex flex-nowrap items-center justify-end gap-1.5">
-                          <IconButton
-                            icon="play"
-                            variant="neutral"
-                            label="Xem thử"
-                            onClick={() => {
-                              setPreviewVideo(video);
-                            }}
-                          />
-                          {video.status !== 'ARCHIVED' && (
-                            <IconButton
-                              icon={video.status === 'PUBLISHED' ? 'eye-off' : 'globe'}
-                              variant={video.status === 'PUBLISHED' ? 'warning' : 'success'}
-                              label={video.status === 'PUBLISHED' ? 'Gỡ xuất bản' : 'Xuất bản'}
-                              onClick={() => {
-                                handleQuickPublishToggle(video);
-                              }}
-                            />
-                          )}
-                          <IconButton
-                            icon="edit"
-                            variant="primary"
-                            label="Chỉnh sửa"
-                            onClick={() => {
-                              dispatch(clearAdminModuleErrors());
-                              dispatch(clearUploadedRewardVideo());
-                              setEditingVideo(video);
-                              setFormOpen(true);
-                            }}
-                          />
-                          <IconButton
-                            icon="trash"
-                            variant="danger"
-                            label="Xóa"
-                            onClick={() => {
-                              dispatch(
-                                requestAdminDeleteConfirm({
-                                  kind: 'REWARD_VIDEO',
-                                  videoId: video.videoId,
-                                  title: video.title,
-                                  durationSeconds: video.durationSeconds,
-                                  status: video.status,
-                                }),
-                              );
-                            }}
-                          />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </AdminTableScroll>
-        )}
+        <AdminTable
+          columns={columns}
+          rows={videosState.items}
+          getRowKey={(video) => video.videoId}
+          isLoading={isLoading}
+          emptyTitle="Chưa có video nhận xu"
+          emptyDescription="Đăng tải các video dọc ngắn để người dùng xem hết 100% thời lượng nhận xu thưởng."
+          emptyActionLabel="Đăng tải video mới"
+          onEmptyAction={() => {
+            dispatch(clearUploadedRewardVideo());
+            setEditingVideo(null);
+            setFormOpen(true);
+          }}
+        />
       </AdminDataCard>
 
       {formOpen && (

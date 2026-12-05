@@ -5,14 +5,14 @@
  * - Danh sách vòng quay: vòng quay đang xuất bản và tối đa `maxDraftWheels` vòng quay nháp (`GET /admin/lucky-spin/config`).
  * - "Thêm vòng quay mới" tạo trọn vẹn một vòng quay nháp gồm toàn bộ ô thưởng (`POST /admin/lucky-spin/wheels`),
  *   tổng tỉ lệ các ô đang bật không vượt quá 100%.
- * - Với vòng quay nháp đang chọn: cấu hình (`PUT /admin/lucky-spin/config`), thêm/sửa/xóa ô quà
- *   (`POST / PATCH / DELETE /admin/lucky-spin/rewards`), xuất bản khi đủ đúng 100% (`POST /admin/lucky-spin/publish`)
- *   và xóa vòng quay nháp (`DELETE /admin/lucky-spin/wheels/:configVersion`).
+ * - Với vòng quay nháp đang chọn: cấu hình, thêm/sửa/xóa ô quà, xuất bản khi đủ đúng 100% và xóa vòng quay.
  * - Vòng quay đang xuất bản chỉ được xem.
  */
 
 import { isFulfilled } from '@reduxjs/toolkit';
 import { useEffect, useState } from 'react';
+import type { AdminTableColumn } from '@/components/admin';
+import { AdminDataCard, AdminTable } from '@/components/admin';
 import { AppIcon } from '@/components/icons';
 import {
   Badge,
@@ -21,8 +21,19 @@ import {
   EmptyState,
   IconButton,
   InlineAlert,
-  Toast,
+  toast,
 } from '@/components/ui';
+import { AdminLuckySpinCreateWheelModal } from '@/features/admin-billing/components/AdminLuckySpinCreateWheelModal';
+import type { LuckySpinDraftWheelDialog } from '@/features/admin-billing/components/AdminLuckySpinDraftWheelDialogs';
+import { AdminLuckySpinDraftWheelDialogs } from '@/features/admin-billing/components/AdminLuckySpinDraftWheelDialogs';
+import { AdminLuckySpinDeleteWheelModal } from '@/features/admin-billing/components/AdminLuckySpinModals';
+import {
+  AdminLuckySpinWheelsPanel,
+  LuckySpinWheelStatusBadge,
+  resolveLuckySpinWheelSelection,
+  resolveWheelTotalBadgeVariant,
+} from '@/features/admin-billing/components/AdminLuckySpinWheelsPanel';
+import { AdminBillingShell } from '@/features/admin-billing/components/shared/AdminBillingShell';
 import {
   clearAdminListErrors,
   clearAdminModuleErrors,
@@ -41,116 +52,29 @@ import {
   calculateDraftSlotProbabilities,
   sumWheelActivePct,
 } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
+import { useAdminBillingLabels } from '@/features/admin-billing/utils/useAdminBillingLabels';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT } from '@/validations/AdminBillingValidation';
-import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
-import { AdminLuckySpinCreateWheelModal } from './AdminLuckySpinCreateWheelModal';
-import type { LuckySpinDraftWheelDialog } from './AdminLuckySpinDraftWheelDialogs';
-import { AdminLuckySpinDraftWheelDialogs } from './AdminLuckySpinDraftWheelDialogs';
-import { AdminLuckySpinDeleteWheelModal } from './AdminLuckySpinModals';
-import {
-  AdminLuckySpinWheelsPanel,
-  LuckySpinWheelStatusBadge,
-  resolveLuckySpinWheelSelection,
-  resolveWheelTotalBadgeVariant,
-} from './AdminLuckySpinWheelsPanel';
-import { AdminBillingShell } from './shared/AdminBillingShell';
-import {
-  ADMIN_TABLE_CLASS,
-  ADMIN_TABLE_HEAD_ROW_CLASS,
-  ADMIN_TABLE_TD_CLASS,
-  ADMIN_TABLE_TH_CLASS,
-  AdminDataCard,
-  AdminTableScroll,
-  AdminTableStateBox,
-} from './shared/AdminTableLayout';
 
 /**
- * Renders a single Lucky Spin reward slot row with live normalized probability.
+ * Resolves the formatted reward value cell for a Lucky Spin slot.
  *
- * @param props - Slot DTO, live normalized percentage, read-only flag, and edit/delete callbacks.
- * @returns Table row element.
+ * @param slot - Reward slot DTO.
+ * @returns React node describing the reward payload.
  */
-const LuckySpinSlotRow = (props: {
-  slot: AdminLuckySpinRewardItemDto;
-  livePct: number;
-  isReadOnly: boolean;
-  onEdit: (slot: AdminLuckySpinRewardItemDto) => void;
-  onDelete: (slot: AdminLuckySpinRewardItemDto, livePct: number) => void;
-}) => {
-  const labels = useAdminBillingLabels();
-
-  let rewardSummary: React.ReactNode = '—';
-  if (props.slot.rewardType === 'COIN') {
-    rewardSummary = <CoinBadge amount={props.slot.coinAmount} size="sm" />;
-  } else if (props.slot.rewardType === 'EXTRA_SPIN') {
-    rewardSummary = <Badge variant="primary">{`+${props.slot.extraSpins} lượt quay`}</Badge>;
-  } else if (props.slot.rewardType === 'VOUCHER') {
-    rewardSummary = (
-      <span className="font-mono text-xs font-bold text-[#23272D]">
-        {props.slot.voucherId ?? '—'}
-      </span>
+const renderSlotRewardSummary = (slot: AdminLuckySpinRewardItemDto) => {
+  if (slot.rewardType === 'COIN') {
+    return <CoinBadge amount={slot.coinAmount} size="sm" />;
+  }
+  if (slot.rewardType === 'EXTRA_SPIN') {
+    return <Badge variant="primary">{`+${slot.extraSpins} lượt quay`}</Badge>;
+  }
+  if (slot.rewardType === 'VOUCHER') {
+    return (
+      <span className="font-mono text-xs font-semibold text-gm-ink">{slot.voucherId ?? '—'}</span>
     );
   }
-
-  return (
-    <tr className="hover:bg-[#FCF9F2]/60">
-      <td
-        className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#7D828A]`}
-      >
-        {props.slot.sortOrder}
-      </td>
-      <td className={ADMIN_TABLE_TD_CLASS}>
-        <div className="font-extrabold text-[#23272D]">{props.slot.name}</div>
-        {props.slot.label && (
-          <div className="text-xs font-medium text-[#7D828A]">{props.slot.label}</div>
-        )}
-      </td>
-      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-        <Badge variant={props.slot.rewardType === 'COIN' ? 'warning' : 'neutral'}>
-          {labels.formatSpinRewardType(props.slot.rewardType)}
-        </Badge>
-      </td>
-      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>{rewardSummary}</td>
-      <td
-        className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
-      >
-        {props.slot.probabilityWeight}%
-      </td>
-      <td
-        className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-extrabold whitespace-nowrap text-[#EF6B5B]`}
-      >
-        {props.livePct}%
-      </td>
-      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-        <Badge variant={props.slot.isActive ? 'success' : 'neutral'}>
-          {props.slot.isActive ? 'Đang mở' : 'Ngừng mở'}
-        </Badge>
-      </td>
-      {!props.isReadOnly && (
-        <td aria-label="Thao tác" className={ADMIN_TABLE_TD_CLASS}>
-          <div className="flex flex-nowrap items-center justify-end gap-1.5">
-            <IconButton
-              icon="edit"
-              variant="primary"
-              label="Chỉnh sửa"
-              onClick={() => {
-                props.onEdit(props.slot);
-              }}
-            />
-            <IconButton
-              icon="trash"
-              variant="danger"
-              label="Xóa"
-              onClick={() => {
-                props.onDelete(props.slot, props.livePct);
-              }}
-            />
-          </div>
-        </td>
-      )}
-    </tr>
-  );
+  return '—';
 };
 
 /**
@@ -178,8 +102,8 @@ const SelectedWheelHeader = (props: {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-base font-extrabold text-[#23272D]">{props.wheel.name}</h2>
-            <span className="font-mono text-xs font-bold text-[#7D828A]">
+            <h2 className="truncate text-base font-semibold text-gm-ink">{props.wheel.name}</h2>
+            <span className="font-mono text-xs font-semibold text-gm-ink-muted">
               {`v${props.wheel.configVersion}`}
             </span>
             <LuckySpinWheelStatusBadge status={props.wheel.status} />
@@ -235,10 +159,10 @@ const SelectedWheelHeader = (props: {
       </div>
 
       {isDraft && !canPublish && (
-        <p className="text-xs font-semibold text-[#7A5300]">{publishHint}</p>
+        <p className="text-xs font-medium text-gm-coin-ink">{publishHint}</p>
       )}
       {!isDraft && (
-        <p className="text-xs font-semibold text-[#7D828A]">
+        <p className="text-xs font-medium text-gm-ink-muted">
           Vòng quay đang xuất bản chỉ được xem. Hãy tạo vòng quay mới để thay đổi phần thưởng.
         </p>
       )}
@@ -247,7 +171,7 @@ const SelectedWheelHeader = (props: {
 };
 
 /**
- * Renders the reward slots table of the selected wheel or an empty state.
+ * Renders the reward slots table of the selected wheel using shared `AdminTable`.
  *
  * @param props - Slots, loading flag, read-only flag, normalized percentages map, header, and action callbacks.
  * @returns Slots table card.
@@ -261,55 +185,125 @@ const LuckySpinRewardsTableCard = (props: {
   onAddNew: () => void;
   onEdit: (slot: AdminLuckySpinRewardItemDto) => void;
   onDelete: (slot: AdminLuckySpinRewardItemDto, livePct: number) => void;
-}) => (
-  <AdminDataCard toolbar={props.header}>
-    {!props.isLoading && props.rewards.length === 0 && (
-      <AdminTableStateBox>
-        <EmptyState
-          mascotVariant="empty"
-          mascotSize={90}
-          title="Chưa có ô quà vòng quay"
-          description="Thêm các ô phần thưởng cho vòng quay nháp trước khi xuất bản."
-          actionLabel={props.isReadOnly ? undefined : 'Thêm ô quà'}
-          onActionClick={props.isReadOnly ? undefined : props.onAddNew}
-        />
-      </AdminTableStateBox>
-    )}
+}) => {
+  const labels = useAdminBillingLabels();
 
-    {props.rewards.length > 0 && (
-      <AdminTableScroll>
-        <table className={ADMIN_TABLE_CLASS}>
-          <thead>
-            <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-              <th className={ADMIN_TABLE_TH_CLASS}>#</th>
-              <th className={ADMIN_TABLE_TH_CLASS}>Tên ô phần thưởng</th>
-              <th className={ADMIN_TABLE_TH_CLASS}>Loại phần thưởng</th>
-              <th className={ADMIN_TABLE_TH_CLASS}>Giá trị thưởng</th>
-              <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Tỉ lệ rơi (%)</th>
-              <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Tỉ lệ rơi chuẩn hóa</th>
-              <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
-              {!props.isReadOnly && (
-                <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#ECE6DA]">
-            {props.rewards.map((slot) => (
-              <LuckySpinSlotRow
-                key={slot.id}
-                slot={slot}
-                livePct={props.slotPercentages[slot.id] ?? slot.normalizedProbabilityPct}
-                isReadOnly={props.isReadOnly}
-                onEdit={props.onEdit}
-                onDelete={props.onDelete}
-              />
-            ))}
-          </tbody>
-        </table>
-      </AdminTableScroll>
-    )}
-  </AdminDataCard>
-);
+  const columns: AdminTableColumn<AdminLuckySpinRewardItemDto>[] = [
+    {
+      key: 'sortOrder',
+      header: '#',
+      className: 'whitespace-nowrap',
+      render: (slot) => (
+        <span className="font-mono text-xs font-semibold text-gm-ink-muted">{slot.sortOrder}</span>
+      ),
+    },
+    {
+      key: 'name',
+      header: 'Tên ô phần thưởng',
+      render: (slot) => (
+        <div>
+          <div className="font-semibold text-gm-ink">{slot.name}</div>
+          {slot.label && <div className="text-xs text-gm-ink-muted">{slot.label}</div>}
+        </div>
+      ),
+    },
+    {
+      key: 'rewardType',
+      header: 'Loại phần thưởng',
+      className: 'whitespace-nowrap',
+      render: (slot) => (
+        <Badge variant={slot.rewardType === 'COIN' ? 'warning' : 'neutral'}>
+          {labels.formatSpinRewardType(slot.rewardType)}
+        </Badge>
+      ),
+    },
+    {
+      key: 'value',
+      header: 'Giá trị thưởng',
+      className: 'whitespace-nowrap',
+      render: (slot) => renderSlotRewardSummary(slot),
+    },
+    {
+      key: 'probabilityWeight',
+      header: 'Tỉ lệ rơi (%)',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (slot) => (
+        <span className="font-mono text-xs font-semibold text-gm-ink">
+          {slot.probabilityWeight}%
+        </span>
+      ),
+    },
+    {
+      key: 'normalizedPct',
+      header: 'Tỉ lệ rơi chuẩn hóa',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (slot) => (
+        <span className="font-mono text-xs font-semibold text-gm-primary">
+          {props.slotPercentages[slot.id] ?? slot.normalizedProbabilityPct}%
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      className: 'whitespace-nowrap',
+      render: (slot) => (
+        <Badge variant={slot.isActive ? 'success' : 'neutral'}>
+          {slot.isActive ? 'Đang mở' : 'Ngừng mở'}
+        </Badge>
+      ),
+    },
+  ];
+
+  if (!props.isReadOnly) {
+    columns.push({
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (slot) => {
+        const livePct = props.slotPercentages[slot.id] ?? slot.normalizedProbabilityPct;
+        return (
+          <div className="flex flex-nowrap items-center justify-end gap-1.5">
+            <IconButton
+              icon="edit"
+              variant="primary"
+              label="Chỉnh sửa"
+              onClick={() => {
+                props.onEdit(slot);
+              }}
+            />
+            <IconButton
+              icon="trash"
+              variant="danger"
+              label="Xóa"
+              onClick={() => {
+                props.onDelete(slot, livePct);
+              }}
+            />
+          </div>
+        );
+      },
+    });
+  }
+
+  return (
+    <AdminDataCard toolbar={props.header}>
+      <AdminTable
+        columns={columns}
+        rows={props.rewards}
+        getRowKey={(slot) => slot.id}
+        isLoading={props.isLoading}
+        emptyTitle="Chưa có ô quà vòng quay"
+        emptyDescription="Thêm các ô phần thưởng cho vòng quay nháp trước khi xuất bản."
+        emptyActionLabel={props.isReadOnly ? undefined : 'Thêm ô quà'}
+        onEmptyAction={props.isReadOnly ? undefined : props.onAddNew}
+      />
+    </AdminDataCard>
+  );
+};
 
 /**
  * Renders the selected wheel header and its reward slots table.
@@ -417,12 +411,14 @@ export const AdminLuckySpinView = () => {
       return;
     }
     const targetVer = deletingWheel.configVersion;
+    const targetName = deletingWheel.name;
     const res = await dispatch(deleteAdminLuckySpinWheel(targetVer));
     if (isFulfilled(deleteAdminLuckySpinWheel)(res)) {
       if (selectedVersion === targetVer) {
         setSelectedVersion(null);
       }
       setDeletingWheel(null);
+      toast.success('Đã xóa vòng quay', { message: targetName });
     }
   };
 
@@ -431,6 +427,7 @@ export const AdminLuckySpinView = () => {
     if (isFulfilled(createAdminLuckySpinWheel)(res)) {
       setSelectedVersion(res.payload.configVersion);
       setCreateWheelOpen(false);
+      toast.success('Đã tạo vòng quay nháp mới', { message: input.name });
     }
   };
 
@@ -451,19 +448,20 @@ export const AdminLuckySpinView = () => {
         </span>
       }
     >
-      <Toast
-        isOpen={pageError !== null}
-        variant="error"
-        title="Thao tác không thành công"
-        message={pageError ?? ''}
-        actionLabel="Tải lại"
-        onActionClick={() => {
-          void dispatch(fetchAdminLuckySpinAll());
-        }}
-        onClose={() => {
-          dispatch(clearAdminListErrors());
-        }}
-      />
+      {pageError !== null && (
+        <InlineAlert
+          variant="error"
+          title="Thao tác không thành công"
+          message={pageError}
+          actionLabel="Tải lại"
+          onActionClick={() => {
+            void dispatch(fetchAdminLuckySpinAll());
+          }}
+          onClose={() => {
+            dispatch(clearAdminListErrors());
+          }}
+        />
+      )}
 
       {selection.isDraftLimitReached && (
         <InlineAlert
@@ -486,7 +484,7 @@ export const AdminLuckySpinView = () => {
 
       {!isLoading && selection.allWheels.length === 0 && pageError === null && (
         <AdminDataCard>
-          <AdminTableStateBox>
+          <div className="p-5 sm:p-6">
             <EmptyState
               mascotVariant="empty"
               mascotSize={90}
@@ -494,8 +492,9 @@ export const AdminLuckySpinView = () => {
               description="Tạo vòng quay đầu tiên với đầy đủ các ô phần thưởng rồi xuất bản cho người dùng."
               actionLabel="Thêm vòng quay mới"
               onActionClick={openCreateWheel}
+              className="border-none shadow-none"
             />
-          </AdminTableStateBox>
+          </div>
         </AdminDataCard>
       )}
 

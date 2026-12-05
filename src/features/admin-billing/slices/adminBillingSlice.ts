@@ -7,16 +7,14 @@
 
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createAction, createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import type { BillingApiErrorInfo } from '@/features/billing/utils/billingHttp';
-import { extractBillingError } from '@/features/billing/utils/billingHttp';
-import { adminBillingService } from '../services/adminBillingService';
-import type { AdminBillingState } from '../types/adminBillingState.types';
+import { adminBillingService } from '@/features/admin-billing/services/adminBillingService';
+import type { AdminBillingState } from '@/features/admin-billing/types/adminBillingState.types';
 import type {
   AdminDeleteConfirmTarget,
   AdminDeletionFeedbackDto,
   AdminPaginationMetaDto,
   AdminVersionConflictNoticeDto,
-} from '../types/adminCommon.types';
+} from '@/features/admin-billing/types/adminCommon.types';
 import type {
   AdminCreateLuckySpinWheelInput,
   AdminCreateRewardVideoInput,
@@ -46,7 +44,7 @@ import type {
   CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
-} from '../types/adminEarnSpinVoucher.types';
+} from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import type {
   AdminBankItemDto,
   AdminBankListQueryParams,
@@ -61,7 +59,7 @@ import type {
   AdminSubscriptionPlanQueryParams,
   AdminUpdateBankInput,
   AdminUpdateSubscriptionPlanInput,
-} from '../types/adminM09.types';
+} from '@/features/admin-billing/types/adminM09.types';
 import type {
   AdminApproveWithdrawalInput,
   AdminCoinConversionRuleItemDto,
@@ -85,9 +83,11 @@ import type {
   AdminWithdrawalSettingsResponseDto,
   AdminWithdrawalsQueryParams,
   AdminWithdrawalsResponseDto,
-} from '../types/adminWithdrawalWalletReferral.types';
-import { localizeAdminLuckySpinError } from '../utils/luckySpinErrorMessages';
-import { localizeAdminRewardVideoError } from '../utils/rewardVideoErrorMessages';
+} from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
+import { localizeAdminLuckySpinError } from '@/features/admin-billing/utils/luckySpinErrorMessages';
+import { localizeAdminRewardVideoError } from '@/features/admin-billing/utils/rewardVideoErrorMessages';
+import type { BillingApiErrorInfo } from '@/features/billing/utils/billingHttp';
+import { extractBillingError } from '@/features/billing/utils/billingHttp';
 
 type AdminSliceThunkConfig = {
   state: { adminBilling: AdminBillingState };

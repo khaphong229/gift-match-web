@@ -50,6 +50,7 @@ export const Button = (props: {
   fullWidth?: boolean;
   className?: string;
   disabled?: boolean;
+  form?: string;
   type?: ButtonHTMLAttributes<HTMLButtonElement>['type'];
   onClick?: ButtonHTMLAttributes<HTMLButtonElement>['onClick'];
   'aria-label'?: string;
@@ -85,6 +86,7 @@ export const Button = (props: {
     return (
       <button
         type="submit"
+        form={props.form}
         disabled={isDisabled}
         onClick={props.onClick}
         aria-label={props['aria-label']}

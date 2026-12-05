@@ -264,8 +264,12 @@ const WheelSlotWedge = (props: {
  * @returns SVG group of alternating blinking rim bulbs.
  */
 const WheelRimBlinkingBulbs = (props: { isAnimating: boolean }) => {
-  const evenClass = props.isAnimating ? 'animate-gm-wheel-bulb-a-fast' : 'animate-gm-wheel-bulb-a';
-  const oddClass = props.isAnimating ? 'animate-gm-wheel-bulb-b-fast' : 'animate-gm-wheel-bulb-b';
+  const evenClass = props.isAnimating
+    ? 'animate-gm-wheel-bulb-a-fast motion-reduce:animate-none'
+    : 'animate-gm-wheel-bulb-a motion-reduce:animate-none';
+  const oddClass = props.isAnimating
+    ? 'animate-gm-wheel-bulb-b-fast motion-reduce:animate-none'
+    : 'animate-gm-wheel-bulb-b motion-reduce:animate-none';
 
   return (
     <g aria-hidden="true">
@@ -321,8 +325,8 @@ export const LuckySpinSvgWheel = (props: {
   const isCenterDisabled = props.isAnimating || !props.canQuickSpin || props.slots.length === 0;
 
   return (
-    <div className="relative mx-auto flex aspect-square w-full max-w-[264px] items-center justify-center select-none sm:max-w-[300px]">
-      <div className="relative aspect-square w-full drop-shadow-[0_10px_24px_rgba(235,101,82,0.28)]">
+    <div className="relative mx-auto flex aspect-square w-full max-w-66 items-center justify-center select-none sm:max-w-75">
+      <div className="relative aspect-square w-full drop-shadow-lg">
         <svg
           viewBox="0 0 400 400"
           aria-label={`Vòng quay may mắn ${props.slots.length} ô thưởng`}
@@ -384,19 +388,19 @@ export const LuckySpinSvgWheel = (props: {
           />
         </svg>
 
-        {/* Nút tâm tròn đỏ san hô viền trắng & viền tối giống mẫu */}
+        {/* Nút tâm tròn đỏ san hô viền trắng & viền tối */}
         <button
           type="button"
           disabled={isCenterDisabled}
           onClick={props.onQuickSpin}
           aria-label="QUAY"
-          className={`absolute top-[51.5%] left-1/2 z-10 flex h-[64px] w-[64px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3.5px] border-[#23272D] bg-white p-[4px] shadow-[0_5px_14px_rgba(35,39,45,0.28)] transition-transform sm:h-[72px] sm:w-[72px] ${
+          className={`absolute top-[51.5%] left-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3.5px] border-gm-ink bg-white p-1 shadow-gm-card-hover transition-transform sm:h-18 sm:w-18 ${
             isCenterDisabled
               ? 'cursor-not-allowed opacity-80'
               : 'cursor-pointer hover:scale-105 active:scale-95'
           }`}
         >
-          <span className="flex h-full w-full items-center justify-center rounded-full bg-[#EB6552] text-xs font-black tracking-wider text-white transition-colors hover:bg-[#DF5845] sm:text-[13px]">
+          <span className="flex h-full w-full items-center justify-center rounded-full bg-gm-primary text-xs font-semibold tracking-wider text-white transition-colors hover:bg-gm-primary-hover sm:text-sm">
             {props.isAnimating ? 'ĐANG...' : 'QUAY'}
           </span>
         </button>

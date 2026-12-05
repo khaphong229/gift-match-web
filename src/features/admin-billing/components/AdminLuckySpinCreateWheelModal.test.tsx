@@ -42,7 +42,7 @@ describe('Create lucky spin wheel modal', () => {
   it('submits wheel payload with freeSpinEnabled and exposeWeightsPublicly only', async () => {
     const { onSubmit } = await renderCreateWheelModal();
 
-    await page.getByLabelText(`Tên chiến dịch vòng quay *`).fill('Vòng quay Giáng Sinh');
+    await page.getByLabelText(/Tên chiến dịch vòng quay/u).fill('Vòng quay Giáng Sinh');
     await page.getByLabelText(`Tên ô phần thưởng #1`).fill('Thưởng 10 xu');
     await page.getByLabelText(`Tỉ lệ rơi (%) #1`).fill('100');
     await page.getByRole('button', { name: 'Tạo vòng quay' }).click();

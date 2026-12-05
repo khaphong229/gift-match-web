@@ -24,26 +24,23 @@ const CORE_FEATURE_KEYS = new Set([
 ]);
 
 /**
- * Ánh xạ phân hạng gói sang biến thể màu của `Badge`.
+ * Maps a subscription tier to its standardized `Badge` variant.
  *
- * @param tier - Phân hạng gói (`FREE` / `PLUS` / `PRO`).
- * @returns Tên biến thể màu `Badge`.
+ * @param tier - Subscription tier (`FREE` / `PLUS` / `PRO`).
+ * @returns `Badge` variant name matching `BillingPlansView` and `PricingPlanCard`.
  */
-const resolveTierBadgeVariant = (tier: SubscriptionTier): 'warning' | 'discount' | 'neutral' => {
-  if (tier === 'PRO') {
-    return 'warning';
-  }
+const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'neutral' => {
   if (tier === 'PLUS') {
-    return 'discount';
+    return 'primary';
   }
   return 'neutral';
 };
 
 /**
- * Trích xuất danh sách các khóa mở rộng phát sinh thêm trong `plan.features` từ Backend.
+ * Extracts dynamic extra feature keys exposed by backend plans outside core fields.
  *
- * @param plans - Danh sách các gói thành viên cần đối chiếu.
- * @returns Mảng tên khóa tính năng bổ sung duy nhất.
+ * @param plans - List of membership plans to compare.
+ * @returns Deduplicated array of extra feature keys.
  */
 const collectExtraFeatureKeys = (plans: SubscriptionPlanDto[]): string[] => {
   const seen = new Set<string>();
@@ -58,10 +55,10 @@ const collectExtraFeatureKeys = (plans: SubscriptionPlanDto[]): string[] => {
 };
 
 /**
- * Chuyển đổi tên khóa camelCase/snake_case thành nhãn dễ đọc khi hiển thị dòng mở rộng.
+ * Formats a camelCase or snake_case feature key into a readable sentence-case label.
  *
- * @param rawKey - Khóa thuộc tính động từ `features`.
- * @returns Chuỗi tiêu đề dòng đã chuẩn hóa chữ hoa đầu câu.
+ * @param rawKey - Dynamic feature key from `plan.features`.
+ * @returns Readable label string.
  */
 const formatDynamicFeatureKey = (rawKey: string): string => {
   const spaced = rawKey
@@ -77,33 +74,29 @@ const formatDynamicFeatureKey = (rawKey: string): string => {
 };
 
 /**
- * Hiển thị ô giá trị boolean hoặc dữ liệu động trong bảng so sánh.
+ * Renders a boolean or dynamic feature value inside a comparison table cell.
  *
- * @param props - Giá trị thuộc tính cần hiển thị.
- * @returns Phần tử biểu tượng hoặc chuỗi giá trị.
+ * @param props - Dynamic feature value from a plan.
+ * @returns Bare check/minus icon or formatted value element.
  */
 const FeatureValueCell = (props: { value: unknown }): React.ReactNode => {
   if (typeof props.value === 'boolean') {
     return props.value ? (
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#ECFDF5] text-[#15803D]">
-        <AppIcon name="check" size={14} strokeWidth={2.5} />
-      </span>
+      <AppIcon name="check" size={16} strokeWidth={2.5} className="text-gm-success" />
     ) : (
-      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#F3EFE6] text-[#7D828A]">
-        <AppIcon name="minus" size={14} />
-      </span>
+      <AppIcon name="minus" size={16} className="text-gm-ink-muted" />
     );
   }
 
   if (typeof props.value === 'number') {
-    return <span className="font-bold text-[#23272D]">{formatCoinAmount(props.value)}</span>;
+    return <span className="font-semibold text-gm-ink">{formatCoinAmount(props.value)}</span>;
   }
 
   if (typeof props.value === 'string' && props.value.trim().length > 0) {
-    return <span className="font-semibold text-[#23272D]">{props.value}</span>;
+    return <span className="font-semibold text-gm-ink">{props.value}</span>;
   }
 
-  return <span className="text-[#7D828A]">—</span>;
+  return <span className="text-gm-ink-muted">—</span>;
 };
 
 /**
@@ -126,10 +119,10 @@ const renderCycleText = (plan: SubscriptionPlanDto): string => {
 };
 
 /**
- * Hộp thoại bảng so sánh chi tiết quyền lợi giữa các gói thành viên.
+ * Renders the detailed feature comparison modal across membership tiers.
  *
- * @param props - Danh sách gói, gói đang dùng, điều kiện dùng thử và các callback hành động.
- * @returns Hộp thoại Modal chứa bảng đối chiếu quyền lợi.
+ * @param props - Plan catalog, active plan code, trial eligibility, and action handlers.
+ * @returns Accessible modal dialog containing the comparison table.
  */
 export const PlanComparisonModal = (props: {
   isOpen: boolean;
@@ -151,14 +144,11 @@ export const PlanComparisonModal = (props: {
       subtitle="So sánh đầy đủ hạn mức và tính năng giữa các gói FREE, PLUS và PRO."
     >
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+        <table className="w-full min-w-160 border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[#ECE6DA]">
-              <th
-                scope="col"
-                className="w-1/4 py-3 pr-4 text-xs font-bold text-[#7D828A] uppercase"
-              >
-                Quyền lợi & tính năng
+            <tr className="border-b border-gm-outline">
+              <th scope="col" className="w-1/4 py-3 pr-4 text-xs font-semibold text-gm-ink-muted">
+                Quyền lợi &amp; tính năng
               </th>
               {props.plans.map((plan) => {
                 const isCurrent = plan.code === props.currentPlanCode;
@@ -174,8 +164,8 @@ export const PlanComparisonModal = (props: {
                         <Badge variant={resolveTierBadgeVariant(plan.tier)}>{plan.tier}</Badge>
                         {isCurrent && <Badge variant="success">Đang dùng</Badge>}
                       </div>
-                      <span className="text-base font-extrabold text-[#23272D]">{plan.name}</span>
-                      <span className="text-lg font-bold text-[#EF6B5B]">
+                      <span className="text-base font-semibold text-gm-ink">{plan.name}</span>
+                      <span className="text-lg font-semibold text-gm-primary-ink tabular-nums">
                         {formatCurrencyVnd(plan.price)}
                       </span>
                     </div>
@@ -185,22 +175,20 @@ export const PlanComparisonModal = (props: {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#ECE6DA]">
+          <tbody className="divide-y divide-gm-outline">
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">Chu kỳ gói</td>
+              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Chu kỳ gói</td>
               {props.plans.map((plan) => (
-                <td key={plan.code} className="px-3 py-3.5 font-medium text-[#7D828A]">
+                <td key={plan.code} className="px-3 py-3.5 font-medium text-gm-ink-muted">
                   {renderCycleText(plan)}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
-                Số hồ sơ người nhận tối đa
-              </td>
+              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Số hồ sơ người nhận tối đa</td>
               {props.plans.map((plan) => (
-                <td key={plan.code} className="px-3 py-3.5 font-bold text-[#23272D]">
+                <td key={plan.code} className="px-3 py-3.5 font-semibold text-gm-ink tabular-nums">
                   {plan.features.maxRecipients < 0 || plan.features.maxRecipients >= 9999
                     ? 'Không giới hạn'
                     : plan.features.maxRecipients}
@@ -209,33 +197,31 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
+              <td className="py-3.5 pr-4 font-semibold text-gm-ink">
                 Lượt Vòng quay miễn phí/ngày
               </td>
               {props.plans.map((plan) => (
-                <td key={plan.code} className="px-3 py-3.5 font-bold text-[#23272D]">
+                <td key={plan.code} className="px-3 py-3.5 font-semibold text-gm-ink tabular-nums">
                   {`${plan.features.dailyFreeSpins} lượt/ngày`}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
-                Gift Coin thưởng mỗi chu kỳ
-              </td>
+              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Gift Coin thưởng mỗi chu kỳ</td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5">
                   {plan.features.bonusCoins > 0 ? (
                     <CoinBadge amount={plan.features.bonusCoins} size="sm" showPlus />
                   ) : (
-                    <span className="text-[#7D828A]">—</span>
+                    <span className="text-gm-ink-muted">—</span>
                   )}
                 </td>
               ))}
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">Không quảng cáo</td>
+              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Không quảng cáo</td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.adFree === 'boolean'
@@ -250,7 +236,7 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">Gợi ý AI chuyên sâu</td>
+              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Gợi ý AI chuyên sâu</td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.aiDeepInsights === 'boolean'
@@ -265,7 +251,7 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-[#23272D]">Hỗ trợ ưu tiên VIP</td>
+              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Hỗ trợ ưu tiên VIP</td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.prioritySupport === 'boolean'
@@ -281,7 +267,7 @@ export const PlanComparisonModal = (props: {
 
             {extraKeys.map((extraKey) => (
               <tr key={extraKey}>
-                <td className="py-3.5 pr-4 font-semibold text-[#23272D]">
+                <td className="py-3.5 pr-4 font-semibold text-gm-ink">
                   {formatDynamicFeatureKey(extraKey)}
                 </td>
                 {props.plans.map((plan) => (
@@ -294,7 +280,7 @@ export const PlanComparisonModal = (props: {
 
             {/* Dòng thao tác nhanh từng gói */}
             <tr>
-              <td className="pt-4 pr-4 font-bold text-[#7D828A]">Lựa chọn</td>
+              <td className="pt-4 pr-4 font-semibold text-gm-ink-muted">Lựa chọn</td>
               {props.plans.map((plan) => {
                 const isCurrent = plan.code === props.currentPlanCode;
                 const isFree = plan.tier === 'FREE' || plan.price <= 0;
@@ -310,7 +296,7 @@ export const PlanComparisonModal = (props: {
                 if (isFree) {
                   return (
                     <td key={plan.code} className="px-3 pt-4">
-                      <span className="text-xs font-semibold text-[#7D828A]">Miễn phí</span>
+                      <span className="text-xs font-semibold text-gm-ink-muted">Miễn phí</span>
                     </td>
                   );
                 }
