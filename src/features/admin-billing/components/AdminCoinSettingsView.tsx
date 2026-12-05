@@ -7,8 +7,10 @@
  */
 
 import { useEffect, useState } from 'react';
+import { ADMIN_INPUT_CLASS, AdminFormField, AdminFormSection } from '@/components/admin';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, Toast } from '@/components/ui';
+import { Badge, Button, Card, CoinBadge, InlineAlert, Select, toast } from '@/components/ui';
+import { AdminBillingShell } from '@/features/admin-billing/components/shared/AdminBillingShell';
 import {
   clearAdminListErrors,
   clearAdminModuleErrors,
@@ -21,25 +23,22 @@ import type {
   AdminUpdateCoinSettingsInput,
 } from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
 import { parseFormInt, trimToUndefined } from '@/features/admin-billing/utils/adminFormParsers';
+import { useAdminBillingLabels } from '@/features/admin-billing/utils/useAdminBillingLabels';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { AdminCoinSettingsValidation } from '@/validations/AdminBillingValidation';
-import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
-import { AdminBillingShell } from './shared/AdminBillingShell';
-import {
-  ADMIN_TABLE_CLASS,
-  ADMIN_TABLE_HEAD_ROW_CLASS,
-  ADMIN_TABLE_TD_CLASS,
-  ADMIN_TABLE_TH_CLASS,
-  AdminDataCard,
-  AdminTableScroll,
-} from './shared/AdminTableLayout';
+
+const REFERRAL_STAGE_OPTIONS = [
+  { value: 'REGISTERED', label: 'Ngay sau khi đăng ký tài khoản' },
+  { value: 'FIRST_QUALIFIED_ACTION', label: 'Khi hoàn tất hành động hợp lệ đầu tiên' },
+  { value: 'BOTH', label: 'Cả khi đăng ký và hoàn tất hành động hợp lệ đầu tiên' },
+];
 
 /**
  * Referral reward policy sub-box inside `CoinSettingsFormCard`.
  *
  * @param props - Referral form field values and change callbacks.
- * @returns Referral reward inputs card.
+ * @returns Referral reward inputs section.
  */
 const ReferralPolicyFieldsSection = (props: {
   referralEnabled: boolean;
@@ -51,81 +50,64 @@ const ReferralPolicyFieldsSection = (props: {
   onReferrerCoinChange: (value: string) => void;
   onRefereeCoinChange: (value: string) => void;
 }) => (
-  <div className="rounded-2xl border border-[#EF6B5B]/30 bg-[#FDE8E1]/45 p-4">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <span className="text-sm font-extrabold text-[#D95D4C]">
-        Chính sách thưởng giới thiệu bạn bè
-      </span>
-      <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
-        <input
-          type="checkbox"
-          checked={props.referralEnabled}
-          onChange={(e) => {
-            props.onEnabledChange(e.target.checked);
-          }}
-          className="h-4 w-4 accent-[#EF6B5B]"
-        />
-        <span>Bật chương trình thưởng xu mời bạn</span>
-      </label>
-    </div>
+  <AdminFormSection
+    title="Chính sách thưởng giới thiệu bạn bè"
+    description="Cấu hình trạng thái bật/tắt, mốc kích hoạt và số xu thưởng cho hai bên."
+  >
+    <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-gm-ink sm:col-span-2">
+      <input
+        type="checkbox"
+        checked={props.referralEnabled}
+        onChange={(e) => {
+          props.onEnabledChange(e.target.checked);
+        }}
+        className="h-4 w-4 accent-gm-primary"
+      />
+      <span>Bật chương trình thưởng xu mời bạn</span>
+    </label>
 
-    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-      <div>
-        <label htmlFor="cs-stage" className="mb-1 block text-xs font-bold text-[#23272D]">
-          Mốc kích hoạt cộng thưởng
-        </label>
-        <select
-          id="cs-stage"
-          value={props.eligibleStage}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === 'REGISTERED' || v === 'FIRST_QUALIFIED_ACTION' || v === 'BOTH') {
-              props.onStageChange(v);
-            }
-          }}
-          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
-        >
-          <option value="REGISTERED">Ngay sau khi đăng ký tài khoản</option>
-          <option value="FIRST_QUALIFIED_ACTION">Khi hoàn tất hành động hợp lệ đầu tiên</option>
-          <option value="BOTH">Cả khi đăng ký và hoàn tất hành động hợp lệ đầu tiên</option>
-        </select>
-      </div>
+    <AdminFormField id="cs-stage" label="Mốc kích hoạt cộng thưởng" className="sm:col-span-2">
+      <Select
+        id="cs-stage"
+        fullWidth
+        value={props.eligibleStage}
+        options={REFERRAL_STAGE_OPTIONS}
+        onChange={(value) => {
+          if (value === 'REGISTERED' || value === 'FIRST_QUALIFIED_ACTION' || value === 'BOTH') {
+            props.onStageChange(value);
+          }
+        }}
+      />
+    </AdminFormField>
 
-      <div>
-        <label htmlFor="cs-referrer-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
-          Xu thưởng cho người giới thiệu
-        </label>
-        <input
-          id="cs-referrer-coin"
-          type="number"
-          min={0}
-          max={50_000}
-          value={props.referrerRewardCoin}
-          onChange={(e) => {
-            props.onReferrerCoinChange(e.target.value);
-          }}
-          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-extrabold text-[#EF6B5B]"
-        />
-      </div>
+    <AdminFormField id="cs-referrer-coin" label="Xu thưởng cho người giới thiệu">
+      <input
+        id="cs-referrer-coin"
+        type="number"
+        min={0}
+        max={50_000}
+        value={props.referrerRewardCoin}
+        onChange={(e) => {
+          props.onReferrerCoinChange(e.target.value);
+        }}
+        className={`${ADMIN_INPUT_CLASS} font-semibold text-gm-primary`}
+      />
+    </AdminFormField>
 
-      <div>
-        <label htmlFor="cs-referee-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
-          Xu thưởng cho người được mời
-        </label>
-        <input
-          id="cs-referee-coin"
-          type="number"
-          min={0}
-          max={50_000}
-          value={props.refereeRewardCoin}
-          onChange={(e) => {
-            props.onRefereeCoinChange(e.target.value);
-          }}
-          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-extrabold text-[#EF6B5B]"
-        />
-      </div>
-    </div>
-  </div>
+    <AdminFormField id="cs-referee-coin" label="Xu thưởng cho người được mời">
+      <input
+        id="cs-referee-coin"
+        type="number"
+        min={0}
+        max={50_000}
+        value={props.refereeRewardCoin}
+        onChange={(e) => {
+          props.onRefereeCoinChange(e.target.value);
+        }}
+        className={`${ADMIN_INPUT_CLASS} font-semibold text-gm-primary`}
+      />
+    </AdminFormField>
+  </AdminFormSection>
 );
 
 /**
@@ -195,92 +177,85 @@ const CoinSettingsFormCard = (props: {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="flex flex-col gap-5 rounded-3xl border border-[#ECE6DA] bg-white p-6 shadow-xs"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE6DA] pb-3">
-        <h2 className="text-base font-extrabold text-[#23272D]">
-          Cấu hình thưởng xu mời bạn & điểm danh
-        </h2>
-        <Badge variant="primary">{`Phiên bản đối chiếu: v${props.latestVersion}`}</Badge>
-      </div>
-
-      <Toast
-        isOpen={alertMessage !== null}
-        variant="error"
-        title="Thao tác không thành công"
-        message={alertMessage ?? ''}
-        onClose={() => {
-          setValidationError(null);
-          props.onDismissError?.();
-        }}
-      />
-
-      <ReferralPolicyFieldsSection
-        referralEnabled={referralEnabled}
-        eligibleStage={eligibleStage}
-        referrerRewardCoin={referrerRewardCoin}
-        refereeRewardCoin={refereeRewardCoin}
-        onEnabledChange={setReferralEnabled}
-        onStageChange={setEligibleStage}
-        onReferrerCoinChange={setReferrerRewardCoin}
-        onRefereeCoinChange={setRefereeRewardCoin}
-      />
-
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="cs-effective" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Thời điểm có hiệu lực (tùy chọn)
-          </label>
-          <input
-            id="cs-effective"
-            type="datetime-local"
-            value={effectiveAtLocal}
-            onChange={(e) => {
-              setEffectiveAtLocal(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-semibold"
-          />
+    <Card radius="lg" padding="lg">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gm-outline pb-3">
+          <h2 className="text-base font-semibold text-gm-ink">
+            Cấu hình thưởng xu mời bạn &amp; điểm danh
+          </h2>
+          <Badge variant="primary">{`Phiên bản đối chiếu: v${props.latestVersion}`}</Badge>
         </div>
 
-        <div>
-          <label htmlFor="cs-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Lý do thay đổi (nhật ký kiểm toán)
-          </label>
-          <input
-            id="cs-reason"
-            type="text"
-            value={changeReason}
-            onChange={(e) => {
-              setChangeReason(e.target.value);
+        {alertMessage && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={alertMessage}
+            onClose={() => {
+              setValidationError(null);
+              props.onDismissError?.();
             }}
-            placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
-            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
           />
-        </div>
-      </div>
+        )}
 
-      <div className="flex justify-end border-t border-[#ECE6DA] pt-3">
-        <Button
-          type="submit"
-          variant="primary"
-          size="sm"
-          isLoading={props.isSubmitting}
-          leftIcon={<AppIcon name="check" size={15} />}
-        >
-          Lưu thay đổi
-        </Button>
-      </div>
-    </form>
+        <ReferralPolicyFieldsSection
+          referralEnabled={referralEnabled}
+          eligibleStage={eligibleStage}
+          referrerRewardCoin={referrerRewardCoin}
+          refereeRewardCoin={refereeRewardCoin}
+          onEnabledChange={setReferralEnabled}
+          onStageChange={setEligibleStage}
+          onReferrerCoinChange={setReferrerRewardCoin}
+          onRefereeCoinChange={setRefereeRewardCoin}
+        />
+
+        <AdminFormSection title="Hiệu lực & kiểm toán">
+          <AdminFormField id="cs-effective" label="Thời điểm có hiệu lực (tùy chọn)">
+            <input
+              id="cs-effective"
+              type="datetime-local"
+              value={effectiveAtLocal}
+              onChange={(e) => {
+                setEffectiveAtLocal(e.target.value);
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+
+          <AdminFormField id="cs-reason" label="Lý do thay đổi (nhật ký kiểm toán)">
+            <input
+              id="cs-reason"
+              type="text"
+              value={changeReason}
+              onChange={(e) => {
+                setChangeReason(e.target.value);
+              }}
+              placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
+
+        <div className="flex justify-end border-t border-gm-outline pt-3">
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            isLoading={props.isSubmitting}
+            leftIcon={<AppIcon name="check" size={15} />}
+          >
+            Lưu thay đổi
+          </Button>
+        </div>
+      </form>
+    </Card>
   );
 };
 
 /**
  * Renders the Admin Referral & Coin Settings screen (`/admin/coin-settings`).
  *
- * @returns Coin settings form, scheduled versions, and version history.
+ * @returns Coin settings form and scheduled versions.
  */
 export const AdminCoinSettingsView = () => {
   const labels = useAdminBillingLabels();
@@ -292,21 +267,29 @@ export const AdminCoinSettingsView = () => {
     void dispatch(fetchAdminCoinSettings());
   }, [dispatch]);
 
+  const handleSaveSettings = async (input: AdminUpdateCoinSettingsInput) => {
+    const res = await dispatch(updateAdminCoinSettings(input));
+    if (res.meta.requestStatus === 'fulfilled') {
+      toast.success('Đã lưu cấu hình thưởng mời bạn');
+    }
+  };
+
   return (
     <AdminBillingShell title="Cấu hình thưởng xu mời bạn">
-      <Toast
-        isOpen={Boolean(csState.error)}
-        variant="error"
-        title="Thao tác không thành công"
-        message={csState.error ?? ''}
-        actionLabel="Tải lại"
-        onActionClick={() => {
-          void dispatch(fetchAdminCoinSettings());
-        }}
-        onClose={() => {
-          dispatch(clearAdminListErrors());
-        }}
-      />
+      {csState.error && (
+        <InlineAlert
+          variant="error"
+          title="Thao tác không thành công"
+          message={csState.error}
+          actionLabel="Tải lại"
+          onActionClick={() => {
+            void dispatch(fetchAdminCoinSettings());
+          }}
+          onClose={() => {
+            dispatch(clearAdminListErrors());
+          }}
+        />
+      )}
 
       <CoinSettingsFormCard
         key={`coin-settings-v${csState.latestVersion}`}
@@ -318,83 +301,39 @@ export const AdminCoinSettingsView = () => {
           dispatch(clearAdminModuleErrors());
         }}
         onSubmit={(input) => {
-          void dispatch(updateAdminCoinSettings(input));
+          void handleSaveSettings(input);
         }}
       />
 
       {csState.scheduledSettings.length > 0 && (
-        <div className="rounded-3xl border border-[#F2B544] bg-[#FDF3D8]/55 p-5">
-          <h3 className="mb-2 text-sm font-extrabold text-[#7A5300]">
+        <Card
+          variant="muted"
+          radius="lg"
+          padding="md"
+          className="border-gm-border-gold bg-gm-coin-soft/55"
+        >
+          <h3 className="mb-2 text-sm font-semibold text-gm-coin-ink">
             Các phiên bản cấu hình chờ có hiệu lực
           </h3>
           <div className="space-y-2 text-xs">
             {csState.scheduledSettings.map((item) => (
               <div
                 key={item.version}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gm-surface p-3"
               >
-                <span className="font-mono font-bold text-[#23272D]">
+                <span className="font-mono font-semibold text-gm-ink">
                   v{item.version} · {labels.formatReferralStage(item.referral.eligibleStage)}
                 </span>
                 <div className="flex items-center gap-2">
                   <CoinBadge amount={item.referral.referrerRewardCoin} size="sm" />
-                  <span>/</span>
+                  <span className="text-gm-ink-muted">/</span>
                   <CoinBadge amount={item.referral.refereeRewardCoin} size="sm" />
                 </div>
-                <span className="text-[#7D828A]">{formatDateTimeVi(item.effectiveAt)}</span>
+                <span className="text-gm-ink-muted">{formatDateTimeVi(item.effectiveAt)}</span>
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {csState.history.length > 0 && (
-        <AdminDataCard
-          toolbar={
-            <h3 className="text-sm font-extrabold text-[#23272D]">Lịch sử phiên bản cấu hình</h3>
-          }
-        >
-          <AdminTableScroll>
-            <table className={ADMIN_TABLE_CLASS}>
-              <thead>
-                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Phiên bản</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Mốc kích hoạt cộng thưởng</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Xu thưởng (mời / được mời)</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Lý do thay đổi (nhật ký kiểm toán)</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Cập nhật</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECE6DA]">
-                {csState.history.map((item) => (
-                  <tr key={item.version} className="hover:bg-[#FCF9F2]/60">
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap`}
-                    >
-                      v{item.version}
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} text-xs font-bold whitespace-nowrap`}>
-                      {labels.formatReferralStage(item.referral.eligibleStage)}
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-bold whitespace-nowrap text-[#EF6B5B]`}
-                    >
-                      +{item.referral.referrerRewardCoin} / +{item.referral.refereeRewardCoin}
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} text-xs text-[#7D828A]`}>
-                      {item.changeReason ?? '—'}
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs whitespace-nowrap text-[#7D828A]`}
-                    >
-                      {formatDateTimeVi(item.updatedAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </AdminTableScroll>
-        </AdminDataCard>
+        </Card>
       )}
     </AdminBillingShell>
   );

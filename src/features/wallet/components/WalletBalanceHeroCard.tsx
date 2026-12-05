@@ -1,14 +1,14 @@
 'use client';
 
-import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Button, CoinBadge } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
+import { Badge, Button, Card, CoinBadge } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type { WalletModalType } from '@/features/wallet/types/wallet.types';
 import type { ConversionRateResponseDto } from '@/features/wallet/types/withdrawal.types';
 import { applyConversionRounding } from '@/features/wallet/types/withdrawal.types';
 
 /**
- * Renders the signature warm-gold Gift Coin balance hero card with available balance,
+ * Renders the warm-gold Gift Coin balance hero card with available balance,
  * server-driven VND equivalent from `GET /wallet/conversion-rate`, and modal triggers for
  * voucher exchange, voucher vault, withdrawal, and ledger history on `/vi-xu`.
  *
@@ -41,32 +41,37 @@ export const WalletBalanceHeroCard = (props: {
   const ownedVoucherCount = props.ownedVoucherCount ?? 0;
 
   return (
-    <section className="relative overflow-hidden rounded-[32px] border border-[#ECE6DA] bg-[#FDF3D8] p-6 shadow-[0_10px_34px_rgba(35,39,45,0.06)] sm:p-8 lg:p-10">
+    <Card
+      as="section"
+      radius="lg"
+      padding="lg"
+      className="relative overflow-hidden border-gm-border-gold bg-gm-coin-soft"
+    >
       <div className="flex flex-col justify-between gap-7 lg:flex-row lg:items-center lg:gap-10">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
-            <FeatureIcon name="coin" size={30} />
-            <span className="text-xs font-extrabold tracking-wider text-[#23272D]/75 uppercase sm:text-sm">
-              Số dư khả dụng
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gm-surface/80 text-gm-coin-ink">
+              <AppIcon name="coin" size={18} />
             </span>
+            <span className="text-sm font-semibold text-gm-coin-ink">Số dư khả dụng</span>
           </div>
 
           <div className="mt-3.5 flex flex-wrap items-center gap-4">
             {props.isLoading ? (
-              <div className="h-14 w-64 animate-pulse rounded-full bg-white/70" />
+              <div className="h-14 w-64 animate-pulse rounded-full bg-gm-surface/70" />
             ) : (
               <>
                 <CoinBadge
                   amount={props.availableCoin}
                   size="lg"
-                  className="border-[#23272D]/15 bg-white/90 px-5 py-2.5 text-3xl font-black shadow-xs sm:text-4xl"
+                  className="border-gm-border-gold bg-gm-surface/90 px-5 py-2.5 text-3xl font-bold sm:text-4xl"
                 />
                 {estimatedVndNumber === null ? (
                   props.isLoadingConversionRate && (
-                    <div className="h-7 w-36 animate-pulse rounded-full bg-white/60" />
+                    <div className="h-7 w-36 animate-pulse rounded-full bg-gm-surface/60" />
                   )
                 ) : (
-                  <span className="text-xl font-extrabold tracking-tight text-[#23272D]/85 tabular-nums sm:text-2xl">
+                  <span className="text-xl font-semibold tracking-tight text-gm-ink/85 tabular-nums sm:text-2xl">
                     {`= ${formatCoinAmount(estimatedVndNumber)} VND`}
                   </span>
                 )}
@@ -75,13 +80,12 @@ export const WalletBalanceHeroCard = (props: {
           </div>
         </div>
 
-        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:w-auto lg:min-w-[460px] xl:min-w-[520px]">
+        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:w-auto lg:min-w-110 xl:min-w-120">
           <Button
             variant="primary"
             size="md"
             fullWidth
-            className="h-12 px-5 text-[15px]"
-            leftIcon={<FeatureIcon name="gift-card" size={22} />}
+            leftIcon={<AppIcon name="tag" size={18} />}
             onClick={props.onNavigateExchangeVoucher}
           >
             Đổi voucher bằng xu
@@ -91,15 +95,14 @@ export const WalletBalanceHeroCard = (props: {
             variant="secondary"
             size="md"
             fullWidth
-            className="h-12 px-5 text-[15px]"
-            leftIcon={<AppIcon name="tag" size={18} className="text-[#EF6B5B]" />}
+            leftIcon={<AppIcon name="tag" size={18} className="text-gm-primary" />}
             onClick={props.onNavigateVoucherVault}
           >
             <span>Kho voucher</span>
             {ownedVoucherCount > 0 && (
-              <span className="ml-1.5 rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-extrabold text-[#EF6B5B]">
+              <Badge variant="primary" className="ml-1.5">
                 {ownedVoucherCount}
-              </span>
+              </Badge>
             )}
           </Button>
 
@@ -107,7 +110,6 @@ export const WalletBalanceHeroCard = (props: {
             variant="secondary"
             size="md"
             fullWidth
-            className="h-12 px-5 text-[15px]"
             leftIcon={<AppIcon name="bag" size={18} />}
             onClick={() => {
               props.onOpenModal('withdrawal');
@@ -120,7 +122,7 @@ export const WalletBalanceHeroCard = (props: {
             variant="outline"
             size="md"
             fullWidth
-            className="h-12 border-[#23272D]/25 bg-white/65 px-5 text-[15px] hover:bg-white"
+            className="border-gm-border-gold bg-gm-surface/70 hover:bg-gm-surface"
             leftIcon={<AppIcon name="clock" size={18} />}
             onClick={() => {
               props.onOpenModal('ledger');
@@ -130,6 +132,6 @@ export const WalletBalanceHeroCard = (props: {
           </Button>
         </div>
       </div>
-    </section>
+    </Card>
   );
 };

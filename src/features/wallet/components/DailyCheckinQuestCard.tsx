@@ -1,7 +1,7 @@
 'use client';
 
-import { CheckIcon, FeatureIcon } from '@/components/icons';
-import { Button } from '@/components/ui';
+import { AppIcon, CheckIcon } from '@/components/icons';
+import { Button, Card } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type {
   CheckinRewardPolicyDto,
@@ -33,8 +33,8 @@ const CheckinDayCircles = (props: {
     {props.schedule.map((tier) => {
       const isCompleted = tier.streakDay <= props.currentStreak;
       const circleClass = isCompleted
-        ? 'border-[#F19486] bg-[#FDE8E1] text-[#D95D4C] hover:border-[#EF6B5B]'
-        : 'border-[#ECE6DA] bg-[#F7F4EE] text-[#7D828A] hover:border-[#DCD4C5]';
+        ? 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink hover:border-gm-primary-hover'
+        : 'border-gm-outline bg-gm-surface-muted text-gm-ink-muted hover:border-gm-ink-muted/40';
       const label = `Ngày ${tier.streakDay}: +${formatCoinAmount(tier.coins)} xu — Xem lịch tháng`;
 
       return (
@@ -44,7 +44,7 @@ const CheckinDayCircles = (props: {
           onClick={props.onOpenCalendar}
           title={label}
           aria-label={label}
-          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-[1.5px] text-xs font-extrabold transition-colors sm:h-[38px] sm:w-[38px] ${circleClass}`}
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-[1.5px] text-xs font-semibold transition-colors sm:h-9.5 sm:w-9.5 ${circleClass}`}
         >
           {`N${tier.streakDay}`}
         </button>
@@ -54,11 +54,11 @@ const CheckinDayCircles = (props: {
 );
 
 /**
- * Renders the compact horizontal Daily Streak Check-in capsule bar on `/vi-xu`
+ * Renders the compact horizontal Daily Streak Check-in card on `/vi-xu`
  * with streak summary, N1–N7 day circles, instant check-in CTA, and calendar modal trigger.
  *
  * @param props - Streak counters, server reward policy, loading states, and action callbacks.
- * @returns Daily streak check-in bar element.
+ * @returns Daily streak check-in card element.
  */
 export const DailyCheckinQuestCard = (props: {
   currentStreak: number;
@@ -80,19 +80,23 @@ export const DailyCheckinQuestCard = (props: {
   const displayTodayReward = props.todayRewardCoins > 0 ? props.todayRewardCoins : baseCoins;
 
   return (
-    <div
-      className={`flex flex-col gap-4 rounded-[28px] border border-[#ECE6DA] bg-white px-5 py-4 shadow-[0_4px_18px_rgba(28,31,38,0.04)] lg:flex-row lg:items-center lg:justify-between lg:gap-6 lg:rounded-full lg:px-7 ${
+    <Card
+      radius="lg"
+      padding="md"
+      className={`flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6 ${
         props.className ?? ''
       }`}
     >
       <div className="flex min-w-0 items-center gap-3.5">
-        <FeatureIcon name="streak" size={28} className="shrink-0" />
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-gm-tile bg-gm-primary-soft text-gm-primary-ink">
+          <AppIcon name="fire" size={20} />
+        </div>
 
         <div className="min-w-0">
-          <h3 className="text-[15px] leading-snug font-extrabold text-[#23272D] sm:text-base">
+          <h3 className="text-base leading-snug font-semibold text-gm-ink">
             {`Điểm danh hằng ngày • Chuỗi ${props.currentStreak} ngày`}
           </h3>
-          <p className="mt-0.5 text-xs font-medium text-[#7D828A] sm:text-[13px]">
+          <p className="mt-0.5 text-sm text-gm-ink-muted">
             Nhận thêm xu để đổi voucher &amp; quay thưởng
           </p>
         </div>
@@ -108,9 +112,9 @@ export const DailyCheckinQuestCard = (props: {
         <Button
           variant="accent"
           size="md"
-          leftIcon={<CheckIcon size={15} className="text-[#D95D4C]" />}
+          leftIcon={<CheckIcon size={15} className="text-gm-primary-ink" />}
           onClick={props.onOpenCalendar}
-          className="h-10 shrink-0 self-start border-transparent px-5 text-[13px] font-bold shadow-none sm:text-sm lg:self-auto"
+          className="shrink-0 self-start lg:self-auto"
         >
           Đã điểm danh
         </Button>
@@ -121,11 +125,11 @@ export const DailyCheckinQuestCard = (props: {
           isLoading={props.isSubmitting}
           loadingText="Đang điểm danh..."
           onClick={props.onCheckin}
-          className="h-10 shrink-0 self-start px-5 text-[13px] font-extrabold sm:text-sm lg:self-auto"
+          className="shrink-0 self-start lg:self-auto"
         >
           {`Điểm danh +${formatCoinAmount(displayTodayReward)} xu`}
         </Button>
       )}
-    </div>
+    </Card>
   );
 };

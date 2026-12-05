@@ -4,14 +4,15 @@
  * Modal Xem Video Nhận Xu theo phong cách TikTok/Reels (`ShortVideoCoinModal`) mở trực tiếp trên
  * `/vi-xu?modal=video` (9:16 căn giữa trên desktop, toàn màn hình trên mobile):
  * - Video tự động phát tràn viền, vuốt dọc / lăn chuột / phím mũi tên để chuyển video mượt mà.
- * - Góc trên trái: linh vật GiftMatch (`MascotCoinRewardButton`) kèm vòng tiến độ tròn 0%–100%.
+ * - Góc trên trái: linh vật GiftMatch (`GiftMatchMascotReward`) kèm vòng tiến độ tròn 0%–100%.
  * - Góc trên phải: nút `X` đóng modal và giải phóng tài nguyên video ngay lập tức.
  * - Không tự động cộng xu khi hết video: người dùng nhấn trực tiếp vào linh vật khi đủ 100%.
  */
 
+import type * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { CloseIcon, GigiMascot } from '@/components/icons';
-import { Button } from '@/components/ui';
+import { GigiMascot } from '@/components/icons';
+import { Button, Modal } from '@/components/ui';
 import {
   claimVideoSessionReward,
   clearVideoFeedback,
@@ -32,18 +33,15 @@ import {
   buildVideoHeartbeatPayload,
   computeMascotRingProgress,
   computeVideoWatchStep,
-  resolveTikTokSwipeIndex,
 } from '@/features/wallet/types/earnMedia.types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { GiftMatchMascotReward } from './GiftMatchMascotReward';
+import { useVerticalFeedGestures } from './useVerticalFeedGestures';
 import { VerticalVideoPlayerCard } from './VerticalVideoPlayerCard';
 
 const WATCH_TICK_MS = 100;
 const HEARTBEAT_INTERVAL_MS = 4000;
 const HEARTBEAT_MAX_DELTA_SECONDS = 6;
-const WHEEL_COOLDOWN_MS = 450;
-const WHEEL_MIN_DELTA_PX = 24;
-const TAP_MAX_MOVE_PX = 8;
 const CELEBRATION_DURATION_MS = 1600;
 const HINT_DURATION_MS = 2400;
 
@@ -53,15 +51,6 @@ type WatchTracker = {
   lastTickMs: number;
   lastSentSecond: number;
   lastHeartbeatMs: number;
-};
-
-type DragGestureState = {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  lastY: number;
-  lastTimeMs: number;
-  velocityYPxPerMs: number;
 };
 
 type ClaimCelebrationState = {
@@ -292,7 +281,6 @@ const resolveVideoEarnFlags = (video: VideoEarnState) => {
 /**
  * Resolves a short localized error message for known `SVC-5` video reward error codes.
  *
- * @param t - `Wallet` translation function.
  * @param video - Current video sub-state.
  * @returns Short localized message, or `null` when no error is active.
  */
@@ -320,7 +308,6 @@ const resolveShortVideoErrorHint = (video: VideoEarnState): string | null => {
 /**
  * Resolves the transient status pill text shown when tapping the mascot before claim eligibility.
  *
- * @param t - `Wallet` translation function.
  * @param options - Reward/quota flags and remaining watch seconds.
  * @returns Localized status hint text.
  */
@@ -343,51 +330,6 @@ const resolveMascotTapHint = (options: {
 };
 
 /**
- * Locks document body scroll and wires `Escape`, `ArrowUp`, and `ArrowDown` keys while open.
- *
- * @param options - Close callback and vertical step callbacks.
- */
-const useVideoModalKeysAndLock = (options: {
-  onClose: () => void;
-  onStepPrev: () => void;
-  onStepNext: () => void;
-}) => {
-  const callbacksRef = useRef(options);
-
-  useEffect(() => {
-    callbacksRef.current = options;
-  });
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        callbacksRef.current.onClose();
-        return;
-      }
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        callbacksRef.current.onStepNext();
-        return;
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        callbacksRef.current.onStepPrev();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
-};
-
-/**
  * Renders loading or empty/disabled states centered inside the dark 9:16 modal frame.
  *
  * @param props - Video sub-state and reload handler.
@@ -396,8 +338,8 @@ const useVideoModalKeysAndLock = (options: {
 const ShortVideoEmptyOrLoadingState = (props: { video: VideoEarnState; onReload: () => void }) => {
   if (props.video.feedStatus === 'loading') {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-3 border-white/20 border-t-[#F2B544]" />
+      <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gm-ink px-6 text-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-3 border-white/20 border-t-gm-coin motion-reduce:animate-none" />
         <p className="text-sm font-semibold text-white/80">Đang tải video...</p>
       </div>
     );
@@ -405,21 +347,21 @@ const ShortVideoEmptyOrLoadingState = (props: { video: VideoEarnState; onReload:
 
   if (!props.video.feedEnabled) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center">
+      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gm-ink px-6 text-center">
         <GigiMascot variant="thinking" size={96} />
-        <p className="text-base font-extrabold text-white">Tính năng xem video đang tạm dừng</p>
+        <p className="text-base font-semibold text-white">Tính năng xem video đang tạm dừng</p>
         <p className="text-xs leading-relaxed font-medium text-white/70">
-          Quay lại sau để tiếp tục nhận xu nhé.
+          Quay lại sau để tiếp tục nhận xu.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-gm-ink px-6 text-center">
       <GigiMascot variant="empty" size={96} />
       <div>
-        <p className="text-base font-extrabold text-white">Chưa có video mới</p>
+        <p className="text-base font-semibold text-white">Chưa có video mới</p>
         <p className="mt-1 text-xs leading-relaxed font-medium text-white/70">
           {props.video.feedError ?? 'Video từ thương hiệu đối tác sẽ sớm được cập nhật.'}
         </p>
@@ -473,7 +415,7 @@ const TikTokVideoFeedTrack = (props: {
       className={`flex h-full w-full flex-col will-change-transform ${
         props.isDragging
           ? 'transition-none'
-          : 'transition-transform duration-380 ease-[cubic-bezier(0.22,1,0.36,1)]'
+          : 'transition-transform duration-300 ease-out motion-reduce:transition-none'
       }`}
     >
       {props.items.map((item, index) => {
@@ -518,7 +460,7 @@ const TikTokVideoFeedTrack = (props: {
 /**
  * Renders the open TikTok/Reels 9:16 modal overlay with vertical swipe gestures and mascot rewards.
  *
- * @param props - Close callback invoked when pressing `X`, clicking the backdrop, or pressing `Escape`.
+ * @param props - Close callback and successful claim notifier.
  * @returns Full-bleed 9:16 vertical video feed modal.
  */
 const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: () => void }) => {
@@ -531,13 +473,9 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
   const [isPlaying, setIsPlaying] = useState(false);
   const [pausedVideoId, setPausedVideoId] = useState<string | null>(null);
   const [playTrigger, setPlayTrigger] = useState(0);
-  const [dragOffsetY, setDragOffsetY] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
   const [tapHint, setTapHint] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<ClaimCelebrationState | null>(null);
 
-  const dragRef = useRef<DragGestureState | null>(null);
-  const wheelLockUntilRef = useRef(0);
   const hintTimerRef = useRef<number | null>(null);
   const celebrationTimerRef = useRef<number | null>(null);
 
@@ -622,13 +560,21 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
     dispatch(selectActiveVideo(target.videoId));
   };
 
-  useVideoModalKeysAndLock({
-    onClose: props.onClose,
-    onStepPrev: () => {
-      goToVideoIndex(activeIndex - 1);
-    },
-    onStepNext: () => {
-      goToVideoIndex(activeIndex + 1);
+  const gestures = useVerticalFeedGestures({
+    activeIndex,
+    totalItems: video.items.length,
+    onSelectIndex: goToVideoIndex,
+    onTap: () => {
+      if (!activeVideo) {
+        return;
+      }
+      if (!isPlaying && pausedVideoId !== activeVideo.videoId) {
+        setPlayTrigger((count) => count + 1);
+      } else {
+        setPausedVideoId((current) =>
+          current === activeVideo.videoId ? null : activeVideo.videoId,
+        );
+      }
     },
   });
 
@@ -693,140 +639,13 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
     );
   };
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (video.items.length === 0 || (event.pointerType === 'mouse' && event.button !== 0)) {
-      return;
-    }
-
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      lastY: event.clientY,
-      lastTimeMs: Date.now(),
-      velocityYPxPerMs: 0,
-    };
-    setIsDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const gesture = dragRef.current;
-    if (!gesture || gesture.pointerId !== event.pointerId) {
-      return;
-    }
-
-    const nowMs = Date.now();
-    const dt = Math.max(1, nowMs - gesture.lastTimeMs);
-    const dyStep = event.clientY - gesture.lastY;
-    const rawDeltaY = event.clientY - gesture.startY;
-
-    const isAtEdge =
-      (activeIndex === 0 && rawDeltaY > 0) ||
-      (activeIndex === video.items.length - 1 && rawDeltaY < 0);
-
-    dragRef.current = {
-      ...gesture,
-      lastY: event.clientY,
-      lastTimeMs: nowMs,
-      velocityYPxPerMs: dyStep / dt,
-    };
-    setDragOffsetY(isAtEdge ? rawDeltaY * 0.26 : rawDeltaY);
-  };
-
-  const finishPointerGesture = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    const gesture = dragRef.current;
-    if (!gesture || gesture.pointerId !== event.pointerId) {
-      return;
-    }
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-
-    dragRef.current = null;
-    setIsDragging(false);
-    setDragOffsetY(0);
-
-    if (cancelled) {
-      return;
-    }
-
-    const rawDeltaX = event.clientX - gesture.startX;
-    const rawDeltaY = event.clientY - gesture.startY;
-
-    if (Math.abs(rawDeltaX) <= TAP_MAX_MOVE_PX && Math.abs(rawDeltaY) <= TAP_MAX_MOVE_PX) {
-      if (activeVideo) {
-        if (!isPlaying && pausedVideoId !== activeVideo.videoId) {
-          setPlayTrigger((count) => count + 1);
-        } else {
-          setPausedVideoId((current) =>
-            current === activeVideo.videoId ? null : activeVideo.videoId,
-          );
-        }
-      }
-      return;
-    }
-
-    const targetIndex = resolveTikTokSwipeIndex({
-      activeIndex,
-      totalItems: video.items.length,
-      deltaY: rawDeltaY,
-      velocityYPxPerMs: gesture.velocityYPxPerMs,
-    });
-    goToVideoIndex(targetIndex);
-  };
-
-  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    if (video.items.length <= 1 || Math.abs(event.deltaY) < WHEEL_MIN_DELTA_PX) {
-      return;
-    }
-
-    const nowMs = Date.now();
-    if (nowMs < wheelLockUntilRef.current) {
-      return;
-    }
-
-    wheelLockUntilRef.current = nowMs + WHEEL_COOLDOWN_MS;
-    if (event.deltaY > 0) {
-      goToVideoIndex(activeIndex + 1);
-      return;
-    }
-    goToVideoIndex(activeIndex - 1);
-  };
-
   const errorHint = resolveShortVideoErrorHint(video);
   const activeCelebration =
     celebration && activeVideo && celebration.videoId === activeVideo.videoId ? celebration : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Đóng"
-        onClick={props.onClose}
-        className="fixed inset-0 cursor-pointer bg-black/85 backdrop-blur-sm"
-      />
-
-      <dialog
-        open
-        aria-modal="true"
-        aria-label="Xem video, nhận xu"
-        className="relative z-10 m-0 h-dvh w-screen overflow-hidden border-0 bg-black p-0 text-white select-none sm:aspect-9/16 sm:h-[min(92dvh,860px)] sm:w-auto sm:rounded-[28px] sm:border sm:border-white/15 sm:shadow-[0_32px_90px_rgba(0,0,0,0.85)]"
-      >
-        <button
-          type="button"
-          onPointerDown={(event) => {
-            event.stopPropagation();
-          }}
-          onClick={props.onClose}
-          aria-label="Đóng"
-          className="absolute top-3.5 right-3.5 z-30 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/75 active:scale-95"
-        >
-          <CloseIcon size={18} />
-        </button>
-
+    <Modal isOpen onClose={props.onClose} size="media" surface="navy">
+      <div className="relative h-full w-full bg-black select-none">
         {activeVideo && (
           <GiftMatchMascotReward
             ringProgress={ringProgress}
@@ -855,23 +674,23 @@ const OpenTikTokVideoModal = (props: { onClose: () => void; onClaimSucceeded: ()
           <TikTokVideoFeedTrack
             items={video.items}
             activeIndex={activeIndex}
-            dragOffsetY={dragOffsetY}
-            isDragging={isDragging}
+            dragOffsetY={gestures.dragOffsetY}
+            isDragging={gestures.isDragging}
             pausedVideoId={pausedVideoId}
             playTrigger={playTrigger}
             canEarn={flags.canEarn || isVideoRewarded}
             isRewarded={isVideoRewarded}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerEnd={finishPointerGesture}
-            onWheel={handleWheel}
+            onPointerDown={gestures.handlePointerDown}
+            onPointerMove={gestures.handlePointerMove}
+            onPointerEnd={gestures.handlePointerEnd}
+            onWheel={gestures.handleWheel}
             onPlayRequested={handlePlayRequested}
             onPlaybackChange={setIsPlaying}
             onReachedEnd={heartbeat.handlePlaybackEnd}
           />
         )}
-      </dialog>
-    </div>
+      </div>
+    </Modal>
   );
 };
 

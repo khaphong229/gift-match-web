@@ -8,8 +8,8 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert, Toast } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
+import { Badge, Button, Card, CoinBadge, InlineAlert, toast } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   OwnedVoucherStatus,
@@ -108,13 +108,15 @@ const OwnedCodeSecurityBox = (props: {
   };
 
   return (
-    <div className="rounded-2xl border-[1.5px] border-dashed border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:p-5">
+    <Card
+      variant="muted"
+      padding="md"
+      className="border-[1.5px] border-dashed border-gm-outline bg-gm-canvas"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-            Mã ưu đãi voucher
-          </p>
-          <p className="mt-1.5 font-mono text-lg font-extrabold tracking-widest text-[#23272D] sm:text-xl">
+          <p className="text-xs font-semibold text-gm-ink-muted">Mã ưu đãi voucher</p>
+          <p className="mt-1.5 font-mono text-lg font-semibold tracking-widest text-gm-ink sm:text-xl">
             {displayedCode}
           </p>
         </div>
@@ -152,19 +154,22 @@ const OwnedCodeSecurityBox = (props: {
       </div>
 
       {!isUnmasked && (
-        <p className="mt-2.5 text-xs font-medium text-[#7D828A]">
+        <p className="mt-2.5 text-xs font-medium text-gm-ink-muted">
           Vì lý do bảo mật, hệ thống chỉ hiển thị mã đầy đủ khi bạn bấm nút Hiện mã thật.
         </p>
       )}
 
-      <Toast
-        isOpen={Boolean(props.revealError)}
-        variant="error"
-        title="Không thể hiển thị mã thật"
-        message={props.revealError ?? ''}
-        onClose={props.onDismissError}
-      />
-    </div>
+      {props.revealError && (
+        <div className="mt-3">
+          <InlineAlert
+            variant="error"
+            title="Không thể hiển thị mã thật"
+            message={props.revealError}
+            onClose={props.onDismissError}
+          />
+        </div>
+      )}
+    </Card>
   );
 };
 
@@ -193,24 +198,24 @@ const VoucherTermsMetadata = (props: {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {props.benefit && (
-        <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-          <p className="text-xs font-bold text-[#7D828A]">Quyền lợi ưu đãi</p>
-          <p className="mt-1 text-sm font-semibold text-[#23272D]">{props.benefit}</p>
-        </div>
+        <Card variant="muted" padding="sm" className="bg-gm-surface">
+          <p className="text-xs font-semibold text-gm-ink-muted">Quyền lợi ưu đãi</p>
+          <p className="mt-1 text-sm font-semibold text-gm-ink">{props.benefit}</p>
+        </Card>
       )}
 
-      <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4">
-        <p className="text-xs font-bold text-[#7D828A]">Thời hạn hiệu lực</p>
-        <p className="mt-1 text-sm font-semibold text-[#23272D]">{resolveValidityText()}</p>
-      </div>
+      <Card variant="muted" padding="sm" className="bg-gm-surface">
+        <p className="text-xs font-semibold text-gm-ink-muted">Thời hạn hiệu lực</p>
+        <p className="mt-1 text-sm font-semibold text-gm-ink">{resolveValidityText()}</p>
+      </Card>
 
-      <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:col-span-2">
-        <p className="text-xs font-bold text-[#7D828A]">Điều kiện áp dụng</p>
-        <p className="mt-1 text-sm leading-relaxed font-medium text-[#7D828A]">
+      <Card variant="muted" padding="sm" className="bg-gm-surface sm:col-span-2">
+        <p className="text-xs font-semibold text-gm-ink-muted">Điều kiện áp dụng</p>
+        <p className="mt-1 text-sm leading-relaxed font-medium text-gm-ink-muted">
           {props.conditions ??
             'Áp dụng theo điều khoản chương trình của GiftMatch và đối tác phát hành.'}
         </p>
-      </div>
+      </Card>
     </div>
   );
 };
@@ -264,14 +269,12 @@ const CatalogPreConfirmSection = (props: {
   onConfirmRedeem: () => void;
   onDismissError: () => void;
 }) => {
-  const { voucher } = props;
-
-  const outOfStock = !voucher.inStock || voucher.availableQuantity <= 0;
+  const outOfStock = !props.voucher.inStock || props.voucher.availableQuantity <= 0;
   const quotaExceeded =
-    typeof voucher.remainingQuotaForMe === 'number' && voucher.remainingQuotaForMe <= 0;
-  const insufficientCoins = props.availableCoin < voucher.costCoin;
+    typeof props.voucher.remainingQuotaForMe === 'number' && props.voucher.remainingQuotaForMe <= 0;
+  const insufficientCoins = props.availableCoin < props.voucher.costCoin;
   const canSubmitRedeem =
-    !outOfStock && !quotaExceeded && !insufficientCoins && voucher.isRedeemable;
+    !outOfStock && !quotaExceeded && !insufficientCoins && props.voucher.isRedeemable;
 
   const resolveRedeemErrorText = (): string | null => {
     if (!props.redeemErrorCode && !props.redeemErrorMessage) {
@@ -294,54 +297,55 @@ const CatalogPreConfirmSection = (props: {
 
   return (
     <>
-      <Toast
-        isOpen={Boolean(domainErrorText)}
-        variant="error"
-        title="Chưa thể đổi voucher"
-        message={domainErrorText ?? ''}
-        onClose={props.onDismissError}
-      />
+      {domainErrorText && (
+        <InlineAlert
+          variant="error"
+          title="Chưa thể đổi voucher"
+          message={domainErrorText}
+          onClose={props.onDismissError}
+        />
+      )}
 
-      <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:p-5">
+      <Card variant="muted" padding="md" className="bg-gm-surface">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <p className="text-xs font-semibold text-[#7D828A]">Mức xu quy đổi</p>
+            <p className="text-xs font-semibold text-gm-ink-muted">Mức xu quy đổi</p>
             <div className="mt-1">
-              <CoinBadge amount={voucher.costCoin} size="sm" />
+              <CoinBadge amount={props.voucher.costCoin} size="sm" />
             </div>
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-[#7D828A]">Số dư khả dụng hiện tại</p>
+            <p className="text-xs font-semibold text-gm-ink-muted">Số dư khả dụng hiện tại</p>
             <div className="mt-1">
               <CoinBadge amount={props.availableCoin} size="sm" />
             </div>
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-[#7D828A]">Số dư dự kiến sau khi đổi</p>
-            <p className="mt-1.5 text-sm font-extrabold text-[#23272D]">
+            <p className="text-xs font-semibold text-gm-ink-muted">Số dư dự kiến sau khi đổi</p>
+            <p className="mt-1.5 text-sm font-semibold text-gm-ink tabular-nums">
               {insufficientCoins
                 ? '—'
-                : `${formatCoinAmount(Math.max(0, props.availableCoin - voucher.costCoin))} Xu`}
+                : `${formatCoinAmount(Math.max(0, props.availableCoin - props.voucher.costCoin))} Xu`}
             </p>
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F3EFE6] pt-3 text-xs font-semibold text-[#7D828A]">
-          <span>{`Giới hạn tối đa ${voucher.maxPerUser} lượt/tài khoản`}</span>
-          {typeof voucher.remainingQuotaForMe === 'number' && (
-            <span>{`Còn ${voucher.remainingQuotaForMe}/${voucher.maxPerUser} lượt đổi`}</span>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gm-outline pt-3 text-xs font-semibold text-gm-ink-muted">
+          <span>{`Giới hạn tối đa ${props.voucher.maxPerUser} lượt/tài khoản`}</span>
+          {typeof props.voucher.remainingQuotaForMe === 'number' && (
+            <span>{`Còn ${props.voucher.remainingQuotaForMe}/${props.voucher.maxPerUser} lượt đổi`}</span>
           )}
         </div>
-      </div>
+      </Card>
 
       {!domainErrorText && (
         <CatalogPrecheckAlert
           outOfStock={outOfStock}
           quotaExceeded={quotaExceeded}
           insufficientCoins={insufficientCoins}
-          missingCoins={Math.max(0, voucher.costCoin - props.availableCoin)}
+          missingCoins={Math.max(0, props.voucher.costCoin - props.availableCoin)}
         />
       )}
 
@@ -355,7 +359,7 @@ const CatalogPreConfirmSection = (props: {
           leftIcon={<AppIcon name="gift" size={18} />}
           onClick={props.onConfirmRedeem}
         >
-          {`Xác nhận đổi ${formatCoinAmount(voucher.costCoin)} xu`}
+          {`Xác nhận đổi ${formatCoinAmount(props.voucher.costCoin)} xu`}
         </Button>
       </div>
     </>
@@ -382,20 +386,33 @@ export const CatalogRedeemStepPanel = (props: {
   onOpenMyVoucherBag: () => void;
   onDismissError: () => void;
 }) => {
-  const { voucher } = props;
-  const [dismissedRedeemedId, setDismissedRedeemedId] = useState<string | null>(null);
+  const announcedRedeemedIdRef = useRef<string | null>(null);
 
-  const defaultPartner = voucher.sourceType === 'INTERNAL' ? 'Ưu đãi GiftMatch' : 'Đối tác';
-  const partnerLabel = voucher.partnerName ?? defaultPartner;
-  const outOfStock = !voucher.inStock || voucher.availableQuantity <= 0;
+  useEffect(() => {
+    if (!props.lastRedeemedVoucher) {
+      announcedRedeemedIdRef.current = null;
+      return;
+    }
+    if (announcedRedeemedIdRef.current === props.lastRedeemedVoucher.userVoucherId) {
+      return;
+    }
+    announcedRedeemedIdRef.current = props.lastRedeemedVoucher.userVoucherId;
+    toast.success('Đổi voucher thành công', {
+      message: `Số dư khả dụng mới của bạn là ${formatCoinAmount(props.lastRedeemedVoucher.walletBalance.availableCoin)} xu. Bấm Hiện mã thật bên dưới khi sẵn sàng sử dụng.`,
+    });
+  }, [props.lastRedeemedVoucher]);
+
+  const defaultPartner = props.voucher.sourceType === 'INTERNAL' ? 'Ưu đãi GiftMatch' : 'Đối tác';
+  const partnerLabel = props.voucher.partnerName ?? defaultPartner;
+  const outOfStock = !props.voucher.inStock || props.voucher.availableQuantity <= 0;
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2] p-5">
+      <Card variant="muted" padding="md" radius="lg" className="bg-gm-canvas">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-[#FDF3D8]">
-              <FeatureIcon name="gift-card" size={32} />
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gm-coin-soft text-gm-coin-ink">
+              <AppIcon name="tag" size={22} />
             </div>
 
             <div>
@@ -404,37 +421,27 @@ export const CatalogRedeemStepPanel = (props: {
                   {partnerLabel}
                 </Badge>
                 <Badge variant={outOfStock ? 'error' : 'success'}>
-                  {outOfStock ? 'Hết suất' : `Còn ${voucher.availableQuantity} suất`}
+                  {outOfStock ? 'Hết suất' : `Còn ${props.voucher.availableQuantity} suất`}
                 </Badge>
               </div>
 
-              <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[#23272D]">
-                {voucher.title}
+              <h3 className="mt-2 text-xl font-semibold tracking-tight text-gm-ink">
+                {props.voucher.title}
               </h3>
-              {voucher.description && (
-                <p className="mt-1 text-sm font-medium text-[#7D828A]">{voucher.description}</p>
+              {props.voucher.description && (
+                <p className="mt-1 text-sm font-medium text-gm-ink-muted">
+                  {props.voucher.description}
+                </p>
               )}
             </div>
           </div>
 
-          <CoinBadge amount={voucher.costCoin} size="lg" />
+          <CoinBadge amount={props.voucher.costCoin} size="lg" />
         </div>
-      </div>
+      </Card>
 
       {props.lastRedeemedVoucher ? (
         <div className="flex flex-col gap-4">
-          <Toast
-            isOpen={dismissedRedeemedId !== props.lastRedeemedVoucher.userVoucherId}
-            variant="success"
-            title="Đổi voucher thành công!"
-            message={`Số dư khả dụng mới của bạn là ${formatCoinAmount(props.lastRedeemedVoucher.walletBalance.availableCoin)} xu. Bấm Hiện mã thật bên dưới khi sẵn sàng sử dụng.`}
-            onClose={() => {
-              if (props.lastRedeemedVoucher) {
-                setDismissedRedeemedId(props.lastRedeemedVoucher.userVoucherId);
-              }
-            }}
-          />
-
           <OwnedCodeSecurityBox
             voucherId={props.lastRedeemedVoucher.voucherId}
             userVoucherId={props.lastRedeemedVoucher.userVoucherId}
@@ -460,7 +467,7 @@ export const CatalogRedeemStepPanel = (props: {
         </div>
       ) : (
         <CatalogPreConfirmSection
-          voucher={voucher}
+          voucher={props.voucher}
           availableCoin={props.availableCoin}
           isRedeeming={props.isRedeeming}
           redeemErrorCode={props.redeemErrorCode}
@@ -471,10 +478,10 @@ export const CatalogRedeemStepPanel = (props: {
       )}
 
       <VoucherTermsMetadata
-        benefit={voucher.benefit}
-        conditions={voucher.conditions}
-        validFrom={voucher.validFrom}
-        validUntil={voucher.validUntil}
+        benefit={props.voucher.benefit}
+        conditions={props.voucher.conditions}
+        validFrom={props.voucher.validFrom}
+        validUntil={props.voucher.validUntil}
       />
     </div>
   );
@@ -503,7 +510,7 @@ const resolveStatusText = (status: OwnedVoucherStatus): string => {
  * Renders the inline Owned Voucher Detail & Real Code Reveal step.
  *
  * @param props - Selected owned voucher item, reveal loading/error states, and reveal callback.
- * @returns Inline owned voucher detail panel inside `VoucherExchangeModal`.
+ * @returns Inline owned voucher detail panel inside `VoucherVaultModal`.
  */
 export const OwnedVoucherDetailStepPanel = (props: {
   ownedVoucher: UserOwnedVoucherItemDto;
@@ -512,27 +519,27 @@ export const OwnedVoucherDetailStepPanel = (props: {
   onRevealCode: (params: { voucherId: string; userVoucherId: string }) => void;
   onDismissError?: () => void;
 }) => {
-  const { ownedVoucher } = props;
-
-  const isRewardWon = isRewardWonVoucher(ownedVoucher);
+  const isRewardWon = isRewardWonVoucher(props.ownedVoucher);
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2] p-5">
+      <Card variant="muted" padding="md" radius="lg" className="bg-gm-canvas">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div
-              className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl ${
-                isRewardWon ? 'bg-[#FDF3D8]' : 'bg-[#FDE8E1]'
+              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+                isRewardWon
+                  ? 'bg-gm-coin-soft text-gm-coin-ink'
+                  : 'bg-gm-primary-soft text-gm-primary-ink'
               }`}
             >
-              <FeatureIcon name={isRewardWon ? 'lucky-spin' : 'gift-card'} size={32} />
+              <AppIcon name={isRewardWon ? 'wheel' : 'tag'} size={22} />
             </div>
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={resolveOwnedVoucherBadgeVariant(ownedVoucher.status)}>
-                  {resolveStatusText(ownedVoucher.status)}
+                <Badge variant={resolveOwnedVoucherBadgeVariant(props.ownedVoucher.status)}>
+                  {resolveStatusText(props.ownedVoucher.status)}
                 </Badge>
                 <Badge
                   variant={isRewardWon ? 'warning' : 'primary'}
@@ -540,53 +547,53 @@ export const OwnedVoucherDetailStepPanel = (props: {
                 >
                   {isRewardWon ? 'Trúng thưởng' : 'Đổi bằng xu'}
                 </Badge>
-                {ownedVoucher.partnerName && (
+                {props.ownedVoucher.partnerName && (
                   <Badge variant="tag" icon={<AppIcon name="tag" size={11} />}>
-                    {ownedVoucher.partnerName}
+                    {props.ownedVoucher.partnerName}
                   </Badge>
                 )}
                 <Badge variant="neutral">
                   {isRewardWon
                     ? 'Trúng thưởng · Miễn phí'
-                    : `Đã đổi ${formatCoinAmount(ownedVoucher.costCoinPaid)} xu`}
+                    : `Đã đổi ${formatCoinAmount(props.ownedVoucher.costCoinPaid)} xu`}
                 </Badge>
               </div>
 
-              <h3 className="mt-2 text-xl font-extrabold tracking-tight text-[#23272D]">
-                {ownedVoucher.title}
+              <h3 className="mt-2 text-xl font-semibold tracking-tight text-gm-ink">
+                {props.ownedVoucher.title}
               </h3>
-              {ownedVoucher.description && (
-                <p className="mt-1 text-sm font-medium text-[#7D828A]">
-                  {ownedVoucher.description}
+              {props.ownedVoucher.description && (
+                <p className="mt-1 text-sm font-medium text-gm-ink-muted">
+                  {props.ownedVoucher.description}
                 </p>
               )}
-              <p className="mt-1 text-xs font-medium text-[#7D828A]">
+              <p className="mt-1 text-xs font-medium text-gm-ink-muted">
                 {isRewardWon
-                  ? `Nhận thưởng lúc ${formatDateTimeVi(ownedVoucher.issuedAt)}`
-                  : `Đổi lúc ${formatDateTimeVi(ownedVoucher.issuedAt)}`}
+                  ? `Nhận thưởng lúc ${formatDateTimeVi(props.ownedVoucher.issuedAt)}`
+                  : `Đổi lúc ${formatDateTimeVi(props.ownedVoucher.issuedAt)}`}
               </p>
             </div>
           </div>
         </div>
-      </div>
+      </Card>
 
       <OwnedCodeSecurityBox
-        voucherId={ownedVoucher.voucherId}
-        userVoucherId={ownedVoucher.userVoucherId}
-        maskedCode={ownedVoucher.maskedCode}
-        code={ownedVoucher.code}
-        codeRevealed={ownedVoucher.codeRevealed}
-        isRevealing={props.revealingUserVoucherId === ownedVoucher.userVoucherId}
+        voucherId={props.ownedVoucher.voucherId}
+        userVoucherId={props.ownedVoucher.userVoucherId}
+        maskedCode={props.ownedVoucher.maskedCode}
+        code={props.ownedVoucher.code}
+        codeRevealed={props.ownedVoucher.codeRevealed}
+        isRevealing={props.revealingUserVoucherId === props.ownedVoucher.userVoucherId}
         revealError={props.revealError}
         onRevealCode={props.onRevealCode}
         onDismissError={props.onDismissError}
       />
 
       <VoucherTermsMetadata
-        benefit={ownedVoucher.benefit}
-        conditions={ownedVoucher.conditions}
-        validFrom={ownedVoucher.validFrom}
-        validUntil={ownedVoucher.validUntil}
+        benefit={props.ownedVoucher.benefit}
+        conditions={props.ownedVoucher.conditions}
+        validFrom={props.ownedVoucher.validFrom}
+        validUntil={props.ownedVoucher.validUntil}
       />
     </div>
   );

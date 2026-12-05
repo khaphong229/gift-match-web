@@ -238,11 +238,9 @@ export const formatCountdownMmSs = (totalSeconds: number): string => {
 };
 
 /**
- * Checks whether a checkout order status has reached a terminal state where polling should stop.
+ * Default Vietnamese VAT rate (10%) applied to subscription checkout pricing.
  *
  * @public
- * @param status - Current backend checkout order status.
- * @returns `true` when the order is failed, expired, or cancelled.
  */
 export const DEFAULT_SUBSCRIPTION_VAT_RATE = 0.1;
 
@@ -303,6 +301,13 @@ export const calculateSubscriptionVatPricing = (options: {
   };
 };
 
+/**
+ * Checks whether a checkout order status has reached a terminal state where polling should stop.
+ *
+ * @public
+ * @param status - Current backend checkout order status.
+ * @returns `true` when the order is failed, expired, or cancelled.
+ */
 export const isTerminalFailureStatus = (status: CheckoutOrderStatus | undefined): boolean =>
   status === 'FAILED' || status === 'EXPIRED' || status === 'CANCELLED';
 

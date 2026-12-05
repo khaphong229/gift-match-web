@@ -7,8 +7,16 @@
  */
 
 import { useRef, useState } from 'react';
+import type { AdminTableColumn } from '@/components/admin';
+import {
+  ADMIN_INPUT_CLASS,
+  AdminDataCard,
+  AdminFormField,
+  AdminFormSection,
+  AdminTable,
+} from '@/components/admin';
 import { AppIcon } from '@/components/icons';
-import { Button, IconButton, Modal, Toast } from '@/components/ui';
+import { Button, IconButton, InlineAlert, Modal } from '@/components/ui';
 import type {
   AdminBankItemDto,
   AdminBulkBankRowInput,
@@ -17,15 +25,22 @@ import type {
   AdminUpdateBankInput,
 } from '@/features/admin-billing/types/adminM09.types';
 import {
+  parseFormInt,
+  trimToNull,
+  trimToUndefined,
+} from '@/features/admin-billing/utils/adminFormParsers';
+import {
   AdminBulkBanksValidation,
   AdminCreateBankValidation,
   AdminUpdateBankValidation,
 } from '@/validations/AdminBillingValidation';
-import { parseFormInt, trimToNull, trimToUndefined } from '../utils/adminFormParsers';
 
 export type BulkBankDraftRow = AdminBulkBankRowInput & {
   rowId: string;
 };
+
+const SINGLE_BANK_FORM_ID = 'admin-bank-single-form';
+const BULK_BANKS_FORM_ID = 'admin-bank-bulk-form';
 
 /**
  * Converts a single JSON object item into a `BulkBankDraftRow` when valid.
@@ -265,210 +280,18 @@ export const AdminBankFormModal = (props: {
     <Modal
       isOpen={props.isOpen}
       size="lg"
+      closeOnBackdrop={!props.isSubmitting}
       onClose={props.onClose}
       title={editing ? 'Chỉnh sửa ngân hàng hỗ trợ' : 'Thêm ngân hàng hỗ trợ'}
       subtitle={modalSubtitle}
-    >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <Toast
-          isOpen={alertMessage !== null}
-          variant="error"
-          title="Thao tác không thành công"
-          message={alertMessage ?? ''}
-          onClose={() => {
-            setValidationError(null);
-            props.onDismissError?.();
-          }}
-        />
-
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-          <div>
-            <label htmlFor="admin-bank-bin" className="mb-1 block text-xs font-bold text-[#23272D]">
-              Mã BIN *
-            </label>
-            <input
-              id="admin-bank-bin"
-              type="text"
-              inputMode="numeric"
-              readOnly={Boolean(editing)}
-              value={draft.bankBin}
-              onChange={(e) => {
-                patchDraft({ bankBin: e.target.value });
-              }}
-              placeholder="970436"
-              className={`h-10.5 w-full rounded-xl border px-3 font-mono text-sm font-bold outline-none ${
-                editing
-                  ? 'border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A]'
-                  : 'border-[#ECE6DA] bg-white text-[#23272D] focus:border-[#EF6B5B]'
-              }`}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="admin-bank-code"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Mã ngân hàng *
-            </label>
-            <input
-              id="admin-bank-code"
-              type="text"
-              value={draft.bankCode}
-              onChange={(e) => {
-                patchDraft({ bankCode: e.target.value.toUpperCase() });
-              }}
-              placeholder="VCB"
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D] uppercase outline-none focus:border-[#EF6B5B]"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="admin-bank-short"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Tên viết tắt
-            </label>
-            <input
-              id="admin-bank-short"
-              type="text"
-              value={draft.shortName}
-              onChange={(e) => {
-                patchDraft({ shortName: e.target.value });
-              }}
-              placeholder="Vietcombank"
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] outline-none focus:border-[#EF6B5B]"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="admin-bank-name"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Tên đầy đủ ngân hàng *
-            </label>
-            <input
-              id="admin-bank-name"
-              type="text"
-              value={draft.bankName}
-              onChange={(e) => {
-                patchDraft({ bankName: e.target.value });
-              }}
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] outline-none focus:border-[#EF6B5B]"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="admin-bank-order"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Thứ tự hiển thị
-            </label>
-            <input
-              id="admin-bank-order"
-              type="number"
-              min={0}
-              value={draft.displayOrder}
-              onChange={(e) => {
-                patchDraft({ displayOrder: e.target.value });
-              }}
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D] outline-none focus:border-[#EF6B5B]"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 sm:grid-cols-2">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
-            <input
-              type="checkbox"
-              checked={draft.enabled}
-              onChange={(e) => {
-                patchDraft({ enabled: e.target.checked });
-              }}
-              className="h-4 w-4 accent-[#EF6B5B]"
-            />
-            <span>Kích hoạt chung</span>
-          </label>
-
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
-            <input
-              type="checkbox"
-              checked={draft.supportsWithdrawal}
-              onChange={(e) => {
-                patchDraft({ supportsWithdrawal: e.target.checked });
-              }}
-              className="h-4 w-4 accent-[#EF6B5B]"
-            />
-            <span>Hỗ trợ rút tiền</span>
-          </label>
-        </div>
-
-        <div>
-          <label htmlFor="admin-bank-logo" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Đường dẫn biểu trưng
-          </label>
-          <input
-            id="admin-bank-logo"
-            type="url"
-            value={draft.logoUrl}
-            onChange={(e) => {
-              patchDraft({ logoUrl: e.target.value });
-            }}
-            placeholder="https://..."
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="admin-bank-note"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Ghi chú quản trị
-            </label>
-            <input
-              id="admin-bank-note"
-              type="text"
-              value={draft.note}
-              onChange={(e) => {
-                patchDraft({ note: e.target.value });
-              }}
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="admin-bank-reason"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Lý do thay đổi (nhật ký kiểm toán)
-            </label>
-            <input
-              id="admin-bank-reason"
-              type="text"
-              value={draft.reason}
-              onChange={(e) => {
-                patchDraft({ reason: e.target.value });
-              }}
-              placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             Hủy
           </Button>
           <Button
             type="submit"
+            form={SINGLE_BANK_FORM_ID}
             variant="primary"
             size="sm"
             isLoading={props.isSubmitting}
@@ -477,6 +300,174 @@ export const AdminBankFormModal = (props: {
             Lưu thay đổi
           </Button>
         </div>
+      }
+    >
+      <form
+        id={SINGLE_BANK_FORM_ID}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {alertMessage && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={alertMessage}
+            onClose={() => {
+              setValidationError(null);
+              props.onDismissError?.();
+            }}
+          />
+        )}
+
+        <AdminFormSection title="Thông tin ngân hàng">
+          <AdminFormField
+            id="admin-bank-bin"
+            label="Mã BIN"
+            required
+            hint={editing ? 'Mã BIN cố định, không thể chỉnh sửa.' : undefined}
+          >
+            <input
+              id="admin-bank-bin"
+              type="text"
+              inputMode="numeric"
+              readOnly={Boolean(editing)}
+              disabled={Boolean(editing)}
+              value={draft.bankBin}
+              onChange={(e) => {
+                patchDraft({ bankBin: e.target.value });
+              }}
+              placeholder="970436"
+              className={`${ADMIN_INPUT_CLASS} font-mono font-semibold`}
+            />
+          </AdminFormField>
+
+          <AdminFormField id="admin-bank-code" label="Mã ngân hàng" required>
+            <input
+              id="admin-bank-code"
+              type="text"
+              value={draft.bankCode}
+              onChange={(e) => {
+                patchDraft({ bankCode: e.target.value.toUpperCase() });
+              }}
+              placeholder="VCB"
+              className={`${ADMIN_INPUT_CLASS} font-semibold uppercase`}
+            />
+          </AdminFormField>
+
+          <AdminFormField
+            id="admin-bank-name"
+            label="Tên đầy đủ ngân hàng"
+            required
+            className="sm:col-span-2"
+          >
+            <input
+              id="admin-bank-name"
+              type="text"
+              value={draft.bankName}
+              onChange={(e) => {
+                patchDraft({ bankName: e.target.value });
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+
+          <AdminFormField id="admin-bank-short" label="Tên viết tắt">
+            <input
+              id="admin-bank-short"
+              type="text"
+              value={draft.shortName}
+              onChange={(e) => {
+                patchDraft({ shortName: e.target.value });
+              }}
+              placeholder="Vietcombank"
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+
+          <AdminFormField id="admin-bank-order" label="Thứ tự hiển thị">
+            <input
+              id="admin-bank-order"
+              type="number"
+              min={0}
+              value={draft.displayOrder}
+              onChange={(e) => {
+                patchDraft({ displayOrder: e.target.value });
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
+
+        <AdminFormSection title="Trạng thái & hiển thị">
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-gm-outline bg-gm-canvas px-3.5 py-2.5 text-xs font-semibold text-gm-ink">
+            <input
+              type="checkbox"
+              checked={draft.enabled}
+              onChange={(e) => {
+                patchDraft({ enabled: e.target.checked });
+              }}
+              className="h-4 w-4 accent-gm-primary"
+            />
+            <span>Kích hoạt chung</span>
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-gm-outline bg-gm-canvas px-3.5 py-2.5 text-xs font-semibold text-gm-ink">
+            <input
+              type="checkbox"
+              checked={draft.supportsWithdrawal}
+              onChange={(e) => {
+                patchDraft({ supportsWithdrawal: e.target.checked });
+              }}
+              className="h-4 w-4 accent-gm-primary"
+            />
+            <span>Hỗ trợ rút tiền</span>
+          </label>
+
+          <AdminFormField
+            id="admin-bank-logo"
+            label="Đường dẫn biểu trưng"
+            className="sm:col-span-2"
+          >
+            <input
+              id="admin-bank-logo"
+              type="url"
+              value={draft.logoUrl}
+              onChange={(e) => {
+                patchDraft({ logoUrl: e.target.value });
+              }}
+              placeholder="https://..."
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
+
+        <AdminFormSection title="Ghi chú & kiểm toán">
+          <AdminFormField id="admin-bank-note" label="Ghi chú quản trị">
+            <input
+              id="admin-bank-note"
+              type="text"
+              value={draft.note}
+              onChange={(e) => {
+                patchDraft({ note: e.target.value });
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+
+          <AdminFormField id="admin-bank-reason" label="Lý do thay đổi (nhật ký kiểm toán)">
+            <input
+              id="admin-bank-reason"
+              type="text"
+              value={draft.reason}
+              onChange={(e) => {
+                patchDraft({ reason: e.target.value });
+              }}
+              placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
       </form>
     </Modal>
   );
@@ -572,42 +563,161 @@ export const AdminBulkBanksModal = (props: {
 
   const alertMessage = validationError ?? props.mutationError;
 
+  const bulkColumns: AdminTableColumn<BulkBankDraftRow>[] = [
+    {
+      key: 'bankBin',
+      header: 'Mã BIN',
+      className: 'whitespace-nowrap',
+      render: (row) => (
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label="Mã BIN"
+          value={row.bankBin}
+          onChange={(e) => {
+            handleUpdateRow(row.rowId, { bankBin: e.target.value });
+          }}
+          className={`${ADMIN_INPUT_CLASS} h-9! w-28 px-2.5 font-mono text-xs font-semibold`}
+        />
+      ),
+    },
+    {
+      key: 'bankCode',
+      header: 'Mã ngân hàng',
+      className: 'whitespace-nowrap',
+      render: (row) => (
+        <input
+          type="text"
+          aria-label="Mã ngân hàng"
+          value={row.bankCode}
+          onChange={(e) => {
+            handleUpdateRow(row.rowId, { bankCode: e.target.value.toUpperCase() });
+          }}
+          className={`${ADMIN_INPUT_CLASS} h-9! w-24 px-2.5 text-xs font-semibold uppercase`}
+        />
+      ),
+    },
+    {
+      key: 'bankName',
+      header: 'Tên đầy đủ ngân hàng',
+      className: 'min-w-48',
+      render: (row) => (
+        <input
+          type="text"
+          aria-label="Tên đầy đủ ngân hàng"
+          value={row.bankName}
+          onChange={(e) => {
+            handleUpdateRow(row.rowId, { bankName: e.target.value });
+          }}
+          className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 text-xs`}
+        />
+      ),
+    },
+    {
+      key: 'supportsWithdrawal',
+      header: 'Hỗ trợ rút tiền',
+      align: 'center',
+      className: 'whitespace-nowrap',
+      render: (row) => (
+        <input
+          type="checkbox"
+          aria-label="Hỗ trợ rút tiền"
+          checked={row.supportsWithdrawal}
+          onChange={(e) => {
+            handleUpdateRow(row.rowId, { supportsWithdrawal: e.target.checked });
+          }}
+          className="h-4 w-4 accent-gm-primary"
+        />
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (row) => (
+        <div className="flex items-center justify-end">
+          <IconButton
+            icon="trash"
+            variant="danger"
+            label="Xóa"
+            onClick={() => {
+              props.onRequestRemoveDraftRow(row);
+            }}
+          />
+        </div>
+      ),
+    },
+  ];
+
   return (
     <Modal
       isOpen={props.isOpen}
       size="xl"
+      closeOnBackdrop={!props.isSubmitting}
       onClose={props.onClose}
       title="Nhập hàng loạt ngân hàng hỗ trợ"
       subtitle="Dán dữ liệu CSV/JSON hoặc thêm dòng thủ công, bảo toàn số 0 đầu của mã BIN."
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
+          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            form={BULK_BANKS_FORM_ID}
+            variant="primary"
+            size="sm"
+            disabled={props.draftRows.length === 0}
+            isLoading={props.isSubmitting}
+            leftIcon={<AppIcon name="check" size={15} />}
+          >
+            {`Lưu ${props.draftRows.length} ngân hàng`}
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <Toast
-          isOpen={alertMessage !== null}
-          variant="error"
-          title="Thao tác không thành công"
-          message={alertMessage ?? ''}
-          onClose={() => {
-            setValidationError(null);
-            props.onDismissError?.();
-          }}
-        />
-
-        <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-          <label htmlFor="bulk-bank-paste" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Dán dữ liệu CSV (mã BIN, mã ngân hàng, tên ngân hàng, rút tiền, gia hạn) hoặc mảng JSON
-          </label>
-          <textarea
-            id="bulk-bank-paste"
-            rows={3}
-            value={pasteBuffer}
-            onChange={(e) => {
-              setPasteBuffer(e.target.value);
+      <form
+        id={BULK_BANKS_FORM_ID}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {alertMessage && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={alertMessage}
+            onClose={() => {
+              setValidationError(null);
+              props.onDismissError?.();
             }}
-            placeholder="970436,VCB,Vietcombank,true"
-            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-2.5 font-mono text-xs text-[#23272D] outline-none focus:border-[#EF6B5B]"
           />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+        )}
+
+        <AdminFormSection
+          title="Dán dữ liệu CSV hoặc JSON"
+          description="Định dạng CSV: mã BIN, mã ngân hàng, tên ngân hàng, hỗ trợ rút tiền (true/false)."
+        >
+          <AdminFormField
+            id="bulk-bank-paste"
+            label="Dán dữ liệu CSV hoặc mảng JSON"
+            className="sm:col-span-2"
+          >
+            <textarea
+              id="bulk-bank-paste"
+              rows={3}
+              value={pasteBuffer}
+              onChange={(e) => {
+                setPasteBuffer(e.target.value);
+              }}
+              placeholder="970436,VCB,Vietcombank,true"
+              className={`${ADMIN_INPUT_CLASS} h-auto py-2.5 font-mono text-xs`}
+            />
+          </AdminFormField>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" size="sm" onClick={handleParsePaste}>
                 Tách dữ liệu
               </Button>
@@ -632,118 +742,36 @@ export const AdminBulkBanksModal = (props: {
               </Button>
             )}
           </div>
-        </div>
+        </AdminFormSection>
 
         {props.draftRows.length > 0 && (
-          <div className="overflow-x-auto rounded-2xl border border-[#ECE6DA]">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#ECE6DA] bg-[#FCF9F2] font-bold text-[#7D828A] uppercase">
-                <tr>
-                  <th className="px-2.5 py-2">Mã BIN</th>
-                  <th className="px-2.5 py-2">Mã ngân hàng</th>
-                  <th className="px-2.5 py-2">Tên đầy đủ ngân hàng</th>
-                  <th className="px-2.5 py-2 text-center">Hỗ trợ rút tiền</th>
-                  <th className="px-2.5 py-2 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECE6DA] bg-white">
-                {props.draftRows.map((row) => (
-                  <tr key={row.rowId}>
-                    <td className="px-2 py-2">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        aria-label="Mã BIN"
-                        value={row.bankBin}
-                        onChange={(e) => {
-                          handleUpdateRow(row.rowId, { bankBin: e.target.value });
-                        }}
-                        className="h-9 w-28 rounded-lg border border-[#ECE6DA] px-2 font-mono text-xs font-bold"
-                      />
-                    </td>
-                    <td className="px-2 py-2">
-                      <input
-                        type="text"
-                        aria-label="Mã ngân hàng"
-                        value={row.bankCode}
-                        onChange={(e) => {
-                          handleUpdateRow(row.rowId, { bankCode: e.target.value.toUpperCase() });
-                        }}
-                        className="h-9 w-24 rounded-lg border border-[#ECE6DA] px-2 text-xs font-bold uppercase"
-                      />
-                    </td>
-                    <td className="px-2 py-2">
-                      <input
-                        type="text"
-                        aria-label="Tên đầy đủ ngân hàng"
-                        value={row.bankName}
-                        onChange={(e) => {
-                          handleUpdateRow(row.rowId, { bankName: e.target.value });
-                        }}
-                        className="h-9 w-full min-w-44 rounded-lg border border-[#ECE6DA] px-2 text-xs"
-                      />
-                    </td>
-                    <td className="px-2 py-2 text-center">
-                      <input
-                        type="checkbox"
-                        aria-label="Hỗ trợ rút tiền"
-                        checked={row.supportsWithdrawal}
-                        onChange={(e) => {
-                          handleUpdateRow(row.rowId, { supportsWithdrawal: e.target.checked });
-                        }}
-                        className="h-4 w-4 accent-[#EF6B5B]"
-                      />
-                    </td>
-                    <td className="px-2 py-2">
-                      <div className="flex items-center justify-end">
-                        <IconButton
-                          icon="trash"
-                          variant="danger"
-                          label="Xóa"
-                          onClick={() => {
-                            props.onRequestRemoveDraftRow(row);
-                          }}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <AdminDataCard>
+            <AdminTable
+              columns={bulkColumns}
+              rows={props.draftRows}
+              getRowKey={(row) => row.rowId}
+            />
+          </AdminDataCard>
         )}
 
-        <div>
-          <label htmlFor="bulk-bank-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Lý do thay đổi (nhật ký kiểm toán)
-          </label>
-          <input
+        <AdminFormSection title="Thông tin kiểm toán">
+          <AdminFormField
             id="bulk-bank-reason"
-            type="text"
-            value={reason}
-            onChange={(e) => {
-              setReason(e.target.value);
-            }}
-            placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D]"
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3.5">
-          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            Hủy
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            disabled={props.draftRows.length === 0}
-            isLoading={props.isSubmitting}
-            leftIcon={<AppIcon name="check" size={15} />}
+            label="Lý do thay đổi (nhật ký kiểm toán)"
+            className="sm:col-span-2"
           >
-            {`Lưu ${props.draftRows.length} ngân hàng`}
-          </Button>
-        </div>
+            <input
+              id="bulk-bank-reason"
+              type="text"
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
+              placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
       </form>
     </Modal>
   );

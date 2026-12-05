@@ -4,9 +4,7 @@
  * và `createIdempotencyKey` cho mọi thao tác ghi (`POST`, `PUT`, `PATCH`, `DELETE`).
  */
 
-import { buildIdempotentConfig, createIdempotencyKey } from '@/features/billing/utils/billingHttp';
-import { axiosClient } from '@/libs/AxiosClient';
-import type { AdminDashboardCoinsSummaryDto } from '../types/adminCommon.types';
+import type { AdminDashboardCoinsSummaryDto } from '@/features/admin-billing/types/adminCommon.types';
 import type {
   AdminCreateLuckySpinWheelInput,
   AdminCreateRewardVideoInput,
@@ -39,7 +37,7 @@ import type {
   CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
-} from '../types/adminEarnSpinVoucher.types';
+} from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import type {
   AdminBankItemDto,
   AdminBankListQueryParams,
@@ -56,7 +54,7 @@ import type {
   AdminUpdateBankInput,
   AdminUpdateSubscriptionPlanInput,
   AdminUpsertProPlanInput,
-} from '../types/adminM09.types';
+} from '@/features/admin-billing/types/adminM09.types';
 import type {
   AdminApproveWithdrawalInput,
   AdminCoinConversionRuleItemDto,
@@ -80,7 +78,9 @@ import type {
   AdminWithdrawalSettingsResponseDto,
   AdminWithdrawalsQueryParams,
   AdminWithdrawalsResponseDto,
-} from '../types/adminWithdrawalWalletReferral.types';
+} from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
+import { buildIdempotentConfig, createIdempotencyKey } from '@/features/billing/utils/billingHttp';
+import { axiosClient } from '@/libs/AxiosClient';
 import {
   extractArrayItems,
   extractPaginationMeta,
@@ -1050,11 +1050,12 @@ export const adminBillingService = {
    */
   async getWithdrawals(query?: AdminWithdrawalsQueryParams): Promise<AdminWithdrawalsResponseDto> {
     const params = cleanQueryParams(query);
-    const response = (await axiosClient.get<unknown>('/admin/withdrawals', {
+    const response = await axiosClient.get<unknown>('/admin/withdrawals', {
       params,
-    })) as { data: unknown; meta?: Record<string, unknown> };
+    });
     const items = mapParsedItems(extractArrayItems(response.data), parseAdminWithdrawalItem);
-    const metaInput = response.meta ? { meta: response.meta } : response.data;
+    const metaField = 'meta' in response && isRecord(response.meta) ? response.meta : null;
+    const metaInput = metaField ? { meta: metaField } : response.data;
     return {
       items,
       meta: extractPaginationMeta(metaInput, items.length),

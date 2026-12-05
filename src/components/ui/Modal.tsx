@@ -4,7 +4,7 @@ import type * as React from 'react';
 import { useEffect, useId } from 'react';
 import { ArrowLeftIcon, CloseIcon } from '@/components/icons';
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'fullscreen';
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'fullscreen' | 'media';
 export type ModalSurfaceVariant = 'light' | 'navy';
 
 export type ModalProps = {
@@ -19,6 +19,7 @@ export type ModalProps = {
   size?: ModalSize;
   surface?: ModalSurfaceVariant;
   closeOnBackdrop?: boolean;
+  zIndexClass?: string;
   children: React.ReactNode;
 };
 
@@ -28,6 +29,8 @@ const sizeClasses: Record<ModalSize, string> = {
   lg: 'max-h-[calc(100dvh-2rem)] w-full max-w-3xl rounded-3xl',
   xl: 'max-h-[calc(100dvh-2rem)] w-full max-w-5xl rounded-3xl',
   fullscreen: 'h-[100dvh] w-screen max-w-none rounded-none',
+  media:
+    'h-[100dvh] w-full max-w-none rounded-none sm:aspect-9/16 sm:h-[min(92dvh,860px)] sm:w-auto sm:rounded-gm-card-lg',
 };
 
 const getPanelSurfaceClasses = (surface: ModalSurfaceVariant, isFullscreen: boolean): string => {
@@ -170,6 +173,7 @@ const OpenModalOverlay = (props: ModalProps) => {
   const surface = props.surface ?? 'light';
   const closeOnBackdrop = props.closeOnBackdrop ?? true;
   const isFullscreen = size === 'fullscreen';
+  const isMedia = size === 'media';
   const isNavy = surface === 'navy';
   const hasTitle = props.title !== undefined && props.title !== null;
   const hasSubtitle = props.subtitle !== undefined && props.subtitle !== null;
@@ -177,8 +181,8 @@ const OpenModalOverlay = (props: ModalProps) => {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center ${
-        isFullscreen ? 'p-0' : 'p-4 sm:p-6'
+      className={`fixed inset-0 flex items-center justify-center ${props.zIndexClass ?? 'z-50'} ${
+        isFullscreen || isMedia ? 'p-0 sm:p-4' : 'p-4 sm:p-6'
       }`}
     >
       {closeOnBackdrop ? (
@@ -220,7 +224,15 @@ const OpenModalOverlay = (props: ModalProps) => {
           isNavy={isNavy}
         />
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{props.children}</div>
+        <div
+          className={
+            isMedia
+              ? 'relative min-h-0 flex-1 overflow-hidden'
+              : 'min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6'
+          }
+        >
+          {props.children}
+        </div>
 
         {props.footer !== undefined && props.footer !== null && (
           <div
@@ -262,6 +274,7 @@ export const Modal = (props: ModalProps) => {
       size={props.size}
       surface={props.surface}
       closeOnBackdrop={props.closeOnBackdrop}
+      zIndexClass={props.zIndexClass}
     >
       {props.children}
     </OpenModalOverlay>

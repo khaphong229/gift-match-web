@@ -2,31 +2,50 @@
 
 /**
  * Khung giao diện quản trị dùng chung (`AdminBillingShell`) cho 11 màn hình `M09` & `M10`:
- * - Tiêu đề trang và cụm nút hành động bên phải.
- * - Toast cảnh báo xung đột phiên bản Optimistic Locking (`409 *_VERSION_CONFLICT`).
- * - Toast thông báo kết quả xóa tương ứng với `deletionMode` (`HARD_DELETED` vs `SOFT_DELETED` / `ARCHIVED`).
- * - Toast cảnh báo `403` RBAC nếu tài khoản không có quyền Admin và hộp thoại `AdminDeleteConfirmModal`.
+ * - Tiêu đề trang chuẩn `AdminPageHeader` và cụm nút hành động bên phải.
+ * - Màn chặn quyền `AdminAccessDenied` khi nhận `403` RBAC.
+ * - Thông báo nổi `toast` cho xung đột phiên bản Optimistic Locking (`409`) và kết quả xóa.
+ * - Hộp thoại xác nhận xóa `AdminDeleteConfirmModal`.
  */
 
-import { Toast } from '@/components/ui';
+import { useEffect } from 'react';
+import { AdminAccessDenied, AdminPageHeader } from '@/components/admin';
+import { toast } from '@/components/ui';
 import {
   clearAdminDeletionFeedback,
-  clearAdminForbiddenAccess,
   clearAdminVersionConflictNotice,
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type { AdminDeleteConfirmTarget } from '@/features/admin-billing/types/adminCommon.types';
+import { useAdminBillingLabels } from '@/features/admin-billing/utils/useAdminBillingLabels';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
-import { useAdminBillingLabels } from '../../utils/useAdminBillingLabels';
 import { AdminDeleteConfirmModal } from './AdminDeleteConfirmModal';
 
 /**
- * Renders the page header, RBAC/conflict/deletion toast notifications, and `AdminDeleteConfirmModal`.
+ * Resolves a human-readable Vietnamese deletion feedback message by deletion mode.
  *
- * @param props - Page title, optional right-hand header actions, local draft delete handler, and body content.
- * @returns Shared Admin Billing page shell.
+ * @param deletionMode - Backend deletion mode (`HARD_DELETED`, `ARCHIVED`, or `SOFT_DELETED`).
+ * @param entityLabel - Display name of the deleted entity.
+ * @returns Localized deletion summary sentence.
+ */
+const resolveDeletionMessage = (deletionMode: string, entityLabel: string): string => {
+  if (deletionMode === 'HARD_DELETED') {
+    return `${entityLabel} chưa phát sinh dữ liệu liên quan và đã được xóa vĩnh viễn.`;
+  }
+  if (deletionMode === 'ARCHIVED') {
+    return `${entityLabel} đã phát sinh dữ liệu lịch sử nên được chuyển sang lưu trữ an toàn.`;
+  }
+  return `${entityLabel} đã được lưu trữ mềm để bảo toàn đối soát sổ cái.`;
+};
+
+/**
+ * Renders the shared Admin Billing page header, 403 guard, imperative toast feedback, and delete dialog.
+ *
+ * @param props - Page title, optional description, header actions, local draft delete handler, and body content.
+ * @returns Standardized Admin Billing page shell.
  */
 export const AdminBillingShell = (props: {
   title: string;
+  description?: string;
   actions?: React.ReactNode;
   onConfirmLocalDraft?: (target: AdminDeleteConfirmTarget) => void;
   children: React.ReactNode;
@@ -38,68 +57,48 @@ export const AdminBillingShell = (props: {
   const lastDeletionFeedback = useAppSelector((state) => state.adminBilling.lastDeletionFeedback);
   const versionConflictNotice = useAppSelector((state) => state.adminBilling.versionConflictNotice);
 
-  const resolveDeletionMessage = (): string => {
+  useEffect(() => {
+    if (!versionConflictNotice) {
+      return;
+    }
+    toast.warning(`Phát hiện xung đột phiên bản (${versionConflictNotice.errorCode})`, {
+      message:
+        'Quản trị viên khác vừa cập nhật bản ghi này. Hệ thống đã tự động tải lại phiên bản mới nhất.',
+    });
+    dispatch(clearAdminVersionConflictNotice());
+  }, [dispatch, versionConflictNotice]);
+
+  useEffect(() => {
     if (!lastDeletionFeedback) {
-      return '';
+      return;
     }
-    if (lastDeletionFeedback.deletionMode === 'HARD_DELETED') {
-      return `${lastDeletionFeedback.entityLabel} chưa phát sinh dữ liệu liên quan và đã được xóa vĩnh viễn.`;
-    }
-    if (lastDeletionFeedback.deletionMode === 'ARCHIVED') {
-      return `${lastDeletionFeedback.entityLabel} đã phát sinh dữ liệu lịch sử nên được chuyển sang lưu trữ an toàn.`;
-    }
-    return `${lastDeletionFeedback.entityLabel} đã được lưu trữ mềm để bảo toàn đối soát sổ cái.`;
-  };
+    toast.success(
+      `Hoàn tất thao tác xóa (${labels.formatDeletionMode(lastDeletionFeedback.deletionMode)})`,
+      {
+        message: resolveDeletionMessage(
+          lastDeletionFeedback.deletionMode,
+          lastDeletionFeedback.entityLabel,
+        ),
+      },
+    );
+    dispatch(clearAdminDeletionFeedback());
+  }, [dispatch, labels, lastDeletionFeedback]);
+
+  if (forbiddenAccess) {
+    return (
+      <AdminAccessDenied
+        status={403}
+        message="Tài khoản hiện tại không có quyền quản trị phân hệ Thanh toán & Xu thưởng."
+      />
+    );
+  }
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
-          {props.title}
-        </h1>
-
-        {props.actions && (
-          <div className="flex flex-wrap items-center gap-2.5">{props.actions}</div>
-        )}
-      </div>
-
-      <Toast
-        isOpen={forbiddenAccess}
-        variant="error"
-        title="Từ chối truy cập (403)"
-        message="Tài khoản hiện tại không có quyền quản trị phân hệ Thanh toán & Xu thưởng."
-        autoHideMs={null}
-        onClose={() => {
-          dispatch(clearAdminForbiddenAccess());
-        }}
-      />
-
-      <Toast
-        isOpen={versionConflictNotice !== null}
-        variant="warning"
-        title={
-          versionConflictNotice
-            ? `Phát hiện xung đột phiên bản (${versionConflictNotice.errorCode})`
-            : undefined
-        }
-        message="Quản trị viên khác vừa cập nhật bản ghi này. Hệ thống đã tự động tải lại phiên bản mới nhất."
-        onClose={() => {
-          dispatch(clearAdminVersionConflictNotice());
-        }}
-      />
-
-      <Toast
-        isOpen={lastDeletionFeedback !== null}
-        variant="success"
-        title={
-          lastDeletionFeedback
-            ? `Hoàn tất thao tác xóa (${labels.formatDeletionMode(lastDeletionFeedback.deletionMode)})`
-            : undefined
-        }
-        message={resolveDeletionMessage()}
-        onClose={() => {
-          dispatch(clearAdminDeletionFeedback());
-        }}
+      <AdminPageHeader
+        title={props.title}
+        description={props.description}
+        actions={props.actions}
       />
 
       {props.children}

@@ -8,8 +8,18 @@
  */
 
 import { useEffect, useState } from 'react';
-import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  CoinBadge,
+  EmptyState,
+  InlineAlert,
+  Modal,
+  SearchInput,
+} from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
   backToVoucherList,
@@ -89,12 +99,18 @@ const ExchangeCatalogVoucherCard = (props: {
   const missingCoins = Math.max(0, props.item.costCoin - props.availableCoin);
 
   return (
-    <article className="flex flex-col justify-between rounded-[24px] border border-[#ECE6DA] bg-white p-5 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(28,31,38,0.1)]">
+    <Card
+      as="article"
+      variant="interactive"
+      padding="md"
+      radius="lg"
+      className="flex flex-col justify-between"
+    >
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FDF3D8]">
-              <FeatureIcon name="gift-card" size={28} />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gm-coin-soft text-gm-coin-ink">
+              <AppIcon name="tag" size={20} />
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="tag" icon={<AppIcon name="tag" size={11} />}>
@@ -109,16 +125,18 @@ const ExchangeCatalogVoucherCard = (props: {
           <CoinBadge amount={props.item.costCoin} size="sm" />
         </div>
 
-        <h3 className="mt-3.5 line-clamp-2 text-base leading-snug font-extrabold text-[#23272D]">
+        <h3 className="mt-3.5 line-clamp-2 text-base leading-snug font-semibold text-gm-ink">
           {props.item.title}
         </h3>
 
         {props.item.benefit && (
-          <p className="mt-1 line-clamp-1 text-xs font-bold text-[#EF6B5B]">{props.item.benefit}</p>
+          <p className="mt-1 line-clamp-1 text-xs font-semibold text-gm-primary-ink">
+            {props.item.benefit}
+          </p>
         )}
 
         {props.item.description && (
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed font-medium text-[#7D828A]">
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed font-medium text-gm-ink-muted">
             {props.item.description}
           </p>
         )}
@@ -131,7 +149,7 @@ const ExchangeCatalogVoucherCard = (props: {
           </div>
         )}
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-[#7D828A]">
+        <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-gm-ink-muted">
           <span>
             {props.item.validUntil
               ? `HSD: ${formatDateTimeVi(props.item.validUntil)}`
@@ -145,7 +163,7 @@ const ExchangeCatalogVoucherCard = (props: {
         </div>
       </div>
 
-      <div className="mt-4 border-t border-[#F3EFE6] pt-3.5">
+      <div className="mt-4 border-t border-gm-outline pt-3.5">
         <Button
           variant={outOfStock ? 'outline' : 'primary'}
           size="sm"
@@ -158,7 +176,7 @@ const ExchangeCatalogVoucherCard = (props: {
           {outOfStock ? 'Xem điều kiện' : 'Xem & đổi ngay'}
         </Button>
       </div>
-    </article>
+    </Card>
   );
 };
 
@@ -181,7 +199,7 @@ const ExchangeCatalogGridContent = (props: {
         {[1, 2, 3, 4].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-56 animate-pulse rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2]"
+            className="h-56 animate-pulse rounded-gm-card-lg border border-gm-outline bg-gm-surface-muted"
           />
         ))}
       </div>
@@ -232,7 +250,7 @@ const ExchangePaginationFooter = (props: {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-bold text-[#7D828A]">
+      <span className="text-xs font-semibold text-gm-ink-muted">
         {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} voucher`}
       </span>
 
@@ -385,8 +403,8 @@ export const VoucherExchangeModal = (props: {
         isDetailStep ? 'Kiểm tra điều kiện áp dụng trước khi xác nhận trừ Gift Coin.' : undefined
       }
       headerExtra={
-        <div className="hidden items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 sm:inline-flex">
-          <span className="text-xs font-semibold text-[#7D828A]">Khả dụng</span>
+        <div className="hidden items-center gap-2 rounded-full border border-gm-outline bg-gm-canvas px-3 py-1 sm:inline-flex">
+          <span className="text-xs font-semibold text-gm-ink-muted">Khả dụng</span>
           <CoinBadge amount={props.availableCoin} size="sm" />
         </div>
       }
@@ -426,7 +444,12 @@ export const VoucherExchangeModal = (props: {
         />
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-3.5 rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2]/75 p-4">
+          <Card
+            variant="muted"
+            padding="sm"
+            radius="lg"
+            className="flex flex-col gap-3.5 bg-gm-canvas"
+          >
             <SearchInput
               variant="full"
               value={searchDraft}
@@ -438,85 +461,68 @@ export const VoucherExchangeModal = (props: {
               onSubmit={() => {
                 dispatch(setCatalogFilters({ search: searchDraft.trim() }));
               }}
-              className="h-13! border-[#ECE6DA]! bg-white! shadow-none! transition-colors focus-within:border-[#EF6B5B]!"
-              inputClassName="text-sm!"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                {SOURCE_FILTER_OPTIONS.map((option) => {
-                  const isActive = catalogFilters.sourceType === option;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => {
-                        const parsed = VoucherSourceFilterSchema.safeParse(option);
-                        if (parsed.success) {
-                          dispatch(setCatalogFilters({ sourceType: parsed.data }));
-                        }
-                      }}
-                      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                        isActive
-                          ? 'bg-[#EF6B5B] text-white shadow-xs'
-                          : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
-                      }`}
-                    >
-                      {renderSourceLabel(option)}
-                    </button>
-                  );
-                })}
+                {SOURCE_FILTER_OPTIONS.map((option) => (
+                  <Chip
+                    key={option}
+                    isSelected={catalogFilters.sourceType === option}
+                    onClick={() => {
+                      const parsed = VoucherSourceFilterSchema.safeParse(option);
+                      if (parsed.success) {
+                        dispatch(setCatalogFilters({ sourceType: parsed.data }));
+                      }
+                    }}
+                  >
+                    {renderSourceLabel(option)}
+                  </Chip>
+                ))}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+                <Chip
+                  isSelected={catalogFilters.affordableOnly}
+                  selectedTone="amber"
                   onClick={() => {
                     dispatch(setCatalogFilters({ affordableOnly: !catalogFilters.affordableOnly }));
                   }}
-                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                    catalogFilters.affordableOnly
-                      ? 'bg-[#FDF3D8] text-[#7A5300] ring-1 ring-[#F2B544]'
-                      : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
-                  }`}
                 >
                   Đủ xu đổi ngay
-                </button>
+                </Chip>
 
-                <button
-                  type="button"
+                <Chip
+                  isSelected={catalogFilters.includeOutOfStock}
+                  selectedTone="coral"
                   onClick={() => {
                     dispatch(
                       setCatalogFilters({ includeOutOfStock: !catalogFilters.includeOutOfStock }),
                     );
                   }}
-                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                    catalogFilters.includeOutOfStock
-                      ? 'bg-[#FDE8E1] text-[#EF6B5B] ring-1 ring-[#EF6B5B]/30'
-                      : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
-                  }`}
                 >
                   Hiện cả mã hết hàng
-                </button>
+                </Chip>
               </div>
             </div>
-          </div>
+          </Card>
 
-          <Toast
-            isOpen={Boolean(catalogError)}
-            variant="error"
-            title="Không thể tải kho đổi quà"
-            message={catalogError ?? ''}
-            actionLabel="Tải lại"
-            onActionClick={() => {
-              void dispatch(
-                fetchPublicVouchers(buildCatalogQuery(catalogFilters, props.availableCoin)),
-              );
-            }}
-            onClose={() => {
-              dispatch(clearVoucherFeedback());
-            }}
-          />
+          {catalogError && (
+            <InlineAlert
+              variant="error"
+              title="Không thể tải kho đổi quà"
+              message={catalogError}
+              actionLabel="Tải lại"
+              onActionClick={() => {
+                void dispatch(
+                  fetchPublicVouchers(buildCatalogQuery(catalogFilters, props.availableCoin)),
+                );
+              }}
+              onClose={() => {
+                dispatch(clearVoucherFeedback());
+              }}
+            />
+          )}
 
           <ExchangeCatalogGridContent
             isLoading={catalogStatus === 'loading'}

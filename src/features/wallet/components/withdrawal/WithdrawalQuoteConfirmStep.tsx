@@ -9,9 +9,9 @@
  * - Chọn tài khoản ngân hàng thụ hưởng `ACTIVE` (hoặc thêm nhanh ngân hàng mới) và gửi `POST /wallet/withdrawals`.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert, Toast } from '@/components/ui';
+import { Badge, Button, Card, CoinBadge, InlineAlert, toast } from '@/components/ui';
 import {
   calculateRemainingSeconds,
   formatCoinAmount,
@@ -58,13 +58,11 @@ const QuoteBreakdownSummaryCard = (props: {
   remainingSeconds: number;
   isExpired: boolean;
 }) => (
-  <div className="rounded-3xl border border-[#ECE6DA] bg-[#FCF9F2] p-4.5 sm:p-5">
-    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#ECE6DA] pb-3.5">
+  <Card variant="muted" padding="md" radius="lg" className="bg-gm-canvas">
+    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-gm-outline pb-3.5">
       <div>
-        <p className="text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
-          Mã báo giá
-        </p>
-        <p className="mt-0.5 font-mono text-xs font-bold text-[#23272D]">{props.quote.quoteId}</p>
+        <p className="text-xs font-semibold text-gm-ink-muted">Mã báo giá</p>
+        <p className="mt-0.5 font-mono text-xs font-semibold text-gm-ink">{props.quote.quoteId}</p>
       </div>
 
       <Badge
@@ -77,46 +75,46 @@ const QuoteBreakdownSummaryCard = (props: {
 
     <div className="mt-3.5 space-y-2.5 text-sm">
       <div className="flex items-center justify-between gap-3">
-        <span className="font-medium text-[#7D828A]">Số xu quy đổi</span>
+        <span className="font-medium text-gm-ink-muted">Số xu quy đổi</span>
         <CoinBadge amount={props.quote.coinAmount} size="sm" />
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="font-medium text-[#7D828A]">Tỷ giá chốt</span>
-        <span className="font-semibold text-[#23272D]">
+        <span className="font-medium text-gm-ink-muted">Tỷ giá chốt</span>
+        <span className="font-semibold text-gm-ink tabular-nums">
           {`${formatCoinAmount(props.quote.coinUnit)} xu = ${formatCurrencyVnd(props.quote.vndUnit)}`}
         </span>
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="font-medium text-[#7D828A]">Thành tiền trước phí</span>
-        <span className="font-semibold text-[#23272D]">
+        <span className="font-medium text-gm-ink-muted">Thành tiền trước phí</span>
+        <span className="font-semibold text-gm-ink tabular-nums">
           {formatCurrencyVnd(props.quote.grossVnd)}
         </span>
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="font-medium text-[#7D828A]">Phí xử lý chi trả</span>
-        <span className="font-semibold text-[#C83E3B]">
+        <span className="font-medium text-gm-ink-muted">Phí xử lý chi trả</span>
+        <span className="font-semibold text-gm-error tabular-nums">
           −{formatCurrencyVnd(props.quote.feeVnd)}
         </span>
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FDE8E1]/75 px-3.5 py-3">
-        <span className="text-sm font-extrabold text-[#15803D]">Số tiền thực nhận</span>
-        <span className="text-xl font-black tracking-tight text-[#EF6B5B]">
+      <div className="flex items-center justify-between gap-3 rounded-gm-tile border border-gm-outline bg-gm-primary-soft/75 px-3.5 py-3">
+        <span className="text-sm font-semibold text-gm-success">Số tiền thực nhận</span>
+        <span className="text-xl font-semibold tracking-tight text-gm-primary-ink tabular-nums">
           {formatCurrencyVnd(props.quote.netVnd)}
         </span>
       </div>
     </div>
 
-    <div className="mt-3 flex items-start gap-2 rounded-2xl bg-white/85 px-3 py-2 text-xs font-medium text-[#7D828A]">
-      <AppIcon name="info" size={15} className="mt-0.5 shrink-0 text-[#EF6B5B]" />
+    <div className="mt-3 flex items-start gap-2 rounded-gm-tile bg-gm-surface/85 px-3 py-2 text-xs font-medium text-gm-ink-muted">
+      <AppIcon name="info" size={15} className="mt-0.5 shrink-0 text-gm-primary-ink" />
       <span>
         Báo giá chưa khóa số dư của bạn. Xu chỉ được tạm khóa ngay khi bạn bấm gửi yêu cầu rút tiền.
       </span>
     </div>
-  </div>
+  </Card>
 );
 
 /**
@@ -153,7 +151,7 @@ const BeneficiaryBankSelector = (props: {
 }) => (
   <div className="flex flex-col gap-2.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-extrabold text-[#23272D]">Chọn tài khoản ngân hàng nhận tiền</h3>
+      <h3 className="text-sm font-semibold text-gm-ink">Chọn tài khoản ngân hàng nhận tiền</h3>
 
       {props.canAddMoreBanks && (
         <Button
@@ -168,9 +166,13 @@ const BeneficiaryBankSelector = (props: {
     </div>
 
     {props.activeBanks.length === 0 ? (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#ECE6DA] bg-[#FCF9F2] p-5 text-center">
-        <p className="text-sm font-bold text-[#23272D]">Chưa có tài khoản ngân hàng nhận tiền</p>
-        <p className="max-w-md text-xs font-medium text-[#7D828A]">
+      <Card
+        variant="muted"
+        padding="md"
+        className="flex flex-col items-center gap-3 border-dashed bg-gm-canvas text-center"
+      >
+        <p className="text-sm font-semibold text-gm-ink">Chưa có tài khoản ngân hàng nhận tiền</p>
+        <p className="max-w-md text-xs font-medium text-gm-ink-muted">
           Thêm ít nhất một tài khoản ngân hàng chính chủ để nhận tiền chuyển khoản.
         </p>
         <Button
@@ -181,7 +183,7 @@ const BeneficiaryBankSelector = (props: {
         >
           Thêm ngân hàng
         </Button>
-      </div>
+      </Card>
     ) : (
       <div className="grid grid-cols-1 gap-2.5">
         {props.activeBanks.map((bank) => {
@@ -195,25 +197,25 @@ const BeneficiaryBankSelector = (props: {
               onClick={() => {
                 props.onSelectBankAccount(bank.id);
               }}
-              className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition-all ${
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-gm-tile border p-3.5 text-left transition-all ${
                 isSelected
-                  ? 'border-[#EF6B5B] bg-[#FDE8E1]/65 ring-1 ring-[#EF6B5B]'
-                  : 'border-[#ECE6DA] bg-white hover:bg-[#FCF9F2]'
+                  ? 'border-gm-primary bg-gm-primary-soft/65 ring-1 ring-gm-primary'
+                  : 'border-gm-outline bg-gm-surface hover:bg-gm-canvas'
               }`}
             >
               <div className="flex min-w-0 items-center gap-3">
                 <BankMonogramBadge bankName={bank.bankName} />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-extrabold text-[#23272D]">{bank.bankName}</span>
+                    <span className="text-sm font-semibold text-gm-ink">{bank.bankName}</span>
                     <Badge variant={resolveBankVerificationBadgeVariant(bank.verificationStatus)}>
                       {resolveVerifyLabel(bank.verificationStatus)}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 font-mono text-xs font-bold tracking-wider text-[#23272D]">
+                  <p className="mt-0.5 font-mono text-xs font-semibold tracking-wider text-gm-ink">
                     {bank.maskedAccount}
                   </p>
-                  <p className="truncate text-xs font-medium text-[#7D828A]">
+                  <p className="truncate text-xs font-medium text-gm-ink-muted">
                     {bank.accountName} · {`BIN ${binText}`}
                   </p>
                 </div>
@@ -222,8 +224,8 @@ const BeneficiaryBankSelector = (props: {
               <span
                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                   isSelected
-                    ? 'border-[#EF6B5B] bg-[#EF6B5B] text-white'
-                    : 'border-[#ECE6DA] bg-white'
+                    ? 'border-gm-primary bg-gm-primary text-white'
+                    : 'border-gm-outline bg-gm-surface'
                 }`}
               >
                 {isSelected && <AppIcon name="check" size={12} />}
@@ -278,8 +280,7 @@ const WithdrawalSubmitErrorBanner = (props: {
   };
 
   return (
-    <Toast
-      isOpen
+    <InlineAlert
       variant="error"
       title="Chưa thể gửi yêu cầu rút tiền"
       message={resolveMessage()}
@@ -312,6 +313,11 @@ export const WithdrawalQuoteConfirmStep = (props: {
   onDismissFeedback: () => void;
 }) => {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const onDismissFeedbackRef = useRef(props.onDismissFeedback);
+
+  useEffect(() => {
+    onDismissFeedbackRef.current = props.onDismissFeedback;
+  });
 
   useEffect(() => {
     const timerId = window.setInterval(() => {
@@ -323,27 +329,30 @@ export const WithdrawalQuoteConfirmStep = (props: {
     };
   }, [props.quote.expiresAt, props.quote.quoteId]);
 
+  useEffect(() => {
+    if (!props.quoteAutoRefreshedCode) {
+      return;
+    }
+
+    const autoRefreshMessage =
+      props.quoteAutoRefreshedCode === 'CONVERSION_QUOTE_ALREADY_USED'
+        ? 'Mã báo giá trước đã được sử dụng. Hệ thống vừa cấp mã báo giá mới để bạn kiểm tra.'
+        : 'Tỷ giá hoặc thời hạn báo giá trước vừa thay đổi. Hệ thống đã tính lại báo giá mới nhất cho bạn.';
+
+    toast.info('Đã tự động cập nhật báo giá mới', {
+      message: autoRefreshMessage,
+    });
+    onDismissFeedbackRef.current();
+  }, [props.quoteAutoRefreshedCode]);
+
   const remainingSeconds = calculateRemainingSeconds(props.quote.expiresAt, nowMs) ?? 0;
   const isExpired = remainingSeconds <= 0 || props.quote.status !== 'ACTIVE';
   const activeBanks = props.bankAccounts.filter((item) => item.status === 'ACTIVE');
   const hasValidBankSelection = activeBanks.some((item) => item.id === props.selectedBankAccountId);
   const canAddMoreBanks = props.bankMaxAllowed <= 0 || props.bankActiveCount < props.bankMaxAllowed;
 
-  const autoRefreshMessage =
-    props.quoteAutoRefreshedCode === 'CONVERSION_QUOTE_ALREADY_USED'
-      ? 'Mã báo giá trước đã được sử dụng. Hệ thống vừa cấp mã báo giá mới để bạn kiểm tra.'
-      : 'Tỷ giá hoặc thời hạn báo giá trước vừa thay đổi. Hệ thống đã tính lại báo giá mới nhất cho bạn.';
-
   return (
     <div className="flex flex-col gap-4">
-      <Toast
-        isOpen={props.quoteAutoRefreshedCode !== null}
-        variant="info"
-        title="Đã tự động cập nhật báo giá mới"
-        message={autoRefreshMessage}
-        onClose={props.onDismissFeedback}
-      />
-
       <QuoteBreakdownSummaryCard
         quote={props.quote}
         remainingSeconds={remainingSeconds}
@@ -385,7 +394,7 @@ export const WithdrawalQuoteConfirmStep = (props: {
         onOpenAddBank={props.onOpenAddBank}
       />
 
-      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#F3EFE6] pt-3.5">
+      <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-gm-outline pt-3.5">
         {isExpired ? (
           <Button
             variant="primary"

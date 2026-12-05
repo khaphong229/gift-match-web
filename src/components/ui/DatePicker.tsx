@@ -10,7 +10,12 @@ export type DatePickerProps = {
   onChange: (value: string) => void;
   id?: string;
   placeholder?: string;
+  ariaLabel?: string;
   isInvalid?: boolean;
+  disabled?: boolean;
+  size?: 'sm' | 'md';
+  surface?: 'light' | 'navy';
+  className?: string;
   /** Không cho chọn ngày sau hôm nay, ví dụ ngày sinh. */
   disableFuture?: boolean;
   minYear?: number;
@@ -47,6 +52,40 @@ const parseDateString = (value: string) => {
 const formatDisplay = (value: string) => {
   const parsed = parseDateString(value);
   return parsed ? `${pad(parsed.day)}/${pad(parsed.month + 1)}/${parsed.year}` : '';
+};
+
+const resolveDatePickerClasses = (options: {
+  isPill: boolean;
+  isNavy: boolean;
+  isInvalid?: boolean;
+  isOpen: boolean;
+  size?: 'sm' | 'md';
+  hasValue: boolean;
+}) => {
+  const idleClass = options.isPill
+    ? 'border-[#C9C5BD] bg-gm-surface hover:border-gm-ink-muted'
+    : 'border-[#DAD6CE] bg-[#FAF9F5] hover:border-[#C9C5BD]';
+
+  let borderClass = `${idleClass} ${options.isOpen ? 'border-gm-primary! bg-gm-surface ring-4 ring-gm-primary/10' : ''}`;
+  if (options.isInvalid) {
+    borderClass = 'border-gm-error bg-gm-error-soft';
+  } else if (options.isNavy) {
+    borderClass = `border-white/20 bg-white/10 text-white hover:border-white/35 ${options.isOpen ? 'border-gm-coin! ring-4 ring-gm-coin/15' : ''}`;
+  }
+
+  let shapeClass = 'h-11 rounded-xl border px-3.5 text-sm';
+  if (options.isPill) {
+    shapeClass = 'h-12 rounded-full border-[1.5px] px-4.5 text-[15px]';
+  } else if (options.size === 'sm') {
+    shapeClass = 'h-9 rounded-lg border px-3 text-xs';
+  }
+
+  let valueTextClass = options.hasValue ? 'text-gm-ink' : 'text-gm-ink-muted';
+  if (options.isNavy) {
+    valueTextClass = options.hasValue ? 'text-white' : 'text-white/55';
+  }
+
+  return { borderClass, shapeClass, valueTextClass };
 };
 
 /**
@@ -123,39 +162,47 @@ export const DatePicker = (props: DatePickerProps) => {
   ];
 
   const displayValue = formatDisplay(props.value);
-  const isPill = props.variant === 'pill';
-  const idleClass = isPill
-    ? 'border-[#C9C5BD] bg-white hover:border-gm-ink-muted'
-    : 'border-[#DAD6CE] bg-[#FAF9F5] hover:border-[#C9C5BD]';
-  const borderClass = props.isInvalid
-    ? 'border-gm-error bg-[#FEF6F5]'
-    : `${idleClass} ${isOpen ? 'border-gm-primary! bg-white ring-4 ring-gm-primary/10' : ''}`;
-  const shapeClass = isPill
-    ? 'h-12 rounded-full border-[1.5px] px-4.5 text-[15px]'
-    : 'h-11 rounded-xl border px-3.5 text-sm';
+  const isDisabled = Boolean(props.disabled);
+  const isNavy = props.surface === 'navy';
+  const { borderClass, shapeClass, valueTextClass } = resolveDatePickerClasses({
+    isPill: props.variant === 'pill',
+    isNavy,
+    isInvalid: props.isInvalid,
+    isOpen,
+    size: props.size,
+    hasValue: Boolean(displayValue),
+  });
 
   return (
-    <div ref={containerRef} className="relative w-full">
+    <div ref={containerRef} className={`relative w-full ${props.className ?? ''}`}>
       <button
         id={props.id}
         type="button"
+        disabled={isDisabled}
+        aria-label={props.ariaLabel}
         aria-expanded={isOpen}
         onClick={() => {
+          if (isDisabled) {
+            return;
+          }
           if (isOpen) {
             setIsOpen(false);
           } else {
             openCalendar();
           }
         }}
-        className={`flex w-full cursor-pointer items-center justify-between gap-2 text-left transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 ${shapeClass} ${borderClass}`}
+        className={`flex w-full cursor-pointer items-center justify-between gap-2 text-left transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:opacity-50 ${shapeClass} ${borderClass}`}
       >
-        <span className={displayValue ? 'text-gm-ink' : 'text-[#A9AEB8]'}>
+        <span className={`truncate ${valueTextClass}`}>
           {displayValue || (props.placeholder ?? 'dd/mm/yyyy')}
         </span>
-        <CalendarIcon size={16} className="shrink-0 text-gm-ink-muted" />
+        <CalendarIcon
+          size={16}
+          className={`shrink-0 ${isNavy ? 'text-white/70' : 'text-gm-ink-muted'}`}
+        />
       </button>
 
-      {isOpen && (
+      {isOpen && !isDisabled && (
         <div className="absolute top-full left-0 z-40 mt-1.5 w-72 animate-gm-dropdown-in rounded-2xl border border-[#E2DED6] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none">
           <div className="flex items-center justify-between gap-1">
             <button
@@ -213,12 +260,12 @@ export const DatePicker = (props: DatePickerProps) => {
               const dateString = toDateString(viewYear, viewMonth, cell.day);
               const isSelected = dateString === props.value;
               const isToday = dateString === todayString;
-              const isDisabled = Boolean(props.disableFuture && dateString > todayString);
+              const isDayDisabled = Boolean(props.disableFuture && dateString > todayString);
               return (
                 <button
                   key={cell.key}
                   type="button"
-                  disabled={isDisabled}
+                  disabled={isDayDisabled}
                   aria-pressed={isSelected}
                   aria-label={formatDisplay(dateString)}
                   onClick={() => {

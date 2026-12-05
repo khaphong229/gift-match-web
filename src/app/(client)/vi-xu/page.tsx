@@ -26,9 +26,11 @@ export default function WalletPage() {
   const fallbackView = (
     <UserLayout activeNav="coin">
       <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
-        <p className="text-base font-semibold text-[#7D828A]">Đang tải Trung tâm Ví Gift Coin...</p>
-        <div className="h-52 animate-pulse rounded-[32px] bg-[#FDF3D8]/70" />
-        <div className="h-72 animate-pulse rounded-[28px] bg-white" />
+        <p className="text-base font-semibold text-gm-ink-muted">
+          Đang tải Trung tâm Ví Gift Coin...
+        </p>
+        <div className="h-52 animate-pulse rounded-gm-card-lg bg-gm-coin-soft/70" />
+        <div className="h-72 animate-pulse rounded-gm-card-lg bg-gm-surface" />
       </div>
     </UserLayout>
   );

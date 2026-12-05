@@ -1,5 +1,16 @@
 import type * as React from 'react';
 
+const applyInputRef = (
+  targetRef: React.Ref<HTMLInputElement> | undefined,
+  node: HTMLInputElement | null,
+) => {
+  if (typeof targetRef === 'function') {
+    targetRef(node);
+  } else if (targetRef) {
+    targetRef.current = node;
+  }
+};
+
 /**
  * Ô nhập một dòng có nhãn, dòng gợi ý và dòng lỗi (Figma: `Input`).
  *
@@ -9,8 +20,12 @@ import type * as React from 'react';
 export const TextField = (props: {
   id: string;
   label: string;
+  inputRef?: React.Ref<HTMLInputElement>;
   name?: string;
   type?: 'text' | 'email' | 'password' | 'tel' | 'url' | 'number' | 'search';
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+  maxLength?: number;
+  readOnly?: boolean;
   value?: string;
   defaultValue?: string;
   placeholder?: string;
@@ -20,6 +35,8 @@ export const TextField = (props: {
   helperText?: string;
   error?: string;
   leftIcon?: React.ReactNode;
+  rightSlot?: React.ReactNode;
+  inputClassName?: string;
   className?: string;
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
@@ -29,6 +46,10 @@ export const TextField = (props: {
   const fieldClasses = props.error
     ? 'border-gm-error focus-within:ring-gm-error/15'
     : 'border-[#C9C5BD] focus-within:border-gm-primary focus-within:ring-gm-primary/15';
+
+  const assignInputRef = (node: HTMLInputElement | null) => {
+    applyInputRef(props.inputRef, node);
+  };
 
   return (
     <div className={`flex flex-col gap-1.5 ${props.className ?? ''}`}>
@@ -45,9 +66,13 @@ export const TextField = (props: {
           <span className="inline-flex shrink-0 text-gm-ink-muted">{props.leftIcon}</span>
         )}
         <input
+          ref={props.inputRef ? assignInputRef : undefined}
           id={props.id}
           name={props.name}
           type={props.type ?? 'text'}
+          inputMode={props.inputMode}
+          maxLength={props.maxLength}
+          readOnly={props.readOnly}
           value={props.value}
           defaultValue={props.defaultValue}
           placeholder={props.placeholder}
@@ -58,8 +83,11 @@ export const TextField = (props: {
           aria-describedby={message ? messageId : undefined}
           onChange={props.onChange}
           onBlur={props.onBlur}
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-gm-ink outline-none placeholder:text-gm-ink-muted disabled:cursor-not-allowed disabled:text-gm-disabled-ink"
+          className={`h-full min-w-0 flex-1 bg-transparent text-[15px] text-gm-ink outline-none placeholder:text-gm-ink-muted disabled:cursor-not-allowed disabled:text-gm-disabled-ink ${props.inputClassName ?? ''}`}
         />
+        {props.rightSlot && (
+          <div className="inline-flex shrink-0 items-center">{props.rightSlot}</div>
+        )}
       </div>
       {message && (
         <p

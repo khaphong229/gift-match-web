@@ -11,14 +11,22 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import {
+  ADMIN_INPUT_CLASS,
+  AdminDetailList,
+  AdminFormField,
+  AdminFormSection,
+} from '@/components/admin';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert, Modal, Toast } from '@/components/ui';
+import { Badge, Button, CoinBadge, InlineAlert, Modal } from '@/components/ui';
 import type {
   AdminApproveWithdrawalInput,
   AdminRejectWithdrawalInput,
   AdminWithdrawalItemDto,
 } from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
 import { trimToUndefined } from '@/features/admin-billing/utils/adminFormParsers';
+import { formatAdminUserLabel } from '@/features/admin-billing/utils/adminUserLabel';
+import { useAdminBillingLabels } from '@/features/admin-billing/utils/useAdminBillingLabels';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   WithdrawalBankAccountSnapshotDto,
@@ -34,8 +42,9 @@ import {
   AdminApproveWithdrawalValidation,
   AdminRejectWithdrawalValidation,
 } from '@/validations/AdminBillingValidation';
-import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
-import { formatAdminUserLabel } from './shared/AdminTableLayout';
+
+const APPROVE_WITHDRAWAL_FORM_ID = 'admin-approve-withdrawal-form';
+const REJECT_WITHDRAWAL_FORM_ID = 'admin-reject-withdrawal-form';
 
 /**
  * Formats beneficiary bank name/BIN and masked account safely.
@@ -107,85 +116,18 @@ export const AdminApproveWithdrawalModal = (props: {
     <Modal
       isOpen
       size="md"
+      closeOnBackdrop={!props.isSubmitting}
       onClose={props.onClose}
       title="Duyệt yêu cầu & kích hoạt chi hộ payOS"
       subtitle={`${props.order.withdrawalId} · ${formatAdminUserLabel(props.order)}`}
-    >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        {isPayosUnconfigured && (
-          <InlineAlert
-            variant="warning"
-            title="Chưa cấu hình cổng chi hộ payOS"
-            message="Máy chủ chưa cấu hình thông tin kết nối chi hộ tự động payOS. Vui lòng hoàn tất cấu hình cổng chi hộ trước khi duyệt đơn."
-          />
-        )}
-
-        <Toast
-          isOpen={errorMessage !== null}
-          variant="error"
-          title="Thao tác không thành công"
-          message={errorMessage ?? ''}
-          onClose={() => {
-            setValidationError(null);
-            props.onDismissError?.();
-          }}
-        />
-
-        <div className="space-y-2 rounded-2xl border border-[#EF6B5B]/30 bg-[#FDE8E1]/60 p-4 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">Số xu rút</span>
-            <CoinBadge amount={props.order.coinAmount} size="sm" />
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">Thực nhận VND</span>
-            <span className="text-sm font-black text-[#EF6B5B]">
-              {formatCurrencyVnd(props.order.netVnd)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between border-t border-[#ECE6DA] pt-2">
-            <span className="font-semibold text-[#7D828A]">Tài khoản thụ hưởng</span>
-            <span className="font-bold text-[#23272D]">
-              {formatBeneficiaryLine(props.order.bankAccountSnapshot)}
-            </span>
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="wd-app-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Lý do thay đổi (nhật ký kiểm toán)
-          </label>
-          <input
-            id="wd-app-reason"
-            type="text"
-            value={reason}
-            onChange={(e) => {
-              setReason(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="wd-app-note" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Ghi chú quản trị
-          </label>
-          <input
-            id="wd-app-note"
-            type="text"
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             Hủy
           </Button>
           <Button
             type="submit"
+            form={APPROVE_WITHDRAWAL_FORM_ID}
             variant="primary"
             size="sm"
             isLoading={props.isSubmitting}
@@ -194,6 +136,82 @@ export const AdminApproveWithdrawalModal = (props: {
             Xác nhận duyệt & chi trả
           </Button>
         </div>
+      }
+    >
+      <form
+        id={APPROVE_WITHDRAWAL_FORM_ID}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {isPayosUnconfigured && (
+          <InlineAlert
+            variant="warning"
+            title="Chưa cấu hình cổng chi hộ payOS"
+            message="Máy chủ chưa cấu hình thông tin kết nối chi hộ tự động payOS. Vui lòng hoàn tất cấu hình cổng chi hộ trước khi duyệt đơn."
+          />
+        )}
+
+        {errorMessage && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={errorMessage}
+            onClose={() => {
+              setValidationError(null);
+              props.onDismissError?.();
+            }}
+          />
+        )}
+
+        <div className="space-y-2 rounded-gm-tile border border-gm-primary/30 bg-gm-primary-soft/60 p-4 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-gm-ink-muted">Số xu rút</span>
+            <CoinBadge amount={props.order.coinAmount} size="sm" />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-gm-ink-muted">Thực nhận VND</span>
+            <span className="text-sm font-bold text-gm-primary tabular-nums">
+              {formatCurrencyVnd(props.order.netVnd)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between border-t border-gm-outline pt-2">
+            <span className="font-semibold text-gm-ink-muted">Tài khoản thụ hưởng</span>
+            <span className="font-semibold text-gm-ink">
+              {formatBeneficiaryLine(props.order.bankAccountSnapshot)}
+            </span>
+          </div>
+        </div>
+
+        <AdminFormSection title="Thông tin phê duyệt">
+          <AdminFormField
+            id="wd-app-reason"
+            label="Lý do thay đổi (nhật ký kiểm toán)"
+            className="sm:col-span-2"
+          >
+            <input
+              id="wd-app-reason"
+              type="text"
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+
+          <AdminFormField id="wd-app-note" label="Ghi chú quản trị" className="sm:col-span-2">
+            <input
+              id="wd-app-note"
+              type="text"
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
       </form>
     </Modal>
   );
@@ -256,21 +274,44 @@ export const AdminRejectWithdrawalModal = (props: {
     <Modal
       isOpen
       size="md"
+      closeOnBackdrop={!props.isSubmitting}
       onClose={props.onClose}
       title="Từ chối yêu cầu rút tiền"
       subtitle={`${props.order.withdrawalId} · ${formatAdminUserLabel(props.order)}`}
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
+          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            form={REJECT_WITHDRAWAL_FORM_ID}
+            variant="danger"
+            size="sm"
+            isLoading={props.isSubmitting}
+          >
+            Từ chối & hoàn xu
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <Toast
-          isOpen={alertMessage !== null}
-          variant="error"
-          title="Thao tác không thành công"
-          message={alertMessage ?? ''}
-          onClose={() => {
-            setValidationError(null);
-            props.onDismissError?.();
-          }}
-        />
+      <form
+        id={REJECT_WITHDRAWAL_FORM_ID}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {alertMessage && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={alertMessage}
+            onClose={() => {
+              setValidationError(null);
+              props.onDismissError?.();
+            }}
+          />
+        )}
 
         <InlineAlert
           variant="warning"
@@ -278,45 +319,37 @@ export const AdminRejectWithdrawalModal = (props: {
           message={`Khi từ chối, ${props.order.coinAmount} xu đang tạm khóa sẽ được giải phóng ngay về số dư khả dụng của người dùng.`}
         />
 
-        <div>
-          <label htmlFor="wd-rej-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Lý do từ chối (tối thiểu 3 ký tự) *
-          </label>
-          <textarea
+        <AdminFormSection title="Thông tin từ chối">
+          <AdminFormField
             id="wd-rej-reason"
-            rows={3}
-            value={reason}
-            onChange={(e) => {
-              setReason(e.target.value);
-            }}
-            placeholder="Nhập rõ lý do từ chối để thông báo cho người dùng..."
-            className="w-full rounded-xl border border-[#ECE6DA] bg-white p-3 text-xs font-medium text-[#23272D]"
-          />
-        </div>
+            label="Lý do từ chối (tối thiểu 3 ký tự)"
+            required
+            className="sm:col-span-2"
+          >
+            <textarea
+              id="wd-rej-reason"
+              rows={3}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
+              placeholder="Nhập rõ lý do từ chối để thông báo cho người dùng..."
+              className={`${ADMIN_INPUT_CLASS} h-auto py-2.5`}
+            />
+          </AdminFormField>
 
-        <div>
-          <label htmlFor="wd-rej-note" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Ghi chú quản trị
-          </label>
-          <input
-            id="wd-rej-note"
-            type="text"
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
-          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            Hủy
-          </Button>
-          <Button type="submit" variant="danger" size="sm" isLoading={props.isSubmitting}>
-            Từ chối & hoàn xu
-          </Button>
-        </div>
+          <AdminFormField id="wd-rej-note" label="Ghi chú quản trị" className="sm:col-span-2">
+            <input
+              id="wd-rej-note"
+              type="text"
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
       </form>
     </Modal>
   );
@@ -335,18 +368,18 @@ const resolveAdminTimelineStyle = (
 ): { dotClass: string; badgeVariant: 'success' | 'warning' | 'error' | 'primary' | 'neutral' } => {
   const upper = status.trim().toUpperCase();
   if (upper === 'PAID') {
-    return { dotClass: 'bg-[#15803D] ring-[#DCFCE7]', badgeVariant: 'success' };
+    return { dotClass: 'bg-gm-success ring-gm-success-soft', badgeVariant: 'success' };
   }
   if (upper === 'FAILED' || upper === 'REJECTED' || upper === 'AUTO_REJECTED') {
-    return { dotClass: 'bg-[#C83E3B] ring-[#FCE6E3]', badgeVariant: 'error' };
+    return { dotClass: 'bg-gm-error ring-gm-error-soft', badgeVariant: 'error' };
   }
   if (upper === 'PROCESSING_PAYOUT' || upper === 'APPROVED') {
-    return { dotClass: 'bg-[#B36B00] ring-[#FBF1DF]', badgeVariant: 'warning' };
+    return { dotClass: 'bg-gm-warning ring-gm-coin-soft', badgeVariant: 'warning' };
   }
   if (isLatest) {
-    return { dotClass: 'bg-[#EF6B5B] ring-[#FDE8E1]', badgeVariant: 'primary' };
+    return { dotClass: 'bg-gm-primary ring-gm-primary-soft', badgeVariant: 'primary' };
   }
-  return { dotClass: 'bg-[#7D828A] ring-[#FCF9F2]', badgeVariant: 'neutral' };
+  return { dotClass: 'bg-gm-ink-muted ring-gm-canvas', badgeVariant: 'neutral' };
 };
 
 /**
@@ -391,16 +424,16 @@ const resolveAdminOrderPayoutMeta = (
  * @returns Bill image preview card with full-size link.
  */
 const AdminWithdrawalBillCard = (props: { billImageUrl: string }) => (
-  <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
+  <section className="rounded-gm-tile border border-gm-outline bg-gm-canvas p-4">
     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-      <p className="font-extrabold text-[#23272D]">
+      <p className="text-xs font-semibold text-gm-ink">
         Hình ảnh bill đã chuyển khoản (lưu trữ nội bộ Admin)
       </p>
       <a
         href={props.billImageUrl}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1 rounded-full border border-[#EF6B5B]/30 bg-white px-2.5 py-1 text-[11px] font-bold text-[#EF6B5B] transition-colors hover:bg-[#FDE8E1]"
+        className="inline-flex items-center gap-1 rounded-full border border-gm-primary/30 bg-gm-surface px-2.5 py-1 text-xs font-semibold text-gm-primary-ink transition-colors hover:bg-gm-primary-soft"
       >
         <AppIcon name="image" size={12} />
         Mở ảnh gốc
@@ -413,10 +446,10 @@ const AdminWithdrawalBillCard = (props: { billImageUrl: string }) => (
         width={480}
         height={288}
         unoptimized
-        className="max-h-72 w-auto rounded-xl border border-[#ECE6DA] bg-white object-contain shadow-xs"
+        className="max-h-72 w-auto rounded-xl border border-gm-outline bg-gm-surface object-contain shadow-gm-card-sm"
       />
     </a>
-  </div>
+  </section>
 );
 
 /**
@@ -439,60 +472,6 @@ const resolvePayoutCardDisplay = (order: AdminWithdrawalItemDto) => {
 };
 
 /**
- * Renders the beneficiary bank & payout transaction card inside `AdminWithdrawalDetailModal`.
- *
- * @param props - Detailed withdrawal order and resolved payout method metadata.
- * @returns Two-column beneficiary & payout reconciliation card.
- */
-const AdminWithdrawalPayoutCard = (props: {
-  order: AdminWithdrawalItemDto;
-  effectiveMethod: 'AUTO' | 'MANUAL' | null;
-  methodLabel: string | null;
-}) => {
-  const labels = useAdminBillingLabels();
-  const display = resolvePayoutCardDisplay(props.order);
-
-  return (
-    <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ECE6DA] p-4 sm:grid-cols-2">
-      <div>
-        <p className="font-extrabold text-[#23272D]">Tài khoản thụ hưởng</p>
-        <p className="mt-1 font-semibold text-[#7D828A]">
-          {display.bankName} (BIN: {display.bankBin})
-        </p>
-        <p className="font-mono font-bold text-[#23272D]">
-          {display.maskedAccount} · {display.accountName}
-        </p>
-      </div>
-
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-extrabold text-[#23272D]">Giao dịch chi hộ payOS</p>
-          {props.methodLabel && (
-            <Badge variant={props.effectiveMethod === 'MANUAL' ? 'primary' : 'neutral'}>
-              {props.methodLabel}
-            </Badge>
-          )}
-        </div>
-        {props.order.payoutTransaction ? (
-          <div className="mt-1 space-y-0.5 text-[#7D828A]">
-            <p className="font-bold text-[#23272D]">
-              {props.methodLabel ?? props.order.payoutTransaction.provider} ·{' '}
-              {labels.formatWithdrawalStatus(props.order.payoutTransaction.status)}
-            </p>
-            <p className="font-mono">Mã TC: {display.transferRef}</p>
-            {props.order.payoutTransaction.errorMessage && (
-              <p className="text-[#C83E3B]">{props.order.payoutTransaction.errorMessage}</p>
-            )}
-          </div>
-        ) : (
-          <p className="mt-1 text-[#7D828A]">{props.methodLabel ?? '—'}</p>
-        )}
-      </div>
-    </div>
-  );
-};
-
-/**
  * Renders the Vietnamese vertical stepper audit timeline inside `AdminWithdrawalDetailModal`.
  *
  * @param props - Chronological timeline entries for the withdrawal order.
@@ -506,14 +485,12 @@ const AdminWithdrawalTimelineSection = (props: { timeline: WithdrawalTimelineEnt
   }
 
   return (
-    <div>
+    <section>
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <p className="font-extrabold text-[#23272D]">Nhật ký tiến trình xử lý</p>
-        <span className="rounded-full bg-[#FCF9F2] px-2.5 py-0.5 text-[11px] font-bold text-[#7D828A]">
-          {props.timeline.length}
-        </span>
+        <h3 className="text-xs font-semibold text-gm-ink-muted">Nhật ký tiến trình xử lý</h3>
+        <Badge variant="neutral">{props.timeline.length}</Badge>
       </div>
-      <ol className="space-y-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
+      <ol className="space-y-3 rounded-gm-tile border border-gm-outline bg-gm-canvas p-4">
         {props.timeline.map((entry, idx) => {
           const isLatest = idx === props.timeline.length - 1;
           const visual = resolveAdminTimelineStyle(entry.status, isLatest);
@@ -524,14 +501,14 @@ const AdminWithdrawalTimelineSection = (props: { timeline: WithdrawalTimelineEnt
             <li key={`${entry.status}-${entry.at}-${String(idx)}`} className="relative flex gap-3">
               <div className="flex flex-col items-center pt-1">
                 <span className={`flex h-3 w-3 shrink-0 rounded-full ring-4 ${visual.dotClass}`} />
-                {!isLatest && <span className="mt-1.5 w-0.5 flex-1 rounded-full bg-[#ECE6DA]" />}
+                {!isLatest && <span className="mt-1.5 w-0.5 flex-1 rounded-full bg-gm-outline" />}
               </div>
 
               <div
                 className={`min-w-0 flex-1 rounded-xl border px-3.5 py-2.5 ${
                   isLatest
-                    ? 'border-[#EF6B5B]/35 bg-white shadow-2xs'
-                    : 'border-[#ECE6DA] bg-white/80'
+                    ? 'border-gm-primary/35 bg-gm-surface shadow-gm-card-sm'
+                    : 'border-gm-outline bg-gm-surface/80'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -539,14 +516,14 @@ const AdminWithdrawalTimelineSection = (props: { timeline: WithdrawalTimelineEnt
                     <Badge variant={visual.badgeVariant}>
                       {labels.formatWithdrawalStatus(entry.status)}
                     </Badge>
-                    <span className="text-xs font-extrabold text-[#23272D]">{titleText}</span>
+                    <span className="text-xs font-semibold text-gm-ink">{titleText}</span>
                   </div>
-                  <span className="rounded-full bg-[#FCF9F2] px-2 py-0.5 text-[11px] font-semibold text-[#7D828A] ring-1 ring-[#ECE6DA]">
+                  <span className="rounded-full bg-gm-canvas px-2.5 py-0.5 text-xs font-medium text-gm-ink-muted ring-1 ring-gm-outline">
                     {formatDateTimeVi(entry.at)}
                   </span>
                 </div>
                 {noteText && (
-                  <p className="mt-1.5 text-xs leading-relaxed font-medium text-[#7D828A]">
+                  <p className="mt-1.5 text-xs leading-relaxed font-medium text-gm-ink-muted">
                     {noteText}
                   </p>
                 )}
@@ -555,7 +532,7 @@ const AdminWithdrawalTimelineSection = (props: { timeline: WithdrawalTimelineEnt
           );
         })}
       </ol>
-    </div>
+    </section>
   );
 };
 
@@ -569,9 +546,11 @@ export const AdminWithdrawalDetailModal = (props: {
   order: AdminWithdrawalItemDto | null;
   onClose: () => void;
 }) => {
+  const labels = useAdminBillingLabels();
   const payoutMeta = props.order
     ? resolveAdminOrderPayoutMeta(props.order, 'Tự động (payOS)', 'Thủ công')
     : null;
+  const payoutDisplay = props.order ? resolvePayoutCardDisplay(props.order) : null;
 
   return (
     <Modal
@@ -582,40 +561,95 @@ export const AdminWithdrawalDetailModal = (props: {
       subtitle={
         props.order ? `${props.order.withdrawalId} · ${formatAdminUserLabel(props.order)}` : ''
       }
+      footer={
+        <div className="flex items-center justify-end">
+          <Button variant="secondary" size="sm" onClick={props.onClose}>
+            Đóng
+          </Button>
+        </div>
+      }
     >
-      {props.order && payoutMeta && (
-        <div className="flex flex-col gap-4 text-xs">
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-4">
-            <div>
-              <p className="font-semibold text-[#7D828A]">Số xu rút</p>
-              <div className="mt-1">
-                <CoinBadge amount={props.order.coinAmount} size="sm" />
-              </div>
-            </div>
-            <div>
-              <p className="font-semibold text-[#7D828A]">Thành tiền trước phí</p>
-              <p className="mt-1 font-bold text-[#23272D]">
-                {formatCurrencyVnd(props.order.grossVnd)}
-              </p>
-            </div>
-            <div>
-              <p className="font-semibold text-[#7D828A]">Phí khấu trừ</p>
-              <p className="mt-1 font-bold text-[#C83E3B]">
-                {formatCurrencyVnd(props.order.feeVnd)}
-              </p>
-            </div>
-            <div>
-              <p className="font-semibold text-[#7D828A]">Thực nhận VND</p>
-              <p className="mt-1 text-sm font-black text-[#EF6B5B]">
-                {formatCurrencyVnd(props.order.netVnd)}
-              </p>
-            </div>
-          </div>
+      {props.order && payoutMeta && payoutDisplay && (
+        <div className="flex flex-col gap-5">
+          <AdminDetailList
+            title="Thông tin tài chính"
+            fields={[
+              {
+                label: 'Số xu rút',
+                value: <CoinBadge amount={props.order.coinAmount} size="sm" />,
+              },
+              {
+                label: 'Thành tiền trước phí',
+                value: (
+                  <span className="tabular-nums">{formatCurrencyVnd(props.order.grossVnd)}</span>
+                ),
+              },
+              {
+                label: 'Phí khấu trừ',
+                value: (
+                  <span className="text-gm-error tabular-nums">
+                    {formatCurrencyVnd(props.order.feeVnd)}
+                  </span>
+                ),
+              },
+              {
+                label: 'Thực nhận VND',
+                value: (
+                  <span className="font-bold text-gm-primary tabular-nums">
+                    {formatCurrencyVnd(props.order.netVnd)}
+                  </span>
+                ),
+              },
+            ]}
+          />
 
-          <AdminWithdrawalPayoutCard
-            order={props.order}
-            effectiveMethod={payoutMeta.effectiveMethod}
-            methodLabel={payoutMeta.methodLabel}
+          <AdminDetailList
+            title="Tài khoản thụ hưởng & chi hộ"
+            fields={[
+              {
+                label: 'Ngân hàng thụ hưởng',
+                value: `${payoutDisplay.bankName} (BIN: ${payoutDisplay.bankBin})`,
+              },
+              {
+                label: 'Số tài khoản & chủ tài khoản',
+                value: (
+                  <span className="font-mono">
+                    {payoutDisplay.maskedAccount} · {payoutDisplay.accountName}
+                  </span>
+                ),
+              },
+              {
+                label: 'Phương thức chi hộ',
+                value: payoutMeta.methodLabel ? (
+                  <Badge variant={payoutMeta.effectiveMethod === 'MANUAL' ? 'primary' : 'neutral'}>
+                    {payoutMeta.methodLabel}
+                  </Badge>
+                ) : (
+                  '—'
+                ),
+              },
+              {
+                label: 'Giao dịch chi hộ payOS',
+                value: props.order.payoutTransaction ? (
+                  <div className="space-y-0.5 text-xs">
+                    <p className="font-semibold text-gm-ink">
+                      {payoutMeta.methodLabel ?? props.order.payoutTransaction.provider} ·{' '}
+                      {labels.formatWithdrawalStatus(props.order.payoutTransaction.status)}
+                    </p>
+                    <p className="font-mono font-medium text-gm-ink-muted">
+                      Mã TC: {payoutDisplay.transferRef}
+                    </p>
+                    {props.order.payoutTransaction.errorMessage && (
+                      <p className="font-medium text-gm-error">
+                        {props.order.payoutTransaction.errorMessage}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-gm-ink-muted">{payoutMeta.methodLabel ?? '—'}</span>
+                ),
+              },
+            ]}
           />
 
           {payoutMeta.billImageUrl && (

@@ -2,6 +2,7 @@ import { Provider } from 'react-redux';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
+import { ToastViewport } from '@/components/ui';
 import { withdrawalService } from '@/features/wallet/services/withdrawalService';
 import type { BankAccountItemDto } from '@/features/wallet/types/withdrawal.types';
 import { makeStore } from '@/stores/store';
@@ -26,6 +27,16 @@ const sampleBankAccount: BankAccountItemDto = {
   updatedAt: '2026-11-18T10:00:00.000Z',
 };
 
+const renderBankAccountsModal = async () => {
+  const store = makeStore();
+  await render(
+    <Provider store={store}>
+      <ToastViewport />
+      <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
+    </Provider>,
+  );
+};
+
 describe(BankAccountsManagerModal, () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -48,12 +59,7 @@ describe(BankAccountsManagerModal, () => {
       items: [sampleBankAccount],
     });
 
-    const store = makeStore();
-    await render(
-      <Provider store={store}>
-        <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
-      </Provider>,
-    );
+    await renderBankAccountsModal();
 
     await expect
       .element(page.getByRole('heading', { name: 'Quản lý tài khoản ngân hàng' }))
@@ -88,12 +94,7 @@ describe(BankAccountsManagerModal, () => {
       maskedAccount: '****8899',
     });
 
-    const store = makeStore();
-    await render(
-      <Provider store={store}>
-        <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
-      </Provider>,
-    );
+    await renderBankAccountsModal();
 
     await page.getByRole('button', { name: 'Thêm ngân hàng' }).first().click();
     await expect.element(page.getByText('Thêm tài khoản ngân hàng nhận tiền')).toBeInTheDocument();
@@ -117,7 +118,7 @@ describe(BankAccountsManagerModal, () => {
 
     await page.getByRole('button', { name: 'Lưu tài khoản ngân hàng' }).click();
 
-    await expect.element(page.getByText('Đã thêm tài khoản ngân hàng!')).toBeInTheDocument();
+    await expect.element(page.getByText('Đã thêm tài khoản ngân hàng')).toBeInTheDocument();
     expect(createSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         bankBin: '970436',
@@ -154,21 +155,16 @@ describe(BankAccountsManagerModal, () => {
       verified: true,
       verificationProvider: 'VIETQR_NAPAS',
       verificationReasonCode: 'MATCHED',
-      verificationMessage: 'Xác minh thành công!',
+      verificationMessage: 'Xác minh thành công',
       checkedAt: '2026-11-19T10:00:00.000Z',
     });
 
-    const store = makeStore();
-    await render(
-      <Provider store={store}>
-        <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
-      </Provider>,
-    );
+    await renderBankAccountsModal();
 
     await expect.element(page.getByText('Chưa xác minh')).toBeInTheDocument();
     await page.getByRole('button', { name: 'Xác minh' }).click();
 
-    await expect.element(page.getByText('Đã xác minh tài khoản ngân hàng!')).toBeInTheDocument();
+    await expect.element(page.getByText('Đã xác minh tài khoản ngân hàng')).toBeInTheDocument();
     await expect.element(page.getByText('Đã xác minh', { exact: true })).toBeInTheDocument();
     expect(verifySpy).toHaveBeenCalledWith({ id: 'ba-unverified' });
   });
@@ -202,12 +198,7 @@ describe(BankAccountsManagerModal, () => {
       deleted: true,
     });
 
-    const store = makeStore();
-    await render(
-      <Provider store={store}>
-        <BankAccountsManagerModal isOpen onClose={vi.fn<() => void>()} />
-      </Provider>,
-    );
+    await renderBankAccountsModal();
 
     await expect.element(page.getByText('****7777')).toBeInTheDocument();
     await page.getByRole('button', { name: 'Xóa vĩnh viễn' }).click();

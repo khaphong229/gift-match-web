@@ -1,7 +1,7 @@
 /**
- * Redux Slice quáº£n lÃ½ 2 nhiá»‡m vá»¥ kiáº¿m Gift Coin tÆ°Æ¡ng tÃ¡c: LÆ°á»›t QuÃ  Nháº­n Xu (`swipe`)
- * vÃ  Xem Video Ngáº¯n 9:16 Nháº­n Xu (`video`). Äá»“ng bá»™ sá»‘ dÆ° sang `walletSlice` vÃ
- * `authSlice` (Header) ngay khi server xÃ¡c nháº­n cá»™ng xu.
+ * Redux Slice quản lý 2 nhiệm vụ kiếm Gift Coin tương tác: Lướt Quà Nhận Xu (`swipe`)
+ * và Xem Video Ngắn 9:16 Nhận Xu (`video`). Đồng bộ số dư sang `walletSlice` và
+ * `authSlice` (Header) ngay khi server xác nhận cộng xu.
  */
 
 import type { PayloadAction } from '@reduxjs/toolkit';
@@ -203,9 +203,7 @@ export const fetchSwipeProducts = createAsyncThunk<
       items: arg?.shuffle ? fisherYatesShuffle(uniqueItems) : uniqueItems,
     };
   } catch (error) {
-    return thunkApi.rejectWithValue(
-      extractBillingError(error, 'KhÃ´ng thá»ƒ táº£i danh sÃ¡ch quÃ '),
-    );
+    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể tải danh sách quà'));
   }
 });
 
@@ -220,9 +218,7 @@ export const startSwipeProductView = createAsyncThunk<
   try {
     return await earnMediaService.startProductView({ productId: arg.productId });
   } catch (error) {
-    return thunkApi.rejectWithValue(
-      extractBillingError(error, 'KhÃ´ng thá»ƒ báº¯t Ä‘áº§u phiÃªn xem quÃ '),
-    );
+    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể bắt đầu phiên xem quà'));
   }
 });
 
@@ -240,9 +236,7 @@ export const completeSwipeProductView = createAsyncThunk<
     thunkApi.dispatch(updateCoinBalance(result.balanceAfter));
     return result;
   } catch (error) {
-    return thunkApi.rejectWithValue(
-      extractBillingError(error, 'KhÃ´ng thá»ƒ cá»™ng xu lÆ°á»›t quÃ '),
-    );
+    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể cộng xu lướt quà'));
   }
 });
 
@@ -257,9 +251,7 @@ export const fetchVideoFeed = createAsyncThunk<
   try {
     return await earnMediaService.getVideoFeed(arg?.cursor ? { cursor: arg.cursor } : undefined);
   } catch (error) {
-    return thunkApi.rejectWithValue(
-      extractBillingError(error, 'KhÃ´ng thá»ƒ táº£i danh sÃ¡ch video'),
-    );
+    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể tải danh sách video'));
   }
 });
 
@@ -274,9 +266,7 @@ export const fetchVideoRewardStatus = createAsyncThunk<
   try {
     return await earnMediaService.getVideoRewardStatus();
   } catch (error) {
-    return thunkApi.rejectWithValue(
-      extractBillingError(error, 'KhÃ´ng thá»ƒ táº£i háº¡n má»©c xem video'),
-    );
+    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể tải hạn mức xem video'));
   }
 });
 
@@ -292,7 +282,7 @@ export const startVideoSession = createAsyncThunk<
     return await earnMediaService.startVideoViewSession(arg.videoId);
   } catch (error) {
     return thunkApi.rejectWithValue(
-      extractBillingError(error, 'KhÃ´ng thá»ƒ báº¯t Ä‘áº§u phiÃªn xem video'),
+      extractBillingError(error, 'Không thể bắt đầu phiên xem video'),
     );
   }
 });
@@ -308,9 +298,7 @@ export const sendVideoSessionHeartbeat = createAsyncThunk<
   try {
     return await earnMediaService.sendVideoHeartbeat(arg.sessionId, arg.payload);
   } catch (error) {
-    return thunkApi.rejectWithValue(
-      extractBillingError(error, 'KhÃ´ng thá»ƒ ghi nháº­n tiáº¿n Ä‘á»™ xem'),
-    );
+    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể ghi nhận tiến độ xem'));
   }
 });
 
@@ -328,7 +316,7 @@ export const claimVideoSessionReward = createAsyncThunk<
     thunkApi.dispatch(updateCoinBalance(result.coinBalance));
     return result;
   } catch (error) {
-    return thunkApi.rejectWithValue(extractBillingError(error, 'KhÃ´ng thá»ƒ nháº­n xu xem video'));
+    return thunkApi.rejectWithValue(extractBillingError(error, 'Không thể nhận xu xem video'));
   }
 });
 
@@ -504,7 +492,7 @@ const earnMediaSlice = createSlice({
       .addCase(fetchSwipeProducts.rejected, (state, action) => {
         state.swipe.productsStatus = 'failed';
         state.swipe.productsError =
-          action.payload?.message ?? action.error.message ?? 'KhÃ´ng thá»ƒ táº£i danh sÃ¡ch quÃ ';
+          action.payload?.message ?? action.error.message ?? 'Không thể tải danh sách quà';
       })
       .addCase(startSwipeProductView.pending, (state) => {
         state.swipe.startStatus = 'loading';
@@ -527,7 +515,7 @@ const earnMediaSlice = createSlice({
           swipe.rewardedProductIds = addUnique(swipe.rewardedProductIds, result.productId);
         }
 
-        // Bá» qua pháº£n há»“i trá»… cá»§a sáº£n pháº©m cÅ© khi ngÆ°á»i dÃ¹ng Ä‘Ã£ chuyá»ƒn sang mÃ³n quÃ  khÃ¡c
+        // Bỏ qua phản hồi trễ của sản phẩm cũ khi người dùng đã chuyển sang món quà khác
         swipe.startStatus = 'succeeded';
         swipe.session = result;
       })
@@ -537,9 +525,7 @@ const earnMediaSlice = createSlice({
         state.swipe.startStatus = 'failed';
         state.swipe.startErrorCode = code;
         state.swipe.startError =
-          action.payload?.message ??
-          action.error.message ??
-          'KhÃ´ng thá»ƒ báº¯t Ä‘áº§u phiÃªn xem quÃ ';
+          action.payload?.message ?? action.error.message ?? 'Không thể bắt đầu phiên xem quà';
         if (code === 'DAILY_PRODUCT_VIEW_QUOTA_EXCEEDED') {
           state.swipe.remainingDailyRewards = 0;
         }
@@ -577,7 +563,7 @@ const earnMediaSlice = createSlice({
         swipe.completeStatus = 'failed';
         swipe.completeErrorCode = code;
         swipe.completeError =
-          action.payload?.message ?? action.error.message ?? 'KhÃ´ng thá»ƒ cá»™ng xu lÆ°á»›t quÃ ';
+          action.payload?.message ?? action.error.message ?? 'Không thể cộng xu lướt quà';
 
         if (code === 'VIEW_ALREADY_REWARDED' && swipe.session) {
           swipe.rewardedProductIds = addUnique(swipe.rewardedProductIds, swipe.session.productId);
@@ -622,7 +608,7 @@ const earnMediaSlice = createSlice({
       .addCase(fetchVideoFeed.rejected, (state, action) => {
         state.video.feedStatus = 'failed';
         state.video.feedError =
-          action.payload?.message ?? action.error.message ?? 'KhÃ´ng thá»ƒ táº£i danh sÃ¡ch video';
+          action.payload?.message ?? action.error.message ?? 'Không thể tải danh sách video';
       })
       .addCase(fetchVideoRewardStatus.pending, (state) => {
         state.video.rewardStatusFetch = 'loading';
@@ -654,7 +640,7 @@ const earnMediaSlice = createSlice({
       .addCase(startVideoSession.fulfilled, (state, action) => {
         const { video } = state;
 
-        // Bá» qua phiÃªn trá»… cá»§a video cÅ© khi ngÆ°á»i dÃ¹ng Ä‘Ã£ chuyá»ƒn video
+        // Bỏ qua phiên trễ của video cũ khi người dùng đã chuyển video
         if (action.meta.arg.videoId !== video.activeVideoId) {
           return;
         }
@@ -674,9 +660,7 @@ const earnMediaSlice = createSlice({
         video.sessionStatus = 'failed';
         video.sessionErrorCode = code;
         video.sessionError =
-          action.payload?.message ??
-          action.error.message ??
-          'KhÃ´ng thá»ƒ báº¯t Ä‘áº§u phiÃªn xem video';
+          action.payload?.message ?? action.error.message ?? 'Không thể bắt đầu phiên xem video';
         if (code === 'DAILY_VIDEO_REWARD_QUOTA_EXCEEDED' && video.rewardStatus) {
           video.rewardStatus.dailyCapReached = true;
           video.rewardStatus.remaining = 0;
@@ -709,9 +693,7 @@ const earnMediaSlice = createSlice({
 
         state.video.heartbeatErrorCode = resolveEarnMediaErrorCode(action.payload);
         state.video.heartbeatError =
-          action.payload?.message ??
-          action.error.message ??
-          'KhÃ´ng thá»ƒ ghi nháº­n tiáº¿n Ä‘á»™ xem';
+          action.payload?.message ?? action.error.message ?? 'Không thể ghi nhận tiến độ xem';
       })
       .addCase(claimVideoSessionReward.pending, (state) => {
         state.video.claimStatus = 'loading';
@@ -745,7 +727,7 @@ const earnMediaSlice = createSlice({
         video.claimStatus = 'failed';
         video.claimErrorCode = code;
         video.claimError =
-          action.payload?.message ?? action.error.message ?? 'KhÃ´ng thá»ƒ nháº­n xu xem video';
+          action.payload?.message ?? action.error.message ?? 'Không thể nhận xu xem video';
 
         if (
           code === 'VIDEO_SESSION_ALREADY_REWARDED' ||

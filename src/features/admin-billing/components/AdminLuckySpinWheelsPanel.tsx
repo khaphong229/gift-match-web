@@ -5,8 +5,7 @@
  * vòng quay nháp, kèm bộ đếm "Bản nháp x/y", tổng tỉ lệ và số ô thưởng của từng vòng quay.
  */
 
-import { AppIcon } from '@/components/icons';
-import { Badge } from '@/components/ui';
+import { Badge, Card, IconButton } from '@/components/ui';
 import type {
   AdminLuckySpinWheelDto,
   AdminLuckySpinWheelsOverviewDto,
@@ -80,8 +79,8 @@ export const LuckySpinWheelStatusBadge = (props: { status: AdminLuckySpinWheelSt
 /**
  * Renders one selectable wheel card.
  *
- * @param props - Wheel DTO, selected flag, and select callback.
- * @returns Wheel card button.
+ * @param props - Wheel DTO, selected flag, select callback, and delete callback.
+ * @returns Wheel card element.
  */
 const LuckySpinWheelCard = (props: {
   wheel: AdminLuckySpinWheelDto;
@@ -93,10 +92,10 @@ const LuckySpinWheelCard = (props: {
 
   return (
     <div
-      className={`flex min-w-0 items-start gap-2 rounded-2xl border p-3.5 transition-colors ${
+      className={`flex min-w-0 items-start gap-2 rounded-gm-tile border p-3.5 transition-colors ${
         props.isSelected
-          ? 'border-[#EF6B5B] bg-[#FDE8E1] shadow-xs'
-          : 'border-[#ECE6DA] bg-white hover:bg-[#FCF9F2]'
+          ? 'border-gm-primary bg-gm-primary-soft'
+          : 'border-gm-outline bg-gm-surface hover:bg-gm-canvas'
       }`}
     >
       <button
@@ -106,8 +105,8 @@ const LuckySpinWheelCard = (props: {
         className="flex min-w-0 flex-1 cursor-pointer flex-col gap-2 text-left"
       >
         <div className="flex items-start justify-between gap-2">
-          <span className="truncate text-sm font-extrabold text-[#23272D]">{props.wheel.name}</span>
-          <span className="font-mono text-xs font-bold text-[#7D828A]">
+          <span className="truncate text-sm font-semibold text-gm-ink">{props.wheel.name}</span>
+          <span className="font-mono text-xs font-medium text-gm-ink-muted">
             {`v${props.wheel.configVersion}`}
           </span>
         </div>
@@ -118,15 +117,13 @@ const LuckySpinWheelCard = (props: {
         </div>
       </button>
 
-      <button
-        type="button"
-        aria-label={`Xóa vòng quay ${props.wheel.name}`}
-        title="Xóa vòng quay"
+      <IconButton
+        icon="trash"
+        variant="danger"
+        size="sm"
+        label={`Xóa vòng quay ${props.wheel.name}`}
         onClick={props.onDelete}
-        className="shrink-0 cursor-pointer rounded-xl p-1.5 text-[#7D828A] transition-colors hover:bg-[#FDE8E1] hover:text-[#C83E3B]"
-      >
-        <AppIcon name="trash" size={14} />
-      </button>
+      />
     </div>
   );
 };
@@ -151,9 +148,9 @@ export const AdminLuckySpinWheelsPanel = (props: {
   const isLimitReached = props.draftWheels.length >= props.maxDraftWheels;
 
   return (
-    <div className="rounded-3xl border border-[#ECE6DA] bg-white p-5 shadow-xs">
+    <Card radius="lg" padding="md">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold text-[#23272D]">Danh sách vòng quay</h2>
+        <h2 className="text-base font-semibold text-gm-ink">Danh sách vòng quay</h2>
         <Badge variant={isLimitReached ? 'error' : 'primary'}>
           {`Bản nháp ${props.draftWheels.length}/${props.maxDraftWheels}`}
         </Badge>
@@ -174,6 +171,6 @@ export const AdminLuckySpinWheelsPanel = (props: {
           />
         ))}
       </div>
-    </div>
+    </Card>
   );
 };

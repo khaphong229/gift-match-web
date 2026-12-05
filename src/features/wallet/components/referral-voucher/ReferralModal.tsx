@@ -2,13 +2,22 @@
 
 /**
  * Popup Giới thiệu Bạn bè Nhận Xu (`ReferralModal`) mở trực tiếp trên `/vi-xu?modal=referral`
- * trong `Modal` (`size="lg"`), tích hợp thẻ mã mời màu mint `#ECFDF5`, sao chép mã & link mời,
+ * trong `Modal` (`size="lg"`), tích hợp thẻ mã mời tông xanh lá nhạt, sao chép mã & link mời,
  * form áp mã giới thiệu chống gian lận (nếu `appliedReferralCode === null`) và màn Lịch sử (`onBack`).
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { AppIcon, FeatureIcon, GigiMascot } from '@/components/icons';
-import { Badge, Button, CoinBadge, InlineAlert, Modal, Toast } from '@/components/ui';
+import { AppIcon, GigiMascot } from '@/components/icons';
+import {
+  Badge,
+  Button,
+  Card,
+  CoinBadge,
+  InlineAlert,
+  Modal,
+  TextField,
+  toast,
+} from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import {
   clearReferralFeedback,
@@ -19,7 +28,6 @@ import {
   submitReferralCode,
 } from '@/features/wallet/slices/referralVoucherSlice';
 import type {
-  ApplyReferralResponseDto,
   MyReferralOverviewResponseDto,
   ReferralEligibleStage,
   ReferralErrorCode,
@@ -94,8 +102,8 @@ const resolveStageNote = (stage: ReferralEligibleStage): string => {
 };
 
 /**
- * Renders the mint-green (`#ECFDF5`) referral hero banner inspired by `Coin-Wallet-yndy-ln09.html`
- * with dashed code pill, copy code, copy invite link, and native quick-share triggers.
+ * Renders the referral hero banner with dashed code pill, copy code, copy invite link,
+ * and native quick-share triggers.
  *
  * @param props - Referral overview DTO, active copy feedback target, and copy/share callbacks.
  * @returns Mint hero card section.
@@ -106,81 +114,71 @@ const ReferralMintHeroCard = (props: {
   onCopyCode: () => void;
   onCopyLink: () => void;
   onQuickShare: () => void;
-}) => {
-  const { policy } = props.overview;
-
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-[#ECE6DA] bg-[#ECFDF5] p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-lg space-y-2">
-          <div className="inline-flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white/80">
-              <FeatureIcon name="people" size={24} />
-            </div>
-            <Badge variant="success">Chương trình thưởng đôi</Badge>
+}) => (
+  <div className="relative overflow-hidden rounded-gm-card-lg border border-gm-border-success bg-gm-success-soft p-5 sm:p-6">
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="max-w-lg space-y-2">
+        <div className="inline-flex items-center gap-2.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
+            <AppIcon name="users" size={20} />
           </div>
-
-          <h3 className="font-serif text-lg leading-snug font-bold text-[#15803D] sm:text-xl">
-            {`Bạn nhận +${formatCoinAmount(policy.referrerRewardCoin)} xu · Bạn mới nhận +${formatCoinAmount(policy.refereeRewardCoin)} xu`}
-          </h3>
-
-          <p className="text-xs leading-relaxed font-medium text-[#15803D] sm:text-sm">
-            {resolveStageNote(policy.eligibleStage)}
-          </p>
+          <Badge variant="success">Chương trình thưởng đôi</Badge>
         </div>
 
-        <div className="hidden shrink-0 sm:block">
-          <GigiMascot variant="happy" size={72} />
-        </div>
+        <h3 className="font-serif text-lg leading-snug font-bold text-gm-success sm:text-xl">
+          {`Bạn nhận +${formatCoinAmount(props.overview.policy.referrerRewardCoin)} xu · Bạn mới nhận +${formatCoinAmount(props.overview.policy.refereeRewardCoin)} xu`}
+        </h3>
+
+        <p className="text-xs leading-relaxed font-medium text-gm-success sm:text-sm">
+          {resolveStageNote(props.overview.policy.eligibleStage)}
+        </p>
       </div>
 
-      <div className="mt-4 rounded-2xl border-[1.5px] border-dashed border-[#ECE6DA] bg-white p-3.5 sm:p-4">
-        <p className="text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-          Mã giới thiệu của bạn
-        </p>
+      <div className="hidden shrink-0 sm:block">
+        <GigiMascot variant="happy" size={72} />
+      </div>
+    </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <span className="font-mono text-lg font-extrabold tracking-wider text-[#23272D] sm:text-xl">
-            {props.overview.referralCode}
-          </span>
+    <div className="mt-4 rounded-gm-tile border-[1.5px] border-dashed border-gm-border-success bg-gm-surface p-3.5 sm:p-4">
+      <p className="text-xs font-semibold text-gm-ink-muted">Mã giới thiệu của bạn</p>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={
-                <AppIcon name={props.copiedTarget === 'code' ? 'check' : 'copy'} size={15} />
-              }
-              onClick={props.onCopyCode}
-            >
-              {props.copiedTarget === 'code' ? 'Đã chép mã' : 'Sao chép mã'}
-            </Button>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <span className="font-mono text-lg font-semibold tracking-wide text-gm-ink sm:text-xl">
+          {props.overview.referralCode}
+        </span>
 
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={
-                <AppIcon name={props.copiedTarget === 'link' ? 'check' : 'link'} size={15} />
-              }
-              onClick={props.onCopyLink}
-            >
-              {props.copiedTarget === 'link' ? 'Đã chép link' : 'Sao chép link mời'}
-            </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<AppIcon name={props.copiedTarget === 'code' ? 'check' : 'copy'} size={15} />}
+            onClick={props.onCopyCode}
+          >
+            {props.copiedTarget === 'code' ? 'Đã chép mã' : 'Sao chép mã'}
+          </Button>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              leftIcon={<AppIcon name="share" size={15} />}
-              onClick={props.onQuickShare}
-            >
-              Chia sẻ nhanh
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<AppIcon name={props.copiedTarget === 'link' ? 'check' : 'link'} size={15} />}
+            onClick={props.onCopyLink}
+          >
+            {props.copiedTarget === 'link' ? 'Đã chép link' : 'Sao chép link mời'}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon={<AppIcon name="share" size={15} />}
+            onClick={props.onQuickShare}
+          >
+            Chia sẻ nhanh
+          </Button>
         </div>
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 /**
  * Renders the 4-metric referral overview strip (invited, rewarded, pending, total coins earned).
@@ -190,33 +188,33 @@ const ReferralMintHeroCard = (props: {
  */
 const ReferralStatsGrid = (props: { overview: MyReferralOverviewResponseDto }) => (
   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-      <p className="text-xs font-semibold text-[#7D828A]">Đã mời</p>
-      <p className="mt-1 text-xl font-extrabold text-[#23272D]">
+    <Card variant="muted" padding="sm">
+      <p className="text-xs font-semibold text-gm-ink-muted">Đã mời</p>
+      <p className="mt-1 text-xl font-semibold text-gm-ink tabular-nums">
         {props.overview.totalInvitedCount}
       </p>
-    </div>
+    </Card>
 
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-      <p className="text-xs font-semibold text-[#7D828A]">Đã nhận thưởng</p>
-      <p className="mt-1 text-xl font-extrabold text-[#15803D]">
+    <Card variant="muted" padding="sm">
+      <p className="text-xs font-semibold text-gm-ink-muted">Đã nhận thưởng</p>
+      <p className="mt-1 text-xl font-semibold text-gm-success tabular-nums">
         {props.overview.rewardedInvitedCount}
       </p>
-    </div>
+    </Card>
 
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-      <p className="text-xs font-semibold text-[#7D828A]">Chờ đủ điều kiện</p>
-      <p className="mt-1 text-xl font-extrabold text-[#7A5300]">
+    <Card variant="muted" padding="sm">
+      <p className="text-xs font-semibold text-gm-ink-muted">Chờ đủ điều kiện</p>
+      <p className="mt-1 text-xl font-semibold text-gm-coin-ink tabular-nums">
         {props.overview.pendingInvitedCount}
       </p>
-    </div>
+    </Card>
 
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-      <p className="text-xs font-semibold text-[#7D828A]">Tổng xu nhận</p>
+    <Card variant="muted" padding="sm">
+      <p className="text-xs font-semibold text-gm-ink-muted">Tổng xu nhận</p>
       <div className="mt-1.5">
         <CoinBadge amount={props.overview.totalCoinsEarnedFromReferrals} size="sm" showPlus />
       </div>
-    </div>
+    </Card>
   </div>
 );
 
@@ -234,7 +232,6 @@ const ReferralApplySection = (props: {
   isSubmitting: boolean;
   applyErrorCode: ReferralErrorCode | null;
   applyErrorMessage: string | null;
-  lastApplyResult: ApplyReferralResponseDto | null;
   onChangeCode: (value: string) => void;
   onSubmit: () => void;
   onDismissFeedback: () => void;
@@ -265,51 +262,42 @@ const ReferralApplySection = (props: {
   const policyDisabled = !props.overview.policy.enabled || props.overview.policy.policyBlocked;
 
   if (props.overview.appliedReferralCode !== null) {
-    let applySuccessMessage = '';
-    if (props.lastApplyResult) {
-      applySuccessMessage =
-        props.lastApplyResult.coinsGrantedNow > 0
-          ? `Đã ghi nhận mã ${props.lastApplyResult.referralCode} và cộng ngay +${formatCoinAmount(props.lastApplyResult.coinsGrantedNow)} xu vào Ví Gift Coin của bạn.`
-          : `Đã ghi nhận mã ${props.lastApplyResult.referralCode}. Phần thưởng sẽ tự động cộng khi hoàn tất điều kiện hợp lệ.`;
-    }
-
     return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#ECFDF5] bg-[#ECFDF5] p-4">
-        <Toast
-          isOpen={Boolean(props.lastApplyResult)}
-          variant="success"
-          title="Áp dụng mã giới thiệu thành công"
-          message={applySuccessMessage}
-          onClose={props.onDismissFeedback}
-        />
-
+      <Card
+        variant="muted"
+        padding="sm"
+        className="flex flex-col gap-3 border-gm-border-success bg-gm-success-soft"
+      >
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-bold text-[#15803D]">Đã liên kết người giới thiệu</p>
-            <p className="mt-0.5 text-xs font-medium text-[#15803D]">
+            <p className="text-sm font-semibold text-gm-success">Đã liên kết người giới thiệu</p>
+            <p className="mt-0.5 text-xs font-medium text-gm-success">
               {`Tài khoản của bạn đã áp dụng mã ${props.overview.appliedReferralCode}.`}
             </p>
           </div>
           <Badge variant="success">{props.overview.appliedReferralCode}</Badge>
         </div>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-4 sm:p-5">
-      <h4 className="text-sm font-bold text-[#23272D]">Bạn có mã giới thiệu từ bạn bè?</h4>
-      <p className="mt-1 text-xs font-medium text-[#7D828A]">
+    <Card variant="muted" padding="md" className="bg-gm-surface">
+      <h4 className="text-sm font-semibold text-gm-ink">Bạn có mã giới thiệu từ bạn bè?</h4>
+      <p className="mt-1 text-xs font-medium text-gm-ink-muted">
         Mỗi tài khoản chỉ được áp dụng một mã giới thiệu duy nhất.
       </p>
 
-      <Toast
-        isOpen={Boolean(domainErrorText)}
-        variant="error"
-        title="Không thể áp dụng mã giới thiệu"
-        message={domainErrorText ?? ''}
-        onClose={props.onDismissFeedback}
-      />
+      {domainErrorText && (
+        <div className="mt-3">
+          <InlineAlert
+            variant="error"
+            title="Không thể áp dụng mã giới thiệu"
+            message={domainErrorText}
+            onClose={props.onDismissFeedback}
+          />
+        </div>
+      )}
 
       <form
         onSubmit={(e) => {
@@ -319,8 +307,9 @@ const ReferralApplySection = (props: {
         className="mt-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-start"
       >
         <div className="flex-1">
-          <input
-            type="text"
+          <TextField
+            id="referral-code-input"
+            label="Mã giới thiệu"
             value={props.codeInput}
             disabled={props.isSubmitting || policyDisabled}
             onChange={(e) => {
@@ -328,17 +317,9 @@ const ReferralApplySection = (props: {
             }}
             placeholder="Nhập mã giới thiệu (4–32 ký tự)"
             maxLength={32}
-            className={`h-11 w-full rounded-full bg-[#FCF9F2] px-4 font-mono text-sm font-semibold text-[#23272D] transition-colors outline-none placeholder:font-sans placeholder:font-normal placeholder:text-[#7D828A] ${
-              props.validationError
-                ? 'border-2 border-[#C83E3B] bg-white'
-                : 'border border-[#ECE6DA] focus:border-[#15803D] focus:bg-white'
-            }`}
+            error={props.validationError ?? undefined}
+            inputClassName="font-mono text-sm font-semibold placeholder:font-sans placeholder:font-normal"
           />
-          {props.validationError && (
-            <p className="mt-1.5 px-2 text-xs font-semibold text-[#C83E3B]">
-              {props.validationError}
-            </p>
-          )}
         </div>
 
         <Button
@@ -348,11 +329,12 @@ const ReferralApplySection = (props: {
           isLoading={props.isSubmitting}
           loadingText="Đang kiểm tra..."
           disabled={policyDisabled || props.codeInput.trim().length === 0}
+          className="sm:mt-6.5"
         >
           Áp dụng mã
         </Button>
       </form>
-    </div>
+    </Card>
   );
 };
 
@@ -371,7 +353,6 @@ const ReferralOverviewContent = (props: {
   isSubmitting: boolean;
   applyErrorCode: ReferralErrorCode | null;
   applyErrorMessage: string | null;
-  lastApplyResult: ApplyReferralResponseDto | null;
   onCopyCode: (code: string) => void;
   onCopyLink: (code: string) => void;
   onQuickShare: () => void;
@@ -382,13 +363,16 @@ const ReferralOverviewContent = (props: {
   if (props.isLoading && !props.overview) {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
-        <div className="h-44 animate-pulse rounded-3xl bg-[#F3EFE6]" />
+        <div className="h-44 animate-pulse rounded-gm-card-lg bg-gm-surface-muted" />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[1, 2, 3, 4].map((skeletonId) => (
-            <div key={skeletonId} className="h-20 animate-pulse rounded-2xl bg-[#F3EFE6]" />
+            <div
+              key={skeletonId}
+              className="h-20 animate-pulse rounded-gm-card bg-gm-surface-muted"
+            />
           ))}
         </div>
-        <div className="h-28 animate-pulse rounded-2xl bg-[#F3EFE6]" />
+        <div className="h-28 animate-pulse rounded-gm-card bg-gm-surface-muted" />
       </div>
     );
   }
@@ -397,9 +381,10 @@ const ReferralOverviewContent = (props: {
     return null;
   }
 
-  const { overview } = props;
   const isPolicyPaused =
-    !overview.isActive || !overview.policy.enabled || overview.policy.policyBlocked;
+    !props.overview.isActive ||
+    !props.overview.policy.enabled ||
+    props.overview.policy.policyBlocked;
 
   return (
     <>
@@ -412,27 +397,30 @@ const ReferralOverviewContent = (props: {
       )}
 
       <ReferralMintHeroCard
-        overview={overview}
+        overview={props.overview}
         copiedTarget={props.copiedTarget}
         onCopyCode={() => {
-          props.onCopyCode(overview.referralCode);
+          if (props.overview) {
+            props.onCopyCode(props.overview.referralCode);
+          }
         }}
         onCopyLink={() => {
-          props.onCopyLink(overview.referralCode);
+          if (props.overview) {
+            props.onCopyLink(props.overview.referralCode);
+          }
         }}
         onQuickShare={props.onQuickShare}
       />
 
-      <ReferralStatsGrid overview={overview} />
+      <ReferralStatsGrid overview={props.overview} />
 
       <ReferralApplySection
-        overview={overview}
+        overview={props.overview}
         codeInput={props.codeInput}
         validationError={props.validationError}
         isSubmitting={props.isSubmitting}
         applyErrorCode={props.applyErrorCode}
         applyErrorMessage={props.applyErrorMessage}
-        lastApplyResult={props.lastApplyResult}
         onChangeCode={props.onChangeCode}
         onSubmit={props.onSubmitCode}
         onDismissFeedback={props.onDismissFeedback}
@@ -488,6 +476,22 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
 
     void dispatch(fetchReferralHistory(buildReferralHistoryQuery(historyFilters)));
   }, [dispatch, historyFilters, props.isOpen, referralScreen]);
+
+  useEffect(() => {
+    if (!lastApplyResult) {
+      return;
+    }
+
+    const applySuccessMessage =
+      lastApplyResult.coinsGrantedNow > 0
+        ? `Đã ghi nhận mã ${lastApplyResult.referralCode} và cộng ngay +${formatCoinAmount(lastApplyResult.coinsGrantedNow)} xu vào Ví Gift Coin của bạn.`
+        : `Đã ghi nhận mã ${lastApplyResult.referralCode}. Phần thưởng sẽ tự động cộng khi hoàn tất điều kiện hợp lệ.`;
+
+    toast.success('Áp dụng mã giới thiệu thành công', {
+      message: applySuccessMessage,
+    });
+    dispatch(clearReferralFeedback());
+  }, [dispatch, lastApplyResult]);
 
   useEffect(
     () => () => {
@@ -637,19 +641,20 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
         />
       ) : (
         <div className="flex flex-col gap-5">
-          <Toast
-            isOpen={Boolean(overviewError)}
-            variant="error"
-            title="Không thể tải thông tin giới thiệu"
-            message={overviewError ?? ''}
-            actionLabel="Tải lại"
-            onActionClick={() => {
-              void dispatch(fetchMyReferralOverview());
-            }}
-            onClose={() => {
-              dispatch(clearReferralFeedback());
-            }}
-          />
+          {overviewError && (
+            <InlineAlert
+              variant="error"
+              title="Không thể tải thông tin giới thiệu"
+              message={overviewError}
+              actionLabel="Tải lại"
+              onActionClick={() => {
+                void dispatch(fetchMyReferralOverview());
+              }}
+              onClose={() => {
+                dispatch(clearReferralFeedback());
+              }}
+            />
+          )}
 
           <ReferralOverviewContent
             overview={overview}
@@ -660,7 +665,6 @@ export const ReferralModal = (props: { isOpen: boolean; onClose: () => void }) =
             isSubmitting={applyStatus === 'loading'}
             applyErrorCode={applyErrorCode}
             applyErrorMessage={applyError}
-            lastApplyResult={lastApplyResult}
             onCopyCode={(code) => {
               void triggerClipboardCopy(code, 'code');
             }}

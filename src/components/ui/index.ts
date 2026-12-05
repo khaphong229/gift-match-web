@@ -24,7 +24,7 @@ export { OccasionCard } from './OccasionCard';
 export type { OccasionCardProps } from './OccasionCard';
 export { ProductCard } from './ProductCard';
 export { QuestCard } from './QuestCard';
-export type { QuestCardProps } from './QuestCard';
+export type { QuestCardProps, QuestRewardTone } from './QuestCard';
 export { SearchInput } from './SearchInput';
 export { Select } from './Select';
 export type { SelectOption, SelectProps } from './Select';
