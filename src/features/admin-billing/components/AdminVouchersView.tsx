@@ -43,6 +43,7 @@ import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { parseOptionalFormInt, trimToUndefined } from '../utils/adminFormParsers';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import {
   AdminVoucherDetailModal,
   AdminVoucherFormModal,
@@ -53,6 +54,7 @@ import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
 import {
   ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_WRAP_CLASS,
@@ -62,6 +64,7 @@ import {
   ADMIN_TABLE_TD_CLASS,
   ADMIN_TABLE_TH_CLASS,
   AdminDataCard,
+  AdminEnrichedUserCell,
   AdminTableScroll,
   AdminTableStateBox,
 } from './shared/AdminTableLayout';
@@ -78,8 +81,11 @@ const VoucherRedemptionsTabPanel = () => {
 
   const [redPage, setRedPage] = useState(1);
   const [redSearch, setRedSearch] = useState('');
+  const debouncedRedSearch = useDebouncedValue(redSearch, 300);
   const [redUserId, setRedUserId] = useState('');
+  const debouncedRedUserId = useDebouncedValue(redUserId, 300);
   const [redVoucherId, setRedVoucherId] = useState('');
+  const debouncedRedVoucherId = useDebouncedValue(redVoucherId, 400);
   const [redStatus, setRedStatus] = useState<'ALL' | AdminVoucherRedemptionStatus>('ALL');
 
   const buildRedemptionsQuery = (targetPage = redPage) => {
@@ -95,17 +101,18 @@ const VoucherRedemptionsTabPanel = () => {
   };
 
   useEffect(() => {
-    const uid = parseOptionalFormInt(redUserId);
+    const uid = parseOptionalFormInt(debouncedRedUserId);
     void dispatch(
       fetchAdminVoucherRedemptions({
         page: redPage,
         limit: 20,
         status: redStatus === 'ALL' ? undefined : redStatus,
-        voucherId: trimToUndefined(redVoucherId),
+        voucherId: trimToUndefined(debouncedRedVoucherId),
         userId: uid && uid > 0 ? uid : undefined,
+        search: trimToUndefined(debouncedRedSearch),
       }),
     );
-  }, [dispatch, redPage, redStatus, redUserId, redVoucherId]);
+  }, [debouncedRedSearch, debouncedRedUserId, debouncedRedVoucherId, dispatch, redPage, redStatus]);
 
   return (
     <AdminDataCard
@@ -117,6 +124,7 @@ const VoucherRedemptionsTabPanel = () => {
               placeholder="Tìm theo mã đã che hoặc tên chương trình..."
               className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
               onChange={(e) => {
+                setRedPage(1);
                 setRedSearch(e.target.value);
               }}
               onSubmit={() => {
@@ -126,49 +134,53 @@ const VoucherRedemptionsTabPanel = () => {
             />
           </div>
 
-          <input
-            type="text"
-            aria-label="Mã chương trình ưu đãi"
-            value={redVoucherId}
-            onChange={(e) => {
-              setRedVoucherId(e.target.value);
-            }}
-            placeholder="Mã chương trình ưu đãi"
-            className={ADMIN_FILTER_INPUT_CLASS}
-          />
+          <div className={ADMIN_FILTER_GROUP_CLASS}>
+            <input
+              type="text"
+              aria-label="Mã chương trình ưu đãi"
+              value={redVoucherId}
+              onChange={(e) => {
+                setRedPage(1);
+                setRedVoucherId(e.target.value);
+              }}
+              placeholder="Mã chương trình ưu đãi"
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
 
-          <input
-            type="number"
-            min={1}
-            aria-label="Lọc theo mã người dùng"
-            value={redUserId}
-            onChange={(e) => {
-              setRedUserId(e.target.value);
-            }}
-            placeholder="Lọc theo mã người dùng"
-            className={ADMIN_FILTER_INPUT_CLASS}
-          />
+            <input
+              type="number"
+              min={1}
+              aria-label="Lọc theo mã người dùng"
+              value={redUserId}
+              onChange={(e) => {
+                setRedPage(1);
+                setRedUserId(e.target.value);
+              }}
+              placeholder="Lọc theo mã người dùng"
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
 
-          <select
-            value={redStatus}
-            aria-label="Trạng thái"
-            onChange={(e) => {
-              const v = e.target.value;
-              setRedPage(1);
-              if (v === 'ISSUED' || v === 'USED' || v === 'EXPIRED' || v === 'REVOKED') {
-                setRedStatus(v);
-              } else {
-                setRedStatus('ALL');
-              }
-            }}
-            className={ADMIN_FILTER_SELECT_CLASS}
-          >
-            <option value="ALL">Mọi trạng thái</option>
-            <option value="ISSUED">Đã cấp mã</option>
-            <option value="USED">Đã sử dụng</option>
-            <option value="EXPIRED">Hết hạn</option>
-            <option value="REVOKED">Đã thu hồi</option>
-          </select>
+            <select
+              value={redStatus}
+              aria-label="Trạng thái"
+              onChange={(e) => {
+                const v = e.target.value;
+                setRedPage(1);
+                if (v === 'ISSUED' || v === 'USED' || v === 'EXPIRED' || v === 'REVOKED') {
+                  setRedStatus(v);
+                } else {
+                  setRedStatus('ALL');
+                }
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="ALL">Mọi trạng thái</option>
+              <option value="ISSUED">Đã cấp mã</option>
+              <option value="USED">Đã sử dụng</option>
+              <option value="EXPIRED">Hết hạn</option>
+              <option value="REVOKED">Đã thu hồi</option>
+            </select>
+          </div>
         </div>
       }
       footer={
@@ -213,10 +225,13 @@ const VoucherRedemptionsTabPanel = () => {
                   >
                     {red.maskedCode}
                   </td>
-                  <td
-                    className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
-                  >
-                    #{red.userId}
+                  <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44`}>
+                    <AdminEnrichedUserCell
+                      userId={red.userId}
+                      user={red.user}
+                      userFullName={red.userFullName}
+                      userEmail={red.userEmail}
+                    />
                   </td>
                   <td className={`${ADMIN_TABLE_TD_CLASS} min-w-48`}>
                     <div className="text-xs font-extrabold text-[#23272D]">{red.title}</div>
@@ -260,6 +275,7 @@ export const AdminVouchersView = () => {
   const [activeTab, setActiveTab] = useState<'vouchers' | 'redemptions'>('vouchers');
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [statusFilter, setStatusFilter] = useState<'ALL' | AdminVoucherStatus>('ALL');
   const [sourceFilter, setSourceFilter] = useState<'ALL' | 'INTERNAL' | 'THIRD_PARTY'>('ALL');
   const [formOpen, setFormOpen] = useState(false);
@@ -277,9 +293,10 @@ export const AdminVouchersView = () => {
         limit: 20,
         status: statusFilter === 'ALL' ? undefined : statusFilter,
         sourceType: sourceFilter === 'ALL' ? undefined : sourceFilter,
+        search: trimToUndefined(debouncedSearch),
       }),
     );
-  }, [activeTab, dispatch, page, sourceFilter, statusFilter]);
+  }, [activeTab, debouncedSearch, dispatch, page, sourceFilter, statusFilter]);
 
   const handleConfirmLocalDraft = (target: AdminDeleteConfirmTarget) => {
     if (target.kind === 'VOUCHER_IMPORT_CLEAR') {
@@ -384,6 +401,7 @@ export const AdminVouchersView = () => {
                   placeholder="Tìm theo tiền tố mã hoặc tên chương trình..."
                   className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                   onChange={(e) => {
+                    setPage(1);
                     setSearch(e.target.value);
                   }}
                   onSubmit={() => {
@@ -401,50 +419,52 @@ export const AdminVouchersView = () => {
                 />
               </div>
 
-              <select
-                value={statusFilter}
-                aria-label="Trạng thái"
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setPage(1);
-                  if (
-                    v === 'DRAFT' ||
-                    v === 'ACTIVE' ||
-                    v === 'PAUSED' ||
-                    v === 'EXPIRED' ||
-                    v === 'DEPLETED' ||
-                    v === 'ARCHIVED'
-                  ) {
-                    setStatusFilter(v);
-                  } else {
-                    setStatusFilter('ALL');
-                  }
-                }}
-                className={ADMIN_FILTER_SELECT_CLASS}
-              >
-                <option value="ALL">Mọi trạng thái</option>
-                <option value="ACTIVE">Đang hoạt động</option>
-                <option value="DRAFT">Bản nháp</option>
-                <option value="PAUSED">Tạm dừng</option>
-                <option value="EXPIRED">Hết hạn</option>
-                <option value="DEPLETED">Hết mã</option>
-                <option value="ARCHIVED">Đã lưu trữ</option>
-              </select>
+              <div className={ADMIN_FILTER_GROUP_CLASS}>
+                <select
+                  value={statusFilter}
+                  aria-label="Trạng thái"
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setPage(1);
+                    if (
+                      v === 'DRAFT' ||
+                      v === 'ACTIVE' ||
+                      v === 'PAUSED' ||
+                      v === 'EXPIRED' ||
+                      v === 'DEPLETED' ||
+                      v === 'ARCHIVED'
+                    ) {
+                      setStatusFilter(v);
+                    } else {
+                      setStatusFilter('ALL');
+                    }
+                  }}
+                  className={ADMIN_FILTER_SELECT_CLASS}
+                >
+                  <option value="ALL">Mọi trạng thái</option>
+                  <option value="ACTIVE">Đang hoạt động</option>
+                  <option value="DRAFT">Bản nháp</option>
+                  <option value="PAUSED">Tạm dừng</option>
+                  <option value="EXPIRED">Hết hạn</option>
+                  <option value="DEPLETED">Hết mã</option>
+                  <option value="ARCHIVED">Đã lưu trữ</option>
+                </select>
 
-              <select
-                value={sourceFilter}
-                aria-label="Nguồn phát hành"
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setPage(1);
-                  setSourceFilter(v === 'INTERNAL' || v === 'THIRD_PARTY' ? v : 'ALL');
-                }}
-                className={ADMIN_FILTER_SELECT_CLASS}
-              >
-                <option value="ALL">Mọi nguồn phát hành</option>
-                <option value="INTERNAL">Nội bộ hệ thống</option>
-                <option value="THIRD_PARTY">Đối tác bên thứ ba</option>
-              </select>
+                <select
+                  value={sourceFilter}
+                  aria-label="Nguồn phát hành"
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setPage(1);
+                    setSourceFilter(v === 'INTERNAL' || v === 'THIRD_PARTY' ? v : 'ALL');
+                  }}
+                  className={ADMIN_FILTER_SELECT_CLASS}
+                >
+                  <option value="ALL">Mọi nguồn phát hành</option>
+                  <option value="INTERNAL">Nội bộ hệ thống</option>
+                  <option value="THIRD_PARTY">Đối tác bên thứ ba</option>
+                </select>
+              </div>
             </div>
           }
           footer={

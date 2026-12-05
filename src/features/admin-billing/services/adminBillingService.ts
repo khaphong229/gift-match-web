@@ -63,7 +63,9 @@ import type {
   AdminCoinConversionRulesResponseDto,
   AdminCoinSettingsResponseDto,
   AdminCoinSettingsVersionItemDto,
+  AdminConfirmManualTransferInput,
   AdminCreateCoinConversionRuleInput,
+  AdminManualTransferInfoDto,
   AdminReferralsQueryParams,
   AdminReferralsResponseDto,
   AdminRejectWithdrawalInput,
@@ -84,6 +86,7 @@ import {
   extractPaginationMeta,
   isRecord,
   parseAdminBankItem,
+  parseAdminManualTransferInfo,
   parseAdminPaymentItem,
   parseAdminReferralItem,
   parseAdminReferralSummary,
@@ -1149,6 +1152,67 @@ export const adminBillingService = {
       return parsed;
     }
     throw new Error('Phản hồi từ chối yêu cầu rút tiền không hợp lệ');
+  },
+
+  /**
+   * Fetches decrypted beneficiary bank account info and exact-amount VietQR image URL
+   * for manual Admin bank transfer (`GET /admin/withdrawals/:id/manual-transfer-info`).
+   *
+   * @param withdrawalId - Target withdrawal order ID.
+   * @returns Normalized `AdminManualTransferInfoDto` with VietQR URL and transfer details.
+   */
+  async getWithdrawalManualTransferInfo(withdrawalId: string): Promise<AdminManualTransferInfoDto> {
+    const cleanId = encodeURIComponent(withdrawalId.trim());
+    const response = await axiosClient.get<unknown>(
+      `/admin/withdrawals/${cleanId}/manual-transfer-info`,
+    );
+    const parsed = parseAdminManualTransferInfo(response.data);
+    if (parsed) {
+      return parsed;
+    }
+    throw new Error('Không thể tải thông tin chuyển tiền thủ công và mã VietQR');
+  },
+
+  /**
+   * Confirms manual bank transfer completion with a mandatory uploaded bill/receipt image
+   * (`POST /admin/withdrawals/:id/manual-transfer/confirm`, `multipart/form-data`).
+   *
+   * @param input - Withdrawal `id`, required bill `file`, optional `bankTransferReference`, `note`, and `expectedVersion`.
+   * @returns Updated `AdminWithdrawalItemDto` (`PAID`, `payoutMethod: 'MANUAL'`, with Admin-only `billImageUrl`).
+   */
+  async confirmManualWithdrawalTransfer(
+    input: AdminConfirmManualTransferInput,
+  ): Promise<AdminWithdrawalItemDto> {
+    const cleanId = encodeURIComponent(input.id.trim());
+    const formData = new FormData();
+    formData.append('file', input.file);
+    if (input.bankTransferReference && input.bankTransferReference.trim().length > 0) {
+      formData.append('bankTransferReference', input.bankTransferReference.trim());
+    }
+    if (input.note && input.note.trim().length > 0) {
+      formData.append('note', input.note.trim());
+    }
+    if (typeof input.expectedVersion === 'number' && input.expectedVersion >= 1) {
+      formData.append('expectedVersion', String(input.expectedVersion));
+    }
+
+    const idempotent = buildIdempotentConfig(createIdempotencyKey('admin-wd-manual-confirm'));
+    const response = await axiosClient.post<unknown>(
+      `/admin/withdrawals/${cleanId}/manual-transfer/confirm`,
+      formData,
+      {
+        headers: {
+          ...idempotent.headers,
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: 60_000,
+      },
+    );
+    const parsed = parseAdminWithdrawalItem(response.data);
+    if (parsed) {
+      return parsed;
+    }
+    throw new Error('Phản hồi xác nhận chuyển tiền thủ công không hợp lệ');
   },
 
   // ===========================================================================

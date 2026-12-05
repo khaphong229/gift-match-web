@@ -46,6 +46,7 @@ import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { trimToUndefined } from '../utils/adminFormParsers';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import {
   AdminRewardVideoFormModal,
   AdminVideoPreviewModal,
@@ -55,6 +56,7 @@ import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
 import {
   ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_SEARCH_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_WRAP_CLASS,
   ADMIN_FILTER_SELECT_CLASS,
@@ -127,6 +129,7 @@ export const AdminRewardVideosView = () => {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [statusFilter, setStatusFilter] = useState<'ALL' | AdminRewardVideoStatus>('ALL');
 
   const [formOpen, setFormOpen] = useState(false);
@@ -135,15 +138,19 @@ export const AdminRewardVideosView = () => {
   const [previewVideo, setPreviewVideo] = useState<RewardVideoItemDto | null>(null);
 
   useEffect(() => {
+    void dispatch(fetchAdminVideoRewardSettings());
+  }, [dispatch]);
+
+  useEffect(() => {
     void dispatch(
       fetchAdminRewardVideos({
         page,
         limit: 20,
         status: statusFilter === 'ALL' ? undefined : statusFilter,
+        search: trimToUndefined(debouncedSearch),
       }),
     );
-    void dispatch(fetchAdminVideoRewardSettings());
-  }, [dispatch, page, statusFilter]);
+  }, [debouncedSearch, dispatch, page, statusFilter]);
 
   const handleQuickPublishToggle = (video: RewardVideoItemDto) => {
     const nextStatus = video.status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
@@ -286,6 +293,7 @@ export const AdminRewardVideosView = () => {
                 placeholder="Tìm theo tiêu đề hoặc mã video..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
+                  setPage(1);
                   setSearch(e.target.value);
                 }}
                 onSubmit={() => {
@@ -302,33 +310,35 @@ export const AdminRewardVideosView = () => {
               />
             </div>
 
-            <select
-              value={statusFilter}
-              aria-label="Trạng thái"
-              onChange={(e) => {
-                const v = e.target.value;
-                setPage(1);
-                if (
-                  v === 'DRAFT' ||
-                  v === 'PUBLISHED' ||
-                  v === 'PAUSED' ||
-                  v === 'UNPUBLISHED' ||
-                  v === 'ARCHIVED'
-                ) {
-                  setStatusFilter(v);
-                } else {
-                  setStatusFilter('ALL');
-                }
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Tất cả trạng thái video</option>
-              <option value="PUBLISHED">Đã xuất bản</option>
-              <option value="DRAFT">Bản nháp</option>
-              <option value="PAUSED">Tạm dừng</option>
-              <option value="UNPUBLISHED">Đã gỡ xuất bản</option>
-              <option value="ARCHIVED">Đã lưu trữ</option>
-            </select>
+            <div className={ADMIN_FILTER_GROUP_CLASS}>
+              <select
+                value={statusFilter}
+                aria-label="Trạng thái"
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPage(1);
+                  if (
+                    v === 'DRAFT' ||
+                    v === 'PUBLISHED' ||
+                    v === 'PAUSED' ||
+                    v === 'UNPUBLISHED' ||
+                    v === 'ARCHIVED'
+                  ) {
+                    setStatusFilter(v);
+                  } else {
+                    setStatusFilter('ALL');
+                  }
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">Tất cả trạng thái video</option>
+                <option value="PUBLISHED">Đã xuất bản</option>
+                <option value="DRAFT">Bản nháp</option>
+                <option value="PAUSED">Tạm dừng</option>
+                <option value="UNPUBLISHED">Đã gỡ xuất bản</option>
+                <option value="ARCHIVED">Đã lưu trữ</option>
+              </select>
+            </div>
           </div>
         }
         footer={

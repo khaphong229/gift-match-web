@@ -28,11 +28,13 @@ import {
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
 import {
   ADMIN_FILTER_BAR_CLASS,
   ADMIN_FILTER_DATE_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_INPUT_CLASS,
   ADMIN_FILTER_SELECT_CLASS,
   ADMIN_TABLE_CLASS,
@@ -40,6 +42,7 @@ import {
   ADMIN_TABLE_TD_CLASS,
   ADMIN_TABLE_TH_CLASS,
   AdminDataCard,
+  AdminEnrichedUserCell,
   AdminTableScroll,
   AdminTableStateBox,
 } from './shared/AdminTableLayout';
@@ -77,51 +80,53 @@ const UserWalletsTabPanel = (props: {
     <AdminDataCard
       toolbar={
         <div className={ADMIN_FILTER_BAR_CLASS}>
-          <input
-            type="number"
-            min={1}
-            aria-label="Lọc theo mã người dùng"
-            value={props.walletUserId}
-            onChange={(e) => {
-              props.onUserIdChange(e.target.value);
-            }}
-            placeholder="Lọc theo mã người dùng"
-            className={ADMIN_FILTER_INPUT_CLASS}
-          />
+          <div className={ADMIN_FILTER_GROUP_CLASS}>
+            <input
+              type="number"
+              min={1}
+              aria-label="Lọc theo mã người dùng"
+              value={props.walletUserId}
+              onChange={(e) => {
+                props.onUserIdChange(e.target.value);
+              }}
+              placeholder="Lọc theo mã người dùng"
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
 
-          <input
-            type="number"
-            min={0}
-            aria-label="Số dư tối thiểu"
-            value={props.minBalance}
-            onChange={(e) => {
-              props.onMinBalanceChange(e.target.value);
-            }}
-            placeholder="Số dư tối thiểu"
-            className={ADMIN_FILTER_INPUT_CLASS}
-          />
+            <input
+              type="number"
+              min={0}
+              aria-label="Số dư tối thiểu"
+              value={props.minBalance}
+              onChange={(e) => {
+                props.onMinBalanceChange(e.target.value);
+              }}
+              placeholder="Số dư tối thiểu"
+              className={ADMIN_FILTER_INPUT_CLASS}
+            />
 
-          <select
-            aria-label="Số dư giảm dần"
-            value={props.walletSort}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (
-                v === 'coinBalance:desc' ||
-                v === 'coinBalance:asc' ||
-                v === 'updatedAt:desc' ||
-                v === 'totalEarned:desc'
-              ) {
-                props.onSortChange(v);
-              }
-            }}
-            className={ADMIN_FILTER_SELECT_CLASS}
-          >
-            <option value="coinBalance:desc">Số dư giảm dần</option>
-            <option value="coinBalance:asc">Số dư tăng dần</option>
-            <option value="totalEarned:desc">Tổng xu tích lũy cao nhất</option>
-            <option value="updatedAt:desc">Biến động gần nhất</option>
-          </select>
+            <select
+              aria-label="Số dư giảm dần"
+              value={props.walletSort}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (
+                  v === 'coinBalance:desc' ||
+                  v === 'coinBalance:asc' ||
+                  v === 'updatedAt:desc' ||
+                  v === 'totalEarned:desc'
+                ) {
+                  props.onSortChange(v);
+                }
+              }}
+              className={ADMIN_FILTER_SELECT_CLASS}
+            >
+              <option value="coinBalance:desc">Số dư giảm dần</option>
+              <option value="coinBalance:asc">Số dư tăng dần</option>
+              <option value="totalEarned:desc">Tổng xu tích lũy cao nhất</option>
+              <option value="updatedAt:desc">Biến động gần nhất</option>
+            </select>
+          </div>
         </div>
       }
       footer={
@@ -159,13 +164,14 @@ const UserWalletsTabPanel = (props: {
             <tbody className="divide-y divide-[#ECE6DA]">
               {props.wallets.map((w) => (
                 <tr key={w.userId} className="hover:bg-[#FCF9F2]/60">
-                  <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                    <div className="font-mono text-xs font-extrabold text-[#23272D]">
-                      #{w.userId}
-                    </div>
-                    <div className="text-[11px] text-[#7D828A]">
-                      {formatDateTimeVi(w.updatedAt)}
-                    </div>
+                  <td className={`${ADMIN_TABLE_TD_CLASS} min-w-48`}>
+                    <AdminEnrichedUserCell
+                      userId={w.userId}
+                      user={w.user}
+                      userFullName={w.userFullName}
+                      userEmail={w.userEmail}
+                      subText={formatDateTimeVi(w.updatedAt)}
+                    />
                   </td>
                   <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                     <CoinBadge amount={w.coinBalance} size="sm" />
@@ -253,115 +259,117 @@ const WalletLedgerTabPanel = (props: {
       <AdminDataCard
         toolbar={
           <div className={ADMIN_FILTER_BAR_CLASS}>
-            <input
-              type="number"
-              min={1}
-              aria-label="Lọc theo mã người dùng"
-              value={props.ledgerUserId}
-              onChange={(e) => {
-                props.onUserIdChange(e.target.value);
-              }}
-              placeholder="Lọc theo mã người dùng"
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+            <div className={ADMIN_FILTER_GROUP_CLASS}>
+              <input
+                type="number"
+                min={1}
+                aria-label="Lọc theo mã người dùng"
+                value={props.ledgerUserId}
+                onChange={(e) => {
+                  props.onUserIdChange(e.target.value);
+                }}
+                placeholder="Lọc theo mã người dùng"
+                className={ADMIN_FILTER_INPUT_CLASS}
+              />
 
-            <select
-              aria-label="Tất cả bút toán"
-              value={props.ledgerType}
-              onChange={(e) => {
-                const v = e.target.value;
-                props.onTypeChange(v === 'CREDIT' || v === 'DEBIT' ? v : 'ALL');
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Tất cả bút toán</option>
-              <option value="CREDIT">Cộng xu (+)</option>
-              <option value="DEBIT">Trừ xu (-)</option>
-            </select>
+              <select
+                aria-label="Tất cả bút toán"
+                value={props.ledgerType}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  props.onTypeChange(v === 'CREDIT' || v === 'DEBIT' ? v : 'ALL');
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">Tất cả bút toán</option>
+                <option value="CREDIT">Cộng xu (+)</option>
+                <option value="DEBIT">Trừ xu (-)</option>
+              </select>
 
-            <input
-              type="text"
-              aria-label="Mã lý do biến động..."
-              value={props.reasonCode}
-              onChange={(e) => {
-                props.onReasonCodeChange(e.target.value);
-              }}
-              placeholder="Mã lý do biến động..."
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+              <input
+                type="text"
+                aria-label="Mã lý do biến động..."
+                value={props.reasonCode}
+                onChange={(e) => {
+                  props.onReasonCodeChange(e.target.value);
+                }}
+                placeholder="Mã lý do biến động..."
+                className={ADMIN_FILTER_INPUT_CLASS}
+              />
 
-            <input
-              type="text"
-              aria-label="Loại tham chiếu"
-              value={props.refType}
-              onChange={(e) => {
-                props.onRefTypeChange(e.target.value);
-              }}
-              placeholder="Loại tham chiếu"
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+              <input
+                type="text"
+                aria-label="Loại tham chiếu"
+                value={props.refType}
+                onChange={(e) => {
+                  props.onRefTypeChange(e.target.value);
+                }}
+                placeholder="Loại tham chiếu"
+                className={ADMIN_FILTER_INPUT_CLASS}
+              />
 
-            <input
-              type="text"
-              aria-label="Mã tham chiếu"
-              value={props.refId}
-              onChange={(e) => {
-                props.onRefIdChange(e.target.value);
-              }}
-              placeholder="Mã tham chiếu"
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+              <input
+                type="text"
+                aria-label="Mã tham chiếu"
+                value={props.refId}
+                onChange={(e) => {
+                  props.onRefIdChange(e.target.value);
+                }}
+                placeholder="Mã tham chiếu"
+                className={ADMIN_FILTER_INPUT_CLASS}
+              />
 
-            <input
-              type="date"
-              aria-label="fromDate"
-              value={props.fromDate}
-              onChange={(e) => {
-                props.onFromDateChange(e.target.value);
-              }}
-              className={ADMIN_FILTER_DATE_CLASS}
-            />
+              <input
+                type="date"
+                aria-label="fromDate"
+                value={props.fromDate}
+                onChange={(e) => {
+                  props.onFromDateChange(e.target.value);
+                }}
+                className={ADMIN_FILTER_DATE_CLASS}
+              />
 
-            <input
-              type="date"
-              aria-label="toDate"
-              value={props.toDate}
-              onChange={(e) => {
-                props.onToDateChange(e.target.value);
-              }}
-              className={ADMIN_FILTER_DATE_CLASS}
-            />
+              <input
+                type="date"
+                aria-label="toDate"
+                value={props.toDate}
+                onChange={(e) => {
+                  props.onToDateChange(e.target.value);
+                }}
+                className={ADMIN_FILTER_DATE_CLASS}
+              />
 
-            <select
-              aria-label="Tạo mới nhất"
-              value={props.ledgerSort}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (
-                  v === 'createdAt:desc' ||
-                  v === 'createdAt:asc' ||
-                  v === 'amount:desc' ||
-                  v === 'amount:asc'
-                ) {
-                  props.onSortChange(v);
-                }
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="createdAt:desc">Tạo mới nhất</option>
-              <option value="createdAt:asc">Tạo cũ nhất</option>
-              <option value="amount:desc">Số tiền giảm dần</option>
-              <option value="amount:asc">Số tiền tăng dần</option>
-            </select>
+              <select
+                aria-label="Tạo mới nhất"
+                value={props.ledgerSort}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (
+                    v === 'createdAt:desc' ||
+                    v === 'createdAt:asc' ||
+                    v === 'amount:desc' ||
+                    v === 'amount:asc'
+                  ) {
+                    props.onSortChange(v);
+                  }
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="createdAt:desc">Tạo mới nhất</option>
+                <option value="createdAt:asc">Tạo cũ nhất</option>
+                <option value="amount:desc">Số tiền giảm dần</option>
+                <option value="amount:asc">Số tiền tăng dần</option>
+              </select>
 
-            <Button
-              variant="primary"
-              size="sm"
-              className="h-10 w-full shrink-0 sm:w-auto"
-              onClick={props.onApplyFilter}
-            >
-              Lọc
-            </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                className="h-10 w-full shrink-0 sm:w-auto"
+                onClick={props.onApplyFilter}
+              >
+                Lọc
+              </Button>
+            </div>
           </div>
         }
         footer={
@@ -405,10 +413,13 @@ const WalletLedgerTabPanel = (props: {
                         {formatDateTimeVi(row.createdAt)}
                       </div>
                     </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
-                    >
-                      #{row.userId}
+                    <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44`}>
+                      <AdminEnrichedUserCell
+                        userId={row.userId}
+                        user={row.user}
+                        userFullName={row.userFullName}
+                        userEmail={row.userEmail}
+                      />
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                       <Badge variant={row.type === 'CREDIT' ? 'success' : 'error'}>
@@ -420,7 +431,9 @@ const WalletLedgerTabPanel = (props: {
                         row.type === 'CREDIT' ? 'text-[#15803D]' : 'text-[#C83E3B]'
                       }`}
                     >
-                      {row.type === 'CREDIT' ? `+${row.amount}` : `-${row.amount}`}
+                      {row.type === 'CREDIT'
+                        ? `+${Math.abs(row.amount)}`
+                        : `-${Math.abs(row.amount)}`}
                     </td>
                     <td
                       className={`${ADMIN_TABLE_TD_CLASS} text-right font-mono text-xs font-bold whitespace-nowrap text-[#23272D] tabular-nums`}
@@ -459,15 +472,21 @@ export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | '
 
   const [walletPage, setWalletPage] = useState(1);
   const [walletUserId, setWalletUserId] = useState('');
+  const debouncedWalletUserId = useDebouncedValue(walletUserId, 300);
   const [minBalance, setMinBalance] = useState('');
+  const debouncedMinBalance = useDebouncedValue(minBalance, 300);
   const [walletSort, setWalletSort] = useState<AdminUserWalletsSortOption>('coinBalance:desc');
 
   const [ledgerPage, setLedgerPage] = useState(1);
   const [ledgerUserId, setLedgerUserId] = useState('');
+  const debouncedLedgerUserId = useDebouncedValue(ledgerUserId, 300);
   const [ledgerType, setLedgerType] = useState<'ALL' | 'CREDIT' | 'DEBIT'>('ALL');
   const [reasonCode, setReasonCode] = useState('');
+  const debouncedReasonCode = useDebouncedValue(reasonCode, 300);
   const [refType, setRefType] = useState('');
+  const debouncedRefType = useDebouncedValue(refType, 300);
   const [refId, setRefId] = useState('');
+  const debouncedRefId = useDebouncedValue(refId, 300);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [ledgerSort, setLedgerSort] =
@@ -475,8 +494,8 @@ export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | '
 
   useEffect(() => {
     if (tab === 'wallets') {
-      const uid = parseOptionalFormInt(walletUserId);
-      const minB = parseOptionalFormInt(minBalance);
+      const uid = parseOptionalFormInt(debouncedWalletUserId);
+      const minB = parseOptionalFormInt(debouncedMinBalance);
       void dispatch(
         fetchAdminUserWallets({
           page: walletPage,
@@ -489,27 +508,37 @@ export const AdminUserWalletsAndLedgerView = (props: { initialTab: 'wallets' | '
       return;
     }
 
-    const uid = parseOptionalFormInt(ledgerUserId);
+    const uid = parseOptionalFormInt(debouncedLedgerUserId);
     void dispatch(
       fetchAdminWalletLedger({
         page: ledgerPage,
         limit: 20,
         userId: uid !== undefined && uid > 0 ? uid : undefined,
         type: ledgerType === 'ALL' ? undefined : ledgerType,
+        reasonCode: trimToUndefined(debouncedReasonCode),
+        refType: trimToUndefined(debouncedRefType),
+        refId: trimToUndefined(debouncedRefId),
+        from: trimToUndefined(fromDate),
+        to: trimToUndefined(toDate),
         sort: ledgerSort,
       }),
     );
   }, [
+    debouncedLedgerUserId,
+    debouncedMinBalance,
+    debouncedReasonCode,
+    debouncedRefId,
+    debouncedRefType,
+    debouncedWalletUserId,
     dispatch,
+    fromDate,
     ledgerPage,
     ledgerSort,
     ledgerType,
-    ledgerUserId,
-    minBalance,
     tab,
+    toDate,
     walletPage,
     walletSort,
-    walletUserId,
   ]);
 
   const applyLedgerFilter = () => {

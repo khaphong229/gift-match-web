@@ -15,14 +15,18 @@ import {
   approveAdminWithdrawal,
   clearAdminLastReviewedWithdrawal,
   clearAdminListErrors,
+  clearAdminManualTransferInfo,
   clearAdminModuleErrors,
   clearSelectedAdminWithdrawal,
+  confirmAdminManualWithdrawalTransfer,
   fetchAdminWithdrawalDetail,
+  fetchAdminWithdrawalManualTransferInfo,
   fetchAdminWithdrawals,
   rejectAdminWithdrawal,
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type {
   AdminApproveWithdrawalInput,
+  AdminConfirmManualTransferInput,
   AdminRejectWithdrawalInput,
   AdminWithdrawalItemDto,
 } from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
@@ -32,9 +36,12 @@ import {
 } from '@/features/admin-billing/utils/adminFormParsers';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type { WithdrawalStatus } from '@/features/wallet/types/withdrawal.types';
+import { resolveEffectiveWithdrawalPayoutMethod } from '@/features/wallet/utils/withdrawalTimelineVi';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
+import { AdminManualTransferModal } from './AdminManualTransferModal';
 import {
   AdminApproveWithdrawalModal,
   AdminRejectWithdrawalModal,
@@ -44,6 +51,7 @@ import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
 import {
   ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_WRAP_CLASS,
@@ -53,6 +61,7 @@ import {
   ADMIN_TABLE_TD_CLASS,
   ADMIN_TABLE_TH_CLASS,
   AdminDataCard,
+  AdminEnrichedUserCell,
   AdminTableScroll,
   AdminTableStateBox,
 } from './shared/AdminTableLayout';
@@ -99,6 +108,170 @@ const parseWithdrawalStatusFilter = (raw: string): 'ALL' | WithdrawalStatus => {
 };
 
 /**
+ * Resolves the effective payout method and display badge label for an Admin withdrawal row.
+ *
+ * @param item - Withdrawal order DTO.
+ * @param autoLabel - Localized auto payOS label.
+ * @param manualLabel - Localized manual transfer label.
+ * @returns Resolved payout method and optional display badge text.
+ */
+const resolveRowPayoutMethodBadge = (
+  item: AdminWithdrawalItemDto,
+  autoLabel: string,
+  manualLabel: string,
+) => {
+  const effectiveMethod = resolveEffectiveWithdrawalPayoutMethod({
+    payoutMethod: item.payoutMethod,
+    provider: item.payoutTransaction?.provider,
+    timeline: item.timeline,
+  });
+  let badgeLabel: string | null = item.payoutMethodLabel ?? null;
+  if (!badgeLabel && effectiveMethod === 'MANUAL') {
+    badgeLabel = manualLabel;
+  } else if (!badgeLabel && effectiveMethod === 'AUTO') {
+    badgeLabel = autoLabel;
+  }
+  return { effectiveMethod, badgeLabel };
+};
+
+const MANUAL_TRANSFER_ELIGIBLE_STATUSES = new Set<WithdrawalStatus>([
+  'PENDING',
+  'APPROVED',
+  'PROCESSING_PAYOUT',
+]);
+
+/**
+ * Extracts derived display strings and capability flags for an Admin withdrawal table row.
+ *
+ * @param item - Withdrawal order DTO.
+ * @returns Derived bank label, masked account, transfer reference, and eligibility flag.
+ */
+const resolveWithdrawalRowDisplay = (item: AdminWithdrawalItemDto) => {
+  const snap = item.bankAccountSnapshot;
+  return {
+    canManualTransfer: MANUAL_TRANSFER_ELIGIBLE_STATUSES.has(item.status),
+    transferRef: item.payoutTransaction?.bankTransferReference ?? item.bankTransferReference,
+    bankLabel: snap?.bankName ?? snap?.bankBIN ?? snap?.bankBin ?? '—',
+    maskedAccount: snap?.maskedAccount ?? '—',
+  };
+};
+
+/**
+ * Renders a single Admin withdrawal review table row with enriched user identity,
+ * payout method badge, and action buttons (View, Manual Transfer, Approve, Reject).
+ *
+ * @param props - Withdrawal item, status label formatter, and row action handlers.
+ * @returns Standardized withdrawal table row.
+ */
+const AdminWithdrawalTableRow = (props: {
+  item: AdminWithdrawalItemDto;
+  statusLabel: string;
+  onViewDetail: (id: string) => void;
+  onOpenManualTransfer: (order: AdminWithdrawalItemDto) => void;
+  onOpenApprove: (order: AdminWithdrawalItemDto) => void;
+  onOpenReject: (order: AdminWithdrawalItemDto) => void;
+}) => {
+  const payoutBadge = resolveRowPayoutMethodBadge(props.item, 'Tự động (payOS)', 'Thủ công');
+  const display = resolveWithdrawalRowDisplay(props.item);
+
+  return (
+    <tr className="hover:bg-[#FCF9F2]/60">
+      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
+        <div className="font-mono text-xs font-extrabold text-[#23272D]">
+          {props.item.withdrawalId}
+        </div>
+        <div className="text-[11px] text-[#7D828A]">{formatDateTimeVi(props.item.createdAt)}</div>
+      </td>
+      <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44`}>
+        <AdminEnrichedUserCell
+          userId={props.item.userId}
+          user={props.item.user}
+          userFullName={props.item.userFullName}
+          userEmail={props.item.userEmail}
+        />
+      </td>
+      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <CoinBadge amount={props.item.coinAmount} size="sm" />
+          {props.item.coinLocked && <Badge variant="warning">Đang khóa xu</Badge>}
+          {props.item.status === 'FAILED' && !props.item.coinLocked && (
+            <Badge variant="success">Đã hoàn xu</Badge>
+          )}
+        </div>
+      </td>
+      <td
+        className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B] tabular-nums`}
+      >
+        {formatCurrencyVnd(props.item.netVnd)}
+      </td>
+      <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
+        <div className="font-bold text-[#23272D]">{display.bankLabel}</div>
+        <div className="font-mono text-[11px] text-[#7D828A]">{display.maskedAccount}</div>
+      </td>
+      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
+        <div className="flex flex-wrap items-center gap-1">
+          <Badge variant={resolveWithdrawalBadge(props.item.status)}>{props.statusLabel}</Badge>
+          {payoutBadge.badgeLabel && (
+            <Badge variant={payoutBadge.effectiveMethod === 'MANUAL' ? 'primary' : 'neutral'}>
+              {payoutBadge.badgeLabel}
+            </Badge>
+          )}
+        </div>
+        {display.transferRef && (
+          <div className="mt-1 font-mono text-[10px] text-[#7D828A]">
+            Mã TC: {display.transferRef}
+          </div>
+        )}
+      </td>
+      <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`} aria-label="Thao tác">
+        <div className="flex flex-nowrap items-center justify-end gap-1.5">
+          <IconButton
+            icon="eye"
+            variant="neutral"
+            label="Chi tiết"
+            onClick={() => {
+              props.onViewDetail(props.item.id);
+            }}
+          />
+
+          {display.canManualTransfer && (
+            <IconButton
+              icon="wallet"
+              variant="primary"
+              label="Chuyển tiền thủ công"
+              onClick={() => {
+                props.onOpenManualTransfer(props.item);
+              }}
+            />
+          )}
+
+          {props.item.status === 'PENDING' && (
+            <>
+              <IconButton
+                icon="check"
+                variant="success"
+                label="Duyệt chi"
+                onClick={() => {
+                  props.onOpenApprove(props.item);
+                }}
+              />
+              <IconButton
+                icon="x"
+                variant="danger"
+                label="Từ chối"
+                onClick={() => {
+                  props.onOpenReject(props.item);
+                }}
+              />
+            </>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+};
+
+/**
  * Renders the Admin Withdrawal Review Queue screen (`/admin/withdrawals`).
  *
  * @returns Withdrawal orders table and review modals.
@@ -110,23 +283,29 @@ export const AdminWithdrawalsReviewView = () => {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [userIdInput, setUserIdInput] = useState('');
+  const debouncedUserIdInput = useDebouncedValue(userIdInput, 300);
   const [statusFilter, setStatusFilter] = useState<'ALL' | WithdrawalStatus>('ALL');
 
   const [approvingOrder, setApprovingOrder] = useState<AdminWithdrawalItemDto | null>(null);
   const [rejectingOrder, setRejectingOrder] = useState<AdminWithdrawalItemDto | null>(null);
+  const [manualTransferOrder, setManualTransferOrder] = useState<AdminWithdrawalItemDto | null>(
+    null,
+  );
 
   useEffect(() => {
-    const uid = parseOptionalFormInt(userIdInput);
+    const uid = parseOptionalFormInt(debouncedUserIdInput);
     void dispatch(
       fetchAdminWithdrawals({
         page,
         limit: 20,
         status: statusFilter === 'ALL' ? undefined : statusFilter,
         userId: uid !== undefined && uid > 0 ? uid : undefined,
+        search: trimToUndefined(debouncedSearch),
       }),
     );
-  }, [dispatch, page, statusFilter, userIdInput]);
+  }, [debouncedSearch, debouncedUserIdInput, dispatch, page, statusFilter]);
 
   const handleConfirmApprove = async (input: AdminApproveWithdrawalInput) => {
     const res = await dispatch(approveAdminWithdrawal(input));
@@ -139,6 +318,21 @@ export const AdminWithdrawalsReviewView = () => {
     const res = await dispatch(rejectAdminWithdrawal(input));
     if (res.meta.requestStatus === 'fulfilled') {
       setRejectingOrder(null);
+    }
+  };
+
+  const handleOpenManualTransfer = (order: AdminWithdrawalItemDto) => {
+    dispatch(clearAdminModuleErrors());
+    dispatch(clearAdminManualTransferInfo());
+    setManualTransferOrder(order);
+    void dispatch(fetchAdminWithdrawalManualTransferInfo(order.id));
+  };
+
+  const handleConfirmManualTransfer = async (input: AdminConfirmManualTransferInput) => {
+    const res = await dispatch(confirmAdminManualWithdrawalTransfer(input));
+    if (res.meta.requestStatus === 'fulfilled') {
+      setManualTransferOrder(null);
+      dispatch(clearAdminManualTransferInfo());
     }
   };
 
@@ -185,6 +379,7 @@ export const AdminWithdrawalsReviewView = () => {
                 placeholder="Tìm theo mã đơn rút, mã báo giá hoặc tài khoản..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
+                  setPage(1);
                   setSearch(e.target.value);
                 }}
                 onSubmit={() => {
@@ -203,37 +398,39 @@ export const AdminWithdrawalsReviewView = () => {
               />
             </div>
 
-            <input
-              type="number"
-              min={1}
-              aria-label="Lọc theo mã người dùng"
-              value={userIdInput}
-              onChange={(e) => {
-                setPage(1);
-                setUserIdInput(e.target.value);
-              }}
-              placeholder="Lọc theo mã người dùng"
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+            <div className={ADMIN_FILTER_GROUP_CLASS}>
+              <input
+                type="number"
+                min={1}
+                aria-label="Lọc theo mã người dùng"
+                value={userIdInput}
+                onChange={(e) => {
+                  setPage(1);
+                  setUserIdInput(e.target.value);
+                }}
+                placeholder="Lọc theo mã người dùng"
+                className={`${ADMIN_FILTER_INPUT_CLASS} sm:min-w-[180px]`}
+              />
 
-            <select
-              aria-label="Mọi trạng thái đơn rút"
-              value={statusFilter}
-              onChange={(e) => {
-                setPage(1);
-                setStatusFilter(parseWithdrawalStatusFilter(e.target.value));
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Mọi trạng thái đơn rút</option>
-              <option value="PENDING">Chờ duyệt</option>
-              <option value="PROCESSING_PAYOUT">Đang chi trả</option>
-              <option value="PAID">Đã chi trả</option>
-              <option value="REJECTED">Đã từ chối</option>
-              <option value="AUTO_REJECTED">Tự động từ chối</option>
-              <option value="FAILED">Thất bại</option>
-              <option value="CANCELLED">Đã hủy</option>
-            </select>
+              <select
+                aria-label="Mọi trạng thái đơn rút"
+                value={statusFilter}
+                onChange={(e) => {
+                  setPage(1);
+                  setStatusFilter(parseWithdrawalStatusFilter(e.target.value));
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">Mọi trạng thái đơn rút</option>
+                <option value="PENDING">Chờ duyệt</option>
+                <option value="PROCESSING_PAYOUT">Đang chi trả</option>
+                <option value="PAID">Đã chi trả</option>
+                <option value="REJECTED">Đã từ chối</option>
+                <option value="AUTO_REJECTED">Tự động từ chối</option>
+                <option value="FAILED">Thất bại</option>
+                <option value="CANCELLED">Đã hủy</option>
+              </select>
+            </div>
           </div>
         }
         footer={
@@ -273,94 +470,23 @@ export const AdminWithdrawalsReviewView = () => {
               </thead>
               <tbody className="divide-y divide-[#ECE6DA]">
                 {wdState.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#FCF9F2]/60">
-                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-extrabold text-[#23272D]">
-                        {item.withdrawalId}
-                      </div>
-                      <div className="text-[11px] text-[#7D828A]">
-                        {formatDateTimeVi(item.createdAt)}
-                      </div>
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
-                    >
-                      #{item.userId}
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <CoinBadge amount={item.coinAmount} size="sm" />
-                        {item.coinLocked && <Badge variant="warning">Đang khóa xu</Badge>}
-                        {item.status === 'FAILED' && !item.coinLocked && (
-                          <Badge variant="success">Đã hoàn xu</Badge>
-                        )}
-                      </div>
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B] tabular-nums`}
-                    >
-                      {formatCurrencyVnd(item.netVnd)}
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
-                      <div className="font-bold text-[#23272D]">
-                        {item.bankAccountSnapshot?.bankName ??
-                          item.bankAccountSnapshot?.bankBIN ??
-                          item.bankAccountSnapshot?.bankBin ??
-                          '—'}
-                      </div>
-                      <div className="font-mono text-[11px] text-[#7D828A]">
-                        {item.bankAccountSnapshot?.maskedAccount ?? '—'}
-                      </div>
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <Badge variant={resolveWithdrawalBadge(item.status)}>
-                        {labels.formatWithdrawalStatus(item.status)}
-                      </Badge>
-                      {item.payoutTransaction?.bankTransferReference && (
-                        <div className="mt-1 font-mono text-[10px] text-[#7D828A]">
-                          Mã TC: {item.payoutTransaction.bankTransferReference}
-                        </div>
-                      )}
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
-                      aria-label="Thao tác"
-                    >
-                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
-                        <IconButton
-                          icon="eye"
-                          variant="neutral"
-                          label="Chi tiết"
-                          onClick={() => {
-                            void dispatch(fetchAdminWithdrawalDetail(item.id));
-                          }}
-                        />
-
-                        {item.status === 'PENDING' && (
-                          <>
-                            <IconButton
-                              icon="check"
-                              variant="success"
-                              label="Duyệt chi"
-                              onClick={() => {
-                                dispatch(clearAdminModuleErrors());
-                                setApprovingOrder(item);
-                              }}
-                            />
-                            <IconButton
-                              icon="x"
-                              variant="danger"
-                              label="Từ chối"
-                              onClick={() => {
-                                dispatch(clearAdminModuleErrors());
-                                setRejectingOrder(item);
-                              }}
-                            />
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+                  <AdminWithdrawalTableRow
+                    key={item.id}
+                    item={item}
+                    statusLabel={labels.formatWithdrawalStatus(item.status)}
+                    onViewDetail={(id) => {
+                      void dispatch(fetchAdminWithdrawalDetail(id));
+                    }}
+                    onOpenManualTransfer={handleOpenManualTransfer}
+                    onOpenApprove={(order) => {
+                      dispatch(clearAdminModuleErrors());
+                      setApprovingOrder(order);
+                    }}
+                    onOpenReject={(order) => {
+                      dispatch(clearAdminModuleErrors());
+                      setRejectingOrder(order);
+                    }}
+                  />
                 ))}
               </tbody>
             </table>
@@ -398,6 +524,31 @@ export const AdminWithdrawalsReviewView = () => {
           void handleConfirmReject(input);
         }}
       />
+
+      {manualTransferOrder && (
+        <AdminManualTransferModal
+          key={manualTransferOrder.id}
+          order={manualTransferOrder}
+          manualInfo={wdState.manualTransferInfo}
+          isLoadingInfo={wdState.manualTransferInfoStatus === 'loading'}
+          infoError={wdState.manualTransferInfoError}
+          isSubmitting={wdState.reviewStatus === 'loading'}
+          submitError={wdState.reviewError}
+          onClose={() => {
+            setManualTransferOrder(null);
+            dispatch(clearAdminManualTransferInfo());
+          }}
+          onRetryLoadInfo={(withdrawalId) => {
+            void dispatch(fetchAdminWithdrawalManualTransferInfo(withdrawalId));
+          }}
+          onDismissError={() => {
+            dispatch(clearAdminModuleErrors());
+          }}
+          onConfirmManualTransfer={(input) => {
+            void handleConfirmManualTransfer(input);
+          }}
+        />
+      )}
 
       <AdminWithdrawalDetailModal
         order={wdState.selectedDetail}

@@ -715,5 +715,82 @@ describe('adminBillingService HTTP client', () => {
       );
       expect(res.deletionMode).toBe('HARD_DELETED');
     });
+
+    it('loads manual transfer VietQR info and uploads mandatory bill image on confirmation', async () => {
+      const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+        data: {
+          withdrawalId: 'wd-manual-1',
+          userId: 2,
+          user: { fullName: 'Phúc Mai', email: 'phuc@example.com' },
+          userFullName: 'Phúc Mai',
+          userEmail: 'phuc@example.com',
+          status: 'PENDING',
+          statusLabel: 'Chờ duyệt',
+          version: 1,
+          coinAmount: 100_000,
+          grossVnd: 100_000,
+          feeVnd: 0,
+          netVnd: 100_000,
+          bankBIN: '970422',
+          bankCode: 'MB',
+          bankName: 'Ngân hàng TMCP Quân Đội',
+          accountNumber: '09876547777',
+          maskedAccount: '****7777',
+          accountName: 'MAI DINH PHUC',
+          transferContent: 'GM WDMANUAL1',
+          suggestedBankTransferReference: 'MANUAL-WDMANUAL1',
+          vietQrImageUrl:
+            'https://img.vietqr.io/image/970422-09876547777-compact2.png?amount=100000',
+          payoutMethod: 'MANUAL',
+          payoutMethodLabel: 'Thủ công',
+        },
+      });
+      const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
+        data: {
+          id: 'wd-manual-1',
+          withdrawalId: 'wd-manual-1',
+          userId: 2,
+          userFullName: 'Phúc Mai',
+          userEmail: 'phuc@example.com',
+          status: 'PAID',
+          payoutMethod: 'MANUAL',
+          payoutMethodLabel: 'Thủ công',
+          billImageUrl: 'https://res.cloudinary.com/demo/image/upload/v1765000000/bill.png',
+          coinAmount: 100_000,
+          netVnd: 100_000,
+          createdAt: '2026-12-05T05:00:00.000Z',
+          updatedAt: '2026-12-05T05:10:00.000Z',
+        },
+      });
+
+      const info = await adminBillingService.getWithdrawalManualTransferInfo('wd-manual-1');
+      const billFile = new File(['png-bytes'], 'bill.png', { type: 'image/png' });
+      const confirmed = await adminBillingService.confirmManualWithdrawalTransfer({
+        id: 'wd-manual-1',
+        file: billFile,
+        bankTransferReference: 'MB-FT001',
+        note: 'Đã chuyển thủ công',
+        expectedVersion: 1,
+      });
+
+      expect(getSpy).toHaveBeenCalledWith('/admin/withdrawals/wd-manual-1/manual-transfer-info');
+      expect(postSpy.mock.calls[0]?.[0]).toBe(
+        '/admin/withdrawals/wd-manual-1/manual-transfer/confirm',
+      );
+      expect(postSpy.mock.calls[0]?.[1]).toBeInstanceOf(FormData);
+      expect({
+        qrUrl: info.vietQrImageUrl,
+        accountNumber: info.accountNumber,
+        userName: info.userFullName,
+        payoutMethod: confirmed.payoutMethod,
+        billImageUrl: confirmed.billImageUrl,
+      }).toStrictEqual({
+        qrUrl: 'https://img.vietqr.io/image/970422-09876547777-compact2.png?amount=100000',
+        accountNumber: '09876547777',
+        userName: 'Phúc Mai',
+        payoutMethod: 'MANUAL',
+        billImageUrl: 'https://res.cloudinary.com/demo/image/upload/v1765000000/bill.png',
+      });
+    });
   });
 });

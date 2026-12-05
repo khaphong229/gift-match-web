@@ -6,7 +6,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Badge, Button, EmptyState, IconButton, Modal, SearchInput, Toast } from '@/components/ui';
+import { Badge, EmptyState, IconButton, Modal, SearchInput, Toast } from '@/components/ui';
 import {
   clearAdminListErrors,
   clearSelectedAdminPayment,
@@ -21,14 +21,15 @@ import type {
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
-import { parseOptionalFormInt, trimToUndefined } from '../utils/adminFormParsers';
+import { trimToUndefined } from '../utils/adminFormParsers';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
 import {
   ADMIN_FILTER_BAR_CLASS,
   ADMIN_FILTER_DATE_CLASS,
-  ADMIN_FILTER_INPUT_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_SEARCH_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_WRAP_CLASS,
   ADMIN_FILTER_SELECT_CLASS,
@@ -37,8 +38,10 @@ import {
   ADMIN_TABLE_TD_CLASS,
   ADMIN_TABLE_TH_CLASS,
   AdminDataCard,
+  AdminEnrichedUserCell,
   AdminTableScroll,
   AdminTableStateBox,
+  formatAdminUserLabel,
 } from './shared/AdminTableLayout';
 
 /**
@@ -73,44 +76,51 @@ export const AdminPaymentsReadOnlyView = () => {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [userIdInput, setUserIdInput] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [statusFilter, setStatusFilter] = useState<'ALL' | AdminPaymentStatusFilter>('ALL');
   const [txTypeFilter, setTxTypeFilter] = useState<'ALL' | 'INITIAL' | 'RENEWAL'>('ALL');
   const [methodFilter, setMethodFilter] = useState<'ALL' | 'BANK_TRANSFER' | 'DIRECT_DEBIT'>('ALL');
-  const [planCode, setPlanCode] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [sort, setSort] = useState<AdminPaymentSortOption>('createdAt:desc');
 
-  const buildQuery = (targetPage = page): AdminPaymentsQueryParams => {
-    const parsedUser = parseOptionalFormInt(userIdInput);
-    return {
-      page: targetPage,
-      limit: 20,
-      search: trimToUndefined(search),
-      userId: parsedUser && parsedUser > 0 ? parsedUser : undefined,
-      status: statusFilter === 'ALL' ? undefined : statusFilter,
-      transactionType: txTypeFilter === 'ALL' ? undefined : txTypeFilter,
-      paymentMethod: methodFilter === 'ALL' ? undefined : methodFilter,
-      planCode: trimToUndefined(planCode),
-      from: trimToUndefined(fromDate),
-      to: trimToUndefined(toDate),
-      sort,
-    };
-  };
+  const buildQuery = (targetPage = page): AdminPaymentsQueryParams => ({
+    page: targetPage,
+    limit: 20,
+    search: trimToUndefined(search),
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+    transactionType: txTypeFilter === 'ALL' ? undefined : txTypeFilter,
+    paymentMethod: methodFilter === 'ALL' ? undefined : methodFilter,
+    from: trimToUndefined(fromDate),
+    to: trimToUndefined(toDate),
+    sort,
+  });
 
   useEffect(() => {
     void dispatch(
       fetchAdminPayments({
         page,
         limit: 20,
+        search: trimToUndefined(debouncedSearch),
         status: statusFilter === 'ALL' ? undefined : statusFilter,
         transactionType: txTypeFilter === 'ALL' ? undefined : txTypeFilter,
         paymentMethod: methodFilter === 'ALL' ? undefined : methodFilter,
+        from: trimToUndefined(fromDate),
+        to: trimToUndefined(toDate),
         sort,
       }),
     );
-  }, [dispatch, methodFilter, page, sort, statusFilter, txTypeFilter]);
+  }, [
+    debouncedSearch,
+    dispatch,
+    fromDate,
+    methodFilter,
+    page,
+    sort,
+    statusFilter,
+    toDate,
+    txTypeFilter,
+  ]);
 
   const detail = paymentsState.selectedDetail;
 
@@ -136,9 +146,10 @@ export const AdminPaymentsReadOnlyView = () => {
             <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
               <SearchInput
                 value={search}
-                placeholder="Tìm theo mã đơn, mã thanh toán hoặc mã giao dịch đối tác..."
+                placeholder="Tìm mã đơn, mã gói cước, mã/tên/email người dùng hoặc mã GD..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
+                  setPage(1);
                   setSearch(e.target.value);
                 }}
                 onSubmit={() => {
@@ -148,135 +159,107 @@ export const AdminPaymentsReadOnlyView = () => {
               />
             </div>
 
-            <input
-              type="number"
-              min={1}
-              value={userIdInput}
-              onChange={(e) => {
-                setUserIdInput(e.target.value);
-              }}
-              placeholder="Lọc theo mã người dùng"
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+            <div className={ADMIN_FILTER_GROUP_CLASS}>
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPage(1);
+                  if (
+                    v === 'PENDING' ||
+                    v === 'PAID' ||
+                    v === 'FAILED' ||
+                    v === 'EXPIRED' ||
+                    v === 'CANCELLED'
+                  ) {
+                    setStatusFilter(v);
+                  } else {
+                    setStatusFilter('ALL');
+                  }
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">Mọi trạng thái thanh toán</option>
+                <option value="PAID">Đã thanh toán</option>
+                <option value="PENDING">Chờ xử lý</option>
+                <option value="FAILED">Thất bại</option>
+                <option value="EXPIRED">Hết hạn</option>
+                <option value="CANCELLED">Đã hủy</option>
+              </select>
 
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                const v = e.target.value;
-                setPage(1);
-                if (
-                  v === 'PENDING' ||
-                  v === 'PAID' ||
-                  v === 'FAILED' ||
-                  v === 'EXPIRED' ||
-                  v === 'CANCELLED'
-                ) {
-                  setStatusFilter(v);
-                } else {
-                  setStatusFilter('ALL');
-                }
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Mọi trạng thái thanh toán</option>
-              <option value="PAID">Đã thanh toán</option>
-              <option value="PENDING">Chờ xử lý</option>
-              <option value="FAILED">Thất bại</option>
-              <option value="EXPIRED">Hết hạn</option>
-              <option value="CANCELLED">Đã hủy</option>
-            </select>
+              <select
+                value={txTypeFilter}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPage(1);
+                  setTxTypeFilter(v === 'INITIAL' || v === 'RENEWAL' ? v : 'ALL');
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">Mọi loại giao dịch</option>
+                <option value="INITIAL">Đăng ký mới</option>
+                <option value="RENEWAL">Gia hạn tự động</option>
+              </select>
 
-            <select
-              value={txTypeFilter}
-              onChange={(e) => {
-                const v = e.target.value;
-                setPage(1);
-                setTxTypeFilter(v === 'INITIAL' || v === 'RENEWAL' ? v : 'ALL');
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Mọi loại giao dịch</option>
-              <option value="INITIAL">Đăng ký mới</option>
-              <option value="RENEWAL">Gia hạn tự động</option>
-            </select>
+              <select
+                value={methodFilter}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPage(1);
+                  setMethodFilter(v === 'BANK_TRANSFER' || v === 'DIRECT_DEBIT' ? v : 'ALL');
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">Mọi phương thức</option>
+                <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
+                <option value="DIRECT_DEBIT">Trích nợ tự động</option>
+              </select>
 
-            <select
-              value={methodFilter}
-              onChange={(e) => {
-                const v = e.target.value;
-                setPage(1);
-                setMethodFilter(v === 'BANK_TRANSFER' || v === 'DIRECT_DEBIT' ? v : 'ALL');
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Mọi phương thức</option>
-              <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
-              <option value="DIRECT_DEBIT">Trích nợ tự động</option>
-            </select>
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => {
+                  setPage(1);
+                  setFromDate(e.target.value);
+                }}
+                className={ADMIN_FILTER_DATE_CLASS}
+              />
 
-            <input
-              type="text"
-              value={planCode}
-              onChange={(e) => {
-                setPlanCode(e.target.value);
-              }}
-              placeholder="Mã gói cước..."
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => {
+                  setPage(1);
+                  setToDate(e.target.value);
+                }}
+                className={ADMIN_FILTER_DATE_CLASS}
+              />
 
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-              }}
-              className={ADMIN_FILTER_DATE_CLASS}
-            />
-
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-              }}
-              className={ADMIN_FILTER_DATE_CLASS}
-            />
-
-            <select
-              value={sort}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (
-                  v === 'createdAt:desc' ||
-                  v === 'createdAt:asc' ||
-                  v === 'paidAt:desc' ||
-                  v === 'paidAt:asc' ||
-                  v === 'amount:desc' ||
-                  v === 'amount:asc'
-                ) {
-                  setSort(v);
-                }
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="createdAt:desc">Tạo mới nhất</option>
-              <option value="createdAt:asc">Tạo cũ nhất</option>
-              <option value="paidAt:desc">Thanh toán gần nhất</option>
-              <option value="amount:desc">Số tiền giảm dần</option>
-              <option value="amount:asc">Số tiền tăng dần</option>
-            </select>
-
-            <Button
-              variant="primary"
-              size="sm"
-              className="h-10 w-full shrink-0 sm:w-auto"
-              onClick={() => {
-                setPage(1);
-                void dispatch(fetchAdminPayments(buildQuery(1)));
-              }}
-            >
-              Lọc
-            </Button>
+              <select
+                value={sort}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (
+                    v === 'createdAt:desc' ||
+                    v === 'createdAt:asc' ||
+                    v === 'paidAt:desc' ||
+                    v === 'paidAt:asc' ||
+                    v === 'amount:desc' ||
+                    v === 'amount:asc'
+                  ) {
+                    setPage(1);
+                    setSort(v);
+                  }
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="createdAt:desc">Tạo mới nhất</option>
+                <option value="createdAt:asc">Tạo cũ nhất</option>
+                <option value="paidAt:desc">Thanh toán gần nhất</option>
+                <option value="amount:desc">Số tiền giảm dần</option>
+                <option value="amount:asc">Số tiền tăng dần</option>
+              </select>
+            </div>
           </div>
         }
         footer={
@@ -325,10 +308,13 @@ export const AdminPaymentsReadOnlyView = () => {
                         {formatDateTimeVi(item.createdAt)}
                       </div>
                     </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
-                    >
-                      #{item.userId}
+                    <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44`}>
+                      <AdminEnrichedUserCell
+                        userId={item.userId}
+                        user={item.user}
+                        userFullName={item.userFullName}
+                        userEmail={item.userEmail}
+                      />
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                       <div className="text-xs font-extrabold text-[#23272D]">{item.planCode}</div>
@@ -385,14 +371,21 @@ export const AdminPaymentsReadOnlyView = () => {
           dispatch(clearSelectedAdminPayment());
         }}
         title="Chi tiết đối soát thanh toán gói"
-        subtitle={detail ? `${detail.orderCode} · #${detail.paymentId}` : ''}
+        subtitle={detail ? `${detail.orderCode} · ${formatAdminUserLabel(detail)}` : ''}
       >
         {detail && (
           <div className="flex flex-col gap-4 text-xs">
             <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-3">
               <div>
                 <p className="font-semibold text-[#7D828A]">Người dùng</p>
-                <p className="mt-0.5 font-mono font-extrabold text-[#23272D]">#{detail.userId}</p>
+                <div className="mt-1">
+                  <AdminEnrichedUserCell
+                    userId={detail.userId}
+                    user={detail.user}
+                    userFullName={detail.userFullName}
+                    userEmail={detail.userEmail}
+                  />
+                </div>
               </div>
               <div>
                 <p className="font-semibold text-[#7D828A]">Số tiền</p>

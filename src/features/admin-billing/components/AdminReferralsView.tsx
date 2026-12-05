@@ -11,22 +11,20 @@ import {
   clearAdminListErrors,
   fetchAdminReferrals,
 } from '@/features/admin-billing/slices/adminBillingSlice';
-import type {
-  AdminReferralEnrichedUserDto,
-  AdminReferralsQueryParams,
-} from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
+import type { AdminReferralsQueryParams } from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
 import {
   parseOptionalFormInt,
-  trimToNull,
   trimToUndefined,
 } from '@/features/admin-billing/utils/adminFormParsers';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import { AdminBillingShell } from './shared/AdminBillingShell';
 import { AdminPaginationBar } from './shared/AdminPaginationBar';
 import {
   ADMIN_FILTER_BAR_CLASS,
+  ADMIN_FILTER_GROUP_CLASS,
   ADMIN_FILTER_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_INPUT_CLASS,
   ADMIN_FILTER_SEARCH_WRAP_CLASS,
@@ -36,28 +34,12 @@ import {
   ADMIN_TABLE_TD_CLASS,
   ADMIN_TABLE_TH_CLASS,
   AdminDataCard,
+  AdminEnrichedUserCell,
   AdminTableScroll,
   AdminTableStateBox,
 } from './shared/AdminTableLayout';
 
 type ReferralStatusFilter = 'ALL' | NonNullable<AdminReferralsQueryParams['status']>;
-
-/**
- * Renders an enriched user identity cell with safe `#userId` fallback.
- *
- * @param props - Numeric `userId` and optional enriched user profile from `SVC-1`.
- * @returns Compact user identity block.
- */
-const EnrichedUserCell = (props: { userId: number; user: AdminReferralEnrichedUserDto }) => (
-  <div>
-    <div className="font-bold text-[#23272D]">
-      {trimToNull(props.user?.fullName) ?? `#${props.userId}`}
-    </div>
-    <div className="font-mono text-[11px] text-[#7D828A]">
-      {`#${props.userId}${props.user?.email ? ` · ${props.user.email}` : ''}`}
-    </div>
-  </div>
-);
 
 /**
  * Renders the Read-Only Admin Referral Tracking screen (`/admin/referrals`).
@@ -71,9 +53,13 @@ export const AdminReferralsView = () => {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [referralCode, setReferralCode] = useState('');
+  const debouncedReferralCode = useDebouncedValue(referralCode, 300);
   const [referrerIdInput, setReferrerIdInput] = useState('');
+  const debouncedReferrerIdInput = useDebouncedValue(referrerIdInput, 300);
   const [referredIdInput, setReferredIdInput] = useState('');
+  const debouncedReferredIdInput = useDebouncedValue(referredIdInput, 300);
   const [statusFilter, setStatusFilter] = useState<ReferralStatusFilter>('ALL');
 
   const buildQuery = (targetPage = page): AdminReferralsQueryParams => {
@@ -91,8 +77,8 @@ export const AdminReferralsView = () => {
   };
 
   useEffect(() => {
-    const r1 = parseOptionalFormInt(referrerIdInput);
-    const r2 = parseOptionalFormInt(referredIdInput);
+    const r1 = parseOptionalFormInt(debouncedReferrerIdInput);
+    const r2 = parseOptionalFormInt(debouncedReferredIdInput);
     void dispatch(
       fetchAdminReferrals({
         page,
@@ -100,9 +86,19 @@ export const AdminReferralsView = () => {
         status: statusFilter === 'ALL' ? undefined : statusFilter,
         referrerUserId: r1 !== undefined && r1 > 0 ? r1 : undefined,
         referredUserId: r2 !== undefined && r2 > 0 ? r2 : undefined,
+        referralCode: trimToUndefined(debouncedReferralCode),
+        search: trimToUndefined(debouncedSearch),
       }),
     );
-  }, [dispatch, page, referredIdInput, referrerIdInput, statusFilter]);
+  }, [
+    debouncedReferralCode,
+    debouncedReferredIdInput,
+    debouncedReferrerIdInput,
+    debouncedSearch,
+    dispatch,
+    page,
+    statusFilter,
+  ]);
 
   return (
     <AdminBillingShell title="Theo dõi giới thiệu bạn bè">
@@ -129,6 +125,7 @@ export const AdminReferralsView = () => {
                 placeholder="Tìm theo mã giới thiệu, thư điện tử hoặc họ tên..."
                 className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
                 onChange={(e) => {
+                  setPage(1);
                   setSearch(e.target.value);
                 }}
                 onSubmit={() => {
@@ -138,68 +135,71 @@ export const AdminReferralsView = () => {
               />
             </div>
 
-            <input
-              type="text"
-              aria-label="Mã giới thiệu"
-              value={referralCode}
-              onChange={(e) => {
-                setReferralCode(e.target.value);
-              }}
-              placeholder="Mã giới thiệu"
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+            <div className={ADMIN_FILTER_GROUP_CLASS}>
+              <input
+                type="text"
+                aria-label="Mã giới thiệu"
+                value={referralCode}
+                onChange={(e) => {
+                  setPage(1);
+                  setReferralCode(e.target.value);
+                }}
+                placeholder="Mã giới thiệu"
+                className={ADMIN_FILTER_INPUT_CLASS}
+              />
 
-            <input
-              type="number"
-              min={1}
-              aria-label="Mã người giới thiệu"
-              value={referrerIdInput}
-              onChange={(e) => {
-                setPage(1);
-                setReferrerIdInput(e.target.value);
-              }}
-              placeholder="Mã người giới thiệu"
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+              <input
+                type="number"
+                min={1}
+                aria-label="Mã người giới thiệu"
+                value={referrerIdInput}
+                onChange={(e) => {
+                  setPage(1);
+                  setReferrerIdInput(e.target.value);
+                }}
+                placeholder="Mã người giới thiệu"
+                className={ADMIN_FILTER_INPUT_CLASS}
+              />
 
-            <input
-              type="number"
-              min={1}
-              aria-label="Mã người được mời"
-              value={referredIdInput}
-              onChange={(e) => {
-                setPage(1);
-                setReferredIdInput(e.target.value);
-              }}
-              placeholder="Mã người được mời"
-              className={ADMIN_FILTER_INPUT_CLASS}
-            />
+              <input
+                type="number"
+                min={1}
+                aria-label="Mã người được mời"
+                value={referredIdInput}
+                onChange={(e) => {
+                  setPage(1);
+                  setReferredIdInput(e.target.value);
+                }}
+                placeholder="Mã người được mời"
+                className={ADMIN_FILTER_INPUT_CLASS}
+              />
 
-            <select
-              aria-label="Mọi trạng thái"
-              value={statusFilter}
-              onChange={(e) => {
-                const v = e.target.value;
-                setPage(1);
-                if (
-                  v === 'PENDING_ELIGIBILITY' ||
-                  v === 'REWARDED' ||
-                  v === 'POLICY_BLOCKED' ||
-                  v === 'EXPIRED'
-                ) {
-                  setStatusFilter(v);
-                } else {
-                  setStatusFilter('ALL');
-                }
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Mọi trạng thái</option>
-              <option value="REWARDED">Đã cộng thưởng</option>
-              <option value="PENDING_ELIGIBILITY">Chờ đủ điều kiện</option>
-              <option value="POLICY_BLOCKED">Chặn theo chính sách</option>
-              <option value="EXPIRED">Hết hạn</option>
-            </select>
+              <select
+                aria-label="Mọi trạng thái"
+                value={statusFilter}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPage(1);
+                  if (
+                    v === 'PENDING_ELIGIBILITY' ||
+                    v === 'REWARDED' ||
+                    v === 'POLICY_BLOCKED' ||
+                    v === 'EXPIRED'
+                  ) {
+                    setStatusFilter(v);
+                  } else {
+                    setStatusFilter('ALL');
+                  }
+                }}
+                className={ADMIN_FILTER_SELECT_CLASS}
+              >
+                <option value="ALL">Mọi trạng thái</option>
+                <option value="REWARDED">Đã cộng thưởng</option>
+                <option value="PENDING_ELIGIBILITY">Chờ đủ điều kiện</option>
+                <option value="POLICY_BLOCKED">Chặn theo chính sách</option>
+                <option value="EXPIRED">Hết hạn</option>
+              </select>
+            </div>
           </div>
         }
         footer={
@@ -240,10 +240,16 @@ export const AdminReferralsView = () => {
                 {refState.items.map((item) => (
                   <tr key={item.id} className="hover:bg-[#FCF9F2]/60">
                     <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
-                      <EnrichedUserCell userId={item.referrerUserId} user={item.referrerUser} />
+                      <AdminEnrichedUserCell
+                        userId={item.referrerUserId}
+                        user={item.referrerUser}
+                      />
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} min-w-44 text-xs`}>
-                      <EnrichedUserCell userId={item.referredUserId} user={item.referredUser} />
+                      <AdminEnrichedUserCell
+                        userId={item.referredUserId}
+                        user={item.referredUser}
+                      />
                     </td>
                     <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
                       <div className="font-mono text-xs font-extrabold text-[#EF6B5B]">

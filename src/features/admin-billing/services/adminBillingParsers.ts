@@ -7,6 +7,7 @@ import type {
   ConversionFeeType,
   ConversionRoundingMode,
   WithdrawalBankAccountSnapshotDto,
+  WithdrawalPayoutMethod,
   WithdrawalStatus,
   WithdrawalTimelineEntryDto,
 } from '@/features/wallet/types/withdrawal.types';
@@ -53,6 +54,7 @@ import type {
   AdminCoinSettingsCheckinDto,
   AdminCoinSettingsReferralDto,
   AdminCoinSettingsVersionItemDto,
+  AdminManualTransferInfoDto,
   AdminPayoutTransactionDto,
   AdminReferralEligibleStage,
   AdminReferralEnrichedUserDto,
@@ -434,6 +436,72 @@ export const parseAdminSubscriptionPlanItem = (
 };
 
 /**
+ * Parses enriched user snippet (`SVC-1` enrichment) from an object `{ fullName, email }`.
+ *
+ * @param raw - Unknown user snippet.
+ * @returns Normalized `AdminReferralEnrichedUserDto`.
+ */
+const parseReferralUserSnippet = (raw: unknown): AdminReferralEnrichedUserDto => {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const fullName =
+    readNullableString(raw, 'fullName') ??
+    readNullableString(raw, 'name') ??
+    ([readNullableString(raw, 'firstName'), readNullableString(raw, 'lastName')]
+      .filter(Boolean)
+      .join(' ') ||
+      null);
+  const email = readNullableString(raw, 'email');
+  if (!fullName && !email) {
+    return null;
+  }
+  return { fullName, email };
+};
+
+/**
+ * Extracts enriched `user`, `userFullName`, and `userEmail` fields from any Admin Billing row,
+ * supporting both nested `user: { fullName, email }` and flat `userFullName` / `userEmail` fields.
+ *
+ * @param raw - Source Admin Billing record.
+ * @returns Normalized user identity fields.
+ */
+const parseEnrichedUserFields = (
+  raw: Record<string, unknown>,
+): {
+  user: AdminReferralEnrichedUserDto;
+  userFullName: string | null;
+  userEmail: string | null;
+} => {
+  const nested = parseReferralUserSnippet(raw.user);
+  const userFullName = readNullableString(raw, 'userFullName') ?? nested?.fullName ?? null;
+  const userEmail = readNullableString(raw, 'userEmail') ?? nested?.email ?? null;
+  const user: AdminReferralEnrichedUserDto =
+    userFullName || userEmail ? { fullName: userFullName, email: userEmail } : null;
+  return { user, userFullName, userEmail };
+};
+
+/**
+ * Parses optional `WithdrawalPayoutMethod` (`'AUTO'` or `'MANUAL'`).
+ *
+ * @param raw - Unknown payout method value.
+ * @returns Normalized `'AUTO' | 'MANUAL' | null`.
+ */
+const parseWithdrawalPayoutMethod = (raw: unknown): WithdrawalPayoutMethod | null => {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const upper = raw.trim().toUpperCase();
+  if (upper === 'MANUAL') {
+    return 'MANUAL';
+  }
+  if (upper === 'AUTO') {
+    return 'AUTO';
+  }
+  return null;
+};
+
+/**
  * Parses a single read-only `AdminPaymentListItemDto`.
  *
  * @param raw - Unknown payment record.
@@ -455,6 +523,7 @@ export const parseAdminPaymentItem = (raw: unknown): AdminPaymentListItemDto | n
     paymentId: paymentId || orderCode,
     orderCode,
     userId: readNumber(raw, 'userId', 0),
+    ...parseEnrichedUserFields(raw),
     subscriptionId: typeof raw.subscriptionId === 'number' ? raw.subscriptionId : null,
     planId: typeof raw.planId === 'number' ? raw.planId : null,
     planCode: readString(raw, 'planCode', '—'),
@@ -1027,6 +1096,7 @@ export const parseVoucherRedemptionItem = (raw: unknown): AdminVoucherRedemption
     voucherId: readString(raw, 'voucherId', ''),
     title: readString(raw, 'title', ''),
     userId: readNumber(raw, 'userId', 0),
+    ...parseEnrichedUserFields(raw),
     maskedCode: readString(raw, 'maskedCode', '••••••'),
     costCoin: readNumber(raw, 'costCoin', 0),
     source: readString(raw, 'source', 'REWARD_CATALOG'),
@@ -1220,7 +1290,10 @@ const parseWithdrawalTimeline = (rawTimeline: unknown): WithdrawalTimelineEntryD
     if (isRecord(entry)) {
       timeline.push({
         status: readString(entry, 'status', ''),
+        statusLabel: readNullableString(entry, 'statusLabel') ?? undefined,
         action: readString(entry, 'action', ''),
+        actionCode: readNullableString(entry, 'actionCode') ?? undefined,
+        actionLabel: readNullableString(entry, 'actionLabel') ?? undefined,
         note: readNullableString(entry, 'note'),
         at: readString(entry, 'at', ''),
       });
@@ -1261,15 +1334,21 @@ export const parseAdminWithdrawalItem = (raw: unknown): AdminWithdrawalItemDto |
   }
 
   const payoutTransaction = parseWithdrawalPayoutTx(rec.payoutTransaction);
+  const payoutEvidence = isRecord(rec.payoutEvidence) ? rec.payoutEvidence : null;
   const wb = isRecord(rec.walletBalance) ? rec.walletBalance : {};
   const availableCoin = readNumber(wb, 'availableCoin', 0);
   const lockedCoin = readNumber(wb, 'lockedCoin', 0);
   const fallbackCoinTotal = readNumber(wb, 'totalCoin', availableCoin + lockedCoin);
 
+  const billImageUrl =
+    readNullableString(rec, 'billImageUrl') ??
+    (payoutEvidence ? readNullableString(payoutEvidence, 'billImageUrl') : null);
+
   return {
     id,
     withdrawalId: readString(rec, 'withdrawalId', id),
     userId: readNumber(rec, 'userId', 0),
+    ...parseEnrichedUserFields(rec),
     quoteId: readString(rec, 'quoteId', ''),
     bankAccountId: readString(rec, 'bankAccountId', ''),
     reservationId: readNullableString(rec, 'reservationId'),
@@ -1281,6 +1360,9 @@ export const parseAdminWithdrawalItem = (raw: unknown): AdminWithdrawalItemDto |
     feeVnd: readNumber(rec, 'feeVnd', 0),
     netVnd: readNumber(rec, 'netVnd', 0),
     status: parseWithdrawalStatusValue(readString(rec, 'status', 'PENDING')),
+    statusLabel: readNullableString(rec, 'statusLabel'),
+    payoutMethod: parseWithdrawalPayoutMethod(rec.payoutMethod),
+    payoutMethodLabel: readNullableString(rec, 'payoutMethodLabel'),
     version: typeof rec.version === 'number' ? rec.version : null,
     coinLocked: readBoolean(rec, 'coinLocked', false),
     lockedCoinDelta: readNumber(rec, 'lockedCoinDelta', 0),
@@ -1295,14 +1377,60 @@ export const parseAdminWithdrawalItem = (raw: unknown): AdminWithdrawalItemDto |
       readNullableString(rec, 'bankTransferReference') ??
       payoutTransaction?.bankTransferReference ??
       null,
+    billImageUrl,
+    payoutEvidence,
     rejectReason: readNullableString(rec, 'rejectReason'),
     reviewedByAdminId: parseReviewedByAdminId(rec.reviewedByAdminId),
     reviewedAt: readNullableString(rec, 'reviewedAt'),
     completedAt: readNullableString(rec, 'completedAt'),
+    paidAt: readNullableString(rec, 'paidAt') ?? readNullableString(rec, 'completedAt'),
     pendingExpireAt: readNullableString(rec, 'pendingExpireAt'),
     timeline: parseWithdrawalTimeline(rec.timeline),
     createdAt: readString(rec, 'createdAt', ''),
     updatedAt: readString(rec, 'updatedAt', ''),
+  };
+};
+
+/**
+ * Parses `AdminManualTransferInfoDto` from `GET /admin/withdrawals/:id/manual-transfer-info`.
+ *
+ * @param raw - Unknown manual transfer info payload.
+ * @returns Normalized `AdminManualTransferInfoDto` or `null`.
+ */
+export const parseAdminManualTransferInfo = (raw: unknown): AdminManualTransferInfoDto | null => {
+  const unwrapped = unwrapDataEnvelope(raw);
+  if (!isRecord(unwrapped)) {
+    return null;
+  }
+  const withdrawalId = readString(unwrapped, 'withdrawalId', readString(unwrapped, 'id', ''));
+  const accountNumber = readString(unwrapped, 'accountNumber', '');
+  const vietQrImageUrl = readString(unwrapped, 'vietQrImageUrl', '');
+  if (withdrawalId.length === 0 || accountNumber.length === 0 || vietQrImageUrl.length === 0) {
+    return null;
+  }
+
+  return {
+    withdrawalId,
+    userId: readNumber(unwrapped, 'userId', 0),
+    ...parseEnrichedUserFields(unwrapped),
+    status: parseWithdrawalStatusValue(readString(unwrapped, 'status', 'PENDING')),
+    statusLabel: readString(unwrapped, 'statusLabel', ''),
+    version: Math.max(1, readNumber(unwrapped, 'version', 1)),
+    coinAmount: readNumber(unwrapped, 'coinAmount', 0),
+    grossVnd: readNumber(unwrapped, 'grossVnd', 0),
+    feeVnd: readNumber(unwrapped, 'feeVnd', 0),
+    netVnd: readNumber(unwrapped, 'netVnd', 0),
+    bankBIN: readBankBinString(unwrapped),
+    bankCode: readNullableString(unwrapped, 'bankCode'),
+    bankName: readString(unwrapped, 'bankName', ''),
+    accountNumber,
+    maskedAccount: readString(unwrapped, 'maskedAccount', ''),
+    accountName: readString(unwrapped, 'accountName', ''),
+    transferContent: readString(unwrapped, 'transferContent', ''),
+    suggestedBankTransferReference: readString(unwrapped, 'suggestedBankTransferReference', ''),
+    vietQrImageUrl,
+    payoutMethod: 'MANUAL',
+    payoutMethodLabel: readString(unwrapped, 'payoutMethodLabel', 'Thủ công'),
   };
 };
 
@@ -1371,6 +1499,7 @@ export const parseAdminUserWalletItem = (raw: unknown): AdminUserWalletListItemD
 
   return {
     userId,
+    ...parseEnrichedUserFields(raw),
     coinBalance: readNumber(raw, 'coinBalance', availableCoin + lockedCoin),
     availableCoin,
     lockedCoin,
@@ -1397,6 +1526,7 @@ export const parseAdminWalletLedgerItem = (raw: unknown): AdminWalletLedgerItemD
   return {
     id,
     userId: readNumber(raw, 'userId', 0),
+    ...parseEnrichedUserFields(raw),
     type: readString(raw, 'type', 'CREDIT').toUpperCase() === 'DEBIT' ? 'DEBIT' : 'CREDIT',
     amount: readNumber(raw, 'amount', 0),
     balanceAfter: readNumber(raw, 'balanceAfter', 0),
@@ -1407,30 +1537,6 @@ export const parseAdminWalletLedgerItem = (raw: unknown): AdminWalletLedgerItemD
     description: readNullableString(raw, 'description'),
     createdAt: readString(raw, 'createdAt', ''),
   };
-};
-
-/**
- * Parses enriched user snippet inside referral records (`SVC-1` enrichment).
- *
- * @param raw - Unknown user snippet.
- * @returns Normalized `AdminReferralEnrichedUserDto`.
- */
-const parseReferralUserSnippet = (raw: unknown): AdminReferralEnrichedUserDto => {
-  if (!isRecord(raw)) {
-    return null;
-  }
-  const fullName =
-    readNullableString(raw, 'fullName') ??
-    readNullableString(raw, 'name') ??
-    ([readNullableString(raw, 'firstName'), readNullableString(raw, 'lastName')]
-      .filter(Boolean)
-      .join(' ') ||
-      null);
-  const email = readNullableString(raw, 'email');
-  if (!fullName && !email) {
-    return null;
-  }
-  return { fullName, email };
 };
 
 /**
@@ -1452,6 +1558,31 @@ export const parseAdminReferralSummary = (raw: unknown): AdminReferralSummaryDto
     totalReferrerCoinsRewarded: readNumber(sum, 'totalReferrerCoinsRewarded', 0),
     totalRefereeCoinsRewarded: readNumber(sum, 'totalRefereeCoinsRewarded', 0),
   };
+};
+
+/**
+ * Resolves a referral participant snippet from either nested object (`referrerUser` / `referredUser`)
+ * or flat fallback fields (`referrerFullName`/`referrerEmail` or `referredFullName`/`referredEmail`).
+ *
+ * @param raw - Referral record.
+ * @param nestedKey - Nested snippet key.
+ * @param flatNameKey - Flat full-name fallback key.
+ * @param flatEmailKey - Flat email fallback key.
+ * @returns Normalized `AdminReferralEnrichedUserDto`.
+ */
+const parseReferralParticipant = (
+  raw: Record<string, unknown>,
+  nestedKey: string,
+  flatNameKey: string,
+  flatEmailKey: string,
+): AdminReferralEnrichedUserDto => {
+  const nested = parseReferralUserSnippet(raw[nestedKey]);
+  const fullName = nested?.fullName ?? readNullableString(raw, flatNameKey);
+  const email = nested?.email ?? readNullableString(raw, flatEmailKey);
+  if (!fullName && !email) {
+    return null;
+  }
+  return { fullName, email };
 };
 
 /**
@@ -1481,9 +1612,19 @@ export const parseAdminReferralItem = (raw: unknown): AdminReferralListItemDto |
   return {
     id,
     referrerUserId: readNumber(raw, 'referrerUserId', 0),
-    referrerUser: parseReferralUserSnippet(raw.referrerUser),
+    referrerUser: parseReferralParticipant(
+      raw,
+      'referrerUser',
+      'referrerFullName',
+      'referrerEmail',
+    ),
     referredUserId: readNumber(raw, 'referredUserId', 0),
-    referredUser: parseReferralUserSnippet(raw.referredUser),
+    referredUser: parseReferralParticipant(
+      raw,
+      'referredUser',
+      'referredFullName',
+      'referredEmail',
+    ),
     referralCode: readString(raw, 'referralCode', ''),
     rewardStage: readString(raw, 'rewardStage', 'REGISTERED'),
     status,
