@@ -31,37 +31,37 @@ export const MatchingProgress = (props: MatchingProgressProps) => {
       {steps.map((step, index) => {
         const isCompleted = props.currentStep > step.number;
         const isCurrent = props.currentStep === step.number;
-        let circleClass = 'border border-[#ECE6DA] bg-white text-[#7D828A]';
+        let circleClass = 'border border-gm-outline bg-gm-surface text-gm-ink-muted';
         if (isCompleted) {
-          circleClass = 'bg-[#FDE8E1] text-[#EF6B5B] ring-2 ring-[#EF6B5B]/30';
+          circleClass = 'border border-gm-primary/30 bg-gm-primary-soft text-gm-primary-ink';
         } else if (isCurrent) {
-          circleClass = 'bg-[#EF6B5B] text-white shadow-md ring-4 ring-[#FDE8E1]';
+          circleClass = 'border border-gm-primary bg-gm-primary text-white shadow-gm-card-sm';
         }
-        let textClass = 'text-[#7D828A]';
+        let textClass = 'text-gm-ink-muted';
         if (isCurrent) {
-          textClass = 'text-[#EF6B5B]';
+          textClass = 'text-gm-primary-ink';
         } else if (isCompleted) {
-          textClass = 'text-[#23272D]';
+          textClass = 'text-gm-ink';
         }
 
         return (
           <div key={step.number} className="flex shrink-0 items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2">
               <span
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-black transition-all duration-300 ${circleClass}`}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold tabular-nums transition-all duration-300 ${circleClass}`}
               >
-                {isCompleted ? <CheckIcon size={14} strokeWidth={2.8} /> : step.number}
+                {isCompleted ? <CheckIcon size={14} strokeWidth={2.6} /> : step.number}
               </span>
-              <span className={`text-xs font-extrabold transition-colors sm:text-sm ${textClass}`}>
+              <span className={`text-xs font-bold transition-colors sm:text-sm ${textClass}`}>
                 {step.label}
               </span>
             </div>
 
             {index < steps.length - 1 && (
-              <div className="h-[2px] w-5 overflow-hidden rounded-full bg-[#F3EFE6] sm:w-8">
+              <div className="h-[2px] w-5 overflow-hidden rounded-full bg-gm-surface-muted sm:w-8">
                 <div
                   className={`h-full transition-all duration-500 ${
-                    props.currentStep > step.number ? 'w-full bg-[#EF6B5B]' : 'w-0'
+                    props.currentStep > step.number ? 'w-full bg-gm-primary' : 'w-0'
                   }`}
                 />
               </div>

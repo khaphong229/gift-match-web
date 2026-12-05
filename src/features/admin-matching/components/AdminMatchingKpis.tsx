@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckIcon, CoinIcon, GiftIcon, SparkleIcon } from '@/components/icons';
+import { Card, StatCard } from '@/components/ui';
 import type { AdminMatchingStats } from '../types';
 
 type AdminMatchingKpisProps = {
@@ -8,102 +8,53 @@ type AdminMatchingKpisProps = {
   isLoading?: boolean;
 };
 
+const formatCompactBudget = (amount: number): string => {
+  if (amount >= 1_000_000) {
+    return `${(amount / 1_000_000).toFixed(1).replace(/\.0$/u, '')}tr`;
+  }
+  return `${Math.round(amount / 1000)}K`;
+};
+
 export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) => {
-  const cards = [
-    {
-      title: 'Tổng số phiên gợi ý',
-      value: stats ? stats.totalSessions.toLocaleString('vi-VN') : '...',
-      subText: `${stats?.pendingSessions ?? 0} đang chờ xử lý`,
-      badge: 'Tổng phiên',
-      badgeColor: 'bg-[#FDE8E1] text-[#D95D4C] border-[#ECE6DA]',
-      icon: SparkleIcon,
-      iconBg: 'bg-[#FDE8E1] text-[#D95D4C]',
-      accentBar: 'bg-[#EF6B5B]',
-    },
-    {
-      title: 'Phiên hoàn tất thành công',
-      value: stats ? stats.completedSessions.toLocaleString('vi-VN') : '...',
-      subText: `${stats?.failedCompensatedSessions ?? 0} phiên bồi hoàn`,
-      badge: 'Hoàn tất',
-      badgeColor: 'bg-[#ECFDF5] text-[#15803D] border-[#ECE6DA]',
-      icon: CheckIcon,
-      iconBg: 'bg-[#ECFDF5] text-[#15803D]',
-      accentBar: 'bg-[#15803D]',
-    },
-    {
-      title: 'Tỉ lệ gợi ý thành công',
-      value: stats ? `${stats.successRatePercentage}%` : '...',
-      subText: 'Chuẩn vận hành ≥ 90%',
-      badge: stats && stats.successRatePercentage >= 90 ? 'Đạt chuẩn' : 'Đang tối ưu',
-      badgeColor: 'bg-[#FDF3D8] text-[#7A5300] border-[#ECE6DA]',
-      icon: GiftIcon,
-      iconBg: 'bg-[#FDF3D8] text-[#7A5300]',
-      accentBar: 'bg-[#EF6B5B]',
-    },
-    {
-      title: 'Ngân sách tìm kiếm TB',
-      value: stats
-        ? `${Math.round((stats.averageBudget.avgBudgetMin + stats.averageBudget.avgBudgetMax) / 2000).toLocaleString('vi-VN')}k`
-        : '...',
-      subText: stats
-        ? `${(stats.averageBudget.avgBudgetMin / 1000).toFixed(0)}k – ${(stats.averageBudget.avgBudgetMax / 1000).toFixed(0)}k đ`
-        : 'Đang tải...',
-      badge: 'Khoảng phổ biến',
-      badgeColor: 'bg-[#F3EFE6] text-[#23272D] border-[#ECE6DA]',
-      icon: CoinIcon,
-      iconBg: 'bg-[#FDE8E1] text-[#D95D4C]',
-      accentBar: 'bg-[#D95D4C]',
-    },
-  ];
+  if (isLoading || !stats) {
+    return (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((idx) => (
+          <Card key={idx} padding="md" className="h-[112px] animate-pulse">
+            <div className="h-3 w-28 rounded bg-gm-surface-muted" />
+            <div className="mt-4 h-7 w-20 rounded bg-gm-surface-muted" />
+          </Card>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {cards.map((card) => {
-        const Icon = card.icon;
-        return (
-          <div
-            key={card.title}
-            className="group relative overflow-hidden rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)] transition-colors hover:border-[#EF6B5B]/40"
-          >
-            {/* Top accent bar */}
-            <div className={`absolute inset-x-0 top-0 h-1 ${card.accentBar} opacity-80`} />
-
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-                  {card.title}
-                </span>
-                <div className="mt-1 flex items-center gap-1.5">
-                  <span
-                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${card.badgeColor}`}
-                  >
-                    {card.badge}
-                  </span>
-                </div>
-              </div>
-
-              <div
-                className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-xs ${card.iconBg}`}
-              >
-                <Icon size={22} strokeWidth={2.4} />
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <div className="text-3xl font-black tracking-tight text-[#23272D] tabular-nums">
-                {isLoading ? (
-                  <span className="inline-block h-8 w-24 animate-pulse rounded-lg bg-[#F3EFE6]" />
-                ) : (
-                  card.value
-                )}
-              </div>
-              <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-[#7D828A]">
-                <span>{card.subText}</span>
-              </p>
-            </div>
-          </div>
-        );
-      })}
+      <StatCard
+        label="Tổng số phiên gợi ý"
+        value={stats.totalSessions.toLocaleString('vi-VN')}
+        delta={`${stats.completedSessions.toLocaleString('vi-VN')} hoàn tất`}
+        deltaTone="success"
+      />
+      <StatCard
+        label="Tỷ lệ thành công"
+        value={`${stats.successRatePercentage.toFixed(1).replace(/\.0$/u, '')}%`}
+        delta={`${stats.pendingSessions} đang xử lý`}
+        deltaTone="success"
+      />
+      <StatCard
+        label="Phiên bồi hoàn / lỗi"
+        value={stats.failedCompensatedSessions.toLocaleString('vi-VN')}
+        delta="Hoàn xu Saga"
+        deltaTone="neutral"
+      />
+      <StatCard
+        label="Ngân sách trung bình"
+        value={`${formatCompactBudget(stats.averageBudget.avgBudgetMin)}–${formatCompactBudget(stats.averageBudget.avgBudgetMax)}`}
+        delta="Phổ ngân sách"
+        deltaTone="brand"
+      />
     </div>
   );
 };

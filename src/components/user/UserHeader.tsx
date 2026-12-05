@@ -432,6 +432,7 @@ type UserHeaderProps = {
  */
 const UserHeaderMobileDrawer = (props: {
   isAuthenticated: boolean;
+  isAdmin?: boolean;
   displayUser: { initials: string; name: string; tier: string; avatarUrl?: string | null } | null;
   coinBalance: number;
   effectiveTier: string;
@@ -506,6 +507,20 @@ const UserHeaderMobileDrawer = (props: {
             <AppIcon name="wallet" size={18} className="text-[#EF6B5B]" />
             <span>Tài khoản ngân hàng</span>
           </button>
+          {props.isAdmin && (
+            <Link
+              href="/admin"
+              onClick={props.onClose}
+              className={`flex items-center gap-2.5 rounded-xl px-4 py-3 text-base font-semibold transition-colors ${
+                props.pathname.startsWith('/admin')
+                  ? 'bg-gm-primary-soft text-gm-primary-ink'
+                  : 'text-gm-primary-ink hover:bg-gm-primary-soft/60'
+              }`}
+            >
+              <SettingsIcon size={18} />
+              <span>Trang Quản trị Admin</span>
+            </Link>
+          )}
         </>
       )}
     </div>
@@ -879,6 +894,7 @@ export const UserHeader = (props: UserHeaderProps) => {
         {mobileMenuOpen && (
           <UserHeaderMobileDrawer
             isAuthenticated={isAuthenticated}
+            isAdmin={isAdmin}
             displayUser={displayUser}
             coinBalance={coinBalance}
             effectiveTier={effectiveTier}

@@ -122,7 +122,6 @@ export type MatchingState = {
   products: GiftProduct[];
   filteredProducts: GiftProduct[];
   filter: MatchingFilter;
-  isFilterOpen: boolean;
   status: 'idle' | 'loading' | 'succeeded' | 'failed';
   errorMessage: string | null;
   waitingProgress: number; // 0 - 100% tiến độ màn hình chờ

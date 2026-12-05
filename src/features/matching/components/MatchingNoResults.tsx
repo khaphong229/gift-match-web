@@ -1,41 +1,80 @@
 /**
  * Component MatchingNoResults: Màn hình khi bộ lọc không có kết quả phù hợp.
  *
- * Khớp 100% đặc tả giao diện và trải nghiệm từ V1-Match-NoResults.html:
- * - Linh vật GiGi buồn (gigi-empty.svg)
- * - Thông báo lý do điều kiện lọc quá ngặt
- * - Các nút hành động nới lỏng điều kiện nhanh
- * - Mục gợi ý "Gần đúng nhất (lệch 1 điều kiện)"
+ * Khớp Design System Warm Cream + Charcoal + Coral:
+ * - Hiển thị đúng tiêu chí & bộ lọc thực tế người dùng đang chọn (không hardcode giả)
+ * - Linh vật GiGi buồn (gigi-empty.svg) trong Card dùng chung
+ * - Các nút hành động nới lỏng điều kiện nhanh bằng Button dùng chung
+ * - Fallback gợi ý phổ biến theo dịp & thông điệp ý nghĩa, bấm mở chi tiết hoặc lưu wishlist
  */
 
 'use client';
 
 import Image from 'next/image';
 import { ArrowLeftIcon, CloseIcon } from '@/components/icons';
-import { ProductCard } from '@/components/ui';
+import { Button, Card, ProductCard } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { defaultMockProducts, matchingApi } from '../services/matchingApi';
 import {
   resetFilter,
   setActiveStep,
   setFilter,
+  setSelectedProduct,
   toggleWishlistProduct,
 } from '../slices/matchingSlice';
+import { MatchingProductDetailModal } from './MatchingProductDetailModal';
+
+const RELATIONSHIP_LABEL_MAP: Record<string, string> = {
+  mother: 'Mẹ',
+  father: 'Bố',
+  parent: 'Bố mẹ',
+  lover: 'Người yêu',
+  friend: 'Bạn bè',
+  colleague: 'Đồng nghiệp',
+  boss: 'Sếp',
+  partner: 'Đối tác',
+  child: 'Bé yêu',
+  other: 'Người thân',
+};
+
+const formatBudgetPill = (min: number, max: number): string | null => {
+  if (min <= 0 && max >= 5_000_000) {
+    return null;
+  }
+  if (min <= 0) {
+    return `Dưới ${(max / 1000).toFixed(0)}K`;
+  }
+  return `${(min / 1000).toFixed(0)}K – ${(max / 1000).toFixed(0)}K`;
+};
 
 export const MatchingNoResults = () => {
   const dispatch = useAppDispatch();
   const criteria = useAppSelector((state) => state.matching.criteria);
+  const filter = useAppSelector((state) => state.matching.filter);
+  const products = useAppSelector((state) => state.matching.products);
+  const selectedProduct = useAppSelector((state) => state.matching.selectedProduct);
+  const sessionId = useAppSelector((state) => state.matching.sessionId);
 
-  // Lấy các sản phẩm gần đúng nhất để hiển thị bên dưới
-  const fallbackProducts = defaultMockProducts.slice(0, 4);
+  const fallbackProducts = (products.length > 0 ? products : defaultMockProducts).slice(0, 4);
+
+  const activeFilterPills = [
+    criteria.recipientName || (RELATIONSHIP_LABEL_MAP[criteria.relationship] ?? null),
+    criteria.occasion || null,
+    formatBudgetPill(filter.budgetMin, filter.budgetMax) ??
+      (criteria.budgetMax > 0 ? formatBudgetPill(criteria.budgetMin, criteria.budgetMax) : null),
+    filter.minScore > 0 ? `Từ ${filter.minScore} điểm` : null,
+    ...criteria.meanings.slice(0, 2),
+    ...filter.merchants,
+    ...filter.delivery,
+  ].filter((item): item is string => Boolean(item));
 
   const handleRelaxBudget = () => {
-    dispatch(setFilter({ budgetMin: 100_000, budgetMax: 500_000 }));
+    dispatch(setFilter({ budgetMin: 0, budgetMax: 5_000_000 }));
     dispatch(setActiveStep('results'));
   };
 
   const handleRelaxDelivery = () => {
-    dispatch(setFilter({ delivery: [] }));
+    dispatch(setFilter({ delivery: [], merchants: [] }));
     dispatch(setActiveStep('results'));
   };
 
@@ -45,99 +84,93 @@ export const MatchingNoResults = () => {
   };
 
   const handleToggleWishlist = (productId: string, currentWishlisted?: boolean) => {
+    const target = fallbackProducts.find((p) => p.id === productId);
     dispatch(toggleWishlistProduct(productId));
-    void matchingApi.toggleWishlist(productId, !currentWishlisted);
+    void matchingApi.toggleWishlist(productId, !currentWishlisted, {
+      productName: target?.title,
+      price: target?.price,
+      sessionId: sessionId ?? undefined,
+      recipientId: criteria.recipientId ?? 1,
+      matchScore: target?.matchScore,
+    });
   };
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-4 sm:px-6 lg:px-8">
       {/* Nút quay lại sửa câu trả lời */}
       <div className="flex items-center justify-between">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
+          leftIcon={<ArrowLeftIcon size={15} strokeWidth={2.4} />}
           onClick={() => dispatch(setActiveStep('wizard'))}
-          className="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-[#23272D] hover:underline"
         >
-          <ArrowLeftIcon size={16} strokeWidth={2.4} />
-          <span>Sửa câu trả lời</span>
-        </button>
+          Sửa câu trả lời
+        </Button>
       </div>
 
-      {/* Dải nút bộ lọc hiện tại */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
-          {criteria.relationship === 'boss' ? 'Sếp' : 'Đối tác'}
-        </span>
-        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
-          {criteria.occasion}
-        </span>
-        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
-          Dưới 100K
-        </span>
-        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
-          Biết ơn
-        </span>
-        <span className="rounded-full bg-[#23272D] px-4 py-1.5 text-xs font-bold text-white shadow-xs">
-          Giao trong 2h
-        </span>
-      </div>
+      {/* Dải tiêu chí / bộ lọc hiện tại (calm blush pills) */}
+      {activeFilterPills.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {activeFilterPills.map((pill) => (
+            <span
+              key={pill}
+              className="rounded-full bg-gm-primary-soft px-3.5 py-1.5 text-xs font-bold text-gm-primary-ink"
+            >
+              {pill}
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Empty State Box với GiGi buồn */}
-      <div className="flex flex-col items-center gap-4 rounded-[32px] border border-[#ECE6DA] bg-white p-8 text-center shadow-sm sm:p-12">
+      <Card padding="lg" radius="lg" className="flex flex-col items-center gap-4 text-center">
         <div className="relative h-28 w-28 sm:h-36 sm:w-36">
           <Image
             src="/assets/gigi-empty.svg"
-            alt="GiGi buồn"
+            alt="GiGi chưa tìm thấy món khớp hết bộ lọc"
             width={140}
             height={140}
             className="h-full w-full object-contain"
           />
         </div>
 
-        <h2 className="text-2xl font-black text-[#23272D] sm:text-3xl">
+        <h2 className="text-2xl font-extrabold text-gm-ink sm:text-3xl">
           Chưa có món nào khớp hết bộ lọc
         </h2>
 
-        <p className="max-w-xl text-sm leading-relaxed font-medium text-[#7D828A]">
-          Ngân sách <b>dưới 100K</b> kết hợp điều kiện <b>giao trong 2h</b> và <b>gốm mỹ nghệ</b>{' '}
-          hơi khó tìm cùng một lúc. Bạn hãy thử nới một điều kiện nhé:
+        <p className="max-w-xl text-sm leading-relaxed font-medium text-gm-ink-muted">
+          Tổ hợp điều kiện hiện tại đang hơi khắt khe khiến GiGi chưa lọc ra đúng món quà phù hợp
+          nhất. Bạn hãy thử nới nhẹ một tiêu chí bên dưới nhé:
         </p>
 
         {/* Các nút nới lỏng điều kiện nhanh */}
         <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-          <button
-            type="button"
-            onClick={handleRelaxBudget}
-            className="cursor-pointer rounded-full bg-[#EF6B5B] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#D95D4C]"
-          >
-            Nâng ngân sách lên 100K–300K (+36 món)
-          </button>
-          <button
-            type="button"
-            onClick={handleRelaxDelivery}
-            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-5 py-2.5 text-sm font-bold text-[#23272D] shadow-sm hover:bg-[#FCF9F2]"
-          >
-            Bỏ “Giao trong 2h” (+9 món)
-          </button>
-          <button
-            type="button"
+          <Button variant="primary" size="md" onClick={handleRelaxBudget}>
+            Nới rộng khoảng ngân sách
+          </Button>
+          <Button variant="secondary" size="md" onClick={handleRelaxDelivery}>
+            Bỏ điều kiện giao hàng &amp; sàn
+          </Button>
+          <Button
+            variant="ghost"
+            size="md"
+            leftIcon={<CloseIcon size={16} />}
             onClick={handleResetAll}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-5 py-2.5 text-sm font-bold text-[#EF6B5B] hover:bg-[#FDE8E1]"
           >
-            <CloseIcon size={16} />
-            <span>Xoá tất cả bộ lọc</span>
-          </button>
+            Xoá tất cả bộ lọc
+          </Button>
         </div>
-      </div>
+      </Card>
 
-      {/* Section: Gần đúng nhất (lệch 1 điều kiện) */}
-      <section className="mt-4 flex flex-col gap-4">
+      {/* Section: Fallback theo độ phổ biến, dịp tặng & thông điệp ý nghĩa */}
+      <section className="mt-2 flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-xl font-black text-[#23272D]">
-            Gần đúng nhất (chỉ lệch 1 điều kiện)
-          </h3>
-          <p className="text-xs text-[#7D828A]">
-            Các sản phẩm này cực kỳ phù hợp với sở thích và thông điệp bạn mong muốn gửi trao.
+          <h3 className="text-xl font-bold text-gm-ink">Gợi ý phổ biến &amp; gần đúng nhất</h3>
+          <p className="text-xs text-gm-ink-muted">
+            GiGi gợi ý thêm các món quà được yêu thích nhất theo {criteria.occasion || 'dịp tặng'}{' '}
+            và thông điệp {criteria.meanings[0] ? `“${criteria.meanings[0]}”` : 'ý nghĩa'} dù hồ sơ
+            còn ít dữ liệu.
           </p>
         </div>
 
@@ -147,7 +180,6 @@ export const MatchingNoResults = () => {
               key={product.id}
               id={product.id}
               title={product.title}
-              href={`/goi-y-qua?item=${product.id}`}
               price={product.price}
               originalPrice={product.originalPrice}
               discountPercent={product.discountPercent}
@@ -157,7 +189,11 @@ export const MatchingNoResults = () => {
               deliveryBadge={product.deliveryBadge}
               badgeLabel={product.badgeLabel}
               bgIndex={product.bgIndex}
+              imageUrl={product.imageUrl}
               isWishlisted={product.isWishlisted}
+              onSelect={() => {
+                dispatch(setSelectedProduct(product));
+              }}
               onToggleWishlist={() => {
                 handleToggleWishlist(product.id, product.isWishlisted);
               }}
@@ -165,6 +201,12 @@ export const MatchingNoResults = () => {
           ))}
         </div>
       </section>
+
+      <MatchingProductDetailModal
+        product={selectedProduct}
+        onClose={() => dispatch(setSelectedProduct(null))}
+        onToggleWishlist={handleToggleWishlist}
+      />
     </div>
   );
 };

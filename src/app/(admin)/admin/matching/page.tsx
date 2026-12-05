@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin';
 import { RefreshIcon } from '@/components/icons';
+import { Button, toast } from '@/components/ui';
 import {
   AdminMatchingKpis,
   AdminMatchingOccasions,
@@ -57,6 +59,9 @@ export default function AdminMatchingPage() {
     if (ok) {
       setSessions((prev) => prev.filter((s) => s.id !== sessionId));
       setTotalSessions((prev) => Math.max(0, prev - 1));
+      toast.success('Đã xóa phiên gợi ý');
+    } else {
+      toast.error('Không thể xóa phiên gợi ý');
     }
   };
 
@@ -68,45 +73,36 @@ export default function AdminMatchingPage() {
     const ok = await adminMatchingApi.updateRule(id, { scoreDelta, isActive });
     if (ok) {
       setRules((prev) => prev.map((r) => (r.id === id ? { ...r, scoreDelta, isActive } : r)));
+      toast.success('Đã cập nhật trọng số chấm điểm');
+    } else {
+      toast.error('Cập nhật trọng số thất bại');
     }
     return ok;
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 pb-16">
-      {/* Page Header */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#ECE6DA] bg-white p-6 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.05)] sm:p-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center rounded-full bg-[#FDE8E1] px-3 py-1 text-[11px] font-bold tracking-wider text-[#D95D4C] uppercase">
-              Quản trị gợi ý quà
-            </span>
-
-            <h1 className="text-2xl font-black tracking-tight text-[#23272D] sm:text-3xl">
-              Quản trị Gợi ý Quà & Thuật toán Matching
-            </h1>
-            <p className="max-w-2xl text-xs font-medium text-[#7D828A] sm:text-sm">
-              Theo dõi hiệu năng các phiên gợi ý quà, phân tích xu hướng dịp tặng và điều chỉnh
-              trọng số chấm điểm theo thời gian thực
-            </p>
-          </div>
-
-          <button
-            type="button"
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-16">
+      <AdminPageHeader
+        title="Gợi ý & AI Matching"
+        description="Giám sát phiên gợi ý quà tặng, thống kê xu hướng dịp tặng và điều chỉnh trọng số rule-based scoring."
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            isLoading={isRefreshing}
+            loadingText="Đang đồng bộ..."
+            leftIcon={<RefreshIcon size={15} />}
             onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white px-5 py-2.5 text-xs font-extrabold text-[#23272D] shadow-xs transition-all duration-200 hover:border-[#EF6B5B] hover:bg-[#FCF9F2] active:scale-95 disabled:opacity-50"
           >
-            <RefreshIcon size={14} className={isRefreshing ? 'animate-spin text-[#EF6B5B]' : ''} />
-            <span>{isRefreshing ? 'Đang đồng bộ...' : 'Làm mới dữ liệu'}</span>
-          </button>
-        </div>
-      </div>
+            Làm mới dữ liệu
+          </Button>
+        }
+      />
 
       {/* 1. KPI Cards */}
       <AdminMatchingKpis stats={stats} isLoading={isLoading} />
 
-      {/* 2. Charts / Breakdown Cards */}
+      {/* 2. Breakdown Cards */}
       <AdminMatchingOccasions stats={stats} />
 
       {/* 3. Table of Matching Sessions */}
