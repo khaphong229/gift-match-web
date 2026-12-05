@@ -258,7 +258,7 @@ export const AdminHeader = (props: AdminHeaderProps) => {
 
           <div className="min-w-0">
             <h1 className="truncate text-base font-extrabold text-[#1C1F26] sm:text-lg">
-              {props.title ?? 'Bảng điều khiển Quản trị'}
+              {props.title ?? resolveAdminHeaderTitle(pathname)}
             </h1>
             {props.subtitle && (
               <p className="hidden truncate text-xs text-[#7C8293] sm:block">{props.subtitle}</p>
