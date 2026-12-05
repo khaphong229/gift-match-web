@@ -7,16 +7,14 @@
 
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createAction, createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import type { BillingApiErrorInfo } from '@/features/billing/utils/billingHttp';
-import { extractBillingError } from '@/features/billing/utils/billingHttp';
-import { adminBillingService } from '../services/adminBillingService';
-import type { AdminBillingState } from '../types/adminBillingState.types';
+import { adminBillingService } from '@/features/admin-billing/services/adminBillingService';
+import type { AdminBillingState } from '@/features/admin-billing/types/adminBillingState.types';
 import type {
   AdminDeleteConfirmTarget,
   AdminDeletionFeedbackDto,
   AdminPaginationMetaDto,
   AdminVersionConflictNoticeDto,
-} from '../types/adminCommon.types';
+} from '@/features/admin-billing/types/adminCommon.types';
 import type {
   AdminCreateLuckySpinWheelInput,
   AdminCreateRewardVideoInput,
@@ -46,7 +44,7 @@ import type {
   CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
-} from '../types/adminEarnSpinVoucher.types';
+} from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import type {
   AdminBankItemDto,
   AdminBankListQueryParams,
@@ -61,14 +59,16 @@ import type {
   AdminSubscriptionPlanQueryParams,
   AdminUpdateBankInput,
   AdminUpdateSubscriptionPlanInput,
-} from '../types/adminM09.types';
+} from '@/features/admin-billing/types/adminM09.types';
 import type {
   AdminApproveWithdrawalInput,
   AdminCoinConversionRuleItemDto,
   AdminCoinConversionRulesResponseDto,
   AdminCoinSettingsResponseDto,
   AdminCoinSettingsVersionItemDto,
+  AdminConfirmManualTransferInput,
   AdminCreateCoinConversionRuleInput,
+  AdminManualTransferInfoDto,
   AdminReferralsQueryParams,
   AdminReferralsResponseDto,
   AdminRejectWithdrawalInput,
@@ -83,9 +83,11 @@ import type {
   AdminWithdrawalSettingsResponseDto,
   AdminWithdrawalsQueryParams,
   AdminWithdrawalsResponseDto,
-} from '../types/adminWithdrawalWalletReferral.types';
-import { localizeAdminLuckySpinError } from '../utils/luckySpinErrorMessages';
-import { localizeAdminRewardVideoError } from '../utils/rewardVideoErrorMessages';
+} from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
+import { localizeAdminLuckySpinError } from '@/features/admin-billing/utils/luckySpinErrorMessages';
+import { localizeAdminRewardVideoError } from '@/features/admin-billing/utils/rewardVideoErrorMessages';
+import type { BillingApiErrorInfo } from '@/features/billing/utils/billingHttp';
+import { extractBillingError } from '@/features/billing/utils/billingHttp';
 
 type AdminSliceThunkConfig = {
   state: { adminBilling: AdminBillingState };
@@ -268,6 +270,9 @@ export const createInitialAdminBillingState = (): AdminBillingState => ({
     selectedDetail: null,
     detailStatus: 'idle',
     detailError: null,
+    manualTransferInfo: null,
+    manualTransferInfoStatus: 'idle',
+    manualTransferInfoError: null,
     reviewStatus: 'idle',
     reviewError: null,
     reviewErrorCode: null,
@@ -448,7 +453,7 @@ export const updateAdminProPlan = createAsyncThunk<
 /**
  * Deactivates a legacy `PLUS_MONTHLY` plan (`PATCH /admin/subscription-plans/:id`).
  */
-export const deactivateAdminLegacyPlan = createAsyncThunk<
+const deactivateAdminLegacyPlan = createAsyncThunk<
   AdminSubscriptionPlanItemDto,
   AdminDeactivateLegacyPlanInput,
   AdminSliceThunkConfig
@@ -1110,6 +1115,51 @@ export const rejectAdminWithdrawal = createAsyncThunk<
   }
 });
 
+/**
+ * Fetches decrypted beneficiary bank info and exact-amount VietQR URL for manual bank transfer
+ * (`GET /admin/withdrawals/:id/manual-transfer-info`).
+ */
+export const fetchAdminWithdrawalManualTransferInfo = createAsyncThunk<
+  AdminManualTransferInfoDto,
+  string,
+  AdminSliceThunkConfig
+>('adminBilling/fetchAdminWithdrawalManualTransferInfo', async (withdrawalId, thunkApi) => {
+  try {
+    return await adminBillingService.getWithdrawalManualTransferInfo(withdrawalId);
+  } catch (error) {
+    return thunkApi.rejectWithValue(
+      extractBillingError(error, 'Không thể tải thông tin chuyển tiền thủ công và mã VietQR'),
+    );
+  }
+});
+
+/**
+ * Confirms manual bank transfer completion with a mandatory bill/receipt image upload
+ * (`POST /admin/withdrawals/:id/manual-transfer/confirm`).
+ */
+export const confirmAdminManualWithdrawalTransfer = createAsyncThunk<
+  AdminWithdrawalItemDto,
+  AdminConfirmManualTransferInput,
+  AdminSliceThunkConfig
+>('adminBilling/confirmAdminManualWithdrawalTransfer', async (input, thunkApi) => {
+  try {
+    return await adminBillingService.confirmManualWithdrawalTransfer(input);
+  } catch (error) {
+    const err = extractBillingError(error, 'Không thể xác nhận đã chuyển tiền thủ công');
+    if (isAdminVersionConflictError(err)) {
+      thunkApi.dispatch(
+        recordAdminVersionConflict({
+          moduleKey: 'withdrawals',
+          errorCode: err.errorCode,
+          message: err.message,
+        }),
+      );
+      void thunkApi.dispatch(fetchAdminWithdrawals());
+    }
+    return thunkApi.rejectWithValue(err);
+  }
+});
+
 // =============================================================================
 // MỤC 9 — Wallets & Ledger Thunks
 // =============================================================================
@@ -1468,6 +1518,7 @@ const adminBillingSlice = createSlice({
       state.conversionAndWithdrawalSettings.settingsMutationError = null;
       state.withdrawals.reviewError = null;
       state.withdrawals.reviewErrorCode = null;
+      state.withdrawals.manualTransferInfoError = null;
       state.coinSettings.mutationError = null;
     },
 
@@ -1517,6 +1568,17 @@ const adminBillingSlice = createSlice({
       state.withdrawals.selectedDetail = null;
       state.withdrawals.detailStatus = 'idle';
       state.withdrawals.detailError = null;
+    },
+
+    /**
+     * Clears the manual transfer VietQR modal info and transient error state.
+     *
+     * @param state - Current Admin Billing state.
+     */
+    clearAdminManualTransferInfo: (state) => {
+      state.withdrawals.manualTransferInfo = null;
+      state.withdrawals.manualTransferInfoStatus = 'idle';
+      state.withdrawals.manualTransferInfoError = null;
     },
   },
   extraReducers: (builder) => {
@@ -2112,6 +2174,48 @@ const adminBillingSlice = createSlice({
           action.payload?.message ?? 'Không thể từ chối yêu cầu rút tiền';
         state.withdrawals.reviewErrorCode = action.payload?.errorCode ?? null;
       })
+      .addCase(fetchAdminWithdrawalManualTransferInfo.pending, (state) => {
+        state.withdrawals.manualTransferInfoStatus = 'loading';
+        state.withdrawals.manualTransferInfoError = null;
+        state.withdrawals.manualTransferInfo = null;
+      })
+      .addCase(fetchAdminWithdrawalManualTransferInfo.fulfilled, (state, action) => {
+        state.withdrawals.manualTransferInfoStatus = 'succeeded';
+        state.withdrawals.manualTransferInfo = action.payload;
+      })
+      .addCase(fetchAdminWithdrawalManualTransferInfo.rejected, (state, action) => {
+        state.withdrawals.manualTransferInfoStatus = 'failed';
+        state.withdrawals.manualTransferInfoError =
+          action.payload?.message ?? 'Không thể tải thông tin chuyển tiền thủ công và mã VietQR';
+      })
+      .addCase(confirmAdminManualWithdrawalTransfer.pending, (state) => {
+        state.withdrawals.reviewStatus = 'loading';
+        state.withdrawals.reviewError = null;
+        state.withdrawals.reviewErrorCode = null;
+      })
+      .addCase(confirmAdminManualWithdrawalTransfer.fulfilled, (state, action) => {
+        state.withdrawals.reviewStatus = 'succeeded';
+        state.withdrawals.lastReviewedOrder = action.payload;
+        state.withdrawals.manualTransferInfo = null;
+        state.withdrawals.manualTransferInfoStatus = 'idle';
+        state.withdrawals.items = state.withdrawals.items.map((item) =>
+          item.id === action.payload.id || item.withdrawalId === action.payload.withdrawalId
+            ? action.payload
+            : item,
+        );
+        if (
+          state.withdrawals.selectedDetail?.id === action.payload.id ||
+          state.withdrawals.selectedDetail?.withdrawalId === action.payload.withdrawalId
+        ) {
+          state.withdrawals.selectedDetail = action.payload;
+        }
+      })
+      .addCase(confirmAdminManualWithdrawalTransfer.rejected, (state, action) => {
+        state.withdrawals.reviewStatus = 'failed';
+        state.withdrawals.reviewError =
+          action.payload?.message ?? 'Không thể xác nhận đã chuyển tiền thủ công';
+        state.withdrawals.reviewErrorCode = action.payload?.errorCode ?? null;
+      })
 
       // Mục 9 — Wallets & Ledger
       .addCase(fetchAdminUserWallets.pending, (state) => {
@@ -2296,6 +2400,7 @@ export const {
   clearSelectedAdminPayment,
   clearSelectedAdminVoucher,
   clearSelectedAdminWithdrawal,
+  clearAdminManualTransferInfo,
 } = adminBillingSlice.actions;
 
 export const adminBillingReducer = adminBillingSlice.reducer;

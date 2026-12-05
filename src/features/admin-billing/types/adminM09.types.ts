@@ -305,6 +305,9 @@ export type AdminPaymentListItemDto = {
   paymentId: string;
   orderCode: string;
   userId: number;
+  user?: { fullName?: string | null; email?: string | null } | null;
+  userFullName?: string | null;
+  userEmail?: string | null;
   subscriptionId: number | null;
   planId: number | null;
   planCode: string;

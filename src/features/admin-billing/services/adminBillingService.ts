@@ -4,9 +4,7 @@
  * và `createIdempotencyKey` cho mọi thao tác ghi (`POST`, `PUT`, `PATCH`, `DELETE`).
  */
 
-import { buildIdempotentConfig, createIdempotencyKey } from '@/features/billing/utils/billingHttp';
-import { axiosClient } from '@/libs/AxiosClient';
-import type { AdminDashboardCoinsSummaryDto } from '../types/adminCommon.types';
+import type { AdminDashboardCoinsSummaryDto } from '@/features/admin-billing/types/adminCommon.types';
 import type {
   AdminCreateLuckySpinWheelInput,
   AdminCreateRewardVideoInput,
@@ -39,7 +37,7 @@ import type {
   CloudinaryUploadRewardThumbnailResponseDto,
   CloudinaryUploadRewardVideoResponseDto,
   RewardVideoItemDto,
-} from '../types/adminEarnSpinVoucher.types';
+} from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import type {
   AdminBankItemDto,
   AdminBankListQueryParams,
@@ -56,14 +54,16 @@ import type {
   AdminUpdateBankInput,
   AdminUpdateSubscriptionPlanInput,
   AdminUpsertProPlanInput,
-} from '../types/adminM09.types';
+} from '@/features/admin-billing/types/adminM09.types';
 import type {
   AdminApproveWithdrawalInput,
   AdminCoinConversionRuleItemDto,
   AdminCoinConversionRulesResponseDto,
   AdminCoinSettingsResponseDto,
   AdminCoinSettingsVersionItemDto,
+  AdminConfirmManualTransferInput,
   AdminCreateCoinConversionRuleInput,
+  AdminManualTransferInfoDto,
   AdminReferralsQueryParams,
   AdminReferralsResponseDto,
   AdminRejectWithdrawalInput,
@@ -78,12 +78,15 @@ import type {
   AdminWithdrawalSettingsResponseDto,
   AdminWithdrawalsQueryParams,
   AdminWithdrawalsResponseDto,
-} from '../types/adminWithdrawalWalletReferral.types';
+} from '@/features/admin-billing/types/adminWithdrawalWalletReferral.types';
+import { buildIdempotentConfig, createIdempotencyKey } from '@/features/billing/utils/billingHttp';
+import { axiosClient } from '@/libs/AxiosClient';
 import {
   extractArrayItems,
   extractPaginationMeta,
   isRecord,
   parseAdminBankItem,
+  parseAdminManualTransferInfo,
   parseAdminPaymentItem,
   parseAdminReferralItem,
   parseAdminReferralSummary,
@@ -1047,11 +1050,12 @@ export const adminBillingService = {
    */
   async getWithdrawals(query?: AdminWithdrawalsQueryParams): Promise<AdminWithdrawalsResponseDto> {
     const params = cleanQueryParams(query);
-    const response = (await axiosClient.get<unknown>('/admin/withdrawals', {
+    const response = await axiosClient.get<unknown>('/admin/withdrawals', {
       params,
-    })) as { data: unknown; meta?: Record<string, unknown> };
+    });
     const items = mapParsedItems(extractArrayItems(response.data), parseAdminWithdrawalItem);
-    const metaInput = response.meta ? { meta: response.meta } : response.data;
+    const metaField = 'meta' in response && isRecord(response.meta) ? response.meta : null;
+    const metaInput = metaField ? { meta: metaField } : response.data;
     return {
       items,
       meta: extractPaginationMeta(metaInput, items.length),
@@ -1149,6 +1153,67 @@ export const adminBillingService = {
       return parsed;
     }
     throw new Error('Phản hồi từ chối yêu cầu rút tiền không hợp lệ');
+  },
+
+  /**
+   * Fetches decrypted beneficiary bank account info and exact-amount VietQR image URL
+   * for manual Admin bank transfer (`GET /admin/withdrawals/:id/manual-transfer-info`).
+   *
+   * @param withdrawalId - Target withdrawal order ID.
+   * @returns Normalized `AdminManualTransferInfoDto` with VietQR URL and transfer details.
+   */
+  async getWithdrawalManualTransferInfo(withdrawalId: string): Promise<AdminManualTransferInfoDto> {
+    const cleanId = encodeURIComponent(withdrawalId.trim());
+    const response = await axiosClient.get<unknown>(
+      `/admin/withdrawals/${cleanId}/manual-transfer-info`,
+    );
+    const parsed = parseAdminManualTransferInfo(response.data);
+    if (parsed) {
+      return parsed;
+    }
+    throw new Error('Không thể tải thông tin chuyển tiền thủ công và mã VietQR');
+  },
+
+  /**
+   * Confirms manual bank transfer completion with a mandatory uploaded bill/receipt image
+   * (`POST /admin/withdrawals/:id/manual-transfer/confirm`, `multipart/form-data`).
+   *
+   * @param input - Withdrawal `id`, required bill `file`, optional `bankTransferReference`, `note`, and `expectedVersion`.
+   * @returns Updated `AdminWithdrawalItemDto` (`PAID`, `payoutMethod: 'MANUAL'`, with Admin-only `billImageUrl`).
+   */
+  async confirmManualWithdrawalTransfer(
+    input: AdminConfirmManualTransferInput,
+  ): Promise<AdminWithdrawalItemDto> {
+    const cleanId = encodeURIComponent(input.id.trim());
+    const formData = new FormData();
+    formData.append('file', input.file);
+    if (input.bankTransferReference && input.bankTransferReference.trim().length > 0) {
+      formData.append('bankTransferReference', input.bankTransferReference.trim());
+    }
+    if (input.note && input.note.trim().length > 0) {
+      formData.append('note', input.note.trim());
+    }
+    if (typeof input.expectedVersion === 'number' && input.expectedVersion >= 1) {
+      formData.append('expectedVersion', String(input.expectedVersion));
+    }
+
+    const idempotent = buildIdempotentConfig(createIdempotencyKey('admin-wd-manual-confirm'));
+    const response = await axiosClient.post<unknown>(
+      `/admin/withdrawals/${cleanId}/manual-transfer/confirm`,
+      formData,
+      {
+        headers: {
+          ...idempotent.headers,
+          'Content-Type': 'multipart/form-data',
+        },
+        timeout: 60_000,
+      },
+    );
+    const parsed = parseAdminWithdrawalItem(response.data);
+    if (parsed) {
+      return parsed;
+    }
+    throw new Error('Phản hồi xác nhận chuyển tiền thủ công không hợp lệ');
   },
 
   // ===========================================================================

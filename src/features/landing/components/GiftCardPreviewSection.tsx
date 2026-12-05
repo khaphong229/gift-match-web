@@ -12,6 +12,8 @@ type ThemeConfig = {
   bgCard: string;
   textColor: string;
   subtextColor: string;
+  accentTextColor: string;
+  pillClass: string;
   borderColor: string;
   accentBadge: string;
   accentBadgeText: string;
@@ -24,6 +26,8 @@ const DEFAULT_THEME: ThemeConfig = {
   bgCard: 'bg-[#23272D]',
   textColor: 'text-white',
   subtextColor: 'text-[#F3EFE6]',
+  accentTextColor: 'text-[#F2B544]',
+  pillClass: 'bg-white/12 text-white',
   borderColor: 'border-[#FDF3D8]/50',
   accentBadge: 'bg-[#FDF3D8]',
   accentBadgeText: 'text-[#23272D]',
@@ -38,6 +42,8 @@ const THEMES: ThemeConfig[] = [
     bgCard: 'bg-[#EF6B5B]',
     textColor: 'text-white',
     subtextColor: 'text-[#FDE8E1]',
+    accentTextColor: 'text-[#FDF3D8]',
+    pillClass: 'bg-white/18 text-white',
     borderColor: 'border-[#FDE8E1]/70',
     accentBadge: 'bg-[#FDE8E1]',
     accentBadgeText: 'text-[#D95D4C]',
@@ -48,7 +54,9 @@ const THEMES: ThemeConfig[] = [
     id: 'sun',
     bgCard: 'bg-[#FDF3D8]',
     textColor: 'text-[#23272D]',
-    subtextColor: 'text-[#7D828A]',
+    subtextColor: 'text-[#4B5058]',
+    accentTextColor: 'text-[#7A5300]',
+    pillClass: 'border border-[#ECE6DA] bg-white/85 text-[#23272D]',
     borderColor: 'border-[#ECE6DA]',
     accentBadge: 'bg-[#EF6B5B]',
     accentBadgeText: 'text-white',
@@ -59,7 +67,9 @@ const THEMES: ThemeConfig[] = [
     id: 'clay',
     bgCard: 'bg-[#FDE8E1]',
     textColor: 'text-[#23272D]',
-    subtextColor: 'text-[#7D828A]',
+    subtextColor: 'text-[#4B5058]',
+    accentTextColor: 'text-[#D95D4C]',
+    pillClass: 'border border-[#ECE6DA] bg-white/85 text-[#23272D]',
     borderColor: 'border-[#D95D4C]/40',
     accentBadge: 'bg-[#D95D4C]',
     accentBadgeText: 'text-white',
@@ -158,25 +168,29 @@ export const GiftCardPreviewSection = (props: { className?: string }) => {
             <div
               className={`relative z-10 flex flex-col gap-3 pr-28 sm:pr-32 ${activeTheme.textColor}`}
             >
-              <span className="text-[11px] font-bold tracking-[0.18em] text-[#F2B544] uppercase sm:text-xs">
+              <span
+                className={`text-[11px] font-bold tracking-[0.18em] uppercase sm:text-xs ${activeTheme.accentTextColor}`}
+              >
                 GỬI CHỊ LAN · 03.10
               </span>
-              <div className="text-2xl leading-tight font-bold tracking-tight sm:text-[32px]">
+              <div className="font-serif text-2xl leading-tight font-bold tracking-tight sm:text-[32px]">
                 Tuổi mới cân bằng & an yên, chị nhé!
               </div>
               <div
-                className={`text-xs leading-relaxed italic sm:text-sm ${activeTheme.subtextColor}`}
+                className={`font-serif text-xs leading-relaxed italic sm:text-sm ${activeTheme.subtextColor}`}
               >
                 Cảm ơn chị đã luôn tin và dẫn dắt cả team. Chén trà ấm cho những ngày bận rộn của
                 chị.
               </div>
-              <div className="text-xs font-bold text-[#F2B544] sm:text-sm">
+              <div className={`text-xs font-bold sm:text-sm ${activeTheme.accentTextColor}`}>
                 — Vincent & team Marketing
               </div>
             </div>
 
             {/* Bottom Attached Gift Badge */}
-            <div className="absolute bottom-6 left-6 z-10 flex items-center gap-2.5 rounded-full bg-white/12 py-1.5 pr-3.5 pl-2 text-white">
+            <div
+              className={`absolute bottom-6 left-6 z-10 flex items-center gap-2.5 rounded-full py-1.5 pr-3.5 pl-2 ${activeTheme.pillClass}`}
+            >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FDF3D8] text-[#23272D]">
                 <svg
                   width="16"

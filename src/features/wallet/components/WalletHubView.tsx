@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { Toast } from '@/components/ui';
+import { InlineAlert, toast } from '@/components/ui';
 import { UserLayout } from '@/components/user';
 import {
   CLIENT_BILLING_CONTAINER_CLASS,
@@ -10,6 +10,13 @@ import {
   CLIENT_BILLING_PAGE_TITLE_CLASS,
 } from '@/features/billing/constants/clientLayout';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
+import { GiftSwipeModal } from '@/features/wallet/components/earn-media/GiftSwipeModal';
+import { ShortVideoCoinModal } from '@/features/wallet/components/earn-media/ShortVideoCoinModal';
+import { LuckySpinModal } from '@/features/wallet/components/lucky-spin/LuckySpinModal';
+import { ReferralModal } from '@/features/wallet/components/referral-voucher/ReferralModal';
+import { VoucherExchangeModal } from '@/features/wallet/components/referral-voucher/VoucherExchangeModal';
+import { VoucherVaultModal } from '@/features/wallet/components/referral-voucher/VoucherVaultModal';
+import { CoinWithdrawalModal } from '@/features/wallet/components/withdrawal/CoinWithdrawalModal';
 import { fetchMyVouchers } from '@/features/wallet/slices/referralVoucherSlice';
 import {
   clearWalletFeedback,
@@ -30,16 +37,9 @@ import type {
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { parseWalletModalParam } from '@/validations/WalletValidation';
 import { DailyCheckinCalendarModal } from './DailyCheckinCalendarModal';
-import { GiftSwipeModal } from './earn-media/GiftSwipeModal';
-import { ShortVideoCoinModal } from './earn-media/ShortVideoCoinModal';
-import { LuckySpinModal } from './lucky-spin/LuckySpinModal';
-import { ReferralModal } from './referral-voucher/ReferralModal';
-import { VoucherExchangeModal } from './referral-voucher/VoucherExchangeModal';
-import { VoucherVaultModal } from './referral-voucher/VoucherVaultModal';
 import { WalletBalanceHeroCard } from './WalletBalanceHeroCard';
 import { WalletLedgerModal } from './WalletLedgerModal';
 import { WalletQuestCardsGrid } from './WalletQuestCardsGrid';
-import { CoinWithdrawalModal } from './withdrawal/CoinWithdrawalModal';
 
 /**
  * Computes derived balance display numbers from an optional wallet response.
@@ -86,73 +86,34 @@ const resolveStreakMetrics = (
 };
 
 /**
- * Renders transient feedback alerts for wallet sync errors and daily check-in outcomes.
+ * Renders persistent wallet overview sync errors inline.
  *
- * @param props - Error/toast messages and retry/dismiss callbacks.
- * @returns Stack of active `InlineAlert` banners, or `null` when idle.
+ * @param props - Sync error message and retry/dismiss handlers.
+ * @returns Inline error alert when wallet overview sync fails, or `null`.
  */
 const WalletFeedbackBanners = (props: {
   overviewError: string | null;
-  checkinSubmitError: string | null;
-  lastCheckinCoinsEarned: number | null;
-  alreadyCheckedInNotice: boolean;
   onRetryOverview: () => void;
   onDismiss: () => void;
 }) => {
-  const hasAnyBanner =
-    Boolean(props.overviewError) ||
-    Boolean(props.checkinSubmitError) ||
-    props.lastCheckinCoinsEarned !== null ||
-    props.alreadyCheckedInNotice;
-
-  if (!hasAnyBanner) {
+  if (!props.overviewError) {
     return null;
   }
 
   return (
-    <>
-      <Toast
-        isOpen={Boolean(props.overviewError)}
-        variant="error"
-        title="Không thể đồng bộ Ví Gift Coin"
-        message={props.overviewError ?? ''}
-        onActionClick={props.onRetryOverview}
-        onClose={props.onDismiss}
-      />
-
-      <Toast
-        isOpen={props.lastCheckinCoinsEarned !== null}
-        variant="success"
-        title="Điểm danh thành công!"
-        message={
-          props.lastCheckinCoinsEarned === null
-            ? ''
-            : `Bạn vừa nhận +${formatCoinAmount(props.lastCheckinCoinsEarned)} Xu vào số dư khả dụng.`
-        }
-        onClose={props.onDismiss}
-      />
-
-      <Toast
-        isOpen={props.alreadyCheckedInNotice}
-        variant="info"
-        title="Bạn đã điểm danh hôm nay"
-        message="Quay lại vào ngày mai để tiếp tục nối dài chuỗi ngày nhận thưởng nhé!"
-        onClose={props.onDismiss}
-      />
-
-      <Toast
-        isOpen={Boolean(props.checkinSubmitError)}
-        variant="error"
-        title="Chưa thể điểm danh"
-        message={props.checkinSubmitError ?? ''}
-        onClose={props.onDismiss}
-      />
-    </>
+    <InlineAlert
+      variant="error"
+      title="Không thể đồng bộ Ví Gift Coin"
+      message={props.overviewError}
+      actionLabel="Thử lại"
+      onActionClick={props.onRetryOverview}
+      onClose={props.onDismiss}
+    />
   );
 };
 
 /**
- * Coordinates the three modal families mounted on `/vi-xu` (`checkin`, `ledger`, and M10 extension slots).
+ * Coordinates the modal families mounted on `/vi-xu` (`checkin`, `ledger`, and quest/voucher/withdrawal slots).
  *
  * @param props - Active modal slug, fallback streak values, action handlers, and close callback.
  * @returns Modal coordinator fragment connected to the Redux wallet slice.
@@ -327,6 +288,31 @@ export const WalletHubView = () => {
   }, [activeModal, dispatch, ledgerFilters]);
 
   useEffect(() => {
+    if (lastCheckinCoinsEarned !== null) {
+      toast.reward('Điểm danh thành công', {
+        message: `Bạn vừa nhận +${formatCoinAmount(lastCheckinCoinsEarned)} xu vào số dư khả dụng.`,
+      });
+      dispatch(clearWalletFeedback());
+      return;
+    }
+
+    if (alreadyCheckedInNotice) {
+      toast.info('Bạn đã điểm danh hôm nay', {
+        message: 'Quay lại vào ngày mai để tiếp tục nối dài chuỗi ngày nhận thưởng.',
+      });
+      dispatch(clearWalletFeedback());
+      return;
+    }
+
+    if (checkinSubmitError) {
+      toast.error('Chưa thể điểm danh', {
+        message: checkinSubmitError,
+      });
+      dispatch(clearWalletFeedback());
+    }
+  }, [alreadyCheckedInNotice, checkinSubmitError, dispatch, lastCheckinCoinsEarned]);
+
+  useEffect(() => {
     // Đóng bằng nút Back trình duyệt: lịch sử đã lùi, không cần router.back() lần nữa
     if (activeModal === null) {
       openedFromHubRef.current = false;
@@ -379,19 +365,12 @@ export const WalletHubView = () => {
     <UserLayout activeNav="coin" coinBalance={balances.availableCoin}>
       <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
         <div>
-          <span className={CLIENT_BILLING_EYEBROW_CLASS}>TRUNG TÂM GIFT COIN</span>
+          <span className={CLIENT_BILLING_EYEBROW_CLASS}>Trung tâm Gift Coin</span>
           <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Ví Gift Coin của bạn</h1>
-          <p className="mt-1.5 text-base font-medium text-[#7D828A] sm:text-lg">
-            Điểm danh chuỗi ngày, hoàn thành nhiệm vụ hàng ngày và theo dõi minh bạch mọi biến động
-            số dư.
-          </p>
         </div>
 
         <WalletFeedbackBanners
           overviewError={overviewError}
-          checkinSubmitError={checkinSubmitError}
-          lastCheckinCoinsEarned={lastCheckinCoinsEarned}
-          alreadyCheckedInNotice={alreadyCheckedInNotice}
           onRetryOverview={handleRefreshHub}
           onDismiss={() => {
             dispatch(clearWalletFeedback());

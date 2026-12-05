@@ -5,9 +5,10 @@
  * (`surface="navy"`), gồm thẻ tóm tắt hạn mức hôm nay, bộ lọc đa tiêu chí và danh sách phân trang.
  */
 
-import type { FeatureIconName } from '@/components/icons';
-import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, Toast } from '@/components/ui';
+import type { AppIconName } from '@/components/icons';
+import { AppIcon } from '@/components/icons';
+import type { SelectOption } from '@/components/ui';
+import { Badge, Button, Chip, DatePicker, EmptyState, InlineAlert, Select } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   LuckySpinHistoryFiltersState,
@@ -18,48 +19,43 @@ import type {
   LuckySpinTodayQuotaDto,
 } from '@/features/wallet/types/luckySpin.types';
 
-const VALID_REWARD_FILTERS: readonly LuckySpinHistoryRewardFilter[] = [
-  'ALL',
-  'COIN',
-  'VOUCHER',
-  'EXTRA_SPIN',
-  'EMPTY',
-  'NONE',
+const MODE_FILTER_TABS: readonly { value: LuckySpinHistoryModeFilter; label: string }[] = [
+  { value: 'ALL', label: 'Tất cả lượt' },
+  { value: 'FREE', label: 'Miễn phí' },
+];
+
+const REWARD_FILTER_OPTIONS: SelectOption<LuckySpinHistoryRewardFilter>[] = [
+  { value: 'ALL', label: 'Mọi loại giải' },
+  { value: 'COIN', label: 'Trúng Coin' },
+  { value: 'VOUCHER', label: 'Trúng Voucher' },
+  { value: 'EXTRA_SPIN', label: 'Thêm lượt' },
+  { value: 'EMPTY', label: 'Không trúng' },
 ];
 
 /**
- * Type guard checking whether a string is a supported `LuckySpinHistoryRewardFilter`.
- *
- * @param value - Raw select option value.
- * @returns `true` when `value` matches a valid reward filter option.
- */
-const isHistoryRewardFilter = (value: string): value is LuckySpinHistoryRewardFilter =>
-  VALID_REWARD_FILTERS.some((candidate) => candidate === value);
-
-/**
- * Maps a `LuckySpinRewardType` to a `FeatureIconName` for visual clarity in spin history rows.
+ * Maps a `LuckySpinRewardType` to an `AppIconName` for visual clarity in spin history rows.
  *
  * @param rewardType - Backend reward category.
- * @returns Matching feature icon name.
+ * @returns Matching app icon name.
  */
-const resolveRewardFeatureIcon = (rewardType: LuckySpinRewardType): FeatureIconName => {
+const resolveRewardAppIcon = (rewardType: LuckySpinRewardType): AppIconName => {
   if (rewardType === 'COIN') {
     return 'coin';
   }
   if (rewardType === 'VOUCHER') {
-    return 'gift-card';
+    return 'tag';
   }
   if (rewardType === 'EXTRA_SPIN') {
-    return 'lucky-spin';
+    return 'wheel';
   }
-  return 'meaning';
+  return 'sparkle';
 };
 
 /**
- * Renders the 4-card today's spin quota summary strip at the top of `LuckySpinHistoryPanel`.
+ * Renders the 3-card today's spin quota summary strip at the top of `LuckySpinHistoryPanel`.
  *
- * @param props - Optional `todayQuota` counters and `dailyPaidSpinLimit` from config.
- * @returns Responsive 4-column quota summary grid.
+ * @param props - Optional `todayQuota` counters.
+ * @returns Responsive 3-column quota summary grid.
  */
 const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | null }) => {
   const usedFree = props.todayQuota?.usedFreeSpinsToday ?? 0;
@@ -78,13 +74,13 @@ const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | nu
       id: 'free-left',
       label: 'Miễn phí còn lại',
       value: String(remainingFree),
-      accentClass: 'text-[#F2B544]',
+      accentClass: 'text-gm-coin',
     },
     {
       id: 'extra-won',
       label: 'Lượt thưởng thêm',
       value: `+${extraWon}`,
-      accentClass: 'text-[#FDE8E1]',
+      accentClass: 'text-gm-primary-soft',
     },
   ];
 
@@ -95,8 +91,10 @@ const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | nu
           key={metric.id}
           className="flex flex-col gap-1 rounded-2xl border border-white/12 bg-white/6 px-3.5 py-3"
         >
-          <span className="text-[11px] font-semibold text-[#ECE6DA]">{metric.label}</span>
-          <span className={`text-lg font-extrabold tracking-tight ${metric.accentClass}`}>
+          <span className="text-xs font-semibold text-gm-outline">{metric.label}</span>
+          <span
+            className={`text-lg font-semibold tracking-tight tabular-nums ${metric.accentClass}`}
+          >
             {metric.value}
           </span>
         </div>
@@ -106,7 +104,7 @@ const TodayQuotaSummaryStrip = (props: { todayQuota: LuckySpinTodayQuotaDto | nu
 };
 
 /**
- * Renders the mode tabs, reward type selector, and date range inputs for filtering spin history.
+ * Renders the mode chips, reward type select, and date range pickers for filtering spin history.
  *
  * @param props - Current history filters and update callback.
  * @returns Navy-themed filter toolbar.
@@ -115,94 +113,84 @@ const HistoryFilterBar = (props: {
   filters: LuckySpinHistoryFiltersState;
   onUpdateFilters: (next: Partial<LuckySpinHistoryFiltersState>) => void;
 }) => {
-  const modeTabs: { value: LuckySpinHistoryModeFilter; label: string }[] = [
-    { value: 'ALL', label: 'Tất cả lượt' },
-    { value: 'FREE', label: 'Miễn phí' },
-  ];
-
   const hasDateFilter = props.filters.fromDate.length > 0 || props.filters.toDate.length > 0;
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-white/12 bg-white/6 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          {modeTabs.map((tab) => {
+          {MODE_FILTER_TABS.map((tab) => {
             const isActive = props.filters.mode === tab.value;
             return (
-              <button
+              <Chip
                 key={tab.value}
-                type="button"
+                tone="navy"
+                selectedTone="amber"
+                isSelected={isActive}
                 onClick={() => {
                   props.onUpdateFilters({ mode: tab.value });
                 }}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                className={
                   isActive
-                    ? 'bg-[#F2B544] text-[#23272D]'
-                    : 'bg-white/10 text-[#ECE6DA] hover:bg-white/18 hover:text-white'
-                }`}
+                    ? ''
+                    : 'border-white/15 bg-white/10 text-gm-outline hover:bg-white/20 hover:text-white'
+                }
               >
                 {tab.label}
-              </button>
+              </Chip>
             );
           })}
         </div>
 
-        <select
-          aria-label="Mọi loại giải"
+        <Select
+          surface="navy"
+          size="sm"
+          ariaLabel="Lọc theo loại giải"
           value={props.filters.rewardType}
-          onChange={(event) => {
-            const raw = event.target.value;
-            if (isHistoryRewardFilter(raw)) {
-              props.onUpdateFilters({ rewardType: raw });
-            }
+          options={REWARD_FILTER_OPTIONS}
+          onChange={(nextRewardType) => {
+            props.onUpdateFilters({ rewardType: nextRewardType });
           }}
-          className="h-8 cursor-pointer rounded-full border border-white/18 bg-[#23272D] px-3 text-xs font-bold text-white focus:outline-none"
-        >
-          <option value="ALL">Mọi loại giải</option>
-          <option value="COIN">Trúng Coin</option>
-          <option value="VOUCHER">Trúng Voucher</option>
-          <option value="EXTRA_SPIN">Thêm lượt</option>
-          <option value="EMPTY">Không trúng</option>
-        </select>
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#23272D]/80 px-3 py-1 text-xs font-semibold text-white">
-          <AppIcon name="calendar" size={13} className="text-[#F2B544]" />
-          <span className="text-[#ECE6DA]">Từ:</span>
-          <input
-            type="date"
+        <div className="min-w-36 flex-1 sm:max-w-44">
+          <DatePicker
+            surface="navy"
+            size="sm"
+            ariaLabel="Từ ngày"
+            placeholder="Từ ngày"
             value={props.filters.fromDate}
-            onChange={(event) => {
-              props.onUpdateFilters({ fromDate: event.target.value });
+            onChange={(value) => {
+              props.onUpdateFilters({ fromDate: value });
             }}
-            className="bg-transparent text-xs font-bold text-white scheme-dark focus:outline-none"
           />
-        </label>
+        </div>
 
-        <label className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#23272D]/80 px-3 py-1 text-xs font-semibold text-white">
-          <AppIcon name="calendar" size={13} className="text-[#F2B544]" />
-          <span className="text-[#ECE6DA]">Đến:</span>
-          <input
-            type="date"
+        <div className="min-w-36 flex-1 sm:max-w-44">
+          <DatePicker
+            surface="navy"
+            size="sm"
+            ariaLabel="Đến ngày"
+            placeholder="Đến ngày"
             value={props.filters.toDate}
-            onChange={(event) => {
-              props.onUpdateFilters({ toDate: event.target.value });
+            onChange={(value) => {
+              props.onUpdateFilters({ toDate: value });
             }}
-            className="bg-transparent text-xs font-bold text-white scheme-dark focus:outline-none"
           />
-        </label>
+        </div>
 
         {hasDateFilter && (
-          <button
-            type="button"
+          <Chip
+            tone="navy"
             onClick={() => {
               props.onUpdateFilters({ fromDate: '', toDate: '' });
             }}
-            className="cursor-pointer rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-white/20"
+            className="border-white/15 bg-white/10 text-white hover:bg-white/20"
           >
             Xóa ngày ×
-          </button>
+          </Chip>
         )}
       </div>
     </div>
@@ -248,7 +236,7 @@ const HistoryItemsList = (props: {
         {Array.from({ length: 5 }, (_, idx) => (
           <div
             key={`spin-history-skeleton-${idx}`}
-            className="h-16 animate-pulse rounded-2xl bg-white/8"
+            className="h-16 animate-pulse rounded-2xl bg-white/8 motion-reduce:animate-none"
           />
         ))}
       </div>
@@ -259,7 +247,7 @@ const HistoryItemsList = (props: {
     return (
       <EmptyState
         title="Chưa có lịch sử lượt quay phù hợp"
-        description="Quay trở lại bánh xe may mắn để thử vận may săn Gift Coin và mã ưu đãi ngay hôm nay!"
+        description="Quay trở lại bánh xe may mắn để thử vận may săn Gift Coin và mã ưu đãi hôm nay."
         mascotVariant="empty"
         mascotSize={120}
         actionLabel="Vòng quay"
@@ -281,26 +269,20 @@ const HistoryItemsList = (props: {
             className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-white/6 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10">
-                <FeatureIcon name={resolveRewardFeatureIcon(item.rewardType)} size={26} />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-gm-coin">
+                <AppIcon name={resolveRewardAppIcon(item.rewardType)} size={18} />
               </div>
 
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-white">{item.rewardName}</p>
-                <p className="mt-0.5 text-xs font-medium text-[#ECE6DA]">
+                <p className="truncate text-sm font-semibold text-white">{item.rewardName}</p>
+                <p className="mt-0.5 text-xs font-medium text-gm-outline tabular-nums">
                   {formatDateTimeVi(item.createdAt)}
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                  isPaid ? 'bg-[#FDE8E1]/15 text-[#FDE8E1]' : 'bg-[#FDE8E1]/15 text-[#FDE8E1]'
-                }`}
-              >
-                {modeLabel}
-              </span>
+              <Badge variant={isPaid ? 'warning' : 'primary'}>{modeLabel}</Badge>
               <HistoryOutcomeBadge item={item} />
             </div>
           </div>
@@ -328,7 +310,7 @@ export const LuckySpinHistoryFooter = (props: {
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-xs font-bold text-[#ECE6DA]">
+      <span className="text-xs font-semibold text-gm-outline tabular-nums">
         {`Trang ${props.page}/${props.totalPages} · Tổng ${props.total} lượt quay`}
       </span>
 
@@ -381,14 +363,16 @@ export const LuckySpinHistoryPanel = (props: {
 
     <HistoryFilterBar filters={props.filters} onUpdateFilters={props.onUpdateFilters} />
 
-    <Toast
-      isOpen={Boolean(props.errorMessage)}
-      variant="error"
-      title="Chưa thể thực hiện lượt quay"
-      message={props.errorMessage ?? ''}
-      onActionClick={props.onRetry}
-      onClose={props.onDismissError}
-    />
+    {props.errorMessage && (
+      <InlineAlert
+        variant="error"
+        title="Không thể tải lịch sử lượt quay"
+        message={props.errorMessage}
+        actionLabel="Thử lại"
+        onActionClick={props.onRetry}
+        onClose={props.onDismissError}
+      />
+    )}
 
     <HistoryItemsList
       isLoading={props.isLoading}

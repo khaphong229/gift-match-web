@@ -19,13 +19,13 @@ const pickFirstParam = (value: string | string[] | undefined): string | undefine
 /**
  * Generates SEO metadata for the GiftMatch Premium checkout page.
  *
- * @returns Localized title and description metadata for `/thanh-toan`.
+ * @returns Title and description metadata for `/thanh-toan`.
  */
 export function generateMetadata(): Metadata {
   return {
     title: 'Thanh toán gói Premium — GiftMatch',
     description:
-      'Hoàn tất nâng cấp gói thành viên GiftMatch Premium qua VietQR và trích nợ tự động Direct Debit Tingee.',
+      'Hoàn tất nâng cấp hoặc gia hạn gói thành viên GiftMatch Premium qua mã VietQR payOS.',
   };
 }
 

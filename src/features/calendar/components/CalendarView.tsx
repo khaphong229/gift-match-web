@@ -253,18 +253,18 @@ export const CalendarView = () => {
                 {cell.events
                   .filter((ev, evIdx, arr) => arr.findIndex((e) => e.id === ev.id) === evIdx)
                   .map((ev, evIdx) => {
-                    let badgeBg = '#8FD3C7';
-                    let textColor = '#1C1F26';
-                    let borderColor = '#DAD6CE';
+                    let badgeBg = '#FDE8E1';
+                    let textColor = '#D95D4C';
+                    let borderColor = '#ECE6DA';
 
                     if (ev.eventType === 'HOLIDAY' && ev.calendarType === 'LUNAR') {
-                      badgeBg = '#ECEEFB';
-                      textColor = '#3B44B0';
-                      borderColor = 'transparent';
+                      badgeBg = '#F3EFE6';
+                      textColor = '#23272D';
+                      borderColor = '#ECE6DA';
                     } else if (ev.eventType === 'HOLIDAY') {
-                      badgeBg = '#CFE8D8';
-                      textColor = '#1C1F26';
-                      borderColor = '#DAD6CE';
+                      badgeBg = '#FDF3D8';
+                      textColor = '#23272D';
+                      borderColor = '#ECE6DA';
                     }
 
                     return (

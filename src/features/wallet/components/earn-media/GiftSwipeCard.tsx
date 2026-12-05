@@ -8,17 +8,11 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { FeatureIcon, HeartIcon } from '@/components/icons';
+import { GiftIllustration, HeartIcon } from '@/components/icons';
+import { Badge } from '@/components/ui';
 import type { SwipeCatalogProduct } from '@/features/wallet/types/earnMedia.types';
 import { Env } from '@/libs/Env';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
-
-const STUDIO_GRADIENT_CLASSES = [
-  'bg-[#23272D]',
-  'bg-[#23272D]',
-  'bg-[#23272D]',
-  'bg-[#23272D]',
-] as const;
 
 /**
  * Resolves a product image URL, prefixing relative `/api/*` paths with the API Gateway origin.
@@ -41,20 +35,19 @@ const resolveGiftImageUrl = (rawUrl: string | undefined): string | undefined => 
 /**
  * Renders the full-bleed gift hero visual with studio fallback when an image is unavailable.
  *
- * @param props - Product title, resolved image URL, studio gradient class, and load-error flag.
+ * @param props - Product title, resolved image URL, and load-error state.
  * @returns Full-height background visual layer.
  */
 const GiftHeroVisual = (props: {
   title: string;
   imageUrl: string | undefined;
-  gradientClass: string;
   imageFailed: boolean;
   onImageError: () => void;
 }) => {
   const showImage = Boolean(props.imageUrl) && !props.imageFailed;
 
   return (
-    <div className={`relative h-full w-full ${props.gradientClass}`}>
+    <div className="relative h-full w-full bg-gm-ink">
       {showImage && props.imageUrl ? (
         <Image
           src={props.imageUrl}
@@ -67,19 +60,19 @@ const GiftHeroVisual = (props: {
         />
       ) : (
         <div className="pointer-events-none flex h-full w-full items-center justify-center pb-24">
-          <div className="relative flex h-44 w-44 items-center justify-center rounded-full border border-white/10 bg-white/6 shadow-[0_0_80px_rgba(242,181,68,0.18)] backdrop-blur-xs">
-            <FeatureIcon name="gift" size={92} />
+          <div className="relative flex h-44 w-44 items-center justify-center rounded-full border border-white/10 bg-white/6 backdrop-blur-xs">
+            <GiftIllustration name="box" size={92} />
           </div>
         </div>
       )}
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[#23272D]/45"
+        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gm-ink/45"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-[#23272D]/85"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gm-ink/85"
       />
     </div>
   );
@@ -89,7 +82,7 @@ const GiftHeroVisual = (props: {
  * Renders compact contextual badges above the gift title when deal, status, or tag data exists.
  *
  * @param props - Product item alongside active tracking and rewarded flags.
- * @returns Row of minimalist status/deal pills, or `null` when empty.
+ * @returns Row of minimalist status/deal badges, or `null` when empty.
  */
 const GiftContextualBadges = (props: {
   product: SwipeCatalogProduct;
@@ -105,20 +98,17 @@ const GiftContextualBadges = (props: {
     dealLabel = 'Hot deal';
   }
 
-  let statusLabel: string | null = null;
-  let statusClass = '';
+  let statusBadge: { label: string; variant: 'success' | 'warning' } | null = null;
   if (props.isRewarded) {
-    statusLabel = 'Đã nhận xu';
-    statusClass = 'border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D]';
+    statusBadge = { label: 'Đã nhận xu', variant: 'success' };
   } else if (props.isTracking) {
-    statusLabel = 'Đang tính giờ';
-    statusClass = 'border-[#ECE6DA] bg-[#FDF3D8] text-[#7A5300]';
+    statusBadge = { label: 'Đang tính giờ', variant: 'warning' };
   }
 
   const tagText = props.product.merchantName ?? props.product.category ?? null;
   const hasAny =
     dealLabel !== null ||
-    statusLabel !== null ||
+    statusBadge !== null ||
     tagText !== null ||
     typeof props.product.matchScore === 'number';
 
@@ -128,30 +118,18 @@ const GiftContextualBadges = (props: {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 pr-12">
-      {dealLabel !== null && (
-        <span className="rounded-full bg-[#D95D4C] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
-          {dealLabel}
-        </span>
-      )}
+      {dealLabel !== null && <Badge variant="primary">{dealLabel}</Badge>}
 
-      {statusLabel !== null && (
-        <span
-          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold backdrop-blur-xs ${statusClass}`}
-        >
-          {statusLabel}
-        </span>
-      )}
+      {statusBadge !== null && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>}
 
       {typeof props.product.matchScore === 'number' && (
-        <span className="rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[11px] font-bold text-[#FDE8E1] backdrop-blur-xs">
-          {`${props.product.matchScore.toFixed(1)}/10`}
-        </span>
+        <Badge variant="score">{`${props.product.matchScore.toFixed(1)}/10`}</Badge>
       )}
 
       {tagText !== null && (
-        <span className="max-w-[150px] truncate rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/85 backdrop-blur-xs">
+        <Badge variant="neutral" className="max-w-38 truncate">
           {tagText}
-        </span>
+        </Badge>
       )}
     </div>
   );
@@ -174,9 +152,6 @@ export const GiftSwipeCard = (props: {
   const [imageFailed, setImageFailed] = useState(false);
 
   const resolvedImageUrl = resolveGiftImageUrl(props.product.imageUrl);
-  const gradientClass =
-    STUDIO_GRADIENT_CLASSES[props.slideIndex % STUDIO_GRADIENT_CLASSES.length] ??
-    STUDIO_GRADIENT_CLASSES[0];
   const hasOriginalPrice =
     Boolean(props.product.originalPrice) &&
     (props.product.originalPrice ?? 0) > props.product.price;
@@ -184,11 +159,13 @@ export const GiftSwipeCard = (props: {
     Boolean(props.product.discountPercent) && (props.product.discountPercent ?? 0) > 0;
 
   return (
-    <article className="relative h-full w-full shrink-0 overflow-hidden bg-[#23272D] select-none">
+    <article
+      data-slide-index={props.slideIndex}
+      className="relative h-full w-full shrink-0 overflow-hidden bg-gm-ink select-none"
+    >
       <GiftHeroVisual
         title={props.product.title}
         imageUrl={resolvedImageUrl}
-        gradientClass={gradientClass}
         imageFailed={imageFailed}
         onImageError={() => {
           setImageFailed(true);
@@ -208,7 +185,7 @@ export const GiftSwipeCard = (props: {
         }}
         className={`absolute right-4 bottom-36 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all active:scale-90 ${
           props.isWishlisted
-            ? 'border-[#D95D4C] bg-[#D95D4C] text-white shadow-[0_6px_20px_rgba(217,87,61,0.5)]'
+            ? 'border-gm-primary-hover bg-gm-primary-hover text-white shadow-gm-card-hover'
             : 'border-white/20 bg-black/45 text-white hover:bg-black/65'
         }`}
       >
@@ -222,7 +199,7 @@ export const GiftSwipeCard = (props: {
           isRewarded={props.isRewarded}
         />
 
-        <h3 className="line-clamp-2 pr-14 text-lg leading-snug font-extrabold tracking-tight text-white drop-shadow-xs sm:text-xl">
+        <h3 className="line-clamp-2 pr-14 text-lg leading-snug font-semibold tracking-tight text-white drop-shadow-xs sm:text-xl">
           {props.product.title}
         </h3>
 
@@ -233,20 +210,18 @@ export const GiftSwipeCard = (props: {
         )}
 
         <div className="mt-0.5 flex flex-wrap items-baseline gap-2.5">
-          <span className="text-2xl font-black tracking-tight text-[#F2B544]">
+          <span className="text-2xl font-bold tracking-tight text-gm-coin tabular-nums">
             {formatCurrencyVnd(props.product.price)}
           </span>
 
           {hasOriginalPrice && props.product.originalPrice !== undefined && (
-            <span className="text-sm font-semibold text-white/50 line-through">
+            <span className="text-sm font-semibold text-white/50 tabular-nums line-through">
               {formatCurrencyVnd(props.product.originalPrice)}
             </span>
           )}
 
           {hasDiscount && props.product.discountPercent !== undefined && (
-            <span className="rounded-full bg-[#D95D4C] px-2 py-0.5 text-xs font-extrabold text-white">
-              {`-${props.product.discountPercent}%`}
-            </span>
+            <Badge variant="discount">{`-${props.product.discountPercent}%`}</Badge>
           )}
         </div>
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import type * as React from 'react';
+import type { AppIconName } from '@/components/icons';
 import { AppIcon } from '@/components/icons';
 import { Button, Modal } from '@/components/ui';
 
@@ -8,16 +9,19 @@ import { Button, Modal } from '@/components/ui';
  * Hộp thoại xác nhận dùng chung cho thao tác xoá hoặc thao tác cần cân nhắc.
  * Không đóng được khi đang gửi yêu cầu.
  *
- * @param props - Tiêu đề, mô tả, nhãn nút, tông màu, trạng thái gửi và các hàm xử lý.
+ * @param props - Tiêu đề, mô tả, nhãn nút, tông màu, biểu tượng, trạng thái gửi và các hàm xử lý.
  * @returns Hộp thoại xác nhận dựa trên `Modal`.
  */
 export const AdminConfirmDialog = (props: {
   isOpen: boolean;
   title: string;
+  subtitle?: string;
   description?: React.ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
+  size?: 'sm' | 'md';
   tone?: 'danger' | 'default';
+  icon?: AppIconName;
   isSubmitting?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -36,8 +40,9 @@ export const AdminConfirmDialog = (props: {
       isOpen={props.isOpen}
       onClose={handleCancel}
       closeOnBackdrop={!props.isSubmitting}
-      size="sm"
+      size={props.size ?? 'sm'}
       title={props.title}
+      subtitle={props.subtitle}
       footer={
         <div className="flex items-center justify-end gap-2.5">
           <Button
@@ -65,7 +70,7 @@ export const AdminConfirmDialog = (props: {
             isDanger ? 'bg-[#FEECEC] text-gm-error' : 'bg-gm-primary-soft text-gm-primary-ink'
           }`}
         >
-          <AppIcon name={isDanger ? 'trash' : 'info'} size={20} />
+          <AppIcon name={props.icon ?? (isDanger ? 'trash' : 'info')} size={20} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           {props.description && (

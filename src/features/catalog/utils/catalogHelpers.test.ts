@@ -9,6 +9,8 @@ import {
   computeDiscountPercent,
   formatMerchantDisplayName,
   isSafeHttpsUrl,
+  normalizeCatalogProduct,
+  normalizeDiscoveryHome,
   resolveCatalogErrorMessage,
 } from './catalogHelpers';
 
@@ -43,6 +45,40 @@ describe('catalogHelpers', () => {
 
     expect(resolved.code).toBe('DUPLICATE_SKU');
     expect(resolved.message).toContain('SKU');
+  });
+
+  it('fills defaults for product fields omitted by the backend', () => {
+    const product = normalizeCatalogProduct({
+      id: 7,
+      name: 'Nến thơm',
+      price: 89_000,
+      status: 'ACTIVE',
+    });
+
+    expect(product).toMatchObject({
+      description: null,
+      originalPrice: null,
+      reviewCount: 0,
+      images: [],
+      tags: [],
+      meanings: [],
+    });
+  });
+
+  it('fills empty lists for discovery sections omitted by the backend', () => {
+    const home = normalizeDiscoveryHome({
+      todaysMeaning: { slug: 'biet-on', title: 'Biết ơn', quote: 'Cảm ơn' },
+      collections: [
+        { id: 1, sectionType: 'CUSTOM', title: 'Quà Tết', sortOrder: 1, isActive: true },
+      ],
+    });
+
+    expect(home).toMatchObject({
+      todaysMeaning: { description: '', featuredProducts: [] },
+      dailyGiftIdeas: [],
+      under100kCollection: [],
+      collections: [{ items: [], subtitle: null }],
+    });
   });
 
   it('builds a sample csv containing required headers and suffix', () => {

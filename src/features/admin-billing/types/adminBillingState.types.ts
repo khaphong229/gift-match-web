@@ -30,6 +30,7 @@ import type {
 import type {
   AdminCoinConversionRuleItemDto,
   AdminCoinSettingsVersionItemDto,
+  AdminManualTransferInfoDto,
   AdminReferralListItemDto,
   AdminReferralSummaryDto,
   AdminUserWalletListItemDto,
@@ -162,6 +163,9 @@ export type AdminBillingState = {
     selectedDetail: AdminWithdrawalItemDto | null;
     detailStatus: AdminAsyncStatus;
     detailError: string | null;
+    manualTransferInfo: AdminManualTransferInfoDto | null;
+    manualTransferInfoStatus: AdminAsyncStatus;
+    manualTransferInfoError: string | null;
     reviewStatus: AdminAsyncStatus;
     reviewError: string | null;
     reviewErrorCode: string | null;

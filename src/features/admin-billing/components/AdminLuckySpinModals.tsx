@@ -2,15 +2,21 @@
 
 /**
  * Các hộp thoại thuộc Mục 5 — Quản lý Vòng quay may mắn & Tỉ lệ rơi xu (`/admin/lucky-spin`):
- * - `AdminLuckySpinConfigModal`: Chỉnh sửa cấu hình chung vòng quay (`PUT /admin/lucky-spin/config`).
- * - `AdminLuckySpinRewardModal`: Thêm / Sửa ô quà nháp (`POST / PATCH /admin/lucky-spin/rewards`)
- *   với kiểm tra chéo theo `rewardType` và chọn voucher đang hoạt động khi `rewardType === 'VOUCHER'`.
- * - `AdminLuckySpinPublishModal`: Hộp thoại xác nhận xuất bản bản nháp (`POST /admin/lucky-spin/publish`).
+ * - `AdminLuckySpinConfigModal`: Chỉnh sửa cấu hình chung vòng quay.
+ * - `AdminLuckySpinRewardModal`: Thêm / Sửa ô quà nháp.
+ * - `AdminLuckySpinPublishModal`: Hộp thoại xác nhận xuất bản bản nháp.
+ * - `AdminLuckySpinDeleteWheelModal`: Xác nhận xóa vòng quay bọc trên `AdminConfirmDialog`.
  */
 
 import { useState } from 'react';
+import {
+  ADMIN_INPUT_CLASS,
+  AdminConfirmDialog,
+  AdminFormField,
+  AdminFormSection,
+} from '@/components/admin';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal, Toast } from '@/components/ui';
+import { Badge, Button, InlineAlert, Modal, Select } from '@/components/ui';
 import type {
   AdminLuckySpinConfigDto,
   AdminLuckySpinRewardItemDto,
@@ -21,16 +27,26 @@ import type {
   AdminVoucherItemDto,
 } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import {
-  AdminLuckySpinConfigValidation,
-  AdminLuckySpinRewardValidation,
-  MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT,
-} from '@/validations/AdminBillingValidation';
-import {
   parseFormFloat,
   parseFormInt,
   trimToNull,
   trimToUndefined,
-} from '../utils/adminFormParsers';
+} from '@/features/admin-billing/utils/adminFormParsers';
+import {
+  AdminLuckySpinConfigValidation,
+  AdminLuckySpinRewardValidation,
+  MAX_LUCKY_SPIN_WHEEL_TOTAL_PCT,
+} from '@/validations/AdminBillingValidation';
+
+const SPIN_CONFIG_FORM_ID = 'admin-lucky-spin-config-form';
+const SPIN_REWARD_FORM_ID = 'admin-lucky-spin-reward-form';
+
+const REWARD_TYPE_OPTIONS = [
+  { value: 'COIN', label: 'Xu thưởng' },
+  { value: 'VOUCHER', label: 'Phiếu ưu đãi' },
+  { value: 'EXTRA_SPIN', label: 'Thêm lượt quay' },
+  { value: 'NONE', label: 'Không trúng thưởng' },
+];
 
 /**
  * Renders the Lucky Spin Wheel General Settings modal (`PUT /admin/lucky-spin/config`).
@@ -87,112 +103,130 @@ export const AdminLuckySpinConfigModal = (props: {
     <Modal
       isOpen={props.isOpen}
       size="lg"
+      closeOnBackdrop={!props.isSubmitting}
       onClose={props.onClose}
       title="Cấu hình chung vòng quay may mắn"
       subtitle={`Phiên bản cấu hình v${cfg?.configVersion ?? 1}`}
-    >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <Toast
-          isOpen={alertMessage !== null}
-          variant="error"
-          title="Thao tác không thành công"
-          message={alertMessage ?? ''}
-          onClose={() => {
-            setValidationError(null);
-            props.onDismissError?.();
-          }}
-        />
-
-        <div>
-          <label htmlFor="spin-cfg-name" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Tên chiến dịch vòng quay *
-          </label>
-          <input
-            id="spin-cfg-name"
-            type="text"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-            }}
-            className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
-              <input
-                type="checkbox"
-                checked={freeSpinEnabled}
-                onChange={(e) => {
-                  setFreeSpinEnabled(e.target.checked);
-                }}
-                className="h-4 w-4 accent-[#EF6B5B]"
-              />
-              <span>Cho phép lượt quay miễn phí</span>
-            </label>
-
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
-              <input
-                type="checkbox"
-                checked={exposeWeightsPublicly}
-                onChange={(e) => {
-                  setExposeWeightsPublicly(e.target.checked);
-                }}
-                className="h-4 w-4 accent-[#EF6B5B]"
-              />
-              <span>Công khai tỉ lệ rơi cho người dùng</span>
-            </label>
-
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D] sm:col-span-2">
-              <input
-                type="checkbox"
-                checked={clonePublishedSlots}
-                onChange={(e) => {
-                  setClonePublishedSlots(e.target.checked);
-                }}
-                className="h-4 w-4 accent-[#EF6B5B]"
-              />
-              <span>Sao chép ô quà đang chạy sang bản nháp</span>
-            </label>
-          </div>
-          <p className="text-[11px] font-medium text-[#7D828A]">
-            Chỉ cho phép quay bằng lượt miễn phí (không dùng xu để quay). Số lượt miễn phí/ngày đã
-            được cấu hình tại Gói đăng ký (Free / Cao cấp).
-          </p>
-        </div>
-
-        <div>
-          <label htmlFor="spin-cfg-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Lý do thay đổi (nhật ký kiểm toán)
-          </label>
-          <input
-            id="spin-cfg-reason"
-            type="text"
-            value={changeReason}
-            onChange={(e) => {
-              setChangeReason(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
             Hủy
           </Button>
-          <Button type="submit" variant="primary" size="sm" isLoading={props.isSubmitting}>
+          <Button
+            type="submit"
+            form={SPIN_CONFIG_FORM_ID}
+            variant="primary"
+            size="sm"
+            isLoading={props.isSubmitting}
+          >
             Lưu thay đổi
           </Button>
         </div>
+      }
+    >
+      <form
+        id={SPIN_CONFIG_FORM_ID}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {alertMessage !== null && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={alertMessage}
+            onClose={() => {
+              setValidationError(null);
+              props.onDismissError?.();
+            }}
+          />
+        )}
+
+        <AdminFormSection title="Cấu hình chiến dịch">
+          <AdminFormField
+            id="spin-cfg-name"
+            label="Tên chiến dịch vòng quay"
+            required
+            className="sm:col-span-2"
+          >
+            <input
+              id="spin-cfg-name"
+              type="text"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+
+          <div className="flex flex-col gap-2 rounded-gm-tile border border-gm-outline bg-gm-canvas p-3.5 sm:col-span-2">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-gm-ink">
+                <input
+                  type="checkbox"
+                  checked={freeSpinEnabled}
+                  onChange={(e) => {
+                    setFreeSpinEnabled(e.target.checked);
+                  }}
+                  className="h-4 w-4 accent-gm-primary"
+                />
+                <span>Cho phép lượt quay miễn phí</span>
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-gm-ink">
+                <input
+                  type="checkbox"
+                  checked={exposeWeightsPublicly}
+                  onChange={(e) => {
+                    setExposeWeightsPublicly(e.target.checked);
+                  }}
+                  className="h-4 w-4 accent-gm-primary"
+                />
+                <span>Công khai tỉ lệ rơi cho người dùng</span>
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-gm-ink sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={clonePublishedSlots}
+                  onChange={(e) => {
+                    setClonePublishedSlots(e.target.checked);
+                  }}
+                  className="h-4 w-4 accent-gm-primary"
+                />
+                <span>Sao chép ô quà đang chạy sang bản nháp</span>
+              </label>
+            </div>
+            <p className="text-xs text-gm-ink-muted">
+              Chỉ cho phép quay bằng lượt miễn phí (không dùng xu để quay). Số lượt miễn phí/ngày đã
+              được cấu hình tại Gói đăng ký (Free / Cao cấp).
+            </p>
+          </div>
+
+          <AdminFormField
+            id="spin-cfg-reason"
+            label="Lý do thay đổi (nhật ký kiểm toán)"
+            className="sm:col-span-2"
+          >
+            <input
+              id="spin-cfg-reason"
+              type="text"
+              value={changeReason}
+              onChange={(e) => {
+                setChangeReason(e.target.value);
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
       </form>
     </Modal>
   );
 };
 
 /**
- * Renders the conditional reward value input (`coinAmount`, `extraSpins`, or `voucherId`)
- * depending on the selected `rewardType`.
+ * Renders the conditional reward value input (`coinAmount`, `extraSpins`, or `voucherId`).
  *
  * @param props - Selected `rewardType`, active vouchers, and controlled field setters.
  * @returns Conditional field element or `null` for `'NONE'`.
@@ -209,10 +243,7 @@ const RewardSlotValueField = (props: {
 }) => {
   if (props.rewardType === 'COIN') {
     return (
-      <div>
-        <label htmlFor="spin-slot-coin" className="mb-1 block text-xs font-bold text-[#23272D]">
-          Số xu thưởng *
-        </label>
+      <AdminFormField id="spin-slot-coin" label="Số xu thưởng" required className="sm:col-span-2">
         <input
           id="spin-slot-coin"
           type="number"
@@ -221,18 +252,20 @@ const RewardSlotValueField = (props: {
           onChange={(e) => {
             props.onChangeCoinAmount(e.target.value);
           }}
-          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#EF6B5B]"
+          className={`${ADMIN_INPUT_CLASS} font-semibold text-gm-primary`}
         />
-      </div>
+      </AdminFormField>
     );
   }
 
   if (props.rewardType === 'EXTRA_SPIN') {
     return (
-      <div>
-        <label htmlFor="spin-slot-extra" className="mb-1 block text-xs font-bold text-[#23272D]">
-          Số lượt quay cộng thêm *
-        </label>
+      <AdminFormField
+        id="spin-slot-extra"
+        label="Số lượt quay cộng thêm"
+        required
+        className="sm:col-span-2"
+      >
         <input
           id="spin-slot-extra"
           type="number"
@@ -241,34 +274,36 @@ const RewardSlotValueField = (props: {
           onChange={(e) => {
             props.onChangeExtraSpins(e.target.value);
           }}
-          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-bold text-[#23272D]"
+          className={ADMIN_INPUT_CLASS}
         />
-      </div>
+      </AdminFormField>
     );
   }
 
   if (props.rewardType === 'VOUCHER') {
+    const voucherOptions = [
+      { value: '', label: 'Chọn chương trình phiếu ưu đãi đang mở...' },
+      ...props.activeVouchers.map((voucher) => ({
+        value: voucher.id,
+        label: `${voucher.codePrefix} — ${voucher.title} (${voucher.availableQuantity})`,
+      })),
+    ];
+
     return (
-      <div>
-        <label htmlFor="spin-slot-voucher" className="mb-1 block text-xs font-bold text-[#23272D]">
-          Chọn phiếu ưu đãi đang hoạt động *
-        </label>
-        <select
+      <AdminFormField
+        id="spin-slot-voucher"
+        label="Chọn phiếu ưu đãi đang hoạt động"
+        required
+        className="sm:col-span-2"
+      >
+        <Select
           id="spin-slot-voucher"
+          fullWidth
           value={props.voucherId}
-          onChange={(e) => {
-            props.onChangeVoucherId(e.target.value);
-          }}
-          className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
-        >
-          <option value="">Chọn chương trình phiếu ưu đãi đang mở...</option>
-          {props.activeVouchers.map((voucher) => (
-            <option key={voucher.id} value={voucher.id}>
-              {voucher.codePrefix} — {voucher.title} ({voucher.availableQuantity})
-            </option>
-          ))}
-        </select>
-      </div>
+          options={voucherOptions}
+          onChange={props.onChangeVoucherId}
+        />
+      </AdminFormField>
     );
   }
 
@@ -289,7 +324,7 @@ const resolveInitialSlotCoinString = (slot: AdminLuckySpinRewardItemDto | null):
 };
 
 /**
- * Renders the Add / Edit DRAFT Lucky Spin Reward Slot modal (`POST / PATCH /admin/lucky-spin/rewards`).
+ * Renders the Add / Edit DRAFT Lucky Spin Reward Slot modal.
  *
  * @param props - Open state, editing slot, active vouchers list, draft version, and submit callback.
  * @returns Lucky Spin slot editor modal.
@@ -377,27 +412,47 @@ export const AdminLuckySpinRewardModal = (props: {
     <Modal
       isOpen={props.isOpen}
       size="lg"
+      closeOnBackdrop={!props.isSubmitting}
       onClose={props.onClose}
       title={slot ? 'Chỉnh sửa ô quà bản nháp' : 'Thêm ô quà bản nháp'}
       subtitle="Tỉ lệ của ô tính theo %, tổng các ô đang bật của một vòng quay không vượt quá 100%."
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
+          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            form={SPIN_REWARD_FORM_ID}
+            variant="primary"
+            size="sm"
+            isLoading={props.isSubmitting}
+          >
+            Lưu thay đổi
+          </Button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <Toast
-          isOpen={alertMessage !== null}
-          variant="error"
-          title="Thao tác không thành công"
-          message={alertMessage ?? ''}
-          onClose={() => {
-            setValidationError(null);
-            props.onDismissError?.();
-          }}
-        />
+      <form
+        id={SPIN_REWARD_FORM_ID}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {alertMessage !== null && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={alertMessage}
+            onClose={() => {
+              setValidationError(null);
+              props.onDismissError?.();
+            }}
+          />
+        )}
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="spin-slot-name" className="mb-1 block text-xs font-bold text-[#23272D]">
-              Tên ô phần thưởng *
-            </label>
+        <AdminFormSection title="Thông tin ô phần thưởng">
+          <AdminFormField id="spin-slot-name" label="Tên ô phần thưởng" required>
             <input
               id="spin-slot-name"
               type="text"
@@ -405,17 +460,11 @@ export const AdminLuckySpinRewardModal = (props: {
               onChange={(e) => {
                 setName(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
+              className={ADMIN_INPUT_CLASS}
             />
-          </div>
+          </AdminFormField>
 
-          <div>
-            <label
-              htmlFor="spin-slot-label"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Nhãn ngắn trên vòng quay
-            </label>
+          <AdminFormField id="spin-slot-label" label="Nhãn ngắn trên vòng quay">
             <input
               id="spin-slot-label"
               type="text"
@@ -423,41 +472,30 @@ export const AdminLuckySpinRewardModal = (props: {
               onChange={(e) => {
                 setLabel(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
+              className={ADMIN_INPUT_CLASS}
             />
-          </div>
-        </div>
+          </AdminFormField>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-          <div>
-            <label htmlFor="spin-slot-type" className="mb-1 block text-xs font-bold text-[#23272D]">
-              Loại phần thưởng *
-            </label>
-            <select
+          <AdminFormField id="spin-slot-type" label="Loại phần thưởng" required>
+            <Select
               id="spin-slot-type"
+              fullWidth
               value={rewardType}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (v === 'COIN' || v === 'VOUCHER' || v === 'EXTRA_SPIN' || v === 'NONE') {
-                  handleRewardTypeChange(v);
+              options={REWARD_TYPE_OPTIONS}
+              onChange={(value) => {
+                if (
+                  value === 'COIN' ||
+                  value === 'VOUCHER' ||
+                  value === 'EXTRA_SPIN' ||
+                  value === 'NONE'
+                ) {
+                  handleRewardTypeChange(value);
                 }
               }}
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D]"
-            >
-              <option value="COIN">Xu thưởng</option>
-              <option value="VOUCHER">Phiếu ưu đãi</option>
-              <option value="EXTRA_SPIN">Thêm lượt quay</option>
-              <option value="NONE">Không trúng thưởng</option>
-            </select>
-          </div>
+            />
+          </AdminFormField>
 
-          <div>
-            <label
-              htmlFor="spin-slot-weight"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Tỉ lệ rơi (%) *
-            </label>
+          <AdminFormField id="spin-slot-weight" label="Tỉ lệ rơi (%)" required>
             <input
               id="spin-slot-weight"
               type="number"
@@ -468,17 +506,11 @@ export const AdminLuckySpinRewardModal = (props: {
               onChange={(e) => {
                 setProbabilityWeight(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-extrabold text-[#EF6B5B]"
+              className={`${ADMIN_INPUT_CLASS} font-semibold text-gm-primary`}
             />
-          </div>
+          </AdminFormField>
 
-          <div>
-            <label
-              htmlFor="spin-slot-order"
-              className="mb-1 block text-xs font-bold text-[#23272D]"
-            >
-              Thứ tự hiển thị
-            </label>
+          <AdminFormField id="spin-slot-order" label="Thứ tự hiển thị">
             <input
               id="spin-slot-order"
               type="number"
@@ -487,57 +519,49 @@ export const AdminLuckySpinRewardModal = (props: {
               onChange={(e) => {
                 setSortOrder(e.target.value);
               }}
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-sm font-medium text-[#23272D]"
+              className={ADMIN_INPUT_CLASS}
             />
-          </div>
-        </div>
+          </AdminFormField>
 
-        <RewardSlotValueField
-          rewardType={rewardType}
-          coinAmount={coinAmount}
-          extraSpins={extraSpins}
-          voucherId={voucherId}
-          activeVouchers={props.activeVouchers}
-          onChangeCoinAmount={setCoinAmount}
-          onChangeExtraSpins={setExtraSpins}
-          onChangeVoucherId={setVoucherId}
-        />
-
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#23272D]">
-          <input
-            type="checkbox"
-            checked={isActive}
-            onChange={(e) => {
-              setIsActive(e.target.checked);
-            }}
-            className="h-4 w-4 accent-[#EF6B5B]"
+          <RewardSlotValueField
+            rewardType={rewardType}
+            coinAmount={coinAmount}
+            extraSpins={extraSpins}
+            voucherId={voucherId}
+            activeVouchers={props.activeVouchers}
+            onChangeCoinAmount={setCoinAmount}
+            onChangeExtraSpins={setExtraSpins}
+            onChangeVoucherId={setVoucherId}
           />
-          <span>Mở bán cho người dùng</span>
-        </label>
 
-        <div>
-          <label htmlFor="spin-slot-reason" className="mb-1 block text-xs font-bold text-[#23272D]">
-            Lý do thay đổi (nhật ký kiểm toán)
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-gm-ink sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => {
+                setIsActive(e.target.checked);
+              }}
+              className="h-4 w-4 accent-gm-primary"
+            />
+            <span>Mở bán cho người dùng</span>
           </label>
-          <input
-            id="spin-slot-reason"
-            type="text"
-            value={reason}
-            onChange={(e) => {
-              setReason(e.target.value);
-            }}
-            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
-          />
-        </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
-          <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isSubmitting}>
-            Hủy
-          </Button>
-          <Button type="submit" variant="primary" size="sm" isLoading={props.isSubmitting}>
-            Lưu thay đổi
-          </Button>
-        </div>
+          <AdminFormField
+            id="spin-slot-reason"
+            label="Lý do thay đổi (nhật ký kiểm toán)"
+            className="sm:col-span-2"
+          >
+            <input
+              id="spin-slot-reason"
+              type="text"
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+              }}
+              className={ADMIN_INPUT_CLASS}
+            />
+          </AdminFormField>
+        </AdminFormSection>
       </form>
     </Modal>
   );
@@ -568,62 +592,12 @@ export const AdminLuckySpinPublishModal = (props: {
     <Modal
       isOpen={props.isOpen}
       size="md"
+      closeOnBackdrop={!props.isPublishing}
       onClose={props.onClose}
       title="Xuất bản cấu hình vòng quay"
       subtitle="Vòng quay này sẽ trở thành vòng quay chính thức cho người dùng, vòng quay đang chạy sẽ được lưu trữ."
-    >
-      <div className="flex flex-col gap-4">
-        <Toast
-          isOpen={Boolean(props.publishError)}
-          variant="error"
-          title="Thao tác không thành công"
-          message={props.publishError ?? ''}
-          onClose={props.onDismissError}
-        />
-
-        <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 text-xs">
-          {props.wheelName !== undefined && (
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="truncate font-extrabold text-[#23272D]">{props.wheelName}</span>
-              <Badge variant="neutral">{`v${props.draftVersion ?? 0}`}</Badge>
-            </div>
-          )}
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">Số ô nháp đang bật</span>
-            <Badge variant="primary">{props.activeSlotCount}</Badge>
-          </div>
-          {props.totalPct !== undefined && (
-            <div className="mt-2 flex items-center justify-between">
-              <span className="font-semibold text-[#7D828A]">Tổng tỉ lệ đang bật</span>
-              <span className="font-extrabold text-[#23272D]">{props.totalPct}%</span>
-            </div>
-          )}
-          <div className="mt-2 flex items-center justify-between">
-            <span className="font-semibold text-[#7D828A]">Tổng tỉ lệ rơi xu</span>
-            <span className="font-extrabold text-[#EF6B5B]">{props.totalCoinProbabilityPct}%</span>
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="spin-publish-reason"
-            className="mb-1 block text-xs font-bold text-[#23272D]"
-          >
-            Lý do thay đổi (nhật ký kiểm toán)
-          </label>
-          <input
-            id="spin-publish-reason"
-            type="text"
-            value={reason}
-            onChange={(e) => {
-              setReason(e.target.value);
-            }}
-            placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
-            className="h-10 w-full rounded-xl border border-[#ECE6DA] bg-white px-3 text-xs font-medium"
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
+      footer={
+        <div className="flex items-center justify-end gap-2.5">
           <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isPublishing}>
             Hủy
           </Button>
@@ -642,16 +616,64 @@ export const AdminLuckySpinPublishModal = (props: {
             Xác nhận xuất bản
           </Button>
         </div>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {props.publishError && (
+          <InlineAlert
+            variant="error"
+            title="Thao tác không thành công"
+            message={props.publishError}
+            onClose={props.onDismissError}
+          />
+        )}
+
+        <div className="rounded-gm-tile border border-gm-outline bg-gm-canvas p-4 text-xs">
+          {props.wheelName !== undefined && (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="truncate font-semibold text-gm-ink">{props.wheelName}</span>
+              <Badge variant="neutral">{`v${props.draftVersion ?? 0}`}</Badge>
+            </div>
+          )}
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-gm-ink-muted">Số ô nháp đang bật</span>
+            <Badge variant="primary">{props.activeSlotCount}</Badge>
+          </div>
+          {props.totalPct !== undefined && (
+            <div className="mt-2 flex items-center justify-between">
+              <span className="font-medium text-gm-ink-muted">Tổng tỉ lệ đang bật</span>
+              <span className="font-semibold text-gm-ink">{props.totalPct}%</span>
+            </div>
+          )}
+          <div className="mt-2 flex items-center justify-between">
+            <span className="font-medium text-gm-ink-muted">Tổng tỉ lệ rơi xu</span>
+            <span className="font-semibold text-gm-primary">{props.totalCoinProbabilityPct}%</span>
+          </div>
+        </div>
+
+        <AdminFormField id="spin-publish-reason" label="Lý do thay đổi (nhật ký kiểm toán)">
+          <input
+            id="spin-publish-reason"
+            type="text"
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+            }}
+            placeholder="Ghi chú lý do phục vụ nhật ký kiểm toán..."
+            className={ADMIN_INPUT_CLASS}
+          />
+        </AdminFormField>
       </div>
     </Modal>
   );
 };
 
 /**
- * Renders the delete DRAFT wheel confirmation modal (`DELETE /admin/lucky-spin/wheels/:configVersion`).
+ * Renders the delete wheel confirmation dialog (`DELETE /admin/lucky-spin/wheels/:configVersion`)
+ * built on top of shared `AdminConfirmDialog`.
  *
  * @param props - Open state, target wheel summary, loading/error states, and confirm callback.
- * @returns Delete wheel confirmation modal.
+ * @returns Delete wheel confirmation dialog.
  */
 export const AdminLuckySpinDeleteWheelModal = (props: {
   isOpen: boolean;
@@ -665,39 +687,32 @@ export const AdminLuckySpinDeleteWheelModal = (props: {
   onDismissError?: () => void;
   onConfirm: () => void;
 }) => (
-  <Modal isOpen={props.isOpen} size="sm" onClose={props.onClose} title="Xóa vòng quay">
-    <div className="flex flex-col gap-4">
-      <Toast
-        isOpen={props.error !== null}
+  <AdminConfirmDialog
+    isOpen={props.isOpen}
+    title="Xóa vòng quay"
+    description={`Vòng quay "${props.wheelName}" (v${props.configVersion}) cùng ${props.slotCount} ô thưởng sẽ bị xóa vĩnh viễn.`}
+    cancelLabel="Hủy"
+    confirmLabel="Xác nhận xóa"
+    tone="danger"
+    icon="trash"
+    isSubmitting={props.isDeleting}
+    onCancel={props.onClose}
+    onConfirm={props.onConfirm}
+  >
+    {props.error !== null && (
+      <InlineAlert
         variant="error"
         title="Thao tác không thành công"
-        message={props.error ?? ''}
+        message={props.error}
         onClose={props.onDismissError}
       />
-      {props.isPublished && (
-        <InlineAlert
-          variant="warning"
-          title="Đang xuất bản"
-          message="Vòng quay này đang được xuất bản cho người dùng. Sau khi xóa, người dùng sẽ tạm thời chưa thể quay cho đến khi bạn xuất bản vòng quay khác."
-        />
-      )}
-      <p className="text-sm font-medium text-[#23272D]">
-        {`Vòng quay "${props.wheelName}" (v${props.configVersion}) cùng ${props.slotCount} ô thưởng sẽ bị xóa vĩnh viễn.`}
-      </p>
-      <div className="flex items-center justify-end gap-2.5 border-t border-[#ECE6DA] pt-3">
-        <Button variant="outline" size="sm" onClick={props.onClose} disabled={props.isDeleting}>
-          Hủy
-        </Button>
-        <Button
-          variant="danger"
-          size="sm"
-          isLoading={props.isDeleting}
-          leftIcon={<AppIcon name="trash" size={15} />}
-          onClick={props.onConfirm}
-        >
-          Xác nhận xóa
-        </Button>
-      </div>
-    </div>
-  </Modal>
+    )}
+    {props.isPublished && (
+      <InlineAlert
+        variant="warning"
+        title="Đang xuất bản"
+        message="Vòng quay này đang được xuất bản cho người dùng. Sau khi xóa, người dùng sẽ tạm thời chưa thể quay cho đến khi bạn xuất bản vòng quay khác."
+      />
+    )}
+  </AdminConfirmDialog>
 );

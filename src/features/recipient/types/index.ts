@@ -12,7 +12,19 @@
 /** Mối quan hệ giữa user và người nhận */
 export type RecipientRelationship = 'friend' | 'family' | 'colleague' | 'teacher' | 'other';
 
+/** Quan hệ cụ thể chọn sẵn trên form (lưu lên server dạng chữ hoa, vd `MOTHER`) */
+export type RecipientRelationshipCode =
+  | 'father'
+  | 'mother'
+  | 'lover'
+  | 'best_friend'
+  | 'boss'
+  | 'colleague';
+
 export type RecipientGender = 'female' | 'male' | 'other';
+
+/** Nhóm tuổi chọn trên form */
+export type RecipientAgeGroup = 'under_18' | '18_25' | '26_40' | '41_60' | 'over_60';
 
 /** Entity người nhận quà — phản ánh dữ liệu từ server */
 export type Recipient = {
@@ -24,6 +36,8 @@ export type Recipient = {
   name: string;
   /** Mối quan hệ với user */
   relationship: RecipientRelationship;
+  /** Quan hệ cụ thể khi server lưu một mã chọn sẵn (vd `MOTHER`) */
+  relationshipCode?: RecipientRelationshipCode;
   /** Tên mối quan hệ tùy chỉnh khi relationship được chuẩn hóa thành other */
   customRelationship?: string;
   gender?: RecipientGender;
@@ -69,6 +83,20 @@ export type RecipientState = {
 // API Response Types
 // ─────────────────────────────────────────
 
+/** Lỗi trả về từ API người nhận, giữ nguyên `errorCode` và `details` của backend */
+export type RecipientRequestError = {
+  message: string;
+  code?: string;
+  details?: unknown;
+};
+
+/** `details` của lỗi `FORBIDDEN_FREE_PLAN_LIMIT` khi đã dùng hết hạn mức hồ sơ */
+export type RecipientPlanLimitDetails = {
+  currentCount: number;
+  maxAllowed: number;
+  subscriptionTier: string;
+};
+
 // ─────────────────────────────────────────
 // Form / Action Payloads
 // ─────────────────────────────────────────
@@ -77,8 +105,12 @@ export type RecipientState = {
 export type CreateRecipientPayload = {
   name: string;
   relationship: RecipientRelationship;
+  relationshipCode?: RecipientRelationshipCode;
   customRelationship?: string;
   gender?: RecipientGender;
+  ageGroup?: RecipientAgeGroup;
+  interestSlugs?: string[];
+  avoidSlugs?: string[];
   birthday?: string;
   notes?: string;
 };

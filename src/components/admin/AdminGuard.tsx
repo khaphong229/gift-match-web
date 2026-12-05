@@ -67,9 +67,9 @@ export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps)
   // Đã đăng nhập nhưng tài khoản KHÔNG CÓ quyền Admin
   if (!isAdmin) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-[#F4F2EB] p-4">
-        <div className="w-full max-w-md rounded-3xl border border-[#DAD6CE] bg-white p-6 text-center shadow-xl sm:p-8">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FEECEC] text-[#E5484D]">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#FCF9F2] p-4">
+        <div className="w-full max-w-md rounded-3xl border border-[#ECE6DA] bg-white p-6 text-center shadow-xl sm:p-8">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FEF2F2] text-[#C83E3B]">
             <svg
               className="h-8 w-8"
               fill="none"
@@ -86,17 +86,17 @@ export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps)
             </svg>
           </div>
 
-          <span className="mt-4 inline-block rounded-full bg-[#FEECEC] px-3 py-1 text-xs font-black text-[#E5484D]">
+          <span className="mt-4 inline-block rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-black text-[#C83E3B]">
             403 - KHÔNG CÓ QUYỀN TRUY CẬP
           </span>
 
-          <h2 className="mt-2 text-xl font-black text-[#1C1F26]">
+          <h2 className="mt-2 text-xl font-black text-[#23272D]">
             Yêu cầu tài khoản Quản trị viên
           </h2>
 
-          <p className="mt-2 text-xs leading-relaxed text-[#5B6170]">
+          <p className="mt-2 text-xs leading-relaxed text-[#7D828A]">
             Phân hệ Quản trị (Admin) chỉ dành riêng cho tài khoản có quyền Admin. Tài khoản hiện tại{' '}
-            <strong className="text-[#1C1F26]">
+            <strong className="text-[#23272D]">
               {user?.email?.length ? user.email : 'người dùng thông thường'}
             </strong>{' '}
             không được cấp quyền truy cập khu vực này.
@@ -116,7 +116,7 @@ export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps)
                 logout();
                 router.push('/dang-nhap?redirect=/admin');
               }}
-              className="flex h-11 w-full items-center justify-center rounded-full border border-[#DAD6CE] bg-white text-sm font-bold text-[#1C1F26] transition-colors hover:bg-[#F7F5F0]"
+              className="flex h-11 w-full items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
             >
               Đăng xuất & Đăng nhập bằng tài khoản Admin
             </button>

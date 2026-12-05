@@ -11,10 +11,9 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, IconButton, Modal, Toast } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
+import { Badge, Button, Card, EmptyState, IconButton, InlineAlert, Modal } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
-import { CLIENT_BILLING_CARD_CLASS } from '@/features/billing/constants/clientLayout';
 import {
   cancelUserSubscription,
   clearBillingError,
@@ -87,14 +86,14 @@ const resolveRenewPlanCode = (options: {
 };
 
 /**
- * Renders the localized status badge for a subscription payment transaction row.
+ * Renders the status badge for a subscription payment transaction row.
  *
  * @param props - Normalized billing payment status.
  * @returns Styled `Badge` element.
  */
 const PaymentStatusBadge = (props: { paymentStatus: PaymentStatus }) => {
   if (props.paymentStatus === 'completed') {
-    return <Badge variant="primary">Thành công</Badge>;
+    return <Badge variant="success">Thành công</Badge>;
   }
   if (props.paymentStatus === 'pending') {
     return <Badge variant="warning">Chờ thanh toán</Badge>;
@@ -129,7 +128,7 @@ const CurrentPlanPrimaryAction = (props: {
       <Link
         href={`/thanh-toan?planCode=${encodeURIComponent(props.renewPlanCode)}&renew=1`}
         onClick={props.onCloseModal}
-        className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
+        className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-gm-primary px-6 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
       >
         Gia hạn gói qua QR
       </Link>
@@ -142,13 +141,9 @@ const CurrentPlanPrimaryAction = (props: {
 
   if (props.onExplorePlans) {
     return (
-      <button
-        type="button"
-        onClick={props.onExplorePlans}
-        className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
-      >
+      <Button variant="primary" size="md" onClick={props.onExplorePlans} className="shrink-0">
         Xem các gói Premium
-      </button>
+      </Button>
     );
   }
 
@@ -156,7 +151,7 @@ const CurrentPlanPrimaryAction = (props: {
     <Link
       href="/goi-cao-cap"
       onClick={props.onCloseModal}
-      className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
+      className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-gm-primary px-6 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
     >
       Xem các gói Premium
     </Link>
@@ -187,35 +182,37 @@ const CurrentSubscriptionCard = (props: {
     (props.effectiveSubscription.planId === 'monthly' ||
       props.effectiveSubscription.status === 'active');
 
-  const cardSurfaceClass = props.isModal
-    ? 'rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2]/70 p-5 sm:p-6'
-    : CLIENT_BILLING_CARD_CLASS;
-
   return (
-    <section className={`flex flex-col gap-5 ${cardSurfaceClass}`}>
+    <Card
+      as="section"
+      variant={props.isModal ? 'muted' : 'default'}
+      radius="lg"
+      padding={props.isModal ? 'md' : 'lg'}
+      className="flex flex-col gap-5"
+    >
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-start gap-4 sm:items-center sm:gap-5">
-          <FeatureIcon name="gift-card" size={60} className="shrink-0" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
+            <AppIcon name="crown" size={22} />
+          </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold tracking-[0.12em] text-[#EF6B5B] uppercase">
-                GÓI HIỆN TẠI
-              </span>
+              <span className="text-xs font-semibold text-gm-primary-ink">Gói hiện tại</span>
               {props.effectiveSubscription.status === 'canceled' && (
                 <Badge variant="warning">Đã hủy gia hạn</Badge>
               )}
             </div>
-            <h3 className="mt-1 text-xl font-extrabold tracking-tight text-[#23272D] sm:text-2xl">
+            <h3 className="mt-1 text-xl font-semibold tracking-tight text-gm-ink sm:text-2xl">
               {props.planHeading}
             </h3>
-            <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-[15px]">
+            <p className="mt-1 text-sm font-medium text-gm-ink-muted">
               {props.formattedExpiresAt ? (
                 <>
                   {'Hiệu lực đến '}
-                  <b className="font-bold text-[#23272D]">{props.formattedExpiresAt}</b>
+                  <b className="font-semibold text-gm-ink">{props.formattedExpiresAt}</b>
                 </>
               ) : (
-                'Nâng cấp lên Premium để tắt quảng cáo, mở khóa gợi ý AI chuyên sâu và nhận thêm 500 Gift Coin mỗi tháng.'
+                'Nâng cấp lên Premium để tắt quảng cáo, mở khóa gợi ý AI chuyên sâu và nhận thêm Gift Coin thưởng mỗi chu kỳ.'
               )}
             </p>
           </div>
@@ -236,7 +233,7 @@ const CurrentSubscriptionCard = (props: {
             <Link
               href="/thanh-toan?planCode=PRO_YEARLY"
               onClick={props.onCloseModal}
-              className="inline-flex h-10.5 items-center justify-center rounded-full bg-[#F2B544] px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#D95D4C]"
+              className="inline-flex h-11 items-center justify-center rounded-full bg-gm-coin px-5 text-sm font-bold text-gm-ink transition-all hover:brightness-95"
             >
               Đổi sang gói Năm · tiết kiệm 33%
             </Link>
@@ -253,7 +250,7 @@ const CurrentSubscriptionCard = (props: {
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 };
 
@@ -269,101 +266,101 @@ const PaymentHistoryTableCard = (props: {
   resolvePlanHeading: (planId: BillingPlanId) => string;
   resolveMethodLabel: (method: PaymentMethod) => string;
   onExplorePlans: () => void;
-}) => {
-  const cardSurfaceClass = props.isModal
-    ? 'rounded-2xl border border-[#ECE6DA] bg-white'
-    : 'rounded-[28px] border border-[#ECE6DA] bg-white shadow-[0_8px_28px_rgba(28,31,38,0.06)]';
+}) => (
+  <Card
+    as="section"
+    variant={props.isModal ? 'muted' : 'default'}
+    radius="lg"
+    padding="none"
+    className="w-full min-w-0 overflow-hidden"
+  >
+    <div className="border-b border-gm-outline bg-gm-canvas px-5 py-4 sm:px-6">
+      <h3 className="text-lg font-semibold tracking-tight text-gm-ink sm:text-xl">
+        Lịch sử thanh toán
+      </h3>
+    </div>
 
-  return (
-    <section className={`w-full min-w-0 overflow-hidden ${cardSurfaceClass}`}>
-      <div className="border-b border-[#ECE6DA] bg-[#FCF9F2]/60 px-5 py-4 sm:px-6">
-        <h3 className="text-lg font-extrabold tracking-tight text-[#23272D] sm:text-xl">
-          Lịch sử thanh toán
-        </h3>
+    {props.transactions.length === 0 ? (
+      <div className="bg-gm-surface p-6 sm:p-8">
+        <EmptyState
+          title="Chưa có giao dịch thanh toán"
+          description="Lịch sử nâng cấp gói Premium và hóa đơn đối soát sẽ hiển thị tại đây."
+          mascotVariant="coin"
+          mascotSize={120}
+          actionLabel="Xem các gói Premium"
+          onActionClick={props.onExplorePlans}
+          className="border-dashed py-8 shadow-none"
+        />
       </div>
-
-      {props.transactions.length === 0 ? (
-        <div className="p-6 sm:p-8">
-          <EmptyState
-            title="Chưa có giao dịch thanh toán"
-            description="Lịch sử nâng cấp gói Premium và hóa đơn đối soát sẽ hiển thị tại đây."
-            mascotVariant="coin"
-            mascotSize={120}
-            actionLabel="Xem các gói Premium"
-            onActionClick={props.onExplorePlans}
-            className="border-dashed py-8 shadow-none"
-          />
-        </div>
-      ) : (
-        <div className="w-full overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm sm:text-[15px]">
-            <thead>
-              <tr className="border-b border-[#ECE6DA] bg-[#FCF9F2]/85 text-xs font-bold tracking-wider text-[#7D828A] uppercase">
-                <th scope="col" className="px-4 py-3.5 whitespace-nowrap first:pl-5 sm:first:pl-6">
-                  NGÀY
-                </th>
-                <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
-                  GÓI
-                </th>
-                <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
-                  PHƯƠNG THỨC
-                </th>
-                <th scope="col" className="px-4 py-3.5 text-right whitespace-nowrap">
-                  SỐ TIỀN
-                </th>
-                <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
-                  TRẠNG THÁI
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-3.5 text-right whitespace-nowrap last:pr-5 sm:last:pr-6"
-                >
-                  <span className="sr-only">Hóa đơn</span>
-                </th>
+    ) : (
+      <div className="w-full overflow-x-auto bg-gm-surface">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-gm-outline bg-gm-canvas text-xs font-semibold text-gm-ink-muted">
+              <th scope="col" className="px-4 py-3.5 whitespace-nowrap first:pl-5 sm:first:pl-6">
+                Ngày
+              </th>
+              <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
+                Gói
+              </th>
+              <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
+                Phương thức
+              </th>
+              <th scope="col" className="px-4 py-3.5 text-right whitespace-nowrap">
+                Số tiền
+              </th>
+              <th scope="col" className="px-4 py-3.5 whitespace-nowrap">
+                Trạng thái
+              </th>
+              <th
+                scope="col"
+                className="px-4 py-3.5 text-right whitespace-nowrap last:pr-5 sm:last:pr-6"
+              >
+                <span className="sr-only">Hóa đơn</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gm-outline">
+            {props.transactions.map((tx) => (
+              <tr key={tx.id} className="hover:bg-gm-canvas">
+                <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-gm-ink first:pl-5 sm:first:pl-6">
+                  {tx.createdAt}
+                </td>
+                <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-gm-ink">
+                  {props.resolvePlanHeading(tx.planId)}
+                </td>
+                <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-gm-ink-muted">
+                  {props.resolveMethodLabel(tx.method)}
+                </td>
+                <td className="px-4 py-3.5 text-right align-middle font-semibold whitespace-nowrap text-gm-ink tabular-nums">
+                  {formatCurrencyVnd(tx.amountVnd)}
+                </td>
+                <td className="px-4 py-3.5 align-middle whitespace-nowrap">
+                  <PaymentStatusBadge paymentStatus={tx.status} />
+                </td>
+                <td className="px-4 py-3.5 text-right align-middle text-xs font-semibold whitespace-nowrap last:pr-5 sm:last:pr-6">
+                  {tx.invoiceUrl ? (
+                    <div className="flex items-center justify-end">
+                      <IconButton
+                        icon="file-text"
+                        variant="primary"
+                        label="Hóa đơn"
+                        href={tx.invoiceUrl}
+                        target="_blank"
+                      />
+                    </div>
+                  ) : (
+                    <span className="text-gm-ink-muted">—</span>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F3EFE6]">
-              {props.transactions.map((tx) => (
-                <tr key={tx.id} className="hover:bg-[#FCF9F2]/60">
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#23272D] first:pl-5 sm:first:pl-6">
-                    {tx.createdAt}
-                  </td>
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#23272D]">
-                    {props.resolvePlanHeading(tx.planId)}
-                  </td>
-                  <td className="px-4 py-3.5 align-middle font-medium whitespace-nowrap text-[#7D828A]">
-                    {props.resolveMethodLabel(tx.method)}
-                  </td>
-                  <td className="px-4 py-3.5 text-right align-middle font-bold whitespace-nowrap text-[#23272D]">
-                    {formatCurrencyVnd(tx.amountVnd)}
-                  </td>
-                  <td className="px-4 py-3.5 align-middle whitespace-nowrap">
-                    <PaymentStatusBadge paymentStatus={tx.status} />
-                  </td>
-                  <td className="px-4 py-3.5 text-right align-middle text-xs font-bold whitespace-nowrap last:pr-5 sm:last:pr-6">
-                    {tx.invoiceUrl ? (
-                      <div className="flex items-center justify-end">
-                        <IconButton
-                          icon="file-text"
-                          variant="primary"
-                          label="Hóa đơn"
-                          href={tx.invoiceUrl}
-                          target="_blank"
-                        />
-                      </div>
-                    ) : (
-                      <span className="text-[#7D828A]">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-};
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </Card>
+);
 
 /**
  * Maps payment method code to its Vietnamese display label.
@@ -476,21 +473,18 @@ export const SubscriptionManageContent = (props: {
     router.push('/goi-cao-cap');
   };
 
-  const policySurfaceClass = isModal
-    ? 'rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2]/70 p-4 sm:p-5'
-    : CLIENT_BILLING_CARD_CLASS;
-
   return (
     <div className="flex flex-col gap-5">
-      <Toast
-        isOpen={status === 'failed' && Boolean(errorMessage)}
-        variant="info"
-        title="Thông báo đồng bộ thanh toán"
-        message={errorMessage ?? ''}
-        onClose={() => {
-          dispatch(clearBillingError());
-        }}
-      />
+      {status === 'failed' && Boolean(errorMessage) && (
+        <InlineAlert
+          variant="error"
+          title="Thông báo đồng bộ thanh toán"
+          message={errorMessage ?? ''}
+          onClose={() => {
+            dispatch(clearBillingError());
+          }}
+        />
+      )}
 
       <CurrentSubscriptionCard
         effectiveSubscription={effectiveSubscription}
@@ -516,17 +510,22 @@ export const SubscriptionManageContent = (props: {
         onExplorePlans={handleExplorePlans}
       />
 
-      <section className={policySurfaceClass}>
+      <Card
+        as="section"
+        variant={isModal ? 'muted' : 'default'}
+        radius="lg"
+        padding={isModal ? 'sm' : 'lg'}
+      >
         <div className="flex items-start gap-3">
-          <AppIcon name="info" size={19} className="mt-0.5 shrink-0 text-[#7D828A]" />
-          <p className="text-sm leading-relaxed font-medium text-[#7D828A]">
-            <b className="font-bold text-[#23272D]">Chính sách hết hạn &amp; hủy gói:</b>
+          <AppIcon name="info" size={19} className="mt-0.5 shrink-0 text-gm-ink-muted" />
+          <p className="text-sm leading-relaxed font-medium text-gm-ink-muted">
+            <b className="font-semibold text-gm-ink">Chính sách hết hạn &amp; hủy gói:</b>
             {
               ' GiftMatch không tự động trích nợ. Bạn vẫn dùng đầy đủ quyền lợi đến hết chu kỳ đã thanh toán và nhận email nhắc gia hạn trước 3 ngày; nếu chưa gia hạn khi hết hạn, tài khoản sẽ tự chuyển về gói FREE. Gift Coin đã nhận vẫn được giữ nguyên.'
             }
           </p>
         </div>
-      </section>
+      </Card>
     </div>
   );
 };

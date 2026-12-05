@@ -8,8 +8,18 @@
  */
 
 import { useEffect, useState } from 'react';
-import { AppIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, CoinBadge, EmptyState, Modal, SearchInput, Toast } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  CoinBadge,
+  EmptyState,
+  InlineAlert,
+  Modal,
+  SearchInput,
+} from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import {
   backToVoucherList,
@@ -97,18 +107,18 @@ const VaultSummaryCardsStrip = (props: {
       onClick={() => {
         props.onSelectChannel('ALL');
       }}
-      className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
+      className={`flex cursor-pointer items-center gap-3 rounded-gm-card border p-3.5 text-left transition-colors ${
         props.activeChannel === 'ALL' && props.activeStatus === 'ALL'
-          ? 'border-[#EF6B5B] bg-[#FDE8E1]/60 shadow-[0_4px_14px_rgba(14,124,107,0.1)]'
-          : 'border-[#ECE6DA] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#EF6B5B]/45'
+          ? 'border-gm-primary bg-gm-primary-soft/60'
+          : 'border-gm-outline bg-gm-surface hover:border-gm-primary/45'
       }`}
     >
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDE8E1] text-[#EF6B5B]">
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
         <AppIcon name="gift" size={20} />
       </span>
       <div className="min-w-0">
-        <span className="block truncate text-xs font-bold text-[#7D828A]">Tổng voucher</span>
-        <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#23272D] tabular-nums">
+        <span className="block truncate text-xs font-semibold text-gm-ink-muted">Tổng voucher</span>
+        <span className="mt-0.5 block text-xl leading-tight font-semibold tracking-tight text-gm-ink tabular-nums">
           {props.summary.totalAll}
         </span>
       </div>
@@ -117,18 +127,20 @@ const VaultSummaryCardsStrip = (props: {
     <button
       type="button"
       onClick={props.onSelectUsableOnly}
-      className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
+      className={`flex cursor-pointer items-center gap-3 rounded-gm-card border p-3.5 text-left transition-colors ${
         props.activeStatus === 'ISSUED'
-          ? 'border-[#15803D] bg-[#ECFDF5]/80 shadow-[0_4px_14px_rgba(46,107,69,0.1)]'
-          : 'border-[#ECE6DA] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#15803D]/45'
+          ? 'border-gm-success bg-gm-success-soft'
+          : 'border-gm-outline bg-gm-surface hover:border-gm-success/45'
       }`}
     >
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#15803D]">
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-success-soft text-gm-success">
         <AppIcon name="check" size={20} />
       </span>
       <div className="min-w-0">
-        <span className="block truncate text-xs font-bold text-[#7D828A]">Sẵn sàng dùng</span>
-        <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#15803D] tabular-nums">
+        <span className="block truncate text-xs font-semibold text-gm-ink-muted">
+          Sẵn sàng dùng
+        </span>
+        <span className="mt-0.5 block text-xl leading-tight font-semibold tracking-tight text-gm-success tabular-nums">
           {props.summary.usableCount}
         </span>
       </div>
@@ -139,18 +151,20 @@ const VaultSummaryCardsStrip = (props: {
       onClick={() => {
         props.onSelectChannel('WALLET_EXCHANGE');
       }}
-      className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
+      className={`flex cursor-pointer items-center gap-3 rounded-gm-card border p-3.5 text-left transition-colors ${
         props.activeChannel === 'WALLET_EXCHANGE'
-          ? 'border-[#F2B544] bg-[#FDF3D8]/75 shadow-[0_4px_14px_rgba(242,181,68,0.16)]'
-          : 'border-[#ECE6DA] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#F2B544]/70'
+          ? 'border-gm-border-gold bg-gm-coin-soft'
+          : 'border-gm-outline bg-gm-surface hover:border-gm-border-gold'
       }`}
     >
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDF3D8] text-[#7A5300]">
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-coin-soft text-gm-coin-ink">
         <AppIcon name="coin" size={20} />
       </span>
       <div className="min-w-0">
-        <span className="block truncate text-xs font-bold text-[#7D828A]">Đã đổi bằng xu</span>
-        <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#23272D] tabular-nums">
+        <span className="block truncate text-xs font-semibold text-gm-ink-muted">
+          Đã đổi bằng xu
+        </span>
+        <span className="mt-0.5 block text-xl leading-tight font-semibold tracking-tight text-gm-ink tabular-nums">
           {props.summary.exchangedCount}
         </span>
       </div>
@@ -161,18 +175,18 @@ const VaultSummaryCardsStrip = (props: {
       onClick={() => {
         props.onSelectChannel('LUCKY_SPIN');
       }}
-      className={`flex cursor-pointer items-center gap-3 rounded-[20px] border p-3.5 text-left transition-all duration-200 ${
+      className={`flex cursor-pointer items-center gap-3 rounded-gm-card border p-3.5 text-left transition-colors ${
         props.activeChannel === 'LUCKY_SPIN'
-          ? 'border-[#EF6B5B] bg-[#FDE8E1]/75 shadow-[0_4px_14px_rgba(239,107,91,0.12)]'
-          : 'border-[#ECE6DA] bg-white shadow-xs hover:-translate-y-0.5 hover:border-[#EF6B5B]/45'
+          ? 'border-gm-primary bg-gm-primary-soft'
+          : 'border-gm-outline bg-gm-surface hover:border-gm-primary/45'
       }`}
     >
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDE8E1] text-[#D95D4C]">
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
         <AppIcon name="sparkle" size={20} />
       </span>
       <div className="min-w-0">
-        <span className="block truncate text-xs font-bold text-[#7D828A]">Trúng thưởng</span>
-        <span className="mt-0.5 block text-xl leading-tight font-extrabold tracking-tight text-[#23272D] tabular-nums">
+        <span className="block truncate text-xs font-semibold text-gm-ink-muted">Trúng thưởng</span>
+        <span className="mt-0.5 block text-xl leading-tight font-semibold tracking-tight text-gm-ink tabular-nums">
           {props.summary.rewardWonCount}
         </span>
       </div>
@@ -233,7 +247,13 @@ const VaultModalTicketCard = (props: {
     props.item.codeRevealed && props.item.code ? props.item.code : props.item.maskedCode;
 
   return (
-    <article className="group flex flex-col justify-between rounded-[24px] border border-[#ECE6DA] bg-white p-4.5 shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(28,31,38,0.1)]">
+    <Card
+      as="article"
+      variant="default"
+      padding="md"
+      radius="lg"
+      className="group flex flex-col justify-between"
+    >
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -257,41 +277,45 @@ const VaultModalTicketCard = (props: {
 
         <div className="mt-3.5 flex items-start gap-3">
           <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
-              isRewardWon ? 'bg-[#FDF3D8]' : 'bg-[#FDE8E1]'
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              isRewardWon
+                ? 'bg-gm-coin-soft text-gm-coin-ink'
+                : 'bg-gm-primary-soft text-gm-primary-ink'
             }`}
           >
-            <FeatureIcon name={isRewardWon ? 'lucky-spin' : 'gift-card'} size={26} />
+            <AppIcon name={isRewardWon ? 'wheel' : 'tag'} size={20} />
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 text-base leading-snug font-extrabold text-[#23272D]">
+            <h3 className="line-clamp-2 text-base leading-snug font-semibold text-gm-ink">
               {props.item.title}
             </h3>
             {props.item.benefit && (
-              <p className="mt-1 line-clamp-1 text-xs font-bold text-[#EF6B5B]">
+              <p className="mt-1 line-clamp-1 text-xs font-semibold text-gm-primary-ink">
                 {props.item.benefit}
               </p>
             )}
           </div>
         </div>
 
-        <div className="mt-3.5 flex items-center justify-between gap-2 rounded-2xl border border-dashed border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2.5">
-          <span className="truncate font-mono text-sm font-extrabold tracking-widest text-[#23272D]">
+        <div className="mt-3.5 flex items-center justify-between gap-2 rounded-gm-tile border border-dashed border-gm-outline bg-gm-canvas px-3.5 py-2.5">
+          <span className="truncate font-mono text-sm font-semibold tracking-widest text-gm-ink">
             {displayedCode}
           </span>
           <AppIcon
             name={props.item.codeRevealed ? 'check' : 'eye'}
             size={15}
             className={
-              props.item.codeRevealed ? 'shrink-0 text-[#EF6B5B]' : 'shrink-0 text-[#7D828A]'
+              props.item.codeRevealed
+                ? 'shrink-0 text-gm-primary-ink'
+                : 'shrink-0 text-gm-ink-muted'
             }
           />
         </div>
 
-        <div className="mt-3 flex flex-col gap-1 text-xs font-medium text-[#7D828A]">
+        <div className="mt-3 flex flex-col gap-1 text-xs font-medium text-gm-ink-muted">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-[#23272D]">
+            <span className="font-semibold text-gm-ink">
               {isRewardWon
                 ? 'Trúng thưởng · Miễn phí'
                 : `Đã đổi ${formatCoinAmount(props.item.costCoinPaid)} xu`}
@@ -310,7 +334,7 @@ const VaultModalTicketCard = (props: {
         </div>
       </div>
 
-      <div className="mt-4 border-t border-[#F3EFE6] pt-3.5">
+      <div className="mt-4 border-t border-gm-outline pt-3.5">
         <Button
           variant={props.item.status === 'ISSUED' ? 'primary' : 'secondary'}
           size="sm"
@@ -323,7 +347,7 @@ const VaultModalTicketCard = (props: {
           {props.item.codeRevealed ? 'Xem mã đã mở' : 'Xem & hiện mã thật'}
         </Button>
       </div>
-    </article>
+    </Card>
   );
 };
 
@@ -348,7 +372,7 @@ const VaultModalGridContent = (props: {
         {[1, 2, 3, 4].map((id) => (
           <div
             key={id}
-            className="h-56 animate-pulse rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2]"
+            className="h-56 animate-pulse rounded-gm-card-lg border border-gm-outline bg-gm-surface-muted"
           />
         ))}
       </div>
@@ -392,7 +416,7 @@ const VaultModalGridContent = (props: {
         mascotVariant="coin"
         mascotSize={96}
         title="Túi voucher đang trống"
-        description="Bạn chưa có voucher nào ở mục này. Khám phá kho đổi quà để săn ưu đãi ngay nhé!"
+        description="Bạn chưa có voucher nào ở mục này. Khám phá kho đổi quà để săn ưu đãi ngay nhé."
         actionLabel="Đổi voucher bằng xu"
         onActionClick={props.onOpenVoucherExchange}
         className="py-8 shadow-none"
@@ -429,7 +453,7 @@ const VaultPaginationFooter = (props: {
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-bold text-[#7D828A]">
+      <span className="text-xs font-semibold text-gm-ink-muted">
         {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} voucher`}
       </span>
 
@@ -575,13 +599,11 @@ export const VoucherVaultModal = (props: {
       size="xl"
       title={isDetailStep ? 'Chi tiết voucher của tôi' : 'Kho voucher của bạn'}
       subtitle={
-        isDetailStep
-          ? 'Mã voucher được che mặc định để bảo mật tài khoản của bạn.'
-          : 'Tập hợp tất cả voucher đã đổi bằng Gift Coin và voucher trúng thưởng từ Vòng quay may mắn.'
+        isDetailStep ? 'Mã voucher được che mặc định để bảo mật tài khoản của bạn.' : undefined
       }
       headerExtra={
-        <div className="hidden items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 sm:inline-flex">
-          <span className="text-xs font-semibold text-[#7D828A]">Khả dụng</span>
+        <div className="hidden items-center gap-2 rounded-full border border-gm-outline bg-gm-canvas px-3 py-1 sm:inline-flex">
+          <span className="text-xs font-semibold text-gm-ink-muted">Khả dụng</span>
           <CoinBadge amount={props.availableCoin} size="sm" />
         </div>
       }
@@ -624,36 +646,38 @@ export const VoucherVaultModal = (props: {
             }}
           />
 
-          <div className="flex flex-col gap-3.5 rounded-[24px] border border-[#ECE6DA] bg-[#FCF9F2]/75 p-4">
+          <Card
+            variant="muted"
+            padding="sm"
+            radius="lg"
+            className="flex flex-col gap-3.5 bg-gm-canvas"
+          >
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[#ECE6DA] bg-white p-1">
+              <div className="flex flex-wrap items-center gap-2">
                 {OWNED_CHANNEL_OPTIONS.map((option) => {
                   const isActive = myVouchersFilters.channel === option;
                   return (
-                    <button
+                    <Chip
                       key={option}
-                      type="button"
+                      isSelected={isActive}
                       onClick={() => {
                         const parsed = OwnedVoucherChannelFilterSchema.safeParse(option);
                         if (parsed.success) {
                           dispatch(setMyVouchersFilters({ channel: parsed.data }));
                         }
                       }}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm ${
-                        isActive
-                          ? 'bg-[#FCF9F2] text-[#23272D] shadow-xs'
-                          : 'text-[#7D828A] hover:text-[#23272D]'
-                      }`}
                     >
                       <span>{resolveChannelLabel(option)}</span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
-                          isActive ? 'bg-[#FDE8E1] text-[#EF6B5B]' : 'bg-[#F3EFE6] text-[#7D828A]'
+                        className={`rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
+                          isActive
+                            ? 'bg-gm-surface/20 text-white'
+                            : 'bg-gm-surface-muted text-gm-ink-muted'
                         }`}
                       >
                         {resolveChannelCount(option)}
                       </span>
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
@@ -670,51 +694,42 @@ export const VoucherVaultModal = (props: {
                   onSubmit={() => {
                     dispatch(setMyVouchersFilters({ search: searchDraft.trim() }));
                   }}
-                  className="h-12.5! border-[#ECE6DA]! bg-white! shadow-none! transition-colors focus-within:border-[#EF6B5B]!"
-                  inputClassName="text-sm!"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-[#ECE6DA] pt-3">
-              {OWNED_STATUS_OPTIONS.map((option) => {
-                const isActive = myVouchersFilters.status === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => {
-                      const parsed = OwnedVoucherStatusFilterSchema.safeParse(option);
-                      if (parsed.success) {
-                        dispatch(setMyVouchersFilters({ status: parsed.data }));
-                      }
-                    }}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                      isActive
-                        ? 'bg-[#EF6B5B] text-white shadow-xs'
-                        : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
-                    }`}
-                  >
-                    {resolveOwnedVoucherStatusLabel(option)}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center gap-2 border-t border-gm-outline pt-3">
+              {OWNED_STATUS_OPTIONS.map((option) => (
+                <Chip
+                  key={option}
+                  isSelected={myVouchersFilters.status === option}
+                  onClick={() => {
+                    const parsed = OwnedVoucherStatusFilterSchema.safeParse(option);
+                    if (parsed.success) {
+                      dispatch(setMyVouchersFilters({ status: parsed.data }));
+                    }
+                  }}
+                >
+                  {resolveOwnedVoucherStatusLabel(option)}
+                </Chip>
+              ))}
             </div>
-          </div>
+          </Card>
 
-          <Toast
-            isOpen={Boolean(myVouchersError)}
-            variant="error"
-            title="Không thể tải túi voucher"
-            message={myVouchersError ?? ''}
-            actionLabel="Tải lại"
-            onActionClick={() => {
-              void dispatch(fetchMyVouchers(buildVaultQuery(myVouchersFilters)));
-            }}
-            onClose={() => {
-              dispatch(clearVoucherFeedback());
-            }}
-          />
+          {myVouchersError && (
+            <InlineAlert
+              variant="error"
+              title="Không thể tải túi voucher"
+              message={myVouchersError}
+              actionLabel="Tải lại"
+              onActionClick={() => {
+                void dispatch(fetchMyVouchers(buildVaultQuery(myVouchersFilters)));
+              }}
+              onClose={() => {
+                dispatch(clearVoucherFeedback());
+              }}
+            />
+          )}
 
           <VaultModalGridContent
             isLoading={myVouchersStatus === 'loading'}

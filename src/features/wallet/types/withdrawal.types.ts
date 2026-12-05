@@ -305,13 +305,23 @@ export type WithdrawalStatus =
   | 'CANCELLED';
 
 /**
+ * Transfer execution method for a withdrawal payout (`AUTO` = payOS, `MANUAL` = Admin VietQR transfer).
+ *
+ * @public
+ */
+export type WithdrawalPayoutMethod = 'AUTO' | 'MANUAL';
+
+/**
  * Chronological audit entry inside a withdrawal order's `timeline`.
  *
  * @public
  */
 export type WithdrawalTimelineEntryDto = {
   status: string;
+  statusLabel?: string;
   action: string;
+  actionCode?: string;
+  actionLabel?: string;
   note: string | null;
   at: string;
 };
@@ -364,6 +374,9 @@ export type WithdrawalItemDto = {
   feeVnd: number;
   netVnd: number;
   status: WithdrawalStatus;
+  statusLabel?: string;
+  payoutMethod?: WithdrawalPayoutMethod | null;
+  payoutMethodLabel?: string | null;
   coinLocked: boolean;
   lockedCoinDelta: number;
   walletBalance: WithdrawalWalletBalanceDto;
@@ -372,6 +385,7 @@ export type WithdrawalItemDto = {
   rejectReason: string | null;
   reviewedAt: string | null;
   completedAt: string | null;
+  paidAt?: string | null;
   pendingExpireAt: string | null;
   payoutExecuted: boolean;
   idempotentReplay: boolean;

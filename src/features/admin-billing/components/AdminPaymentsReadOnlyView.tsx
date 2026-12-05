@@ -6,7 +6,19 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Badge, Button, EmptyState, IconButton, Modal, SearchInput, Toast } from '@/components/ui';
+import type { AdminTableColumn } from '@/components/admin';
+import {
+  AdminDataCard,
+  AdminDetailList,
+  AdminPagination,
+  AdminSearchInput,
+  AdminTable,
+  AdminToolbar,
+} from '@/components/admin';
+import type { SelectOption } from '@/components/ui';
+import { Badge, Button, DatePicker, IconButton, InlineAlert, Modal, Select } from '@/components/ui';
+import { AdminBillingShell } from '@/features/admin-billing/components/shared/AdminBillingShell';
+import { AdminEnrichedUserCell } from '@/features/admin-billing/components/shared/AdminEnrichedUserCell';
 import {
   clearAdminListErrors,
   clearSelectedAdminPayment,
@@ -14,32 +26,51 @@ import {
   fetchAdminPayments,
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type {
+  AdminPaymentListItemDto,
   AdminPaymentSortOption,
   AdminPaymentStatusFilter,
   AdminPaymentsQueryParams,
 } from '@/features/admin-billing/types/adminM09.types';
+import { trimToUndefined } from '@/features/admin-billing/utils/adminFormParsers';
+import { formatAdminUserLabel } from '@/features/admin-billing/utils/adminUserLabel';
+import { useAdminBillingLabels } from '@/features/admin-billing/utils/useAdminBillingLabels';
+import { useDebouncedValue } from '@/features/admin-billing/utils/useDebouncedValue';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
-import { parseOptionalFormInt, trimToUndefined } from '../utils/adminFormParsers';
-import { useAdminBillingLabels } from '../utils/useAdminBillingLabels';
-import { AdminBillingShell } from './shared/AdminBillingShell';
-import { AdminPaginationBar } from './shared/AdminPaginationBar';
-import {
-  ADMIN_FILTER_BAR_CLASS,
-  ADMIN_FILTER_DATE_CLASS,
-  ADMIN_FILTER_INPUT_CLASS,
-  ADMIN_FILTER_SEARCH_INPUT_CLASS,
-  ADMIN_FILTER_SEARCH_WRAP_CLASS,
-  ADMIN_FILTER_SELECT_CLASS,
-  ADMIN_TABLE_CLASS,
-  ADMIN_TABLE_HEAD_ROW_CLASS,
-  ADMIN_TABLE_TD_CLASS,
-  ADMIN_TABLE_TH_CLASS,
-  AdminDataCard,
-  AdminTableScroll,
-  AdminTableStateBox,
-} from './shared/AdminTableLayout';
+
+type PaymentStatusOption = 'ALL' | AdminPaymentStatusFilter;
+type PaymentTxTypeOption = 'ALL' | 'INITIAL' | 'RENEWAL';
+type PaymentMethodOption = 'ALL' | 'BANK_TRANSFER' | 'DIRECT_DEBIT';
+
+const STATUS_FILTER_OPTIONS: SelectOption<PaymentStatusOption>[] = [
+  { value: 'ALL', label: 'Mọi trạng thái' },
+  { value: 'PAID', label: 'Đã thanh toán' },
+  { value: 'PENDING', label: 'Chờ xử lý' },
+  { value: 'FAILED', label: 'Thất bại' },
+  { value: 'EXPIRED', label: 'Hết hạn' },
+  { value: 'CANCELLED', label: 'Đã hủy' },
+];
+
+const TX_TYPE_FILTER_OPTIONS: SelectOption<PaymentTxTypeOption>[] = [
+  { value: 'ALL', label: 'Mọi loại GD' },
+  { value: 'INITIAL', label: 'Đăng ký mới' },
+  { value: 'RENEWAL', label: 'Gia hạn tự động' },
+];
+
+const METHOD_FILTER_OPTIONS: SelectOption<PaymentMethodOption>[] = [
+  { value: 'ALL', label: 'Mọi phương thức' },
+  { value: 'BANK_TRANSFER', label: 'Chuyển khoản ngân hàng' },
+  { value: 'DIRECT_DEBIT', label: 'Trích nợ tự động' },
+];
+
+const SORT_OPTIONS: SelectOption<AdminPaymentSortOption>[] = [
+  { value: 'createdAt:desc', label: 'Tạo mới nhất' },
+  { value: 'createdAt:asc', label: 'Tạo cũ nhất' },
+  { value: 'paidAt:desc', label: 'Thanh toán gần nhất' },
+  { value: 'amount:desc', label: 'Số tiền giảm dần' },
+  { value: 'amount:asc', label: 'Số tiền tăng dần' },
+];
 
 /**
  * Maps payment status string to a UI `Badge` variant.
@@ -73,309 +104,286 @@ export const AdminPaymentsReadOnlyView = () => {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [userIdInput, setUserIdInput] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | AdminPaymentStatusFilter>('ALL');
-  const [txTypeFilter, setTxTypeFilter] = useState<'ALL' | 'INITIAL' | 'RENEWAL'>('ALL');
-  const [methodFilter, setMethodFilter] = useState<'ALL' | 'BANK_TRANSFER' | 'DIRECT_DEBIT'>('ALL');
-  const [planCode, setPlanCode] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 300);
+  const [statusFilter, setStatusFilter] = useState<PaymentStatusOption>('ALL');
+  const [txTypeFilter, setTxTypeFilter] = useState<PaymentTxTypeOption>('ALL');
+  const [methodFilter, setMethodFilter] = useState<PaymentMethodOption>('ALL');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [sort, setSort] = useState<AdminPaymentSortOption>('createdAt:desc');
 
-  const buildQuery = (targetPage = page): AdminPaymentsQueryParams => {
-    const parsedUser = parseOptionalFormInt(userIdInput);
-    return {
-      page: targetPage,
-      limit: 20,
-      search: trimToUndefined(search),
-      userId: parsedUser && parsedUser > 0 ? parsedUser : undefined,
-      status: statusFilter === 'ALL' ? undefined : statusFilter,
-      transactionType: txTypeFilter === 'ALL' ? undefined : txTypeFilter,
-      paymentMethod: methodFilter === 'ALL' ? undefined : methodFilter,
-      planCode: trimToUndefined(planCode),
-      from: trimToUndefined(fromDate),
-      to: trimToUndefined(toDate),
-      sort,
-    };
-  };
+  const buildQuery = (targetPage = page): AdminPaymentsQueryParams => ({
+    page: targetPage,
+    limit: 20,
+    search: trimToUndefined(search),
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+    transactionType: txTypeFilter === 'ALL' ? undefined : txTypeFilter,
+    paymentMethod: methodFilter === 'ALL' ? undefined : methodFilter,
+    from: trimToUndefined(fromDate),
+    to: trimToUndefined(toDate),
+    sort,
+  });
 
   useEffect(() => {
     void dispatch(
       fetchAdminPayments({
         page,
         limit: 20,
+        search: trimToUndefined(debouncedSearch),
         status: statusFilter === 'ALL' ? undefined : statusFilter,
         transactionType: txTypeFilter === 'ALL' ? undefined : txTypeFilter,
         paymentMethod: methodFilter === 'ALL' ? undefined : methodFilter,
+        from: trimToUndefined(fromDate),
+        to: trimToUndefined(toDate),
         sort,
       }),
     );
-  }, [dispatch, methodFilter, page, sort, statusFilter, txTypeFilter]);
+  }, [
+    debouncedSearch,
+    dispatch,
+    fromDate,
+    methodFilter,
+    page,
+    sort,
+    statusFilter,
+    toDate,
+    txTypeFilter,
+  ]);
+
+  const hasActiveFilter =
+    search.trim().length > 0 ||
+    statusFilter !== 'ALL' ||
+    txTypeFilter !== 'ALL' ||
+    methodFilter !== 'ALL' ||
+    fromDate.length > 0 ||
+    toDate.length > 0;
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setStatusFilter('ALL');
+    setTxTypeFilter('ALL');
+    setMethodFilter('ALL');
+    setFromDate('');
+    setToDate('');
+    setPage(1);
+  };
+
+  const columns: AdminTableColumn<AdminPaymentListItemDto>[] = [
+    {
+      key: 'orderCode',
+      header: 'Mã đơn',
+      className: 'whitespace-nowrap',
+      render: (item) => (
+        <div>
+          <div className="font-mono text-xs font-semibold text-gm-ink">{item.orderCode}</div>
+          <div className="text-xs font-medium text-gm-ink-muted">
+            {formatDateTimeVi(item.createdAt)}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'user',
+      header: 'Người dùng',
+      className: 'min-w-44',
+      render: (item) => (
+        <AdminEnrichedUserCell
+          userId={item.userId}
+          user={item.user}
+          userFullName={item.userFullName}
+          userEmail={item.userEmail}
+        />
+      ),
+    },
+    {
+      key: 'plan',
+      header: 'Gói & loại GD',
+      className: 'whitespace-nowrap',
+      render: (item) => (
+        <div>
+          <div className="text-xs font-semibold text-gm-ink">{item.planCode}</div>
+          <div className="text-xs text-gm-ink-muted">
+            {labels.formatPaymentTxType(item.transactionType)}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'method',
+      header: 'Phương thức',
+      className: 'whitespace-nowrap',
+      render: (item) => (
+        <div className="text-xs text-gm-ink-muted">
+          <div className="font-semibold text-gm-ink-secondary">
+            {labels.formatPaymentMethod(item.paymentMethod)}
+          </div>
+          <div>{item.provider}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'amount',
+      header: 'Số tiền',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (item) => (
+        <span className="font-semibold text-gm-primary tabular-nums">
+          {formatCurrencyVnd(item.amountPaid > 0 ? item.amountPaid : item.amount)}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      className: 'whitespace-nowrap',
+      render: (item) => (
+        <div className="flex flex-wrap items-center gap-1">
+          <Badge variant={resolvePaymentBadgeVariant(item.status)}>
+            {labels.formatPaymentStatus(item.status)}
+          </Badge>
+          {item.isVerifiedPaid && <Badge variant="success">Đã xác thực</Badge>}
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      className: 'whitespace-nowrap',
+      render: (item) => (
+        <div className="flex flex-nowrap items-center justify-end gap-1.5">
+          <IconButton
+            icon="eye"
+            variant="neutral"
+            label="Chi tiết"
+            onClick={() => {
+              void dispatch(fetchAdminPaymentDetail(item.paymentId));
+            }}
+          />
+        </div>
+      ),
+    },
+  ];
 
   const detail = paymentsState.selectedDetail;
 
   return (
     <AdminBillingShell title="Đối soát thanh toán gói của người dùng">
-      <Toast
-        isOpen={Boolean(paymentsState.error)}
-        variant="error"
-        title="Thao tác không thành công"
-        message={paymentsState.error ?? ''}
-        actionLabel="Tải lại"
-        onActionClick={() => {
-          void dispatch(fetchAdminPayments(buildQuery()));
-        }}
-        onClose={() => {
-          dispatch(clearAdminListErrors());
-        }}
-      />
+      {paymentsState.error && (
+        <InlineAlert
+          variant="error"
+          title="Không thể tải danh sách thanh toán"
+          message={paymentsState.error}
+          actionLabel="Tải lại"
+          onActionClick={() => {
+            void dispatch(fetchAdminPayments(buildQuery()));
+          }}
+          onClose={() => {
+            dispatch(clearAdminListErrors());
+          }}
+        />
+      )}
 
       <AdminDataCard
         toolbar={
-          <div className={ADMIN_FILTER_BAR_CLASS}>
-            <div className={ADMIN_FILTER_SEARCH_WRAP_CLASS}>
-              <SearchInput
-                value={search}
-                placeholder="Tìm theo mã đơn, mã thanh toán hoặc mã giao dịch đối tác..."
-                className={ADMIN_FILTER_SEARCH_INPUT_CLASS}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                }}
-                onSubmit={() => {
+          <AdminToolbar
+            trailing={
+              <Select
+                label="Sắp xếp"
+                ariaLabel="Sắp xếp giao dịch"
+                value={sort}
+                options={SORT_OPTIONS}
+                onChange={(value) => {
                   setPage(1);
-                  void dispatch(fetchAdminPayments(buildQuery(1)));
+                  setSort(value);
                 }}
               />
-            </div>
-
-            <input
-              type="number"
-              min={1}
-              value={userIdInput}
-              onChange={(e) => {
-                setUserIdInput(e.target.value);
+            }
+          >
+            <AdminSearchInput
+              value={search}
+              onChange={(value) => {
+                setPage(1);
+                setSearch(value);
               }}
-              placeholder="Lọc theo mã người dùng"
-              className={ADMIN_FILTER_INPUT_CLASS}
+              placeholder="Tìm mã đơn, mã gói cước, người dùng hoặc mã GD..."
+              ariaLabel="Tìm giao dịch thanh toán gói"
             />
-
-            <select
+            <Select
+              label="Trạng thái"
+              ariaLabel="Trạng thái thanh toán"
               value={statusFilter}
-              onChange={(e) => {
-                const v = e.target.value;
+              options={STATUS_FILTER_OPTIONS}
+              onChange={(value) => {
                 setPage(1);
-                if (
-                  v === 'PENDING' ||
-                  v === 'PAID' ||
-                  v === 'FAILED' ||
-                  v === 'EXPIRED' ||
-                  v === 'CANCELLED'
-                ) {
-                  setStatusFilter(v);
-                } else {
-                  setStatusFilter('ALL');
-                }
+                setStatusFilter(value);
               }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Mọi trạng thái thanh toán</option>
-              <option value="PAID">Đã thanh toán</option>
-              <option value="PENDING">Chờ xử lý</option>
-              <option value="FAILED">Thất bại</option>
-              <option value="EXPIRED">Hết hạn</option>
-              <option value="CANCELLED">Đã hủy</option>
-            </select>
-
-            <select
+            />
+            <Select
+              label="Loại GD"
+              ariaLabel="Loại giao dịch"
               value={txTypeFilter}
-              onChange={(e) => {
-                const v = e.target.value;
+              options={TX_TYPE_FILTER_OPTIONS}
+              onChange={(value) => {
                 setPage(1);
-                setTxTypeFilter(v === 'INITIAL' || v === 'RENEWAL' ? v : 'ALL');
+                setTxTypeFilter(value);
               }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Mọi loại giao dịch</option>
-              <option value="INITIAL">Đăng ký mới</option>
-              <option value="RENEWAL">Gia hạn tự động</option>
-            </select>
-
-            <select
+            />
+            <Select
+              label="Phương thức"
+              ariaLabel="Phương thức thanh toán"
               value={methodFilter}
-              onChange={(e) => {
-                const v = e.target.value;
+              options={METHOD_FILTER_OPTIONS}
+              onChange={(value) => {
                 setPage(1);
-                setMethodFilter(v === 'BANK_TRANSFER' || v === 'DIRECT_DEBIT' ? v : 'ALL');
+                setMethodFilter(value);
               }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="ALL">Mọi phương thức</option>
-              <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
-              <option value="DIRECT_DEBIT">Trích nợ tự động</option>
-            </select>
-
-            <input
-              type="text"
-              value={planCode}
-              onChange={(e) => {
-                setPlanCode(e.target.value);
-              }}
-              placeholder="Mã gói cước..."
-              className={ADMIN_FILTER_INPUT_CLASS}
             />
-
-            <input
-              type="date"
+            <DatePicker
+              size="md"
               value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-              }}
-              className={ADMIN_FILTER_DATE_CLASS}
-            />
-
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-              }}
-              className={ADMIN_FILTER_DATE_CLASS}
-            />
-
-            <select
-              value={sort}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (
-                  v === 'createdAt:desc' ||
-                  v === 'createdAt:asc' ||
-                  v === 'paidAt:desc' ||
-                  v === 'paidAt:asc' ||
-                  v === 'amount:desc' ||
-                  v === 'amount:asc'
-                ) {
-                  setSort(v);
-                }
-              }}
-              className={ADMIN_FILTER_SELECT_CLASS}
-            >
-              <option value="createdAt:desc">Tạo mới nhất</option>
-              <option value="createdAt:asc">Tạo cũ nhất</option>
-              <option value="paidAt:desc">Thanh toán gần nhất</option>
-              <option value="amount:desc">Số tiền giảm dần</option>
-              <option value="amount:asc">Số tiền tăng dần</option>
-            </select>
-
-            <Button
-              variant="primary"
-              size="sm"
-              className="h-10 w-full shrink-0 sm:w-auto"
-              onClick={() => {
+              onChange={(value) => {
                 setPage(1);
-                void dispatch(fetchAdminPayments(buildQuery(1)));
+                setFromDate(value);
               }}
-            >
-              Lọc
-            </Button>
-          </div>
+              placeholder="Từ ngày"
+              ariaLabel="Từ ngày"
+              className="sm:w-40"
+            />
+            <DatePicker
+              size="md"
+              value={toDate}
+              onChange={(value) => {
+                setPage(1);
+                setToDate(value);
+              }}
+              placeholder="Đến ngày"
+              ariaLabel="Đến ngày"
+              className="sm:w-40"
+            />
+          </AdminToolbar>
         }
         footer={
-          <AdminPaginationBar
-            meta={paymentsState.meta}
+          <AdminPagination
+            page={paymentsState.meta.page}
+            hasNext={paymentsState.meta.hasNext}
+            total={paymentsState.meta.total}
+            totalPages={paymentsState.meta.totalPages}
             isLoading={paymentsState.status === 'loading'}
-            onPageChange={(nextPage) => {
-              setPage(nextPage);
-            }}
+            onPageChange={setPage}
           />
         }
       >
-        {paymentsState.status !== 'loading' && paymentsState.items.length === 0 && (
-          <AdminTableStateBox>
-            <EmptyState
-              mascotVariant="empty"
-              mascotSize={90}
-              title="Chưa có giao dịch thanh toán"
-              description="Không tìm thấy giao dịch thanh toán gói nào khớp với bộ lọc."
-            />
-          </AdminTableStateBox>
-        )}
-
-        {paymentsState.items.length > 0 && (
-          <AdminTableScroll>
-            <table className={ADMIN_TABLE_CLASS}>
-              <thead>
-                <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Mã đơn</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Người dùng</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Gói & loại GD</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Phương thức</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Số tiền</th>
-                  <th className={ADMIN_TABLE_TH_CLASS}>Trạng thái</th>
-                  <th className={`${ADMIN_TABLE_TH_CLASS} text-right`}>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECE6DA]">
-                {paymentsState.items.map((item) => (
-                  <tr key={item.paymentId} className="hover:bg-[#FCF9F2]/60">
-                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="font-mono text-xs font-extrabold text-[#23272D]">
-                        {item.orderCode}
-                      </div>
-                      <div className="text-[11px] font-medium text-[#7D828A]">
-                        {formatDateTimeVi(item.createdAt)}
-                      </div>
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} font-mono text-xs font-bold whitespace-nowrap text-[#23272D]`}
-                    >
-                      #{item.userId}
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="text-xs font-extrabold text-[#23272D]">{item.planCode}</div>
-                      <div className="text-[11px] text-[#7D828A]">
-                        {labels.formatPaymentTxType(item.transactionType)}
-                      </div>
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-xs font-semibold whitespace-nowrap text-[#7D828A]`}
-                    >
-                      <div>{labels.formatPaymentMethod(item.paymentMethod)}</div>
-                      <div className="text-[11px]">{item.provider}</div>
-                    </td>
-                    <td
-                      className={`${ADMIN_TABLE_TD_CLASS} text-right font-extrabold whitespace-nowrap text-[#EF6B5B]`}
-                    >
-                      {formatCurrencyVnd(item.amountPaid > 0 ? item.amountPaid : item.amount)}
-                    </td>
-                    <td className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}>
-                      <div className="flex flex-wrap items-center gap-1">
-                        <Badge variant={resolvePaymentBadgeVariant(item.status)}>
-                          {labels.formatPaymentStatus(item.status)}
-                        </Badge>
-                        {item.isVerifiedPaid && <Badge variant="success">Đã xác thực</Badge>}
-                      </div>
-                    </td>
-                    <td
-                      aria-label="Thao tác"
-                      className={`${ADMIN_TABLE_TD_CLASS} whitespace-nowrap`}
-                    >
-                      <div className="flex flex-nowrap items-center justify-end gap-1.5">
-                        <IconButton
-                          icon="eye"
-                          variant="neutral"
-                          label="Chi tiết"
-                          onClick={() => {
-                            void dispatch(fetchAdminPaymentDetail(item.paymentId));
-                          }}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </AdminTableScroll>
-        )}
+        <AdminTable
+          columns={columns}
+          rows={paymentsState.items}
+          getRowKey={(item) => item.paymentId}
+          isLoading={paymentsState.status === 'loading'}
+          emptyTitle="Chưa có giao dịch thanh toán"
+          emptyDescription="Không tìm thấy giao dịch thanh toán gói nào khớp với bộ lọc."
+          emptyActionLabel={hasActiveFilter ? 'Đặt lại bộ lọc' : undefined}
+          onEmptyAction={hasActiveFilter ? handleResetFilters : undefined}
+        />
       </AdminDataCard>
 
       <Modal
@@ -385,65 +393,85 @@ export const AdminPaymentsReadOnlyView = () => {
           dispatch(clearSelectedAdminPayment());
         }}
         title="Chi tiết đối soát thanh toán gói"
-        subtitle={detail ? `${detail.orderCode} · #${detail.paymentId}` : ''}
+        subtitle={detail ? `${detail.orderCode} · ${formatAdminUserLabel(detail)}` : ''}
+        footer={
+          <div className="flex items-center justify-end">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                dispatch(clearSelectedAdminPayment());
+              }}
+            >
+              Đóng
+            </Button>
+          </div>
+        }
       >
         {detail && (
-          <div className="flex flex-col gap-4 text-xs">
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 sm:grid-cols-3">
-              <div>
-                <p className="font-semibold text-[#7D828A]">Người dùng</p>
-                <p className="mt-0.5 font-mono font-extrabold text-[#23272D]">#{detail.userId}</p>
-              </div>
-              <div>
-                <p className="font-semibold text-[#7D828A]">Số tiền</p>
-                <p className="mt-0.5 font-extrabold text-[#EF6B5B]">
-                  {formatCurrencyVnd(detail.amountPaid > 0 ? detail.amountPaid : detail.amount)}
-                </p>
-              </div>
-              <div>
-                <p className="font-semibold text-[#7D828A]">Xác thực thanh toán tự động</p>
-                <p className="mt-0.5 font-extrabold text-[#23272D]">
-                  {detail.isVerifiedPaid ? 'Đã xác thực' : 'Chưa xác thực'}
-                </p>
-              </div>
-              <div>
-                <p className="font-semibold text-[#7D828A]">Mã giao dịch đối tác</p>
-                <p className="mt-0.5 font-mono font-bold text-[#23272D]">
-                  {detail.providerTxId ?? '—'}
-                </p>
-              </div>
-              <div>
-                <p className="font-semibold text-[#7D828A]">Thanh toán lúc</p>
-                <p className="mt-0.5 font-bold text-[#23272D]">{formatDateTimeVi(detail.paidAt)}</p>
-              </div>
-              <div>
-                <p className="font-semibold text-[#7D828A]">Hết hạn lúc</p>
-                <p className="mt-0.5 font-bold text-[#23272D]">
-                  {formatDateTimeVi(detail.expiresAt)}
-                </p>
-              </div>
-            </div>
-
-            {detail.planSnapshot && (
-              <div>
-                <p className="mb-1.5 font-extrabold text-[#23272D]">
-                  Bản chụp cấu hình gói tại thời điểm mua
-                </p>
-                <pre className="overflow-x-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 font-mono text-[11px] text-[#23272D]">
-                  {JSON.stringify(detail.planSnapshot, null, 2)}
-                </pre>
-              </div>
-            )}
+          <div className="flex flex-col gap-5">
+            <AdminDetailList
+              title="Thông tin giao dịch"
+              fields={[
+                {
+                  label: 'Người dùng',
+                  value: (
+                    <AdminEnrichedUserCell
+                      userId={detail.userId}
+                      user={detail.user}
+                      userFullName={detail.userFullName}
+                      userEmail={detail.userEmail}
+                    />
+                  ),
+                },
+                {
+                  label: 'Số tiền',
+                  value: (
+                    <span className="font-bold text-gm-primary tabular-nums">
+                      {formatCurrencyVnd(detail.amountPaid > 0 ? detail.amountPaid : detail.amount)}
+                    </span>
+                  ),
+                },
+                {
+                  label: 'Gói & loại giao dịch',
+                  value: `${detail.planCode} · ${labels.formatPaymentTxType(detail.transactionType)}`,
+                },
+                {
+                  label: 'Phương thức thanh toán',
+                  value: `${labels.formatPaymentMethod(detail.paymentMethod)} (${detail.provider})`,
+                },
+                {
+                  label: 'Xác thực thanh toán tự động',
+                  value: (
+                    <Badge variant={detail.isVerifiedPaid ? 'success' : 'neutral'}>
+                      {detail.isVerifiedPaid ? 'Đã xác thực' : 'Chưa xác thực'}
+                    </Badge>
+                  ),
+                },
+                {
+                  label: 'Mã giao dịch đối tác',
+                  value: <span className="font-mono">{detail.providerTxId ?? '—'}</span>,
+                },
+                {
+                  label: 'Thanh toán lúc',
+                  value: formatDateTimeVi(detail.paidAt),
+                },
+                {
+                  label: 'Hết hạn lúc',
+                  value: formatDateTimeVi(detail.expiresAt),
+                },
+              ]}
+            />
 
             {detail.paymentMetadataMasked && (
-              <div>
-                <p className="mb-1.5 font-extrabold text-[#23272D]">
+              <section>
+                <h3 className="mb-2 text-xs font-semibold text-gm-ink-muted">
                   Dữ liệu đối soát đính kèm (đã ẩn thông tin nhạy cảm)
-                </p>
-                <pre className="overflow-x-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 font-mono text-[11px] text-[#23272D]">
+                </h3>
+                <pre className="overflow-x-auto rounded-gm-tile border border-gm-outline bg-gm-canvas p-3.5 font-mono text-xs text-gm-ink">
                   {JSON.stringify(detail.paymentMetadataMasked, null, 2)}
                 </pre>
-              </div>
+              </section>
             )}
           </div>
         )}

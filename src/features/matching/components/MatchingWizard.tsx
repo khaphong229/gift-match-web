@@ -1189,7 +1189,7 @@ export const MatchingWizard = () => {
         {/* KHUNG CHAT GI-GI */}
         <section
           aria-label="Trò chuyện tương tác với GiGi"
-          className="flex h-[750px] flex-col overflow-hidden rounded-[28px] border border-[#ECE6DA] bg-white shadow-[0_10px_30px_rgba(28,31,38,0.07)] lg:col-span-8"
+          className="flex h-[calc(100dvh-180px)] max-h-[740px] min-h-[520px] flex-col overflow-hidden rounded-[28px] border border-[#ECE6DA] bg-white shadow-[0_10px_30px_rgba(35,39,45,0.07)] lg:col-span-8"
         >
           {/* Header khung chat */}
           <div className="flex items-center justify-between border-b border-[#ECE6DA] px-5 py-4">

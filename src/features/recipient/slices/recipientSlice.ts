@@ -9,9 +9,14 @@
  */
 
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { isAxiosError } from 'axios';
+import { ApiError } from '@/libs/AxiosClient';
 import { recipientApi } from '../services/recipientApi';
-import type { Recipient, RecipientState, CreateRecipientPayload } from '../types';
+import type {
+  CreateRecipientPayload,
+  Recipient,
+  RecipientRequestError,
+  RecipientState,
+} from '../types';
 
 // ─────────────────────────────────────────
 // Initial State
@@ -24,23 +29,21 @@ const initialState: RecipientState = {
   errorMessage: null,
 };
 
-type ApiErrorResponse = {
-  message?: string | string[];
-};
-
-const getErrorMessage = (error: unknown, fallback: string): string => {
-  if (isAxiosError<ApiErrorResponse>(error)) {
-    const message = error.response?.data?.message;
-    if (typeof message === 'string' && message.trim()) {
-      return message;
-    }
-    if (Array.isArray(message) && message.length > 0) {
-      return message.join(' ');
-    }
+/**
+ * Chuyển lỗi gọi API thành lỗi có `errorCode` và `details` để UI xử lý theo từng mã lỗi.
+ *
+ * @param error - Lỗi bắt được khi gọi API.
+ * @param fallback - Thông báo dùng khi lỗi không có message.
+ * @returns Lỗi đã chuẩn hóa cho `rejectWithValue`.
+ */
+const toRequestError = (error: unknown, fallback: string): RecipientRequestError => {
+  if (error instanceof ApiError) {
+    return { message: error.message || fallback, code: error.code, details: error.details };
   }
-
-  return error instanceof Error && error.message ? error.message : fallback;
+  return { message: error instanceof Error && error.message ? error.message : fallback };
 };
+
+type RejectConfig = { rejectValue: RecipientRequestError };
 
 // ─────────────────────────────────────────
 // Async Thunks
@@ -50,14 +53,14 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
  * Tải toàn bộ danh sách người nhận từ API.
  * Dispatch khi component mount hoặc cần refresh.
  */
-export const fetchRecipients = createAsyncThunk<Recipient[], undefined, { rejectValue: string }>(
+export const fetchRecipients = createAsyncThunk<Recipient[], undefined, RejectConfig>(
   'recipient/fetchRecipients',
   async (_arg, { rejectWithValue }) => {
     try {
       const data = await recipientApi.getAll();
       return data;
     } catch (error) {
-      return rejectWithValue(getErrorMessage(error, 'Không thể tải danh sách người nhận'));
+      return rejectWithValue(toRequestError(error, 'Không thể tải danh sách người nhận'));
     }
   },
 );
@@ -67,25 +70,24 @@ export const fetchRecipients = createAsyncThunk<Recipient[], undefined, { reject
  *
  * @param payload - Dữ liệu form từ RecipientForm.
  */
-export const createRecipient = createAsyncThunk<
-  Recipient,
-  CreateRecipientPayload,
-  { rejectValue: string }
->('recipient/createRecipient', async (payload, { rejectWithValue }) => {
-  try {
-    const data = await recipientApi.create(payload);
-    return data;
-  } catch (error) {
-    return rejectWithValue(getErrorMessage(error, 'Không thể tạo người nhận'));
-  }
-});
+export const createRecipient = createAsyncThunk<Recipient, CreateRecipientPayload, RejectConfig>(
+  'recipient/createRecipient',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const data = await recipientApi.create(payload);
+      return data;
+    } catch (error) {
+      return rejectWithValue(toRequestError(error, 'Không thể tạo người nhận'));
+    }
+  },
+);
 
 /**
  * Xóa người nhận theo ID khỏi server và local state.
  *
  * @param id - ID người nhận cần xóa.
  */
-export const deleteRecipient = createAsyncThunk<string, string, { rejectValue: string }>(
+export const deleteRecipient = createAsyncThunk<string, string, RejectConfig>(
   'recipient/deleteRecipient',
   async (id, { rejectWithValue }) => {
     try {
@@ -93,7 +95,7 @@ export const deleteRecipient = createAsyncThunk<string, string, { rejectValue: s
       // Trả về id để slice biết cần xóa item nào khỏi danh sách
       return id;
     } catch (error) {
-      return rejectWithValue(getErrorMessage(error, 'Không thể xóa người nhận'));
+      return rejectWithValue(toRequestError(error, 'Không thể xóa người nhận'));
     }
   },
 );
@@ -138,7 +140,8 @@ const recipientSlice = createSlice({
       })
       .addCase(fetchRecipients.rejected, (state, action) => {
         state.status = 'failed';
-        state.errorMessage = action.payload ?? action.error.message ?? 'Lỗi không xác định';
+        state.errorMessage =
+          action.payload?.message ?? action.error.message ?? 'Lỗi không xác định';
         state.items ??= [];
       });
 
@@ -155,7 +158,8 @@ const recipientSlice = createSlice({
       })
       .addCase(createRecipient.rejected, (state, action) => {
         state.status = 'failed';
-        state.errorMessage = action.payload ?? action.error.message ?? 'Lỗi không xác định';
+        state.errorMessage =
+          action.payload?.message ?? action.error.message ?? 'Lỗi không xác định';
       });
 
     // ── deleteRecipient ────────────────────
@@ -175,7 +179,8 @@ const recipientSlice = createSlice({
       })
       .addCase(deleteRecipient.rejected, (state, action) => {
         state.status = 'failed';
-        state.errorMessage = action.payload ?? action.error.message ?? 'Lỗi không xác định';
+        state.errorMessage =
+          action.payload?.message ?? action.error.message ?? 'Lỗi không xác định';
       });
   },
 });

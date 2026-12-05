@@ -60,16 +60,6 @@ const initialState: BillingState = {
 };
 
 /**
- * Chuẩn hóa thông điệp lỗi từ ApiError hoặc Error thông thường.
- *
- * @param error - Đối tượng lỗi phát sinh từ lời gọi API.
- * @param fallback - Chuỗi thông báo mặc định nếu không đọc được message.
- * @returns Chuỗi thông báo lỗi an toàn lưu vào Redux state.
- */
-const extractErrorMessage = (error: unknown, fallback: string): string =>
-  extractBillingError(error, fallback).message;
-
-/**
  * Ánh xạ dữ liệu `SubscriptionMeResponseDto` sang `UserSubscription` rút gọn cho màn Quản lý gói.
  *
  * @param me - Dữ liệu gói hiện tại từ `GET /subscriptions/me`.
@@ -323,12 +313,12 @@ export const reconcilePaymentStatus = createAsyncThunk<
 export const cancelUserSubscription = createAsyncThunk<
   CancelSubscriptionResponseDto,
   string | undefined,
-  { rejectValue: string }
+  { rejectValue: BillingApiErrorInfo }
 >('billing/cancelUserSubscription', async (reason, { rejectWithValue }) => {
   try {
     return await billingApi.cancelSubscription(reason);
   } catch (error) {
-    return rejectWithValue(extractErrorMessage(error, 'Không thể hủy gói thành viên'));
+    return rejectWithValue(extractBillingError(error, 'Không thể hủy gói thành viên'));
   }
 });
 
@@ -597,8 +587,8 @@ const billingSlice = createSlice({
       })
       .addCase(cancelUserSubscription.rejected, (state, action) => {
         state.status = 'failed';
-        state.errorMessage = action.payload ?? 'Không thể hủy gói thành viên';
-        state.errorCode = 'CANCEL_SUBSCRIPTION_ERROR';
+        state.errorMessage = action.payload?.message ?? 'Không thể hủy gói thành viên';
+        state.errorCode = action.payload?.errorCode ?? 'CANCEL_SUBSCRIPTION_ERROR';
       });
   },
 });

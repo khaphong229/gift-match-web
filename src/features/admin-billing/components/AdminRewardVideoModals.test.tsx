@@ -43,8 +43,8 @@ describe('Reward video form modal', () => {
   it('renders read-only auto-detected fields without raw translation keys', async () => {
     const { screen } = await renderFormModal(null);
 
-    await expect.element(page.getByLabelText('Thời lượng (giây) *')).toHaveAttribute('readonly');
-    await expect.element(page.getByLabelText('Tỉ lệ khung hình *')).toHaveAttribute('readonly');
+    await expect.element(page.getByLabelText(/Thời lượng \(giây\)/u)).toHaveAttribute('readonly');
+    await expect.element(page.getByLabelText(/Tỉ lệ khung hình/u)).toHaveAttribute('readonly');
     await expect.element(page.getByText('Tải tệp video dọc', { exact: true })).toBeVisible();
     expect(screen.container.ownerDocument.body.textContent).not.toContain('AdminBilling.');
   });
@@ -83,7 +83,7 @@ describe('Reward video form modal', () => {
       updatedAt: '2026-11-18T00:00:00.000Z',
     });
 
-    await expect.element(page.getByLabelText('Thời lượng (giây) *')).toHaveValue('27');
-    await expect.element(page.getByLabelText('Tỉ lệ khung hình *')).toHaveValue('3:4');
+    await expect.element(page.getByLabelText(/Thời lượng \(giây\)/u)).toHaveValue('27');
+    await expect.element(page.getByLabelText(/Tỉ lệ khung hình/u)).toHaveValue('3:4');
   });
 });

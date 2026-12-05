@@ -1,9 +1,25 @@
 import type { Metadata, Viewport } from 'next';
+import { Be_Vietnam_Pro, Lora } from 'next/font/google';
 import Script from 'next/script';
 import { ToastViewport } from '@/components/ui/Toast';
 import { Env } from '@/libs/Env';
 import { StoreProvider } from '@/stores/StoreProvider';
 import '@/styles/global.css';
+
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-be-vietnam-pro',
+  display: 'swap',
+});
+
+const lora = Lora({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-lora',
+  display: 'swap',
+});
 
 const EXTENSION_ATTR_CLEANUP_SCRIPT = `
 (() => {
@@ -50,6 +66,12 @@ const EXTENSION_ATTR_CLEANUP_SCRIPT = `
 `;
 
 export const metadata: Metadata = {
+  title: {
+    default: 'GiftMatch — Gợi ý quà tặng tinh tế',
+    template: '%s | GiftMatch',
+  },
+  description:
+    'Nền tảng gợi ý quà tặng tinh tế cùng GiGi AI, lưu hồ sơ người nhận và nhắc lịch dịp đặc biệt.',
   icons: [
     {
       rel: 'apple-touch-icon',
@@ -84,7 +106,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (
-    <html lang="vi" suppressHydrationWarning>
+    <html
+      lang="vi"
+      className={`${beVietnamPro.variable} ${lora.variable}`}
+      suppressHydrationWarning
+    >
       <body suppressHydrationWarning>
         {Env.NODE_ENV === 'development' && (
           <Script id="strip-extension-attrs" strategy="beforeInteractive">

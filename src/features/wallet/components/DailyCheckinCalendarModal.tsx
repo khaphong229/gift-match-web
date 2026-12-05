@@ -1,7 +1,7 @@
 'use client';
 
-import { AppIcon, CheckIcon, FeatureIcon } from '@/components/icons';
-import { Badge, Button, Modal, Toast } from '@/components/ui';
+import { AppIcon, CheckIcon } from '@/components/icons';
+import { Badge, Button, Card, IconButton, InlineAlert, Modal } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type {
   CheckinCalendarDayDto,
@@ -98,7 +98,7 @@ const formatMonthDisplay = (month: string): string => {
 };
 
 /**
- * Renders the 4-metric summary cards at the top of the check-in calendar modal.
+ * Renders the 4-metric summary strip at the top of the check-in calendar modal.
  *
  * @param props - Streak metrics, today's reward, and monthly checked-in count.
  * @returns Responsive 4-column stat strip.
@@ -110,33 +110,33 @@ const CalendarSummaryStats = (props: {
   checkedCountInMonth: number;
 }) => (
   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
-      <span className="text-[11px] font-bold text-[#7D828A]">Chuỗi hiện tại</span>
-      <p className="mt-1 text-base font-extrabold text-[#23272D]">
+    <Card variant="muted" padding="sm">
+      <span className="text-xs font-semibold text-gm-ink-muted">Chuỗi hiện tại</span>
+      <p className="mt-1 text-base font-semibold text-gm-ink tabular-nums">
         {`${props.currentStreak} ngày`}
       </p>
-    </div>
+    </Card>
 
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
-      <span className="text-[11px] font-bold text-[#7D828A]">Mốc kế tiếp</span>
-      <p className="mt-1 text-base font-extrabold text-[#EF6B5B]">
+    <Card variant="muted" padding="sm">
+      <span className="text-xs font-semibold text-gm-ink-muted">Mốc kế tiếp</span>
+      <p className="mt-1 text-base font-semibold text-gm-primary-ink tabular-nums">
         {`Ngày ${props.nextStreakDay}`}
       </p>
-    </div>
+    </Card>
 
-    <div className="rounded-2xl border border-[#F2B544]/50 bg-[#FDF3D8]/70 p-3">
-      <span className="text-[11px] font-bold text-[#7A5300]">Thưởng hôm nay</span>
-      <p className="mt-1 text-base font-extrabold text-[#23272D]">
+    <Card variant="muted" padding="sm" className="border-gm-border-gold bg-gm-coin-soft/70">
+      <span className="text-xs font-semibold text-gm-coin-ink">Thưởng hôm nay</span>
+      <p className="mt-1 text-base font-semibold text-gm-ink tabular-nums">
         +{formatCoinAmount(props.todayRewardCoins)}
       </p>
-    </div>
+    </Card>
 
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3">
-      <span className="text-[11px] font-bold text-[#7D828A]">Đã điểm danh tháng này</span>
-      <p className="mt-1 text-base font-extrabold text-[#23272D]">
+    <Card variant="muted" padding="sm">
+      <span className="text-xs font-semibold text-gm-ink-muted">Đã điểm danh tháng này</span>
+      <p className="mt-1 text-base font-semibold text-gm-ink tabular-nums">
         {`${props.checkedCountInMonth} ngày`}
       </p>
-    </div>
+    </Card>
   </div>
 );
 
@@ -151,33 +151,27 @@ const CalendarMonthSwitcher = (props: {
   currentHcmMonth: string;
   onSelectMonth: (month: string) => void;
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2.5">
+  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gm-outline bg-gm-canvas px-3.5 py-2.5">
     <div className="flex items-center gap-2">
-      <button
-        type="button"
-        aria-label="Tháng trước"
+      <IconButton
+        icon="chevron-left"
+        label="Tháng trước"
         onClick={() => {
           props.onSelectMonth(shiftWalletMonth(props.activeMonth, -1));
         }}
-        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
-      >
-        <AppIcon name="chevron-left" size={16} />
-      </button>
+      />
 
-      <span className="min-w-24 text-center text-sm font-extrabold text-[#23272D] sm:text-base">
+      <span className="min-w-24 text-center text-sm font-semibold text-gm-ink tabular-nums sm:text-base">
         {formatMonthDisplay(props.activeMonth)}
       </span>
 
-      <button
-        type="button"
-        aria-label="Tháng sau"
+      <IconButton
+        icon="chevron-right"
+        label="Tháng sau"
         onClick={() => {
           props.onSelectMonth(shiftWalletMonth(props.activeMonth, 1));
         }}
-        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
-      >
-        <AppIcon name="chevron-right" size={16} />
-      </button>
+      />
     </div>
 
     {props.activeMonth !== props.currentHcmMonth && (
@@ -201,33 +195,32 @@ const CalendarMonthSwitcher = (props: {
  * @returns Day cell element or blank spacer cell.
  */
 const CalendarDayCellView = (props: { cell: CalendarGridCell; todayLabel: string }) => {
-  const { cell } = props;
-  if (cell.dayOfMonth === null) {
-    return <div className="h-13 rounded-xl sm:h-15" />;
+  if (props.cell.dayOfMonth === null) {
+    return <div className="h-14 rounded-xl sm:h-16" />;
   }
 
-  let cellStyle = 'border-[#ECE6DA] bg-[#FCF9F2]/65 text-[#23272D]';
-  if (cell.checkedIn) {
-    cellStyle = 'border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]';
-  } else if (cell.isToday) {
-    cellStyle = 'border-[#F2B544] bg-[#FDF3D8] text-[#23272D] ring-2 ring-[#F2B544]/40';
+  let cellStyle = 'border-gm-outline bg-gm-canvas/65 text-gm-ink';
+  if (props.cell.checkedIn) {
+    cellStyle = 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink';
+  } else if (props.cell.isToday) {
+    cellStyle = 'border-gm-coin bg-gm-coin-soft text-gm-ink ring-2 ring-gm-coin/40';
   }
 
-  let bottomBadge = <span className="h-3" />;
-  if (cell.checkedIn) {
+  let bottomBadge = <span className="h-4" />;
+  if (props.cell.checkedIn) {
     const earnedLabel =
-      cell.coinsEarned !== null && cell.coinsEarned > 0
-        ? `+${formatCoinAmount(cell.coinsEarned)}`
+      props.cell.coinsEarned !== null && props.cell.coinsEarned > 0
+        ? `+${formatCoinAmount(props.cell.coinsEarned)}`
         : '';
     bottomBadge = (
-      <span className="inline-flex items-center gap-0.5 text-[10px] font-black text-[#EF6B5B]">
-        <CheckIcon size={11} />
+      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-gm-primary-ink tabular-nums">
+        <CheckIcon size={12} />
         {earnedLabel}
       </span>
     );
-  } else if (cell.isToday) {
+  } else if (props.cell.isToday) {
     bottomBadge = (
-      <span className="rounded-full bg-[#F2B544]/35 px-1.5 text-[9px] font-extrabold text-[#7A5300]">
+      <span className="rounded-full bg-gm-coin/30 px-1.5 text-xs font-semibold text-gm-coin-ink">
         {props.todayLabel}
       </span>
     );
@@ -235,9 +228,9 @@ const CalendarDayCellView = (props: { cell: CalendarGridCell; todayLabel: string
 
   return (
     <div
-      className={`flex h-13 flex-col items-center justify-between rounded-xl border p-1.5 text-center transition-colors sm:h-15 ${cellStyle}`}
+      className={`flex h-14 flex-col items-center justify-between rounded-xl border p-1.5 text-center transition-colors sm:h-16 ${cellStyle}`}
     >
-      <span className="text-xs font-extrabold">{cell.dayOfMonth}</span>
+      <span className="text-xs font-semibold tabular-nums">{props.cell.dayOfMonth}</span>
       {bottomBadge}
     </div>
   );
@@ -257,10 +250,10 @@ const CalendarMonthGrid = (props: {
   const weekdayHeaders = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   return (
-    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-3.5 sm:p-4">
+    <div className="rounded-2xl border border-gm-outline bg-gm-surface p-3.5 sm:p-4">
       <div className="mb-2 grid grid-cols-7 gap-1.5 text-center">
         {weekdayHeaders.map((dayLabel) => (
-          <span key={dayLabel} className="py-1 text-xs font-extrabold text-[#7D828A]">
+          <span key={dayLabel} className="py-1 text-xs font-semibold text-gm-ink-muted">
             {dayLabel}
           </span>
         ))}
@@ -271,7 +264,7 @@ const CalendarMonthGrid = (props: {
           {Array.from({ length: 28 }, (_, idx) => (
             <div
               key={`skeleton-${idx}`}
-              className="h-13 animate-pulse rounded-xl bg-[#FCF9F2] sm:h-15"
+              className="h-14 animate-pulse rounded-xl bg-gm-canvas sm:h-16"
             />
           ))}
         </div>
@@ -303,11 +296,9 @@ const CalendarMilestonePanel = (props: {
   }
 
   return (
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h4 className="text-xs font-extrabold tracking-wide text-[#23272D] uppercase">
-          Lộ trình mốc thưởng chuỗi ngày
-        </h4>
+    <div className="rounded-2xl border border-gm-outline bg-gm-canvas p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold text-gm-ink">Lộ trình mốc thưởng chuỗi ngày</h4>
         {props.streakBroken && (
           <Badge variant="warning">Chuỗi vừa đặt lại — bắt đầu chu kỳ mới hôm nay</Badge>
         )}
@@ -408,13 +399,13 @@ export const DailyCheckinCalendarModal = (props: {
 
   const modalFooter = (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#7D828A]">
+      <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-gm-ink-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full bg-[#EF6B5B]" />
+          <span className="inline-block h-3 w-3 rounded-full bg-gm-primary" />
           Đã điểm danh
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-[#F2B544] bg-[#FDF3D8]" />
+          <span className="inline-block h-3 w-3 rounded-full border-2 border-gm-coin bg-gm-coin-soft" />
           Hôm nay
         </span>
       </div>
@@ -427,9 +418,9 @@ export const DailyCheckinCalendarModal = (props: {
         disabled={stats.todayCheckedIn}
         leftIcon={
           stats.todayCheckedIn ? (
-            <CheckIcon size={16} className="text-[#EF6B5B]" />
+            <CheckIcon size={16} className="text-gm-primary-ink" />
           ) : (
-            <FeatureIcon name="coin" size={18} />
+            <AppIcon name="coin" size={18} />
           )
         }
         onClick={props.onCheckin}
@@ -447,18 +438,19 @@ export const DailyCheckinCalendarModal = (props: {
       onClose={props.onClose}
       size="lg"
       title="Lịch điểm danh tháng"
-      subtitle="Múi giờ chuẩn Việt Nam (Asia/Ho_Chi_Minh) · Cộng xu tự động từ hệ thống"
       footer={modalFooter}
     >
       <div className="flex flex-col gap-5">
-        <Toast
-          isOpen={Boolean(props.calendarError)}
-          variant="error"
-          title="Chưa thể điểm danh"
-          message={props.calendarError ?? ''}
-          onActionClick={props.onRetryLoad}
-          onClose={props.onDismissError}
-        />
+        {props.calendarError && (
+          <InlineAlert
+            variant="error"
+            title="Không thể tải lịch điểm danh"
+            message={props.calendarError}
+            actionLabel="Thử lại"
+            onActionClick={props.onRetryLoad}
+            onClose={props.onDismissError}
+          />
+        )}
 
         <CalendarSummaryStats
           currentStreak={stats.currentStreak}

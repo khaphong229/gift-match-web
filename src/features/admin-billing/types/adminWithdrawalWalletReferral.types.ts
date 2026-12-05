@@ -12,6 +12,7 @@ import type {
   ConversionRoundingMode,
   ConversionRuleDto,
   WithdrawalBankAccountSnapshotDto,
+  WithdrawalPayoutMethod,
   WithdrawalStatus,
   WithdrawalTimelineEntryDto,
 } from '@/features/wallet/types/withdrawal.types';
@@ -159,6 +160,9 @@ export type AdminWithdrawalItemDto = {
   id: string;
   withdrawalId: string;
   userId: number;
+  user?: AdminReferralEnrichedUserDto;
+  userFullName?: string | null;
+  userEmail?: string | null;
   quoteId: string;
   bankAccountId: string;
   reservationId: string | null;
@@ -170,6 +174,9 @@ export type AdminWithdrawalItemDto = {
   feeVnd: number;
   netVnd: number;
   status: WithdrawalStatus;
+  statusLabel?: string | null;
+  payoutMethod?: WithdrawalPayoutMethod | null;
+  payoutMethodLabel?: string | null;
   version: number | null;
   coinLocked: boolean;
   lockedCoinDelta: number;
@@ -181,10 +188,13 @@ export type AdminWithdrawalItemDto = {
   bankAccountSnapshot: WithdrawalBankAccountSnapshotDto;
   payoutTransaction: AdminPayoutTransactionDto | null;
   bankTransferReference: string | null;
+  billImageUrl?: string | null;
+  payoutEvidence?: Record<string, unknown> | null;
   rejectReason: string | null;
   reviewedByAdminId: number | string | null;
   reviewedAt: string | null;
   completedAt: string | null;
+  paidAt?: string | null;
   pendingExpireAt: string | null;
   timeline: WithdrawalTimelineEntryDto[];
   createdAt: string;
@@ -229,6 +239,52 @@ export type AdminRejectWithdrawalInput = {
 };
 
 /**
+ * Response returned by `GET /admin/withdrawals/:id/manual-transfer-info` with decrypted beneficiary
+ * bank account and exact-amount VietQR QuickLink URL (Admin-only).
+ *
+ * @public
+ */
+export type AdminManualTransferInfoDto = {
+  withdrawalId: string;
+  userId: number;
+  user: AdminReferralEnrichedUserDto;
+  userFullName: string | null;
+  userEmail: string | null;
+  status: WithdrawalStatus;
+  statusLabel: string;
+  version: number;
+  coinAmount: number;
+  grossVnd: number;
+  feeVnd: number;
+  netVnd: number;
+  bankBIN: string;
+  bankCode: string | null;
+  bankName: string;
+  accountNumber: string;
+  maskedAccount: string;
+  accountName: string;
+  transferContent: string;
+  suggestedBankTransferReference: string;
+  vietQrImageUrl: string;
+  payoutMethod: 'MANUAL';
+  payoutMethodLabel: string;
+};
+
+/**
+ * Multipart request input for `POST /admin/withdrawals/:id/manual-transfer/confirm`.
+ * Requires a bill/receipt image `file` before confirming payment.
+ *
+ * @public
+ */
+export type AdminConfirmManualTransferInput = {
+  id: string;
+  file: File;
+  bankTransferReference?: string;
+  note?: string;
+  expectedVersion?: number;
+};
+
+/**
  * Sort options supported by `GET /admin/wallets`.
  *
  * @public
@@ -259,6 +315,9 @@ export type AdminUserWalletsQueryParams = {
  */
 export type AdminUserWalletListItemDto = {
   userId: number;
+  user?: AdminReferralEnrichedUserDto;
+  userFullName?: string | null;
+  userEmail?: string | null;
   coinBalance: number;
   availableCoin: number;
   lockedCoin: number;
@@ -303,6 +362,9 @@ export type AdminWalletLedgerQueryParams = {
 export type AdminWalletLedgerItemDto = {
   id: string;
   userId: number;
+  user?: AdminReferralEnrichedUserDto;
+  userFullName?: string | null;
+  userEmail?: string | null;
   type: 'CREDIT' | 'DEBIT';
   amount: number;
   balanceAfter: number;

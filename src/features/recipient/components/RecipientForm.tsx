@@ -1,250 +1,254 @@
 'use client';
 
 /**
- * RecipientForm — Form tạo người nhận quà mới.
+ * RecipientForm — Trang thêm người nhận quà (Figma: U05 · Thêm người nhận).
  *
- * Dùng React Hook Form + Zod (qua zodResolver) để validate.
- * Sau khi submit hợp lệ, dispatch thunk `createRecipient` lên Redux.
- * Hiển thị trạng thái loading và lỗi từ Redux state.
+ * Validate bằng `validateRecipientForm` khi submit, tạo hồ sơ qua thunk `createRecipient`,
+ * sau đó nếu có ngày sinh thì tạo thêm sự kiện sinh nhật trong lịch nhắc.
  */
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useCallback, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { SuccessToast } from '@/components/ui';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Button, Chip, DatePicker, InlineAlert, TextField, toast } from '@/components/ui';
+import { createEventThunk } from '@/features/calendar/slices/calendarSlice';
+import type { CalendarType } from '@/features/calendar/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
-import { RecipientValidation } from '@/validations/RecipientValidation';
+import { validateRecipientForm } from '@/validations/RecipientValidation';
 import type { RecipientFormValues } from '@/validations/RecipientValidation';
-import { createRecipient } from '../slices/recipientSlice';
+import { createRecipient, fetchRecipients } from '../slices/recipientSlice';
+import type { RecipientPlanLimitDetails, RecipientRequestError } from '../types';
+import {
+  BIRTHDAY_REMIND_DAYS,
+  buildBirthdayEventPayload,
+  buildCreateRecipientPayload,
+  EMPTY_RECIPIENT_FORM,
+} from '../utils/recipientForm';
+import type { RecipientFormState } from '../utils/recipientForm';
+import { RecipientChoiceFields } from './RecipientChoiceFields';
+import { RecipientFormAside } from './RecipientFormAside';
+
+const RECIPIENTS_PATH = '/nguoi-nhan';
+const UPGRADE_PATH = '/goi-cao-cap';
+
+const isPlanLimitDetails = (details: unknown): details is RecipientPlanLimitDetails =>
+  typeof details === 'object' &&
+  details !== null &&
+  'currentCount' in details &&
+  typeof details.currentCount === 'number' &&
+  'maxAllowed' in details &&
+  typeof details.maxAllowed === 'number';
 
 /**
- * Form tạo người nhận mới với validation đầy đủ.
- * Submit sẽ dispatch `createRecipient` và reset form nếu thành công.
+ * Lấy số hồ sơ đã dùng / hạn mức khi backend từ chối vì hết hạn mức gói.
  *
- * @returns Form element để tạo người nhận quà mới.
+ * @param error - Lỗi trả về từ thunk tạo người nhận.
+ * @returns Chi tiết hạn mức, hoặc `null` nếu không phải lỗi hết hạn mức.
+ */
+const getPlanLimit = (error?: RecipientRequestError) =>
+  error?.code === 'FORBIDDEN_FREE_PLAN_LIMIT' && isPlanLimitDetails(error.details)
+    ? error.details
+    : null;
+
+const CALENDAR_OPTIONS: { value: CalendarType; label: string }[] = [
+  { value: 'SOLAR', label: 'Dương lịch' },
+  { value: 'LUNAR', label: 'Âm lịch' },
+];
+
+/**
+ * Form thêm người nhận kèm tiêu đề trang và cột mẹo/hạn mức.
+ *
+ * @returns Nội dung trang thêm người nhận.
  */
 export const RecipientForm = () => {
+  const router = useRouter();
   const dispatch = useAppDispatch();
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const userId = useAppSelector((state) => state.auth.user?.id);
+  const [values, setValues] = useState<RecipientFormState>(EMPTY_RECIPIENT_FORM);
+  const [isCustomRelationship, setIsCustomRelationship] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [planLimit, setPlanLimit] = useState<RecipientPlanLimitDetails | null>(null);
 
-  // Lấy trạng thái loading và lỗi từ Redux
-  const status = useAppSelector((state) => state.recipient.status);
-  const errorMessage = useAppSelector((state) => state.recipient.errorMessage);
+  // Tải danh sách để cột hạn mức biết đã dùng bao nhiêu hồ sơ
+  useEffect(() => {
+    void dispatch(fetchRecipients());
+  }, [dispatch]);
 
-  const isLoading = status === 'loading';
-  const closeToast = useCallback(() => {
-    setToastMessage(null);
-  }, []);
+  const validation = validateRecipientForm(values);
+  const errors = isSubmitted && !validation.success ? validation.errors : {};
 
-  const form = useForm<RecipientFormValues>({
-    resolver: zodResolver(RecipientValidation),
-    defaultValues: {
-      name: '',
-      relationship: 'friend',
-      gender: '',
-      birthday: '',
-      notes: '',
-    },
-  });
+  const updateValues = (patch: Partial<RecipientFormState>) => {
+    setValues((current) => ({ ...current, ...patch }));
+  };
 
-  /**
-   * Xử lý submit form — dispatch thunk và reset nếu thành công.
-   *
-   * @param values - Giá trị form đã được Zod validate.
-   * @returns Promise giải quyết khi thunk hoàn tất.
-   */
-  const handleSubmit = async (values: RecipientFormValues) => {
-    const result = await dispatch(
-      createRecipient({
-        name: values.name,
-        relationship: values.relationship,
-        gender: values.gender === '' ? undefined : values.gender,
-        // Chỉ gửi birthday nếu user có nhập
-        birthday: values.birthday === '' ? undefined : values.birthday,
-        notes: values.notes === '' ? undefined : values.notes,
-      }),
-    );
-
-    // Nếu tạo thành công, reset form về trạng thái ban đầu
-    // eslint-disable-next-line unicorn/prefer-regexp-test -- RTK ActionMatcher, không phải RegExp
-    if (createRecipient.fulfilled.match(result)) {
-      form.reset();
-      setToastMessage('Đã tạo hồ sơ người nhận.');
+  const createBirthdayEvent = async (data: RecipientFormValues, recipientId: string) => {
+    const payload = userId
+      ? buildBirthdayEventPayload({
+          values: data,
+          userId: Number(userId),
+          recipientId: Number(recipientId),
+        })
+      : null;
+    if (!payload) {
+      return;
+    }
+    const result = await dispatch(createEventThunk(payload));
+    if (result.meta.requestStatus === 'rejected') {
+      toast.warning('Chưa tạo được lịch nhắc sinh nhật', {
+        message: 'Bạn có thể thêm dịp này trong Lịch nhắc.',
+      });
     }
   };
 
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsSubmitted(true);
+    if (!validation.success) {
+      return;
+    }
+
+    setIsSaving(true);
+    setSubmitError(null);
+    setPlanLimit(null);
+    const result = await dispatch(createRecipient(buildCreateRecipientPayload(validation.data)));
+    if ('error' in result) {
+      setIsSaving(false);
+      setPlanLimit(getPlanLimit(result.payload));
+      setSubmitError(result.payload?.message ?? 'Không thể lưu người nhận');
+      return;
+    }
+
+    await createBirthdayEvent(validation.data, result.payload.id);
+    toast.success('Đã lưu người nhận');
+    router.push(RECIPIENTS_PATH);
+  };
+
   return (
-    <div className="rounded-xl border border-[#ECE6DA] bg-white p-6 shadow-xs">
-      {toastMessage && <SuccessToast message={toastMessage} onClose={closeToast} />}
-      <h2 className="mb-4 text-lg font-semibold text-[#23272D]">Thêm người nhận mới</h2>
+    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-6 sm:px-6 lg:gap-8 lg:px-8 lg:pt-9">
+      <header className="flex flex-col gap-1.5">
+        <h1 className="text-[28px] leading-[1.2] font-bold text-gm-ink sm:text-[32px]">
+          Thêm người nhận
+        </h1>
+        <p className="text-base text-gm-ink-muted">
+          Càng nhiều sở thích, gợi ý càng đúng ý người nhận.
+        </p>
+      </header>
 
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4" noValidate>
-        {/* ── Tên người nhận ── */}
-        <div>
-          <label htmlFor="recipient-name" className="mb-1 block text-sm font-medium text-[#23272D]">
-            Tên{' '}
-            <span className="text-[#C83E3B]" aria-hidden="true">
-              *
-            </span>
-          </label>
-          <input
-            id="recipient-name"
-            type="text"
-            placeholder="Nhập tên người nhận..."
-            disabled={isLoading}
-            {...form.register('name')}
-            className={[
-              'w-full rounded-lg border px-3 py-2 text-sm outline-none transition-colors',
-              'focus:border-[#EF6B5B] focus:ring-2 focus:ring-[#EF6B5B]/20',
-              'disabled:cursor-not-allowed disabled:bg-[#F3EFE6] disabled:text-[#7D828A]',
-              form.formState.errors.name ? 'border-[#C83E3B]' : 'border-[#ECE6DA]',
-            ].join(' ')}
-          />
-          {/* Hiển thị lỗi validation của field name */}
-          {form.formState.errors.name && (
-            <p className="mt-1 text-xs text-[#C83E3B]" role="alert">
-              {form.formState.errors.name.message}
-            </p>
-          )}
-        </div>
-
-        {/* ── Mối quan hệ ── */}
-        <div>
-          <label
-            htmlFor="recipient-relationship"
-            className="mb-1 block text-sm font-medium text-[#23272D]"
-          >
-            Mối quan hệ{' '}
-            <span className="text-[#C83E3B]" aria-hidden="true">
-              *
-            </span>
-          </label>
-          <select
-            id="recipient-relationship"
-            disabled={isLoading}
-            {...form.register('relationship')}
-            className={[
-              'w-full rounded-lg border px-3 py-2 text-sm outline-none transition-colors',
-              'focus:border-[#EF6B5B] focus:ring-2 focus:ring-[#EF6B5B]/20',
-              'disabled:cursor-not-allowed disabled:bg-[#F3EFE6]',
-              form.formState.errors.relationship ? 'border-[#C83E3B]' : 'border-[#ECE6DA]',
-            ].join(' ')}
-          >
-            <option value="friend">Bạn bè</option>
-            <option value="family">Gia đình</option>
-            <option value="colleague">Đồng nghiệp</option>
-            <option value="teacher">Thầy / Cô</option>
-            <option value="other">Khác</option>
-          </select>
-          {form.formState.errors.relationship && (
-            <p className="mt-1 text-xs text-[#C83E3B]" role="alert">
-              {form.formState.errors.relationship.message}
-            </p>
-          )}
-        </div>
-
-        <div>
-          <label
-            htmlFor="recipient-gender"
-            className="mb-1 block text-sm font-medium text-[#23272D]"
-          >
-            Giới tính <span className="text-xs text-[#7D828A]">(tùy chọn)</span>
-          </label>
-          <select
-            id="recipient-gender"
-            disabled={isLoading}
-            {...form.register('gender')}
-            className="w-full rounded-lg border border-[#ECE6DA] px-3 py-2 text-sm transition-colors outline-none focus:border-[#EF6B5B] focus:ring-2 focus:ring-[#EF6B5B]/20 disabled:cursor-not-allowed disabled:bg-[#F3EFE6]"
-          >
-            <option value="">Chưa chọn</option>
-            <option value="female">Nữ</option>
-            <option value="male">Nam</option>
-            <option value="other">Khác</option>
-          </select>
-        </div>
-
-        {/* ── Ngày sinh (tùy chọn) ── */}
-        <div>
-          <label
-            htmlFor="recipient-birthday"
-            className="mb-1 block text-sm font-medium text-[#23272D]"
-          >
-            Ngày sinh
-            <span className="ml-1 text-xs text-[#7D828A]">(tùy chọn)</span>
-          </label>
-          <input
-            id="recipient-birthday"
-            type="date"
-            disabled={isLoading}
-            {...form.register('birthday')}
-            className={[
-              'w-full rounded-lg border px-3 py-2 text-sm outline-none transition-colors',
-              'focus:border-[#EF6B5B] focus:ring-2 focus:ring-[#EF6B5B]/20',
-              'disabled:cursor-not-allowed disabled:bg-[#F3EFE6]',
-              form.formState.errors.birthday ? 'border-[#C83E3B]' : 'border-[#ECE6DA]',
-            ].join(' ')}
-          />
-          {form.formState.errors.birthday && (
-            <p className="mt-1 text-xs text-[#C83E3B]" role="alert">
-              {form.formState.errors.birthday.message}
-            </p>
-          )}
-        </div>
-
-        {/* ── Ghi chú (tùy chọn) ── */}
-        <div>
-          <label
-            htmlFor="recipient-notes"
-            className="mb-1 block text-sm font-medium text-[#23272D]"
-          >
-            Ghi chú
-            <span className="ml-1 text-xs text-[#7D828A]">(tùy chọn)</span>
-          </label>
-          <textarea
-            id="recipient-notes"
-            rows={3}
-            placeholder="Thêm ghi chú về người nhận..."
-            disabled={isLoading}
-            {...form.register('notes')}
-            className={[
-              'w-full resize-none rounded-lg border px-3 py-2 text-sm outline-none transition-colors',
-              'focus:border-[#EF6B5B] focus:ring-2 focus:ring-[#EF6B5B]/20',
-              'disabled:cursor-not-allowed disabled:bg-[#F3EFE6]',
-              form.formState.errors.notes ? 'border-[#C83E3B]' : 'border-[#ECE6DA]',
-            ].join(' ')}
-          />
-          {form.formState.errors.notes && (
-            <p className="mt-1 text-xs text-[#C83E3B]" role="alert">
-              {form.formState.errors.notes.message}
-            </p>
-          )}
-        </div>
-
-        {/* ── Lỗi từ Redux (API error) ── */}
-        {status === 'failed' && errorMessage && (
-          <div
-            className="rounded-lg border border-[#C83E3B]/30 bg-[#FEF2F2] px-3 py-2"
-            role="alert"
-          >
-            <p className="text-sm text-[#C83E3B]">{errorMessage}</p>
-          </div>
-        )}
-
-        {/* ── Nút Submit ── */}
-        <button
-          type="submit"
-          disabled={isLoading}
-          className={[
-            'w-full rounded-full px-4 py-2.5 text-sm font-semibold text-white transition-colors',
-            'focus:outline-none focus:ring-2 focus:ring-[#EF6B5B]/40 focus:ring-offset-2',
-            isLoading
-              ? 'cursor-not-allowed bg-[#EF6B5B]/60'
-              : 'bg-[#EF6B5B] hover:bg-[#D95D4C] active:bg-[#D95D4C]',
-          ].join(' ')}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-5.5 rounded-[28px] border border-gm-outline bg-white p-5 sm:p-8"
         >
-          {isLoading ? 'Đang lưu...' : 'Thêm người nhận'}
-        </button>
-      </form>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField
+              id="recipient-name"
+              label="Tên gọi"
+              required
+              value={values.name}
+              placeholder="Ví dụ: Chị Lan"
+              error={errors.name}
+              onChange={(event) => {
+                updateValues({ name: event.target.value });
+              }}
+            />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="recipient-birthday" className="text-[13px] font-medium text-gm-ink">
+                Ngày sinh
+              </label>
+              <DatePicker
+                id="recipient-birthday"
+                variant="pill"
+                value={values.birthday}
+                disableFuture
+                isInvalid={Boolean(errors.birthday)}
+                onChange={(value) => {
+                  updateValues({ birthday: value });
+                }}
+              />
+              {errors.birthday && (
+                <p className="text-[13px] font-medium text-gm-error">{errors.birthday}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-gm-ink-secondary">Loại lịch</span>
+            {CALENDAR_OPTIONS.map((option) => (
+              <Chip
+                key={option.value}
+                isSelected={values.calendarType === option.value}
+                onClick={() => {
+                  updateValues({ calendarType: option.value });
+                }}
+              >
+                {option.label}
+              </Chip>
+            ))}
+            <span className="w-full text-xs font-semibold text-gm-ink-muted sm:ml-auto sm:w-auto">
+              {`Tự tạo dịp sinh nhật và nhắc trước ${BIRTHDAY_REMIND_DAYS.join(' · ')} ngày`}
+            </span>
+          </div>
+
+          <RecipientChoiceFields
+            values={values}
+            errors={errors}
+            isCustomRelationship={isCustomRelationship}
+            onCustomRelationshipChange={setIsCustomRelationship}
+            onChange={updateValues}
+          />
+
+          <TextField
+            id="recipient-notes"
+            label="Ghi chú"
+            value={values.notes}
+            placeholder="Ví dụ: Thích màu xanh ngọc, hay uống trà buổi chiều"
+            error={errors.notes}
+            onChange={(event) => {
+              updateValues({ notes: event.target.value });
+            }}
+          />
+
+          {planLimit ? (
+            <InlineAlert
+              variant="warning"
+              title={`Đã dùng ${planLimit.currentCount}/${planLimit.maxAllowed} hồ sơ người nhận`}
+              message={submitError ?? ''}
+              actionLabel="Nâng cấp"
+              onActionClick={() => {
+                router.push(UPGRADE_PATH);
+              }}
+            />
+          ) : (
+            submitError && <InlineAlert variant="error" message={submitError} />
+          )}
+
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Button
+              variant="secondary"
+              size="lg"
+              disabled={isSaving}
+              onClick={() => {
+                router.push(RECIPIENTS_PATH);
+              }}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={isSaving}
+              loadingText="Đang lưu..."
+            >
+              Lưu người nhận
+            </Button>
+          </div>
+        </form>
+
+        <RecipientFormAside />
+      </div>
     </div>
   );
 };

@@ -14,7 +14,7 @@ import { isFulfilled } from '@reduxjs/toolkit';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Button, Modal, Toast } from '@/components/ui';
+import { Button, Modal, toast } from '@/components/ui';
 import {
   addBankAccount,
   clearBankLookupResult,
@@ -34,8 +34,6 @@ import type {
 } from '@/features/wallet/types/withdrawal.types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { WithdrawalBankAccountsStep } from './WithdrawalBankAccountsStep';
-
-type BankManagerSuccessKind = 'added' | 'removed' | 'deleted' | null;
 
 /**
  * Standalone Beneficiary Bank Account Manager modal accessible from the user account menu
@@ -69,7 +67,6 @@ export const BankAccountsManagerModal = (props: {
   const bankLookupError = useAppSelector((state) => state.withdrawal.bankLookupError);
 
   const [viewMode, setViewMode] = useState<'list' | 'form'>(props.initialMode ?? 'list');
-  const [successKind, setSuccessKind] = useState<BankManagerSuccessKind>(null);
 
   useEffect(() => {
     if (!props.isOpen) {
@@ -90,7 +87,6 @@ export const BankAccountsManagerModal = (props: {
 
   const handleCloseModal = () => {
     setViewMode(props.initialMode ?? 'list');
-    setSuccessKind(null);
     dispatch(clearWithdrawalFeedback());
     props.onClose();
   };
@@ -109,7 +105,9 @@ export const BankAccountsManagerModal = (props: {
     const action = await dispatch(addBankAccount(input));
     if (action.meta.requestStatus === 'fulfilled') {
       setViewMode('list');
-      setSuccessKind('added');
+      toast.success('Đã thêm tài khoản ngân hàng', {
+        message: 'Tài khoản thụ hưởng mới đã được lưu an toàn và sẵn sàng sử dụng.',
+      });
       void dispatch(fetchBankAccounts({ includeDisabled: includeDisabledBanks }));
     }
   };
@@ -121,7 +119,16 @@ export const BankAccountsManagerModal = (props: {
         action.payload.response.deleted === true ||
         action.payload.response.deletionMode === 'HARD_DELETED' ||
         input.permanent === true;
-      setSuccessKind(isPermanent ? 'deleted' : 'removed');
+
+      if (isPermanent) {
+        toast.success('Đã xóa vĩnh viễn tài khoản ngân hàng', {
+          message: 'Tài khoản ngân hàng đã ngừng dùng đã được xóa vĩnh viễn khỏi hồ sơ của bạn.',
+        });
+      } else {
+        toast.info('Đã gỡ tài khoản ngân hàng', {
+          message: 'Tài khoản đã được ngừng sử dụng. Lịch sử rút tiền trước đó vẫn được bảo toàn.',
+        });
+      }
     }
   };
 
@@ -132,7 +139,7 @@ export const BankAccountsManagerModal = (props: {
       <Link
         href="/vi-xu?modal=withdrawal"
         onClick={handleCloseModal}
-        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-transparent px-3.5 text-xs font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-gm-outline bg-transparent px-3.5 text-xs font-semibold text-gm-ink transition-colors hover:bg-gm-canvas"
       >
         <AppIcon name="bag" size={15} />
         <span>Đi tới rút tiền</span>
@@ -167,36 +174,6 @@ export const BankAccountsManagerModal = (props: {
       footer={modalFooter}
     >
       <div className="flex flex-col gap-4">
-        <Toast
-          isOpen={!isFormMode && successKind === 'added'}
-          variant="success"
-          title="Đã thêm tài khoản ngân hàng!"
-          message="Tài khoản thụ hưởng mới đã được lưu an toàn và sẵn sàng sử dụng."
-          onClose={() => {
-            setSuccessKind(null);
-          }}
-        />
-
-        <Toast
-          isOpen={!isFormMode && successKind === 'removed'}
-          variant="info"
-          title="Đã gỡ tài khoản ngân hàng"
-          message="Tài khoản đã được ngừng sử dụng. Lịch sử rút tiền trước đó vẫn được bảo toàn."
-          onClose={() => {
-            setSuccessKind(null);
-          }}
-        />
-
-        <Toast
-          isOpen={!isFormMode && successKind === 'deleted'}
-          variant="success"
-          title="Đã xóa vĩnh viễn tài khoản ngân hàng"
-          message="Tài khoản ngân hàng đã ngừng dùng đã được xóa vĩnh viễn khỏi hồ sơ của bạn."
-          onClose={() => {
-            setSuccessKind(null);
-          }}
-        />
-
         <WithdrawalBankAccountsStep
           mode={viewMode}
           items={bankAccounts}
@@ -219,7 +196,6 @@ export const BankAccountsManagerModal = (props: {
             dispatch(setIncludeDisabledBanks(next));
           }}
           onOpenAddForm={() => {
-            setSuccessKind(null);
             dispatch(clearWithdrawalFeedback());
             setViewMode('form');
           }}
@@ -231,7 +207,6 @@ export const BankAccountsManagerModal = (props: {
             dispatch(clearBankLookupResult());
           }}
           onVerifyBank={(id) => {
-            setSuccessKind(null);
             void dispatch(verifyBankAccount({ id }));
           }}
           onDeleteBank={(input) => {

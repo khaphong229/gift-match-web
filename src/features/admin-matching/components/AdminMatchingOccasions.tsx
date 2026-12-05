@@ -4,15 +4,15 @@ import { CalendarIcon, UsersIcon } from '@/components/icons';
 import type { AdminMatchingStats } from '../types';
 
 const OCCASION_LABEL_MAP: Record<string, string> = {
-  'sinh-nhat': '🎂 Sinh nhật',
-  '20-10': '💐 Ngày Phụ nữ VN (20/10)',
-  '20-11': '📚 Ngày Nhà giáo VN (20/11)',
-  tet: '🧧 Tết Nguyên Đán',
-  'ky-niem': '🥂 Kỷ niệm ngày yêu/cưới',
-  valentine: '❤️ Valentine (14/2)',
-  'giang-sinh': '🎄 Giáng sinh (Noel)',
-  'khong-xac-dinh': '✨ Dịp ngẫu nhiên / Khác',
-  other: '🎁 Khác',
+  'sinh-nhat': 'Sinh nhật',
+  '20-10': 'Ngày Phụ nữ VN (20/10)',
+  '20-11': 'Ngày Nhà giáo VN (20/11)',
+  tet: 'Tết Nguyên Đán',
+  'ky-niem': 'Kỷ niệm ngày yêu/cưới',
+  valentine: 'Valentine (14/2)',
+  'giang-sinh': 'Giáng sinh (Noel)',
+  'khong-xac-dinh': 'Dịp ngẫu nhiên / Khác',
+  other: 'Khác',
 };
 
 const OCCASION_BAR_COLORS = [
@@ -27,18 +27,16 @@ const OCCASION_BAR_COLORS = [
 const RELATIONSHIP_DISTRIBUTION = [
   {
     label: 'Người yêu / Vợ chồng',
-    icon: '❤️',
     percent: 42,
     barColor: 'bg-[#EF6B5B]',
   },
-  { label: 'Bạn bè & Tri kỷ', icon: '🤝', percent: 28, barColor: 'bg-[#D95D4C]' },
+  { label: 'Bạn bè & Tri kỷ', percent: 28, barColor: 'bg-[#D95D4C]' },
   {
     label: 'Bố mẹ & Người thân',
-    icon: '👨‍👩‍👦',
     percent: 18,
     barColor: 'bg-[#EF6B5B]/75',
   },
-  { label: 'Đồng nghiệp & Sếp', icon: '👔', percent: 12, barColor: 'bg-[#7D828A]' },
+  { label: 'Đồng nghiệp & Sếp', percent: 12, barColor: 'bg-[#7D828A]' },
 ];
 
 type AdminMatchingOccasionsProps = {
@@ -73,26 +71,27 @@ export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) =
         <div className="mt-5 space-y-4">
           {occasions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <span className="text-2xl">📊</span>
-              <p className="mt-2 text-xs font-medium text-[#7D828A]">
-                Chưa có dữ liệu thống kê dịp
-              </p>
+              <p className="text-xs font-medium text-[#7D828A]">Chưa có dữ liệu thống kê dịp</p>
             </div>
           ) : (
             occasions.map((occ, idx) => {
               const label = OCCASION_LABEL_MAP[occ.occasionSlug] ?? occ.occasionSlug;
               const percent = Math.min(100, Math.round((occ.count / total) * 100));
               const barColor = OCCASION_BAR_COLORS[idx % OCCASION_BAR_COLORS.length];
-              const rankBadge = ['🥇', '🥈', '🥉'][idx] ?? null;
+              const rankNumber = idx < 3 ? `#${idx + 1}` : null;
 
               return (
                 <div key={occ.occasionSlug} className="group space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-bold text-[#23272D]">
-                      {rankBadge && <span>{rankBadge}</span>}
+                      {rankNumber && (
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#FDE8E1] px-1 text-[10px] font-extrabold text-[#D95D4C] tabular-nums">
+                          {rankNumber}
+                        </span>
+                      )}
                       <span>{label}</span>
                     </span>
-                    <span className="rounded-md bg-[#FCF9F2] px-2 py-0.5 font-mono text-[11px] font-bold text-[#23272D] transition-colors group-hover:bg-[#FDE8E1] group-hover:text-[#D95D4C]">
+                    <span className="rounded-md bg-[#FCF9F2] px-2 py-0.5 font-mono text-[11px] font-bold text-[#23272D] tabular-nums transition-colors group-hover:bg-[#FDE8E1] group-hover:text-[#D95D4C]">
                       {occ.count} lượt · {percent}%
                     </span>
                   </div>
@@ -135,7 +134,6 @@ export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) =
             <div key={item.label} className="group space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="flex items-center gap-2 font-bold text-[#23272D]">
-                  <span className="text-base leading-none">{item.icon}</span>
                   <span>{item.label}</span>
                 </span>
                 <span className="rounded-md bg-[#FCF9F2] px-2 py-0.5 font-mono text-[11px] font-bold text-[#23272D] transition-colors group-hover:bg-[#FDE8E1] group-hover:text-[#D95D4C]">

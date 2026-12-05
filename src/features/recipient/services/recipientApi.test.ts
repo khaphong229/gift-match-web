@@ -47,7 +47,7 @@ describe('recipient API service', () => {
         updatedAt: '2026-01-02T03:04:05.000Z',
       },
     ]);
-    expect(axiosMocks.get).toHaveBeenCalledWith('/v1/recipients?userId=1');
+    expect(axiosMocks.get).toHaveBeenCalledWith('/v1/recipients');
   });
 
   it('sends the required user ID when creating a backend recipient', async () => {
@@ -72,7 +72,6 @@ describe('recipient API service', () => {
     });
 
     expect(axiosMocks.post).toHaveBeenCalledWith('/v1/recipients', {
-      userId: 1,
       name: 'Anh Trung',
       relationship: 'FAMILY',
       gender: 'MALE',
@@ -99,7 +98,6 @@ describe('recipient API service', () => {
       }),
     ).resolves.toMatchObject({ relationship: 'other', customRelationship: 'Hàng xóm' });
     expect(axiosMocks.post).toHaveBeenCalledWith('/v1/recipients', {
-      userId: 1,
       name: 'Anh Trung',
       relationship: 'Hàng xóm',
     });
@@ -107,5 +105,45 @@ describe('recipient API service', () => {
     await expect(recipientApi.getAll()).resolves.toMatchObject([
       { name: 'Anh Trung', relationship: 'other', customRelationship: 'Hàng xóm' },
     ]);
+  });
+
+  it('sends preset relationship codes with preferences and reads them back', async () => {
+    const recipient = {
+      id: 15,
+      name: 'Chị Lan',
+      relationship: 'BOSS',
+      gender: 'FEMALE',
+      ageGroup: '26_40',
+      interestSlugs: ['tra', 'gom-su'],
+      avoidSlugs: ['ruou'],
+      createdAt: '2026-01-02T03:04:05.000Z',
+    };
+    axiosMocks.post.mockResolvedValueOnce({ data: recipient });
+
+    await expect(
+      recipientApi.create({
+        name: 'Chị Lan',
+        relationship: 'colleague',
+        relationshipCode: 'boss',
+        gender: 'female',
+        ageGroup: '26_40',
+        interestSlugs: ['tra', 'gom-su'],
+        avoidSlugs: ['ruou'],
+      }),
+    ).resolves.toMatchObject({
+      relationship: 'colleague',
+      relationshipCode: 'boss',
+      ageGroup: '26_40',
+      interestSlugs: ['tra', 'gom-su'],
+      avoidSlugs: ['ruou'],
+    });
+    expect(axiosMocks.post).toHaveBeenCalledWith('/v1/recipients', {
+      name: 'Chị Lan',
+      relationship: 'BOSS',
+      gender: 'FEMALE',
+      ageGroup: '26_40',
+      interestSlugs: ['tra', 'gom-su'],
+      avoidSlugs: ['ruou'],
+    });
   });
 });

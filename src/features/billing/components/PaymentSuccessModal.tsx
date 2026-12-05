@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * PaymentSuccessModal — Hộp thoại chúc mừng thanh toán gói cao cấp thành công (`V1-Payment-Success.html`).
+ * PaymentSuccessModal — Hộp thoại chúc mừng thanh toán gói cao cấp thành công.
  *
  * Bảo mật: Chỉ được mở khi đối soát backend xác nhận `isVerifiedPaid === true`
  * (tuyệt đối không mở dựa trên query string của `returnUrl`).
@@ -9,7 +9,7 @@
 
 import Link from 'next/link';
 import { CheckIcon, GigiMascot } from '@/components/icons';
-import { Badge, InlineAlert, Modal } from '@/components/ui';
+import { Badge, Button, InlineAlert, Modal } from '@/components/ui';
 import type { VerifiedPaymentSummary } from '@/features/billing/types';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
@@ -17,66 +17,54 @@ import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 /**
  * Builds the unlocked perk checklist displayed inside the payment success modal.
  *
- * @param options - Verified payment summary and localized feature strings.
+ * @param summary - Verified payment summary from backend reconciliation.
  * @returns Ordered list of unlocked benefit strings.
  */
-const buildSuccessPerkList = (options: {
-  summary: VerifiedPaymentSummary;
-  labels: {
-    recipientsUnlimited: string;
-    recipientsCount: string;
-    dailySpins: string;
-    bonusCoins: string;
-    adFree: string;
-    prioritySupport: string;
-  };
-}): string[] => {
-  const { features, tier } = options.summary;
+const buildSuccessPerkList = (summary: VerifiedPaymentSummary): string[] => {
+  const { features, tier } = summary;
   const isUnlimited = features.maxRecipients < 0 || features.maxRecipients >= 9999;
 
   const items: string[] = [
-    isUnlimited ? options.labels.recipientsUnlimited : options.labels.recipientsCount,
-    options.labels.dailySpins,
+    isUnlimited
+      ? 'Hồ sơ người nhận không giới hạn'
+      : `Tối đa ${features.maxRecipients} hồ sơ người nhận quà`,
+    `${features.dailyFreeSpins} lượt Vòng quay may mắn miễn phí/ngày`,
   ];
 
   if (features.bonusCoins > 0) {
-    items.push(options.labels.bonusCoins);
+    items.push(`Tặng thêm ${formatCoinAmount(features.bonusCoins)} Gift Coin mỗi chu kỳ`);
   }
 
-  items.push(options.labels.adFree);
+  items.push('Trải nghiệm không quảng cáo');
 
   if (tier === 'PRO' || features.prioritySupport === true) {
-    items.push(options.labels.prioritySupport);
+    items.push('Ưu tiên hỗ trợ thành viên VIP');
   }
 
   return items;
 };
 
 /**
- * Resolves the localized billing cycle label without nested ternaries.
+ * Resolves the Vietnamese billing cycle label for the verified payment summary.
  *
  * @param billingCycleDays - Number of days in the subscription cycle.
- * @param labels - Localized strings for yearly, monthly, and custom day counts.
- * @returns Localized billing cycle label.
+ * @returns Vietnamese billing cycle label.
  */
-const resolveBillingCycleLabel = (
-  billingCycleDays: number,
-  labels: { yearly: string; monthly: string; customDays: string },
-): string => {
+const resolveBillingCycleLabel = (billingCycleDays: number): string => {
   if (billingCycleDays >= 365) {
-    return labels.yearly;
+    return '365 ngày / năm';
   }
   if (billingCycleDays === 30) {
-    return labels.monthly;
+    return '30 ngày / tháng';
   }
-  return labels.customDays;
+  return `${billingCycleDays} ngày`;
 };
 
 /**
  * Renders the verified payment celebration modal on `/thanh-toan`.
  *
- * @param props - Visibility state, verified payment summary, and modal close handler.
- * @returns Accessible celebration modal matching `V1-Payment-Success.html`.
+ * @param props - Visibility state, verified payment summary, close handler, and optional manage handler.
+ * @returns Accessible celebration modal with actions placed in the modal footer.
  */
 export const PaymentSuccessModal = (props: {
   isOpen: boolean;
@@ -88,44 +76,58 @@ export const PaymentSuccessModal = (props: {
     return null;
   }
 
-  const cycleLabel = resolveBillingCycleLabel(props.summary.billingCycleDays, {
-    yearly: '365 ngày / năm',
-    monthly: '30 ngày / tháng',
-    customDays: `${props.summary.billingCycleDays} ngày`,
-  });
-
+  const cycleLabel = resolveBillingCycleLabel(props.summary.billingCycleDays);
   const renewalPolicyNote = 'không tự động trừ tiền (nhắc gia hạn trước 3 ngày)';
+  const perkItems = buildSuccessPerkList(props.summary);
 
-  const perkItems = buildSuccessPerkList({
-    summary: props.summary,
-    labels: {
-      recipientsUnlimited: 'Hồ sơ người nhận không giới hạn',
-      recipientsCount: `Tối đa ${props.summary.features.maxRecipients} hồ sơ người nhận quà`,
-      dailySpins: `${props.summary.features.dailyFreeSpins} lượt Vòng quay may mắn miễn phí/ngày`,
-      bonusCoins: `Tặng thêm ${formatCoinAmount(props.summary.features.bonusCoins)} Gift Coin mỗi chu kỳ`,
-      adFree: 'Trải nghiệm không quảng cáo',
-      prioritySupport: 'Ưu tiên hỗ trợ thành viên VIP',
-    },
-  });
+  const modalFooter = (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {props.onManageSubscription ? (
+        <Button variant="secondary" size="md" fullWidth onClick={props.onManageSubscription}>
+          Quản lý gói
+        </Button>
+      ) : (
+        <Link
+          href="/quan-ly-goi"
+          onClick={props.onClose}
+          className="inline-flex h-11 w-full items-center justify-center rounded-full border border-gm-outline bg-gm-surface px-5 text-sm font-bold text-gm-ink transition-colors hover:bg-gm-canvas"
+        >
+          Quản lý gói
+        </Link>
+      )}
+
+      <Link
+        href="/trang-chu"
+        onClick={props.onClose}
+        className="inline-flex h-11 w-full items-center justify-center rounded-full bg-gm-primary px-5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
+      >
+        Bắt đầu dùng
+      </Link>
+    </div>
+  );
 
   return (
-    <Modal isOpen={props.isOpen} onClose={props.onClose} size="md" closeOnBackdrop={false}>
+    <Modal
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      size="md"
+      closeOnBackdrop={false}
+      footer={modalFooter}
+    >
       <div className="flex flex-col gap-5 py-1">
         <div className="flex flex-col items-center gap-2.5 text-center">
           <GigiMascot variant="happy" size={132} className="shrink-0" />
 
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs font-extrabold tracking-[0.12em] text-[#EF6B5B] uppercase">
-              THANH TOÁN THÀNH CÔNG
-            </span>
+            <span className="text-xs font-semibold text-gm-primary-ink">Thanh toán thành công</span>
             <Badge variant="success">{props.summary.tier}</Badge>
           </div>
 
-          <h2 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-[28px] sm:leading-9">
-            {`Chào mừng bạn đến với ${props.summary.planName}!`}
+          <h2 className="text-2xl font-semibold tracking-tight text-gm-ink sm:text-3xl">
+            {`Chào mừng bạn đến với ${props.summary.planName}`}
           </h2>
 
-          <p className="text-sm font-medium text-[#7D828A]">
+          <p className="text-sm font-medium text-gm-ink-muted">
             {props.summary.expiresAt
               ? `Chu kỳ ${cycleLabel} · hiệu lực đến ${formatDateTimeVi(props.summary.expiresAt)} · tự động gia hạn: ${renewalPolicyNote}`
               : `Chu kỳ ${cycleLabel} · tự động gia hạn: ${renewalPolicyNote}`}
@@ -140,51 +142,20 @@ export const PaymentSuccessModal = (props: {
           />
         )}
 
-        <ul className="flex flex-col gap-2.5 rounded-2xl bg-[#FCF9F2] p-4">
+        <ul className="flex flex-col gap-2.5 rounded-2xl bg-gm-canvas p-4">
           {perkItems.map((perk) => (
-            <li
-              key={perk}
-              className="flex items-center gap-2.5 text-sm font-semibold text-[#23272D]"
-            >
-              <CheckIcon size={18} className="shrink-0 text-[#EF6B5B]" />
+            <li key={perk} className="flex items-center gap-2.5 text-sm font-semibold text-gm-ink">
+              <CheckIcon size={18} className="shrink-0 text-gm-primary-ink" />
               <span>{perk}</span>
             </li>
           ))}
         </ul>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#7D828A] sm:text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-gm-ink-muted sm:text-sm">
           <span>
             {`Mã đơn ${props.summary.orderCode} · ${formatCurrencyVnd(props.summary.amount)}`}
           </span>
           {props.summary.paidAt && <span>{formatDateTimeVi(props.summary.paidAt)}</span>}
-        </div>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          {props.onManageSubscription ? (
-            <button
-              type="button"
-              onClick={props.onManageSubscription}
-              className="inline-flex h-11.5 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
-            >
-              Quản lý gói
-            </button>
-          ) : (
-            <Link
-              href="/quan-ly-goi"
-              onClick={props.onClose}
-              className="inline-flex h-11.5 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
-            >
-              Quản lý gói
-            </Link>
-          )}
-
-          <Link
-            href="/trang-chu"
-            onClick={props.onClose}
-            className="inline-flex h-11.5 items-center justify-center rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white transition-colors hover:bg-[#D95D4C]"
-          >
-            Bắt đầu dùng
-          </Link>
         </div>
       </div>
     </Modal>

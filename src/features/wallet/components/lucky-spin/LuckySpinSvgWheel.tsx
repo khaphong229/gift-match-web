@@ -1,20 +1,23 @@
 'use client';
 
 /**
- * Bánh xe SVG động cho Vòng Quay May Mắn (`LuckySpinSvgWheel`),
- * bám sát thiết kế gốc `docs/user/Lucky-Spin-bj0p.html` với kim chỉ đỏ `#D9573D` ở đỉnh 12 giờ
- * và nút tâm `QUAY` vàng ánh kim.
+ * Bánh xe SVG động cho Vòng Quay May Mắn (`LuckySpinSvgWheel`):
+ * - Phong cách minh họa nét đậm coral–cream (viền đỏ san hô bo viền tối `#23272D`, ô màu lặp 4 sắc
+ *   san hô / kem / vàng mật / hồng phấn cách nhau bởi khe trắng, kim tam giác san hô ở đỉnh 12 giờ
+ *   và nút tâm tròn đỏ san hô viền trắng – tối).
+ * - Tích hợp 24 bóng đèn nhấp nháy luân phiên dọc vành ngoài, tự động tăng tốc khi bánh xe đang quay.
  */
 
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type { LuckySpinPublicSlotDto } from '@/features/wallet/types/luckySpin.types';
 
-const WHEEL_CENTER = 190;
+const WHEEL_CENTER_X = 200;
+const WHEEL_CENTER_Y = 206;
 const WHEEL_OUTER_RIM_RADIUS = 186;
-const WHEEL_DARK_RING_RADIUS = 176;
-const WHEEL_BULB_RING_RADIUS = 181;
-const WHEEL_SLICE_RADIUS = 164;
-const PRIMARY_LABEL_RADIUS = 115;
+const WHEEL_BULB_RING_RADIUS = 176.5;
+const WHEEL_INNER_RIM_RADIUS = 167;
+const WHEEL_SLICE_RADIUS = 159;
+const PRIMARY_LABEL_RADIUS = 114;
 const SECONDARY_LABEL_RADIUS = 85;
 const LED_BULB_COUNT = 24;
 
@@ -41,46 +44,40 @@ type LocalizedSlotUnits = {
   emptyLine2: string;
 };
 
+const WHEEL_WEDGE_PALETTES: readonly [WedgePalette, WedgePalette, WedgePalette, WedgePalette] = [
+  { fill: '#EB6552', textFill: '#FFFFFF' },
+  { fill: '#FCF3DC', textFill: '#23272D' },
+  { fill: '#F0AA31', textFill: '#23272D' },
+  { fill: '#FDE9E2', textFill: '#23272D' },
+];
+
 /**
  * Converts a clockwise angle from 12 o'clock (`0°` = top center) into SVG `(x, y)` coordinates.
  *
- * @param radius - Distance from wheel center `(190, 190)`.
+ * @param radius - Distance from wheel center `(200, 206)`.
  * @param clockwiseFromTopDeg - Angle in degrees clockwise from 12 o'clock.
  * @returns Cartesian SVG point `{ x, y }`.
  */
 const polarFromTop = (radius: number, clockwiseFromTopDeg: number): Point2D => {
   const radians = ((clockwiseFromTopDeg - 90) * Math.PI) / 180;
   return {
-    x: WHEEL_CENTER + radius * Math.cos(radians),
-    y: WHEEL_CENTER + radius * Math.sin(radians),
+    x: WHEEL_CENTER_X + radius * Math.cos(radians),
+    y: WHEEL_CENTER_Y + radius * Math.sin(radians),
   };
 };
 
 /**
- * Selects GiftMatch wedge fill and contrasting text colors for a slot based on reward type and index.
+ * Selects the flat coral–cream–gold–blush wedge color by clockwise position while avoiding
+ * adjacent duplicate colors on wheels whose slot count is `4k + 1`.
  *
- * @param slot - Public wheel slot DTO.
  * @param index - Zero-based position in the wheel.
- * @returns Fill and text hex colors matching `Lucky-Spin-bj0p.html`.
+ * @param totalSlots - Total number of wedges on the wheel.
+ * @returns Contrasting fill and text hex colors.
  */
-const resolveWedgePalette = (slot: LuckySpinPublicSlotDto, index: number): WedgePalette => {
-  if (slot.rewardType === 'VOUCHER') {
-    return { fill: '#F2B544', textFill: '#23272D' };
-  }
-
-  if (slot.rewardType === 'EXTRA_SPIN') {
-    return { fill: '#EF6B5B', textFill: '#FFFFFF' };
-  }
-
-  if (slot.rewardType === 'EMPTY' || slot.rewardType === 'NONE') {
-    return { fill: '#FDF3D8', textFill: '#23272D' };
-  }
-
-  const isEvenIndex = index % 2 === 0;
-  return {
-    fill: isEvenIndex ? '#EF6B5B' : '#13886F',
-    textFill: '#FFFFFF',
-  };
+const resolveWedgePalette = (index: number, totalSlots: number): WedgePalette => {
+  const paletteIndex =
+    totalSlots > 1 && index === totalSlots - 1 && index % 4 === 0 ? 2 : index % 4;
+  return WHEEL_WEDGE_PALETTES[paletteIndex] ?? WHEEL_WEDGE_PALETTES[0];
 };
 
 /**
@@ -142,19 +139,24 @@ const resolveSlotLabels = (
   };
 };
 
+// Offset bulbs by half a step (7.5°) so two bulbs frame the 12 o'clock pointer symmetrically.
+const BULB_ANGLE_STEP = 360 / LED_BULB_COUNT;
 const LED_BULBS = Array.from({ length: LED_BULB_COUNT }, (_, idx) => {
-  const angleDeg = (idx * 360) / LED_BULB_COUNT;
+  const angleDeg = idx * BULB_ANGLE_STEP + BULB_ANGLE_STEP / 2;
   const pt = polarFromTop(WHEEL_BULB_RING_RADIUS, angleDeg);
+  const isEven = idx % 2 === 0;
   return {
     id: `bulb-${idx}`,
     cx: pt.x,
     cy: pt.y,
-    fill: idx % 2 === 0 ? '#FFFFFF' : '#FFE7A8',
+    isEven,
+    coreFill: isEven ? '#FFFDF4' : '#FFE07A',
+    glowFill: isEven ? 'rgba(255, 244, 194, 0.55)' : 'rgba(255, 212, 82, 0.55)',
   };
 });
 
 /**
- * Renders a single SVG wedge slice and its radially oriented two-line reward label.
+ * Renders a single SVG wedge slice with crisp white dividers and radially oriented 2-line label.
  *
  * @param props - Slot data, index, total slot count, and localized unit labels.
  * @returns SVG group element representing one wheel wedge.
@@ -165,7 +167,7 @@ const WheelSlotWedge = (props: {
   totalSlots: number;
   units: LocalizedSlotUnits;
 }) => {
-  const palette = resolveWedgePalette(props.slot, props.index);
+  const palette = resolveWedgePalette(props.index, props.totalSlots);
   const labels = resolveSlotLabels(props.slot, props.units);
   const sliceDeg = 360 / props.totalSlots;
   const centerDeg = props.index * sliceDeg;
@@ -180,12 +182,12 @@ const WheelSlotWedge = (props: {
     return (
       <g>
         <circle
-          cx={WHEEL_CENTER}
-          cy={WHEEL_CENTER}
+          cx={WHEEL_CENTER_X}
+          cy={WHEEL_CENTER_Y}
           r={WHEEL_SLICE_RADIUS}
           fill={palette.fill}
-          stroke="#0F1A30"
-          strokeWidth={2}
+          stroke="#FFFFFF"
+          strokeWidth={3.5}
         />
         <text
           x={primaryPt.x}
@@ -216,11 +218,17 @@ const WheelSlotWedge = (props: {
   const startPt = polarFromTop(WHEEL_SLICE_RADIUS, centerDeg - halfSliceDeg);
   const endPt = polarFromTop(WHEEL_SLICE_RADIUS, centerDeg + halfSliceDeg);
   const largeArcFlag = sliceDeg > 180 ? 1 : 0;
-  const pathData = `M ${WHEEL_CENTER} ${WHEEL_CENTER} L ${startPt.x.toFixed(2)} ${startPt.y.toFixed(2)} A ${WHEEL_SLICE_RADIUS} ${WHEEL_SLICE_RADIUS} 0 ${largeArcFlag} 1 ${endPt.x.toFixed(2)} ${endPt.y.toFixed(2)} Z`;
+  const pathData = `M ${WHEEL_CENTER_X} ${WHEEL_CENTER_Y} L ${startPt.x.toFixed(2)} ${startPt.y.toFixed(2)} A ${WHEEL_SLICE_RADIUS} ${WHEEL_SLICE_RADIUS} 0 ${largeArcFlag} 1 ${endPt.x.toFixed(2)} ${endPt.y.toFixed(2)} Z`;
 
   return (
     <g>
-      <path d={pathData} fill={palette.fill} stroke="#0F1A30" strokeWidth={2} />
+      <path
+        d={pathData}
+        fill={palette.fill}
+        stroke="#FFFFFF"
+        strokeWidth={3.5}
+        strokeLinejoin="round"
+      />
       <text
         x={primaryPt.x.toFixed(2)}
         y={primaryPt.y.toFixed(2)}
@@ -250,8 +258,51 @@ const WheelSlotWedge = (props: {
 };
 
 /**
- * Renders the interactive Lucky Spin SVG wheel with 24 rim LED bulbs, fixed `#D9573D` top pointer,
- * and center metallic gold `QUAY` trigger button.
+ * Renders the 24 alternating blinking marquee bulbs around the outer coral rim.
+ *
+ * @param props - Active animation flag speeding up the blink cadence during a spin.
+ * @returns SVG group of alternating blinking rim bulbs.
+ */
+const WheelRimBlinkingBulbs = (props: { isAnimating: boolean }) => {
+  const evenClass = props.isAnimating
+    ? 'animate-gm-wheel-bulb-a-fast motion-reduce:animate-none'
+    : 'animate-gm-wheel-bulb-a motion-reduce:animate-none';
+  const oddClass = props.isAnimating
+    ? 'animate-gm-wheel-bulb-b-fast motion-reduce:animate-none'
+    : 'animate-gm-wheel-bulb-b motion-reduce:animate-none';
+
+  return (
+    <g aria-hidden="true">
+      {LED_BULBS.map((bulb) => {
+        const blinkClass = bulb.isEven ? evenClass : oddClass;
+        return (
+          <g key={bulb.id}>
+            <circle
+              cx={bulb.cx.toFixed(2)}
+              cy={bulb.cy.toFixed(2)}
+              r={7}
+              fill={bulb.glowFill}
+              className={blinkClass}
+            />
+            <circle
+              cx={bulb.cx.toFixed(2)}
+              cy={bulb.cy.toFixed(2)}
+              r={4}
+              fill={bulb.coreFill}
+              stroke="#23272D"
+              strokeWidth={1.1}
+              className={blinkClass}
+            />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * Renders the interactive Lucky Spin SVG wheel styled in GiftMatch's bold-outline coral–cream look
+ * with 24 blinking outer-rim marquee bulbs, top coral triangle pointer, and coral center `QUAY` hub.
  *
  * @param props - Ordered wheel slots, cumulative rotation angle, animation/disabled flags, and spin callback.
  * @returns Responsive Lucky Spin SVG wheel assembly.
@@ -274,80 +325,84 @@ export const LuckySpinSvgWheel = (props: {
   const isCenterDisabled = props.isAnimating || !props.canQuickSpin || props.slots.length === 0;
 
   return (
-    <div className="relative mx-auto flex aspect-square w-full max-w-[340px] items-center justify-center pt-4 select-none sm:max-w-[400px]">
-      <div className="relative aspect-square w-full drop-shadow-[0_18px_40px_rgba(242,181,68,0.35)]">
+    <div className="relative mx-auto flex aspect-square w-full max-w-66 items-center justify-center select-none sm:max-w-75">
+      <div className="relative aspect-square w-full drop-shadow-lg">
         <svg
-          viewBox="0 0 380 380"
+          viewBox="0 0 400 400"
           aria-label={`Vòng quay may mắn ${props.slots.length} ô thưởng`}
-          className="h-full w-full origin-center will-change-transform"
-          style={{
-            transform: `rotate(${props.rotationDeg}deg)`,
-            transition: props.isAnimating
-              ? 'transform 4000ms cubic-bezier(0.16, 1, 0.3, 1)'
-              : 'none',
-          }}
+          className="h-full w-full"
         >
-          <circle cx={WHEEL_CENTER} cy={WHEEL_CENTER} r={WHEEL_OUTER_RIM_RADIUS} fill="#F2B544" />
-          <circle cx={WHEEL_CENTER} cy={WHEEL_CENTER} r={WHEEL_DARK_RING_RADIUS} fill="#0F1A30" />
-
-          {LED_BULBS.map((bulb) => (
-            <circle key={bulb.id} cx={bulb.cx} cy={bulb.cy} r={3.6} fill={bulb.fill} />
-          ))}
-
-          {props.slots.map((slot, index) => (
-            <WheelSlotWedge
-              key={slot.slotId}
-              slot={slot}
-              index={index}
-              totalSlots={props.slots.length}
-              units={units}
-            />
-          ))}
-
+          {/* Vành ngoài san hô bo viền tối cố định */}
           <circle
-            cx={WHEEL_CENTER}
-            cy={WHEEL_CENTER}
-            r={WHEEL_SLICE_RADIUS}
-            fill="none"
-            stroke="rgba(255,255,255,0.25)"
-            strokeWidth={1}
+            cx={WHEEL_CENTER_X}
+            cy={WHEEL_CENTER_Y}
+            r={WHEEL_OUTER_RIM_RADIUS}
+            fill="#DF5E4D"
+            stroke="#23272D"
+            strokeWidth={4.5}
           />
-        </svg>
 
-        {/* Kim chỉ đỏ #D9573D cố định tại đỉnh 12 giờ */}
-        <svg
-          width="44"
-          height="56"
-          viewBox="0 0 44 56"
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-3 left-1/2 z-10 -translate-x-1/2 drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)]"
-        >
-          <path
-            d="M22 52 L6 18 A16 16 0 1 1 38 18 Z"
-            fill="#D9573D"
-            stroke="#FFFFFF"
-            strokeWidth="3"
+          {/* 24 bóng đèn nhấp nháy luân phiên quanh vành ngoài */}
+          <WheelRimBlinkingBulbs isAnimating={props.isAnimating} />
+
+          {/* Vành trắng ngăn cách viền ngoài với các ô thưởng */}
+          <circle
+            cx={WHEEL_CENTER_X}
+            cy={WHEEL_CENTER_Y}
+            r={WHEEL_INNER_RIM_RADIUS}
+            fill="#FFFFFF"
+            stroke="#23272D"
+            strokeWidth={4.5}
+          />
+
+          {/* Cụm các ô thưởng xoay mượt quanh tâm */}
+          <g
+            className="will-change-transform"
+            style={{
+              transformBox: 'view-box',
+              transformOrigin: `${WHEEL_CENTER_X}px ${WHEEL_CENTER_Y}px`,
+              transform: `rotate(${props.rotationDeg}deg)`,
+              transition: props.isAnimating
+                ? 'transform 4000ms cubic-bezier(0.16, 1, 0.3, 1)'
+                : 'none',
+            }}
+          >
+            {props.slots.map((slot, index) => (
+              <WheelSlotWedge
+                key={slot.slotId}
+                slot={slot}
+                index={index}
+                totalSlots={props.slots.length}
+                units={units}
+              />
+            ))}
+          </g>
+
+          {/* Kim tam giác san hô viền tối cố định tại đỉnh 12 giờ */}
+          <polygon
+            points="184,12 216,12 200,44"
+            fill="#EB6552"
+            stroke="#23272D"
+            strokeWidth={4.5}
             strokeLinejoin="round"
           />
-          <circle cx="22" cy="17" r="6" fill="#FFFFFF" />
         </svg>
 
-        {/* Nút tâm QUAY vàng ánh kim */}
+        {/* Nút tâm tròn đỏ san hô viền trắng & viền tối */}
         <button
           type="button"
           disabled={isCenterDisabled}
           onClick={props.onQuickSpin}
           aria-label="QUAY"
-          style={{
-            background: 'radial-gradient(circle at 35% 30%, #FFD979 0%, #F2B544 60%, #C98A12 100%)',
-          }}
-          className={`absolute top-1/2 left-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[5px] border-white text-sm font-extrabold tracking-wider text-[#23272D] shadow-[0_8px_20px_rgba(0,0,0,0.38)] transition-transform sm:h-24 sm:w-24 sm:text-lg ${
+          className={`absolute top-[51.5%] left-1/2 z-10 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3.5px] border-gm-ink bg-white p-1 shadow-gm-card-hover transition-transform sm:h-18 sm:w-18 ${
             isCenterDisabled
-              ? 'cursor-not-allowed opacity-75'
+              ? 'cursor-not-allowed opacity-80'
               : 'cursor-pointer hover:scale-105 active:scale-95'
           }`}
         >
-          {props.isAnimating ? 'ĐANG...' : 'QUAY'}
+          <span className="flex h-full w-full items-center justify-center rounded-full bg-gm-primary text-xs font-semibold tracking-wider text-white transition-colors hover:bg-gm-primary-hover sm:text-sm">
+            {props.isAnimating ? 'ĐANG...' : 'QUAY'}
+          </span>
         </button>
       </div>
     </div>

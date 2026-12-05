@@ -1,7 +1,7 @@
 'use client';
 
-import { AppIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, Modal, Toast } from '@/components/ui';
+import type { SelectOption } from '@/components/ui';
+import { Button, Chip, EmptyState, InlineAlert, Modal, Select } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   WalletLedgerFiltersState,
@@ -9,7 +9,11 @@ import type {
   WalletLedgerItemDto,
   WalletLedgerSortOption,
 } from '@/features/wallet/types/wallet.types';
-import { isValidWalletMonth, WalletLedgerSortSchema } from '@/validations/WalletValidation';
+import {
+  getCurrentHoChiMinhMonth,
+  isValidWalletMonth,
+  WalletLedgerSortSchema,
+} from '@/validations/WalletValidation';
 
 type NormalizedLedgerRow = {
   id: string;
@@ -21,58 +25,120 @@ type NormalizedLedgerRow = {
   isCredit: boolean;
 };
 
+const LEDGER_FILTER_TABS: readonly { value: WalletLedgerFilterType; label: string }[] = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'CREDIT', label: 'Cộng xu (+)' },
+  { value: 'DEBIT', label: 'Trừ xu (−)' },
+];
+
+const LEDGER_SORT_OPTIONS: SelectOption<WalletLedgerSortOption>[] = [
+  { value: 'createdAt:desc', label: 'Mới nhất trước' },
+  { value: 'createdAt:asc', label: 'Cũ nhất trước' },
+  { value: 'amount:desc', label: 'Giá trị giảm dần' },
+  { value: 'amount:asc', label: 'Giá trị tăng dần' },
+];
+
+const LEDGER_MONTH_OPTIONS: SelectOption<string>[] = [
+  { value: '', label: 'Tất cả tháng' },
+  ...Array.from({ length: 12 }, (_, idx) => {
+    const monthNum = String(idx + 1).padStart(2, '0');
+    return { value: monthNum, label: `Tháng ${idx + 1}` };
+  }),
+];
+
+const buildLedgerYearOptions = (currentYear: number): SelectOption<string>[] =>
+  Array.from({ length: Math.max(1, currentYear - 2020 + 1) }, (_, idx) => {
+    const year = String(currentYear - idx);
+    return { value: year, label: year };
+  });
+
 /**
- * Renders a table/card list of normalized ledger rows shared between the recent summary and full modal.
+ * Resolves a localized human-readable label for backend wallet `reasonCode` values.
  *
- * @param props - Normalized rows and localized label resolver.
+ * @param reasonCode - Backend transaction reason code.
+ * @param isCredit - Whether the ledger entry adds coins.
+ * @returns Human-readable Vietnamese description.
+ */
+const getWalletReasonLabel = (reasonCode: string, isCredit: boolean): string => {
+  const upper = reasonCode.toUpperCase();
+
+  if (upper.includes('CHECKIN') || upper.includes('STREAK')) {
+    return 'Thưởng điểm danh chuỗi ngày';
+  }
+  if (upper.includes('SPIN')) {
+    return 'Vòng quay may mắn';
+  }
+  if (upper.includes('VOUCHER') || upper.includes('REDEEM')) {
+    return 'Đổi voucher ưu đãi';
+  }
+  if (upper.includes('WITHDRAW') || upper.includes('PAYOUT')) {
+    return 'Yêu cầu rút thưởng';
+  }
+  if (upper.includes('REFER') || upper.includes('INVITE')) {
+    return 'Thưởng giới thiệu bạn bè';
+  }
+  if (upper.includes('SUBSCRIPTION') || upper.includes('PLAN') || upper.includes('TRIAL')) {
+    return 'Xu thưởng gói thành viên';
+  }
+  if (upper.includes('VIDEO')) {
+    return 'Thưởng xem video đối tác';
+  }
+  if (upper.includes('SWIPE')) {
+    return 'Thưởng lướt khám phá quà';
+  }
+
+  return isCredit ? 'Cộng Gift Coin vào ví' : 'Sử dụng Gift Coin';
+};
+
+/**
+ * Renders a table/card list of normalized ledger rows inside the ledger modal.
+ *
+ * @param props - Normalized rows.
  * @returns Responsive ledger table on desktop and stacked cards on mobile.
  */
-const LedgerEntriesList = (props: {
-  rows: readonly NormalizedLedgerRow[];
-  resolveReasonLabel: (reasonCode: string, isCredit: boolean) => string;
-}) => (
-  <div className="overflow-hidden rounded-2xl border border-[#ECE6DA] bg-white">
-    <div className="hidden grid-cols-12 gap-3 border-b border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3 text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase sm:grid">
+const LedgerEntriesList = (props: { rows: readonly NormalizedLedgerRow[] }) => (
+  <div className="overflow-hidden rounded-2xl border border-gm-outline bg-gm-surface">
+    <div className="hidden grid-cols-12 gap-3 border-b border-gm-outline bg-gm-canvas px-4 py-3 text-xs font-semibold text-gm-ink-muted sm:grid">
       <span className="col-span-5">Nội dung giao dịch</span>
       <span className="col-span-3">Thời gian</span>
       <span className="col-span-2 text-right">Biến động</span>
       <span className="col-span-2 text-right">Số dư sau GD</span>
     </div>
 
-    <div className="divide-y divide-[#F3EFE6]">
+    <div className="divide-y divide-gm-surface-muted">
       {props.rows.map((row) => {
         const title =
           row.description && row.description.trim().length > 0
             ? row.description.trim()
-            : props.resolveReasonLabel(row.reasonCode, row.isCredit);
+            : getWalletReasonLabel(row.reasonCode, row.isCredit);
         const signedAmount = `${row.isCredit ? '+' : '−'}${formatCoinAmount(row.absAmount)}`;
 
         return (
           <div
             key={row.id}
-            className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-[#FCF9F2]/55 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3"
+            className="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-gm-canvas/55 sm:grid sm:grid-cols-12 sm:items-center sm:gap-3"
           >
             <div className="min-w-0 sm:col-span-5">
-              <p className="truncate text-sm font-bold text-[#23272D]">{title}</p>
-              <span className="mt-0.5 inline-block rounded-md bg-[#FCF9F2] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#7D828A]">
+              <p className="truncate text-sm font-semibold text-gm-ink">{title}</p>
+              <span className="mt-0.5 inline-block rounded-md bg-gm-canvas px-1.5 py-0.5 font-mono text-xs font-medium text-gm-ink-muted">
                 {row.reasonCode}
               </span>
             </div>
 
-            <div className="text-xs font-medium text-[#7D828A] sm:col-span-3">
+            <div className="text-xs font-medium text-gm-ink-muted tabular-nums sm:col-span-3">
               {formatDateTimeVi(row.createdAt)}
             </div>
 
             <div className="flex items-center justify-between sm:col-span-4 sm:grid sm:grid-cols-2 sm:items-center">
               <span
-                className={`text-sm font-extrabold sm:text-right ${
-                  row.isCredit ? 'text-[#D95D4C]' : 'text-[#D95D4C]'
+                className={`text-sm font-semibold tabular-nums sm:text-right ${
+                  row.isCredit ? 'text-gm-success' : 'text-gm-primary-ink'
                 }`}
               >
                 {signedAmount}
               </span>
 
-              <span className="text-xs font-bold text-[#23272D] sm:text-right">
+              <span className="text-xs font-semibold text-gm-ink tabular-nums sm:text-right">
                 {formatCoinAmount(row.balanceAfter)}
               </span>
             </div>
@@ -86,14 +152,13 @@ const LedgerEntriesList = (props: {
 /**
  * Renders loading skeletons, empty state, or ledger rows without nested ternaries.
  *
- * @param props - Loading flag, skeleton count, rows, reason resolver, and optional empty CTA.
- * @returns Appropriate content view for the ledger section or modal.
+ * @param props - Loading flag, skeleton count, rows, and optional empty CTA.
+ * @returns Appropriate content view for the ledger modal.
  */
 const LedgerContentState = (props: {
   isLoading: boolean;
   skeletonCount: number;
   rows: readonly NormalizedLedgerRow[];
-  resolveReasonLabel: (reasonCode: string, isCredit: boolean) => string;
   emptyActionLabel?: string;
   onEmptyActionClick?: () => void;
 }) => {
@@ -103,7 +168,7 @@ const LedgerContentState = (props: {
         {Array.from({ length: props.skeletonCount }, (_, idx) => (
           <div
             key={`ledger-skeleton-${idx}`}
-            className="h-14 animate-pulse rounded-2xl bg-[#FCF9F2]"
+            className="h-14 animate-pulse rounded-2xl bg-gm-canvas"
           />
         ))}
       </div>
@@ -114,7 +179,7 @@ const LedgerContentState = (props: {
     return (
       <EmptyState
         title="Chưa có biến động số dư nào"
-        description="Hãy bấm Điểm danh chuỗi ngày ngay phía trên để nhận những đồng Gift Coin đầu tiên!"
+        description="Điểm danh chuỗi ngày hoặc hoàn thành nhiệm vụ để nhận những đồng Gift Coin đầu tiên."
         mascotSize={115}
         actionLabel={props.emptyActionLabel}
         onActionClick={props.onEmptyActionClick}
@@ -123,49 +188,11 @@ const LedgerContentState = (props: {
     );
   }
 
-  return <LedgerEntriesList rows={props.rows} resolveReasonLabel={props.resolveReasonLabel} />;
+  return <LedgerEntriesList rows={props.rows} />;
 };
 
 /**
- * Custom hook returning a localized human-readable label for backend wallet `reasonCode` values.
- *
- * @returns Pure resolver function `(reasonCode, isCredit) => localizedLabel`.
- */
-const useWalletReasonLabel =
-  () =>
-  (reasonCode: string, isCredit: boolean): string => {
-    const upper = reasonCode.toUpperCase();
-
-    if (upper.includes('CHECKIN') || upper.includes('STREAK')) {
-      return 'Thưởng điểm danh chuỗi ngày';
-    }
-    if (upper.includes('SPIN')) {
-      return 'Vòng quay may mắn';
-    }
-    if (upper.includes('VOUCHER') || upper.includes('REDEEM')) {
-      return 'Đổi voucher ưu đãi';
-    }
-    if (upper.includes('WITHDRAW') || upper.includes('PAYOUT')) {
-      return 'Yêu cầu rút thưởng';
-    }
-    if (upper.includes('REFER') || upper.includes('INVITE')) {
-      return 'Thưởng giới thiệu bạn bè';
-    }
-    if (upper.includes('SUBSCRIPTION') || upper.includes('PLAN') || upper.includes('TRIAL')) {
-      return 'Xu thưởng gói thành viên';
-    }
-    if (upper.includes('VIDEO')) {
-      return 'Thưởng xem video đối tác';
-    }
-    if (upper.includes('SWIPE')) {
-      return 'Thưởng lướt khám phá quà';
-    }
-
-    return isCredit ? 'Cộng Gift Coin vào ví' : 'Sử dụng Gift Coin';
-  };
-
-/**
- * Renders the filter toolbar inside `WalletLedgerModal` (type tabs, `YYYY-MM` month input, and sort select).
+ * Renders the filter toolbar inside `WalletLedgerModal` (type chips, month/year selects, and sort select).
  *
  * @param props - Active ledger filters and change callback.
  * @returns Filter bar element.
@@ -174,16 +201,31 @@ const LedgerFilterToolbar = (props: {
   filters: WalletLedgerFiltersState;
   onUpdateFilters: (next: Partial<WalletLedgerFiltersState>) => void;
 }) => {
-  const filterTabs: { value: WalletLedgerFilterType; label: string }[] = [
-    { value: 'ALL', label: 'Tất cả' },
-    { value: 'CREDIT', label: 'Cộng xu (+)' },
-    { value: 'DEBIT', label: 'Trừ xu (−)' },
-  ];
+  const currentMonthStr = getCurrentHoChiMinhMonth();
+  const currentYear = Number(currentMonthStr.slice(0, 4));
+  const currentMonthPart = currentMonthStr.slice(5, 7);
 
-  const handleMonthChange = (rawValue: string) => {
-    const trimmed = rawValue.trim();
-    if (trimmed.length === 0 || isValidWalletMonth(trimmed)) {
-      props.onUpdateFilters({ month: trimmed });
+  const hasValidMonth = isValidWalletMonth(props.filters.month);
+  const selectedYear = hasValidMonth ? props.filters.month.slice(0, 4) : String(currentYear);
+  const selectedMonthPart = hasValidMonth ? props.filters.month.slice(5, 7) : '';
+  const yearOptions = buildLedgerYearOptions(currentYear);
+
+  const handleMonthPartChange = (nextMonthPart: string) => {
+    if (nextMonthPart.length === 0) {
+      props.onUpdateFilters({ month: '' });
+      return;
+    }
+    const candidate = `${selectedYear}-${nextMonthPart}`;
+    if (isValidWalletMonth(candidate)) {
+      props.onUpdateFilters({ month: candidate });
+    }
+  };
+
+  const handleYearChange = (nextYear: string) => {
+    const targetMonth = selectedMonthPart.length > 0 ? selectedMonthPart : currentMonthPart;
+    const candidate = `${nextYear}-${targetMonth}`;
+    if (isValidWalletMonth(candidate)) {
+      props.onUpdateFilters({ month: candidate });
     }
   };
 
@@ -196,72 +238,60 @@ const LedgerFilterToolbar = (props: {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-2xl border border-gm-outline bg-gm-canvas p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-1.5">
-        {filterTabs.map((tab) => {
-          const isActive = props.filters.type === tab.value;
-          return (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => {
-                props.onUpdateFilters({ type: tab.value });
-              }}
-              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                isActive
-                  ? 'bg-[#EF6B5B] text-white shadow-xs'
-                  : 'bg-white text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+        {LEDGER_FILTER_TABS.map((tab) => (
+          <Chip
+            key={tab.value}
+            isSelected={props.filters.type === tab.value}
+            onClick={() => {
+              props.onUpdateFilters({ type: tab.value });
+            }}
+          >
+            {tab.label}
+          </Chip>
+        ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 py-1 text-xs font-semibold text-[#23272D]">
-          <AppIcon name="calendar" size={14} className="text-[#7D828A]" />
-          <span className="text-[#7D828A]">Tháng:</span>
-          <input
-            type="month"
-            min="2020-01"
-            max="2100-12"
-            value={props.filters.month}
-            onChange={(event) => {
-              handleMonthChange(event.target.value);
-            }}
-            className="bg-transparent text-xs font-bold text-[#23272D] focus:outline-none"
-          />
-        </label>
+        <Select
+          size="sm"
+          label="Tháng"
+          ariaLabel="Lọc theo tháng"
+          value={selectedMonthPart}
+          options={LEDGER_MONTH_OPTIONS}
+          onChange={handleMonthPartChange}
+        />
 
-        {props.filters.month.length > 0 && (
-          <Badge variant="neutral" className="cursor-pointer">
-            <button
-              type="button"
+        {hasValidMonth && (
+          <>
+            <Select
+              size="sm"
+              label="Năm"
+              ariaLabel="Lọc theo năm"
+              value={selectedYear}
+              options={yearOptions}
+              onChange={handleYearChange}
+            />
+
+            <Chip
+              tone="neutral"
               onClick={() => {
                 props.onUpdateFilters({ month: '' });
               }}
-              className="cursor-pointer text-[11px] font-bold"
             >
               Tất cả tháng ×
-            </button>
-          </Badge>
+            </Chip>
+          </>
         )}
 
-        <select
-          aria-label="Thời gian"
+        <Select
+          size="sm"
+          ariaLabel="Sắp xếp giao dịch"
           value={props.filters.sort}
-          onChange={(event) => {
-            handleSortChange(event.target.value);
-          }}
-          className="h-8 cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] focus:outline-none"
-        >
-          <option value="createdAt:desc">Mới nhất trước</option>
-          <option value="createdAt:asc">Cũ nhất trước</option>
-          <option value="amount:desc">Giá trị giảm dần</option>
-          <option value="amount:asc">Giá trị tăng dần</option>
-        </select>
+          options={LEDGER_SORT_OPTIONS}
+          onChange={handleSortChange}
+        />
       </div>
     </div>
   );
@@ -288,8 +318,6 @@ export const WalletLedgerModal = (props: {
   onDismissError?: () => void;
   onClose: () => void;
 }) => {
-  const resolveReasonLabel = useWalletReasonLabel();
-
   const rows: NormalizedLedgerRow[] = props.items.map((item) => ({
     id: String(item.id),
     reasonCode: item.reasonCode,
@@ -305,7 +333,7 @@ export const WalletLedgerModal = (props: {
 
   const modalFooter = (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-xs font-bold text-[#7D828A]">
+      <span className="text-xs font-semibold text-gm-ink-muted tabular-nums">
         {`Trang ${props.page}/${props.totalPages} · Tổng ${props.total} giao dịch`}
       </span>
 
@@ -341,27 +369,23 @@ export const WalletLedgerModal = (props: {
       onClose={props.onClose}
       size="lg"
       title="Sổ cái biến động số dư"
-      subtitle="Đối soát chi tiết toàn bộ lịch sử cộng xu và tiêu xu theo thời gian thực."
       footer={modalFooter}
     >
       <div className="flex flex-col gap-4">
         <LedgerFilterToolbar filters={props.filters} onUpdateFilters={props.onUpdateFilters} />
 
-        <Toast
-          isOpen={Boolean(props.errorMessage)}
-          variant="error"
-          title="Không thể đồng bộ Ví Gift Coin"
-          message={props.errorMessage ?? ''}
-          onActionClick={props.onRetry}
-          onClose={props.onDismissError}
-        />
+        {props.errorMessage && (
+          <InlineAlert
+            variant="error"
+            title="Không thể đồng bộ Ví Gift Coin"
+            message={props.errorMessage}
+            actionLabel="Thử lại"
+            onActionClick={props.onRetry}
+            onClose={props.onDismissError}
+          />
+        )}
 
-        <LedgerContentState
-          isLoading={props.isLoading}
-          skeletonCount={5}
-          rows={rows}
-          resolveReasonLabel={resolveReasonLabel}
-        />
+        <LedgerContentState isLoading={props.isLoading} skeletonCount={5} rows={rows} />
       </div>
     </Modal>
   );

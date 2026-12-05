@@ -22,7 +22,7 @@ export function generateMetadata(): Metadata {
 // Conforms 100% to Main-xepf.html specification.
 export default function LandingPage() {
   return (
-    <div className="flex flex-col overflow-x-hidden bg-[#23272D] font-sans">
+    <div className="flex flex-col overflow-x-hidden bg-[#FCF9F2] font-sans">
       {/* 1. Hero Section with Top Header & Mad-libs Selector */}
       <LandingHero />
 

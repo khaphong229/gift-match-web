@@ -1,6 +1,6 @@
 /**
- * Kiá»ƒu dá»¯ liá»‡u, há»£p Ä‘á»“ng DTO (`SVC-5`) vÃ  hÃ m thuáº§n Ä‘áº¿m giÃ¢y xem thá»±c cho 2 nhiá»‡m vá»¥
- * LÆ°á»›t QuÃ  Nháº­n Xu (`?modal=swipe`) vÃ  Xem Video Ngáº¯n 9:16 Nháº­n Xu (`?modal=video`).
+ * Kiểu dữ liệu, hợp đồng DTO (`SVC-5`) và hàm thuần đếm giây xem thực cho 2 nhiệm vụ
+ * Lướt Quà Nhận Xu (`?modal=swipe`) và Xem Video Ngắn 9:16 Nhận Xu (`?modal=video`).
  */
 
 import type { BillingApiErrorInfo } from '@/features/billing/utils/billingHttp';
@@ -537,7 +537,7 @@ export const buildVideoHeartbeatPayload = (options: {
 /**
  * Calculates the SVG `stroke-dashoffset` for a circular progress ring.
  *
- * @param circumference - Ring circumference (`2Ï€r`).
+ * @param circumference - Ring circumference (`2πr`).
  * @param current - Current progress value.
  * @param target - Target value representing a full ring.
  * @returns Dash offset where `0` means fully filled.

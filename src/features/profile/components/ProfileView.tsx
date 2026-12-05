@@ -7,6 +7,7 @@ import type { FeatureIconName } from '@/components/icons';
 import { AppIcon, EditIcon, FeatureIcon } from '@/components/icons';
 import { Badge, InitialsAvatar } from '@/components/ui';
 import { formatUserDate, formatUserGender } from '@/features/admin-users/utils/userFormatters';
+import { LogoutConfirmDialog } from '@/features/auth/components/LogoutConfirmDialog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { fetchMyProfile } from '@/features/auth/slices/authSlice';
 import { SubscriptionManageModal } from '@/features/billing/components';
@@ -46,6 +47,7 @@ export const ProfileView = () => {
   const recipientCount = useAppSelector((state) => state.recipient.items.length);
   const [isBankModalOpen, setIsBankModalOpen] = useState(false);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchMyProfile());
@@ -165,8 +167,7 @@ export const ProfileView = () => {
             <button
               type="button"
               onClick={() => {
-                auth.logout();
-                router.push('/dang-nhap');
+                setIsLogoutConfirmOpen(true);
               }}
               className={ACCOUNT_ROW_CLASS}
             >
@@ -188,6 +189,17 @@ export const ProfileView = () => {
         isOpen={isSubscriptionModalOpen}
         onClose={() => {
           setIsSubscriptionModalOpen(false);
+        }}
+      />
+      <LogoutConfirmDialog
+        isOpen={isLogoutConfirmOpen}
+        onConfirm={() => {
+          setIsLogoutConfirmOpen(false);
+          auth.logout();
+          router.push('/dang-nhap');
+        }}
+        onCancel={() => {
+          setIsLogoutConfirmOpen(false);
         }}
       />
     </div>

@@ -10,10 +10,20 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, EmptyState, Toast } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  InlineAlert,
+  SearchInput,
+  TextField,
+  toast,
+} from '@/components/ui';
 import type {
   BankAccountItemDto,
   BankVerificationStatus,
@@ -83,10 +93,10 @@ export const BankMonogramBadge = (props: { bankName: string; isDisabled?: boolea
 
   return (
     <span
-      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border text-[11px] font-extrabold ${
+      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-gm-tile border text-xs font-semibold ${
         props.isDisabled
-          ? 'border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A]'
-          : 'border-[#ECE6DA] bg-[#FDE8E1] text-[#EF6B5B]'
+          ? 'border-gm-outline bg-gm-surface-muted text-gm-ink-muted'
+          : 'border-gm-outline bg-gm-primary-soft text-gm-primary-ink'
       }`}
     >
       {letters}
@@ -138,10 +148,11 @@ const BankAccountListCard = (props: {
   const isFailedVerification = props.item.verificationStatus === 'FAILED';
 
   return (
-    <div
-      className={`rounded-3xl border p-4 transition-all ${
-        isDisabled ? 'border-[#ECE6DA] bg-[#FCF9F2] opacity-75' : 'border-[#ECE6DA] bg-white'
-      }`}
+    <Card
+      variant={isDisabled ? 'muted' : 'default'}
+      padding="sm"
+      radius="lg"
+      className={isDisabled ? 'bg-gm-canvas opacity-75' : 'shadow-none'}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -149,7 +160,7 @@ const BankAccountListCard = (props: {
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <h4 className="text-sm font-extrabold text-[#23272D] sm:text-base">
+              <h4 className="text-sm font-semibold text-gm-ink sm:text-base">
                 {props.item.bankName}
               </h4>
               <Badge variant={resolveBankVerificationBadgeVariant(props.item.verificationStatus)}>
@@ -158,10 +169,10 @@ const BankAccountListCard = (props: {
               {isDisabled && <Badge variant="neutral">Đã ngừng dùng</Badge>}
             </div>
 
-            <p className="mt-1 font-mono text-sm font-bold tracking-wider text-[#23272D]">
+            <p className="mt-1 font-mono text-sm font-semibold tracking-wider text-gm-ink">
               {props.item.maskedAccount}
             </p>
-            <p className="mt-0.5 text-xs font-semibold text-[#7D828A]">
+            <p className="mt-0.5 text-xs font-semibold text-gm-ink-muted">
               {props.item.accountName} · {`BIN ${binText}`}
             </p>
           </div>
@@ -201,8 +212,8 @@ const BankAccountListCard = (props: {
       </div>
 
       {props.isConfirmingDelete && (
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/65 px-3.5 py-2.5">
-          <span className="text-xs font-semibold text-[#C83E3B]">
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5 rounded-gm-tile border border-gm-error/25 bg-gm-error-soft px-3.5 py-2.5">
+          <span className="text-xs font-semibold text-gm-error">
             {isDisabled
               ? 'Xác nhận xóa vĩnh viễn tài khoản ngân hàng này khỏi danh sách?'
               : 'Ngừng sử dụng tài khoản ngân hàng thụ hưởng này?'}
@@ -243,14 +254,14 @@ const BankAccountListCard = (props: {
           </div>
         </div>
       )}
-    </div>
+    </Card>
   );
 };
 
 /**
  * Maps bank account creation error codes to localized feedback copy.
  *
- * @param options - Translation function, raw error message, and structured error code.
+ * @param options - Raw error message and structured error code.
  * @returns Localized error string, or `null` when no error is active.
  */
 const resolveBankMutationErrorText = (options: {
@@ -274,6 +285,34 @@ const resolveBankMutationErrorText = (options: {
   }
   if (options.mutationErrorCode === 'INVALID_BANK_BIN') {
     return 'Mã BIN ngân hàng không hợp lệ hoặc chưa được hỗ trợ.';
+  }
+  return options.mutationError ?? 'Không thể lưu tài khoản ngân hàng thụ hưởng.';
+};
+
+/**
+ * Maps bank account list mutation error codes to localized feedback copy.
+ *
+ * @param options - Raw error message and structured error code.
+ * @returns Localized error string, or `null` when no error is active.
+ */
+const resolveListMutationErrorText = (options: {
+  mutationError: string | null;
+  mutationErrorCode: WithdrawalErrorCode | null;
+}): string | null => {
+  if (!options.mutationError && !options.mutationErrorCode) {
+    return null;
+  }
+  if (options.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED') {
+    return 'Cổng tra cứu tài khoản ngân hàng chưa được cấu hình trên hệ thống. Vui lòng liên hệ quản trị viên để kích hoạt.';
+  }
+  if (options.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE') {
+    return 'Cổng xác minh ngân hàng hiện tạm dừng hoặc không khả dụng. Vui lòng thử lại sau.';
+  }
+  if (options.mutationErrorCode === 'BANK_ACCOUNT_DISABLED') {
+    return 'Tài khoản ngân hàng này đã ngừng sử dụng nên không thể xác minh.';
+  }
+  if (options.mutationErrorCode === 'BANK_ACCOUNT_HAS_ACTIVE_WITHDRAWAL') {
+    return 'Không thể xóa tài khoản ngân hàng đang có lệnh rút tiền chờ xử lý.';
   }
   return options.mutationError ?? 'Không thể lưu tài khoản ngân hàng thụ hưởng.';
 };
@@ -308,54 +347,50 @@ const BankPresetPickerSection = (props: {
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold text-[#23272D]">Chọn nhanh ngân hàng phổ biến</p>
+        <p className="text-xs font-semibold text-gm-ink">Chọn nhanh ngân hàng phổ biến</p>
         {props.bankOptions.length > 10 && (
-          <input
-            type="text"
+          <SearchInput
             value={props.bankSearch}
             onChange={(event) => {
               props.onChangeSearch(event.target.value);
             }}
             placeholder="Tìm ngân hàng hoặc mã BIN..."
-            aria-label="Tìm ngân hàng hoặc mã BIN..."
-            className="h-8 w-48 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-medium text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
+            className="h-9 w-56 border border-gm-outline bg-gm-surface"
+            inputClassName="text-xs"
           />
         )}
       </div>
-      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-2.5">
+      <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-gm-tile border border-gm-outline bg-gm-canvas p-2.5">
         {filteredBankOptions.map((bank) => {
           const isSelected = !props.customBankMode && props.watchedBankBin === bank.bankBin;
           return (
-            <button
+            <Chip
               key={bank.bankBin}
-              type="button"
-              disabled={props.isMutating}
+              isSelected={isSelected}
               onClick={() => {
-                props.onPickPresetBank(bank);
+                if (!props.isMutating) {
+                  props.onPickPresetBank(bank);
+                }
               }}
-              className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-                isSelected
-                  ? 'bg-[#EF6B5B] text-white'
-                  : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#F3EFE6]'
-              }`}
+              className={props.isMutating ? 'pointer-events-none opacity-60' : undefined}
             >
               {bank.shortName}
-            </button>
+            </Chip>
           );
         })}
 
-        <button
-          type="button"
-          disabled={props.isMutating}
-          onClick={props.onEnableCustomBank}
-          className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
-            props.customBankMode
-              ? 'bg-[#23272D] text-white'
-              : 'border border-dashed border-[#7D828A] bg-white text-[#7D828A] hover:bg-[#F3EFE6]'
-          }`}
+        <Chip
+          isSelected={props.customBankMode}
+          tone="muted"
+          onClick={() => {
+            if (!props.isMutating) {
+              props.onEnableCustomBank();
+            }
+          }}
+          className={props.isMutating ? 'pointer-events-none opacity-60' : undefined}
         >
           Ngân hàng khác
-        </button>
+        </Chip>
       </div>
     </div>
   );
@@ -373,18 +408,18 @@ const BankLookupFeedback = (props: {
 }) => (
   <>
     {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
-      <p className="mt-1.5 text-xs font-semibold text-[#EF6B5B]">
+      <p className="mt-1.5 text-xs font-semibold text-gm-success">
         {`Đã tìm thấy chủ tài khoản: ${props.bankLookupResult.accountName}`}
       </p>
     )}
     {props.bankLookupResult && !props.bankLookupResult.found && (
-      <output className="mt-1.5 block text-xs font-semibold text-[#7A5300]">
+      <output className="mt-1.5 block text-xs font-semibold text-gm-coin-ink">
         {props.bankLookupResult.message ??
           'Không tra cứu được tên chủ tài khoản. Bạn có thể tự nhập thủ công.'}
       </output>
     )}
     {props.bankLookupError && (
-      <p className="mt-1.5 text-xs font-semibold text-[#C83E3B]" role="alert">
+      <p className="mt-1.5 text-xs font-semibold text-gm-error" role="alert">
         {props.bankLookupError}
       </p>
     )}
@@ -440,9 +475,10 @@ const BankAccountCreateForm = (props: {
 
   const watchedBankBin = form.watch('bankBin');
   const watchedAccountNumber = form.watch('accountNumber');
-  const accountNameField = form.register('accountName');
   const bankBinField = form.register('bankBin');
+  const bankNameField = form.register('bankName');
   const accountNumberField = form.register('accountNumber');
+  const accountNameField = form.register('accountName');
 
   const canLookup = canLookupBankAccount({
     hasLookupHandler: props.onLookupBankAccount !== undefined,
@@ -502,13 +538,14 @@ const BankAccountCreateForm = (props: {
       noValidate
       className="flex flex-col gap-4"
     >
-      <Toast
-        isOpen={Boolean(errorText)}
-        variant="error"
-        title="Thông báo tài khoản ngân hàng"
-        message={errorText ?? ''}
-        onClose={props.onDismissError}
-      />
+      {errorText && (
+        <InlineAlert
+          variant="error"
+          title="Thông báo tài khoản ngân hàng"
+          message={errorText}
+          onClose={props.onDismissError}
+        />
+      )}
 
       <BankPresetPickerSection
         bankOptions={props.bankOptions}
@@ -522,72 +559,71 @@ const BankAccountCreateForm = (props: {
       />
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-        <div>
-          <label htmlFor="wd-bank-bin" className="mb-1.5 block text-xs font-bold text-[#23272D]">
-            Mã BIN ngân hàng <span className="text-[#C83E3B]">*</span>
-          </label>
-          <input
-            id="wd-bank-bin"
-            type="text"
-            inputMode="numeric"
-            placeholder="970436"
-            disabled={props.isMutating}
-            {...bankBinField}
-            onChange={(event) => {
-              void bankBinField.onChange(event);
-              props.onClearBankLookup?.();
-            }}
-            className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 font-mono text-sm font-semibold text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
-          />
-          {form.formState.errors.bankBin?.message && (
-            <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
-              {form.formState.errors.bankBin.message}
-            </p>
-          )}
-        </div>
+        <TextField
+          id="wd-bank-bin"
+          label="Mã BIN ngân hàng"
+          required
+          inputMode="numeric"
+          placeholder="970436"
+          disabled={props.isMutating}
+          inputRef={bankBinField.ref}
+          name={bankBinField.name}
+          onBlur={(event) => {
+            void bankBinField.onBlur(event);
+          }}
+          onChange={(event) => {
+            void bankBinField.onChange(event);
+            props.onClearBankLookup?.();
+          }}
+          error={form.formState.errors.bankBin?.message}
+          inputClassName="font-mono text-sm font-semibold"
+        />
 
         <div className="sm:col-span-2">
-          <label htmlFor="wd-bank-name" className="mb-1.5 block text-xs font-bold text-[#23272D]">
-            Tên ngân hàng <span className="text-[#C83E3B]">*</span>
-          </label>
-          <input
+          <TextField
             id="wd-bank-name"
-            type="text"
+            label="Tên ngân hàng"
+            required
             placeholder="Ví dụ: Ngân hàng TMCP Ngoại thương Việt Nam"
             disabled={props.isMutating}
-            {...form.register('bankName')}
-            className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 text-sm font-medium text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
+            inputRef={bankNameField.ref}
+            name={bankNameField.name}
+            onBlur={(event) => {
+              void bankNameField.onBlur(event);
+            }}
+            onChange={(event) => {
+              void bankNameField.onChange(event);
+            }}
+            error={form.formState.errors.bankName?.message}
+            inputClassName="text-sm font-medium"
           />
-          {form.formState.errors.bankName?.message && (
-            <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
-              {form.formState.errors.bankName.message}
-            </p>
-          )}
         </div>
       </div>
 
       <div>
-        <label
-          htmlFor="wd-account-number"
-          className="mb-1.5 block text-xs font-bold text-[#23272D]"
-        >
-          Số tài khoản nhận tiền <span className="text-[#C83E3B]">*</span>
-        </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="wd-account-number"
-            type="text"
-            inputMode="text"
-            autoComplete="off"
-            placeholder="Nhập chính xác số tài khoản (giữ nguyên số 0 đầu)"
-            disabled={props.isMutating}
-            {...accountNumberField}
-            onChange={(event) => {
-              void accountNumberField.onChange(event);
-              props.onClearBankLookup?.();
-            }}
-            className="h-11 min-w-0 flex-1 rounded-xl border border-[#ECE6DA] bg-white px-3.5 font-mono text-sm font-semibold tracking-wider text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
-          />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+          <div className="min-w-0 flex-1">
+            <TextField
+              id="wd-account-number"
+              label="Số tài khoản nhận tiền"
+              required
+              inputMode="text"
+              autoComplete="off"
+              placeholder="Nhập chính xác số tài khoản (giữ nguyên số 0 đầu)"
+              disabled={props.isMutating}
+              inputRef={accountNumberField.ref}
+              name={accountNumberField.name}
+              onBlur={(event) => {
+                void accountNumberField.onBlur(event);
+              }}
+              onChange={(event) => {
+                void accountNumberField.onChange(event);
+                props.onClearBankLookup?.();
+              }}
+              error={form.formState.errors.accountNumber?.message}
+              inputClassName="font-mono text-sm font-semibold tracking-wider"
+            />
+          </div>
           {props.onLookupBankAccount && (
             <Button
               type="button"
@@ -599,56 +635,43 @@ const BankAccountCreateForm = (props: {
               onClick={() => {
                 void handleLookupAccountHolder();
               }}
+              className="sm:mt-6.5"
             >
               Tra cứu
             </Button>
           )}
         </div>
-        {form.formState.errors.accountNumber?.message && (
-          <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
-            {form.formState.errors.accountNumber.message}
-          </p>
-        )}
         <BankLookupFeedback
           bankLookupResult={props.bankLookupResult}
           bankLookupError={props.bankLookupError}
         />
       </div>
 
-      <div>
-        <label
-          htmlFor="wd-account-holder"
-          className="mb-1.5 block text-xs font-bold text-[#23272D]"
-        >
-          Tên chủ tài khoản (in hoa không dấu) <span className="text-[#C83E3B]">*</span>
-        </label>
-        <input
-          id="wd-account-holder"
-          type="text"
-          autoComplete="name"
-          placeholder="NGUYEN VAN A"
-          disabled={props.isMutating}
-          {...accountNameField}
-          onBlur={(event) => {
-            void accountNameField.onBlur(event);
-            const normalized = normalizeBankAccountHolderName(event.currentTarget.value);
-            if (normalized.length > 0) {
-              form.setValue('accountName', normalized, { shouldValidate: true });
-            }
-          }}
-          className="h-11 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 text-sm font-bold text-[#23272D] uppercase placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
-        />
-        <p className="mt-1 text-xs font-medium text-[#7D828A]">
-          Hệ thống tự chuẩn hóa chữ in hoa không dấu khớp với tên đăng ký tại ngân hàng.
-        </p>
-        {form.formState.errors.accountName?.message && (
-          <p className="mt-1 text-xs font-semibold text-[#C83E3B]" role="alert">
-            {form.formState.errors.accountName.message}
-          </p>
-        )}
-      </div>
+      <TextField
+        id="wd-account-holder"
+        label="Tên chủ tài khoản (in hoa không dấu)"
+        required
+        autoComplete="name"
+        placeholder="NGUYEN VAN A"
+        disabled={props.isMutating}
+        inputRef={accountNameField.ref}
+        name={accountNameField.name}
+        onChange={(event) => {
+          void accountNameField.onChange(event);
+        }}
+        onBlur={(event) => {
+          void accountNameField.onBlur(event);
+          const normalized = normalizeBankAccountHolderName(event.currentTarget.value);
+          if (normalized.length > 0) {
+            form.setValue('accountName', normalized, { shouldValidate: true });
+          }
+        }}
+        helperText="Hệ thống tự chuẩn hóa chữ in hoa không dấu khớp với tên đăng ký tại ngân hàng."
+        error={form.formState.errors.accountName?.message}
+        inputClassName="text-sm font-semibold uppercase"
+      />
 
-      <div className="flex items-center justify-end gap-2.5 border-t border-[#F3EFE6] pt-3">
+      <div className="flex items-center justify-end gap-2.5 border-t border-gm-outline pt-3">
         <Button
           type="submit"
           variant="primary"
@@ -661,49 +684,6 @@ const BankAccountCreateForm = (props: {
         </Button>
       </div>
     </form>
-  );
-};
-
-/**
- * Renders the inline verification outcome banner (`VERIFIED` or `FAILED`) returned by
- * `POST /wallet/bank-accounts/:id/verify`.
- *
- * @param props - Verification response DTO and close callback.
- * @returns Success or error `InlineAlert` banner.
- */
-const BankVerificationFeedbackAlert = (props: {
-  result: VerifyBankAccountResponseDto;
-  onDismiss: () => void;
-}) => {
-  if (props.result.verified) {
-    return (
-      <Toast
-        isOpen
-        variant="success"
-        title="Đã xác minh tài khoản ngân hàng!"
-        message={`Tên chủ tài khoản ${props.result.maskedAccount} khớp với dữ liệu tra cứu từ ngân hàng.`}
-        onClose={props.onDismiss}
-      />
-    );
-  }
-
-  let failedMessage = props.result.verificationMessage;
-  if (props.result.verificationReasonCode === 'ACCOUNT_NAME_MISMATCH') {
-    failedMessage =
-      'Tên chủ tài khoản không khớp với thông tin tại ngân hàng. Vui lòng kiểm tra lại số tài khoản và họ tên in hoa không dấu.';
-  } else if (props.result.verificationReasonCode === 'BANK_ACCOUNT_NOT_FOUND') {
-    failedMessage =
-      'Không tìm thấy số tài khoản hợp lệ tại ngân hàng đã chọn. Vui lòng kiểm tra lại mã BIN và số tài khoản.';
-  }
-
-  return (
-    <Toast
-      isOpen
-      variant="error"
-      title="Xác minh tài khoản chưa khớp"
-      message={failedMessage}
-      onClose={props.onDismiss}
-    />
   );
 };
 
@@ -732,7 +712,7 @@ const BankAccountsListContent = (props: {
         {[1, 2].map((skeletonId) => (
           <div
             key={skeletonId}
-            className="h-24 animate-pulse rounded-3xl border border-[#ECE6DA] bg-[#F3EFE6]"
+            className="h-24 animate-pulse rounded-gm-card-lg border border-gm-outline bg-gm-surface-muted"
           />
         ))}
       </div>
@@ -779,7 +759,7 @@ const BankAccountsListContent = (props: {
  * Renders either the Beneficiary Bank Accounts list (`mode="list"`) or Add Bank form (`mode="form"`).
  *
  * @param props - Display mode, bank account items, quota counters, loading/error states, and callbacks.
- * @returns Beneficiary bank management view inside `CoinWithdrawalModal`.
+ * @returns Beneficiary bank management view inside `CoinWithdrawalModal` or `BankAccountsManagerModal`.
  */
 export const WithdrawalBankAccountsStep = (props: {
   mode: 'list' | 'form';
@@ -812,10 +792,58 @@ export const WithdrawalBankAccountsStep = (props: {
   onDismissError: () => void;
 }) => {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const onDismissErrorRef = useRef(props.onDismissError);
+
+  useEffect(() => {
+    onDismissErrorRef.current = props.onDismissError;
+  });
+
   const resolvedBanks =
     props.supportedBanks && props.supportedBanks.length > 0
       ? props.supportedBanks
       : POPULAR_VIETNAM_BANKS;
+
+  const listMutationErrorText = resolveListMutationErrorText({
+    mutationError: props.mutationError,
+    mutationErrorCode: props.mutationErrorCode,
+  });
+
+  useEffect(() => {
+    if (props.mode !== 'list' || !props.verifyResult) {
+      return;
+    }
+
+    if (props.verifyResult.verified) {
+      toast.success('Đã xác minh tài khoản ngân hàng', {
+        message: `Tên chủ tài khoản ${props.verifyResult.maskedAccount} khớp với dữ liệu tra cứu từ ngân hàng.`,
+      });
+    } else {
+      let failedMessage = props.verifyResult.verificationMessage;
+      if (props.verifyResult.verificationReasonCode === 'ACCOUNT_NAME_MISMATCH') {
+        failedMessage =
+          'Tên chủ tài khoản không khớp với thông tin tại ngân hàng. Vui lòng kiểm tra lại số tài khoản và họ tên in hoa không dấu.';
+      } else if (props.verifyResult.verificationReasonCode === 'BANK_ACCOUNT_NOT_FOUND') {
+        failedMessage =
+          'Không tìm thấy số tài khoản hợp lệ tại ngân hàng đã chọn. Vui lòng kiểm tra lại mã BIN và số tài khoản.';
+      }
+      toast.error('Xác minh tài khoản chưa khớp', {
+        message: failedMessage,
+      });
+    }
+
+    onDismissErrorRef.current();
+  }, [props.mode, props.verifyResult]);
+
+  useEffect(() => {
+    if (props.mode !== 'list' || !listMutationErrorText) {
+      return;
+    }
+
+    toast.error('Thông báo tài khoản ngân hàng', {
+      message: listMutationErrorText,
+    });
+    onDismissErrorRef.current();
+  }, [listMutationErrorText, props.mode]);
 
   if (props.mode === 'form') {
     return (
@@ -837,48 +865,22 @@ export const WithdrawalBankAccountsStep = (props: {
 
   const quotaReached = props.activeCount >= props.maxAllowed && props.maxAllowed > 0;
 
-  const resolveListMutationErrorText = (): string | null => {
-    if (!props.mutationError && !props.mutationErrorCode) {
-      return null;
-    }
-    if (props.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED') {
-      return 'Cổng tra cứu tài khoản ngân hàng chưa được cấu hình trên hệ thống. Vui lòng liên hệ quản trị viên để kích hoạt.';
-    }
-    if (props.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE') {
-      return 'Cổng xác minh ngân hàng hiện tạm dừng hoặc không khả dụng. Vui lòng thử lại sau.';
-    }
-    if (props.mutationErrorCode === 'BANK_ACCOUNT_DISABLED') {
-      return 'Tài khoản ngân hàng này đã ngừng sử dụng nên không thể xác minh.';
-    }
-    if (props.mutationErrorCode === 'BANK_ACCOUNT_HAS_ACTIVE_WITHDRAWAL') {
-      return 'Không thể xóa tài khoản ngân hàng đang có lệnh rút tiền chờ xử lý.';
-    }
-    return props.mutationError ?? 'Không thể lưu tài khoản ngân hàng thụ hưởng.';
-  };
-
-  const listMutationErrorText = resolveListMutationErrorText();
-
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-gm-tile border border-gm-outline bg-gm-canvas px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="primary">
             {`Đang hoạt động: ${props.activeCount}/${props.maxAllowed} tài khoản`}
           </Badge>
 
-          <button
-            type="button"
+          <Chip
+            isSelected={props.includeDisabled}
             onClick={() => {
               props.onToggleIncludeDisabled(!props.includeDisabled);
             }}
-            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-              props.includeDisabled
-                ? 'bg-[#23272D] text-white'
-                : 'border border-[#ECE6DA] bg-white text-[#7D828A] hover:bg-[#F3EFE6]'
-            }`}
           >
             Hiện tài khoản đã gỡ
-          </button>
+          </Chip>
         </div>
 
         <Button
@@ -893,35 +895,21 @@ export const WithdrawalBankAccountsStep = (props: {
       </div>
 
       {quotaReached && (
-        <p className="text-xs font-semibold text-[#7A5300]">
+        <p className="text-xs font-semibold text-gm-coin-ink">
           {`Đã đạt giới hạn tối đa ${props.maxAllowed} tài khoản đang hoạt động. Gỡ bớt một tài khoản cũ nếu muốn thêm mới.`}
         </p>
       )}
 
-      <Toast
-        isOpen={Boolean(props.listError)}
-        variant="error"
-        title="Không thể tải danh sách ngân hàng"
-        message={props.listError ?? ''}
-        actionLabel="Tải lại"
-        onActionClick={props.onRetryList}
-        onClose={props.onDismissError}
-      />
-
-      {props.verifyResult && (
-        <BankVerificationFeedbackAlert
-          result={props.verifyResult}
-          onDismiss={props.onDismissError}
+      {props.listError && (
+        <InlineAlert
+          variant="error"
+          title="Không thể tải danh sách ngân hàng"
+          message={props.listError}
+          actionLabel="Tải lại"
+          onActionClick={props.onRetryList}
+          onClose={props.onDismissError}
         />
       )}
-
-      <Toast
-        isOpen={Boolean(listMutationErrorText)}
-        variant="error"
-        title="Thông báo tài khoản ngân hàng"
-        message={listMutationErrorText ?? ''}
-        onClose={props.onDismissError}
-      />
 
       <BankAccountsListContent
         isLoading={props.isLoading}

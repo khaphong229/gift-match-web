@@ -99,7 +99,7 @@ export const NotificationCenterClient: FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#1C1F26] sm:text-4xl">
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl">
               Thông báo
             </h1>
             {unreadCount > 0 && (
@@ -107,7 +107,7 @@ export const NotificationCenterClient: FC = () => {
                 type="button"
                 onClick={handleMarkAllAsRead}
                 title="Đánh dấu tất cả thông báo là đã đọc"
-                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#DAD6CE] bg-white px-3 text-xs font-bold text-[#0B6B5D] shadow-2xs transition-colors hover:bg-[#E2F1EE]"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#D95D4C] shadow-2xs transition-colors hover:bg-[#FDE8E1]"
               >
                 <svg
                   width="14"
@@ -125,7 +125,7 @@ export const NotificationCenterClient: FC = () => {
               </button>
             )}
           </div>
-          <p className="mt-1 text-sm font-semibold text-[#5B6170]">
+          <p className="mt-1 text-sm font-semibold text-[#7D828A]">
             Theo dõi nhắc hẹn sự kiện, biến động ví xu và thông báo từ GiGi
           </p>
         </div>
@@ -151,7 +151,7 @@ export const NotificationCenterClient: FC = () => {
                 <span>{tab.label}</span>
                 <span
                   className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-black ${
-                    isActive ? 'bg-[#8FD3C7] text-[#0B6B5D]' : 'bg-[#EAE6DD] text-[#5B6170]'
+                    isActive ? 'bg-[#FDE8E1] text-[#D95D4C]' : 'bg-[#F3EFE6] text-[#7D828A]'
                   }`}
                 >
                   {count}
@@ -222,7 +222,7 @@ export const NotificationCenterClient: FC = () => {
             <h2 className="font-sans text-xl font-bold tracking-tight text-[#23272D]">
               {unreadCount === 0 ? 'Hết thông báo mới rồi!' : 'GiGi luôn đồng hành'}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed font-semibold text-[#5B6170]">
+            <p className="mt-2 text-sm leading-relaxed font-semibold text-[#7D828A]">
               {unreadCount === 0
                 ? 'Bạn đã đọc hết mọi thông báo! GiGi báo bạn hoàn toàn yên tâm, không bỏ lỡ ngày quan trọng nào.'
                 : 'GiGi tự động phân tích người nhận và gửi nhắc nhở kèm 3–5 món quà hợp gu trước 7, 3, 1 ngày.'}

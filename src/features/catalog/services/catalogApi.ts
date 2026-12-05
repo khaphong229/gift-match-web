@@ -31,6 +31,18 @@ import type {
   UpdateTagPayload,
   WishlistRecipientOption,
 } from '../types';
+import type {
+  BackendAffiliateStatsResponse,
+  BackendCatalogProductItem,
+  BackendDiscoveryCollection,
+  BackendDiscoveryHomeResponse,
+} from '../utils/catalogHelpers';
+import {
+  normalizeAffiliateStats,
+  normalizeCatalogProduct,
+  normalizeDiscoveryCollection,
+  normalizeDiscoveryHome,
+} from '../utils/catalogHelpers';
 
 type BackendWishlistListResponse = {
   userId?: number;
@@ -91,8 +103,12 @@ export const catalogApi = {
    */
   async listProducts(params?: CatalogFilterParams): Promise<CatalogProductItem[]> {
     const query = buildProductListQuery(params);
-    const response = await axiosClient.get<CatalogProductItem[]>('/products', { params: query });
-    return Array.isArray(response.data) ? response.data : [];
+    const response = await axiosClient.get<BackendCatalogProductItem[]>('/products', {
+      params: query,
+    });
+    return Array.isArray(response.data)
+      ? response.data.map((item) => normalizeCatalogProduct(item))
+      : [];
   },
 
   /**
@@ -102,8 +118,8 @@ export const catalogApi = {
    * @returns Thông tin chi tiết sản phẩm.
    */
   async getProductById(id: number): Promise<CatalogProductItem> {
-    const response = await axiosClient.get<CatalogProductItem>(`/products/${id}`);
-    return response.data;
+    const response = await axiosClient.get<BackendCatalogProductItem>(`/products/${id}`);
+    return normalizeCatalogProduct(response.data);
   },
 
   /**
@@ -150,8 +166,8 @@ export const catalogApi = {
    * @returns 5 phân khu Discovery Home từ SVC-2.
    */
   async getDiscoveryHome(): Promise<DiscoveryHomeResponse> {
-    const response = await axiosClient.get<DiscoveryHomeResponse>('/discovery/home');
-    return response.data;
+    const response = await axiosClient.get<BackendDiscoveryHomeResponse>('/discovery/home');
+    return normalizeDiscoveryHome(response.data);
   },
 
   /**
@@ -266,10 +282,12 @@ export const catalogApi = {
     if (typeof params?.limit === 'number' && params.limit > 0) {
       query.limit = params.limit;
     }
-    const response = await axiosClient.get<CatalogProductItem[]>('/admin/products', {
+    const response = await axiosClient.get<BackendCatalogProductItem[]>('/admin/products', {
       params: query,
     });
-    return Array.isArray(response.data) ? response.data : [];
+    return Array.isArray(response.data)
+      ? response.data.map((item) => normalizeCatalogProduct(item))
+      : [];
   },
 
   /**
@@ -279,8 +297,8 @@ export const catalogApi = {
    * @returns Sản phẩm vừa tạo.
    */
   async createProduct(payload: CreateProductPayload): Promise<CatalogProductItem> {
-    const response = await axiosClient.post<CatalogProductItem>('/admin/products', payload);
-    return response.data;
+    const response = await axiosClient.post<BackendCatalogProductItem>('/admin/products', payload);
+    return normalizeCatalogProduct(response.data);
   },
 
   /**
@@ -291,8 +309,11 @@ export const catalogApi = {
    * @returns Sản phẩm sau cập nhật.
    */
   async updateProduct(id: number, payload: UpdateProductPayload): Promise<CatalogProductItem> {
-    const response = await axiosClient.patch<CatalogProductItem>(`/admin/products/${id}`, payload);
-    return response.data;
+    const response = await axiosClient.patch<BackendCatalogProductItem>(
+      `/admin/products/${id}`,
+      payload,
+    );
+    return normalizeCatalogProduct(response.data);
   },
 
   /**
@@ -303,10 +324,11 @@ export const catalogApi = {
    * @returns Sản phẩm sau khi đổi trạng thái.
    */
   async updateProductStatus(id: number, status: ProductStatus): Promise<CatalogProductItem> {
-    const response = await axiosClient.patch<CatalogProductItem>(`/admin/products/${id}/status`, {
-      status,
-    });
-    return response.data;
+    const response = await axiosClient.patch<BackendCatalogProductItem>(
+      `/admin/products/${id}/status`,
+      { status },
+    );
+    return normalizeCatalogProduct(response.data);
   },
 
   /**
@@ -337,11 +359,10 @@ export const catalogApi = {
     csvContent: string;
     dryRun?: boolean;
   }): Promise<CsvImportResponse> {
-    const response = await axiosClient.post<CsvImportResponse>(
-      '/admin/products/import-csv',
-      payload,
-    );
-    return response.data;
+    const response = await axiosClient.post<
+      Omit<CsvImportResponse, 'items'> & Partial<Pick<CsvImportResponse, 'items'>>
+    >('/admin/products/import-csv', payload);
+    return { ...response.data, items: response.data.items ?? [] };
   },
 
   /**
@@ -437,10 +458,12 @@ export const catalogApi = {
    * @returns Danh sách Discovery Collection.
    */
   async listAdminCollections(): Promise<DiscoveryCollectionSummary[]> {
-    const response = await axiosClient.get<DiscoveryCollectionSummary[]>(
+    const response = await axiosClient.get<BackendDiscoveryCollection[]>(
       '/admin/discovery/collections',
     );
-    return Array.isArray(response.data) ? response.data : [];
+    return Array.isArray(response.data)
+      ? response.data.map((col) => normalizeDiscoveryCollection(col))
+      : [];
   },
 
   /**
@@ -450,11 +473,11 @@ export const catalogApi = {
    * @returns Bộ sưu tập vừa tạo.
    */
   async createCollection(payload: CreateCollectionPayload): Promise<DiscoveryCollectionSummary> {
-    const response = await axiosClient.post<DiscoveryCollectionSummary>(
+    const response = await axiosClient.post<BackendDiscoveryCollection>(
       '/admin/discovery/collections',
       payload,
     );
-    return response.data;
+    return normalizeDiscoveryCollection(response.data);
   },
 
   /**
@@ -468,11 +491,11 @@ export const catalogApi = {
     id: number,
     payload: UpdateCollectionPayload,
   ): Promise<DiscoveryCollectionSummary> {
-    const response = await axiosClient.patch<DiscoveryCollectionSummary>(
+    const response = await axiosClient.patch<BackendDiscoveryCollection>(
       `/admin/discovery/collections/${id}`,
       payload,
     );
-    return response.data;
+    return normalizeDiscoveryCollection(response.data);
   },
 
   /**
@@ -490,10 +513,10 @@ export const catalogApi = {
    * @returns Thống kê theo sàn, màn hình nguồn và top sản phẩm.
    */
   async getAffiliateStats(): Promise<AffiliateStatsResponse> {
-    const response = await axiosClient.get<AffiliateStatsResponse>(
+    const response = await axiosClient.get<BackendAffiliateStatsResponse>(
       '/admin/catalog/affiliate-stats',
     );
-    return response.data;
+    return normalizeAffiliateStats(response.data);
   },
 
   /**

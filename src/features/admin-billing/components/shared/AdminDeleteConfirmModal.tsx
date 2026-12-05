@@ -2,22 +2,20 @@
 
 /**
  * Hộp thoại xác nhận xóa dùng chung bắt buộc (`AdminDeleteConfirmModal`) cho toàn bộ phân hệ
- * Admin Billing & Gift Coin (`M09` & `M10`):
- * - Chặn tuyệt đối việc gọi thẳng `DELETE` API hay xóa dòng/xóa trắng danh sách nháp ngay khi bấm nút Xóa.
- * - Hiển thị rõ tên + mã định danh bản ghi và giải thích cơ chế `HARD_DELETED` vs `SOFT_DELETED` / `ARCHIVED`.
+ * Admin Billing & Gift Coin (`M09` & `M10`), bọc trực tiếp trên `AdminConfirmDialog` của `@/components/admin`.
  */
 
 import { useState } from 'react';
-import { AppIcon } from '@/components/icons';
-import { Badge, Button, InlineAlert, Modal, Toast } from '@/components/ui';
+import { ADMIN_INPUT_CLASS, AdminConfirmDialog, AdminFormField } from '@/components/admin';
+import { Badge, InlineAlert } from '@/components/ui';
 import {
   cancelAdminDeleteConfirm,
   clearAdminDeleteError,
   confirmAdminDelete,
 } from '@/features/admin-billing/slices/adminBillingSlice';
 import type { AdminDeleteConfirmTarget } from '@/features/admin-billing/types/adminCommon.types';
+import { useAdminBillingLabels } from '@/features/admin-billing/utils/useAdminBillingLabels';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
-import { useAdminBillingLabels } from '../../utils/useAdminBillingLabels';
 
 /**
  * Checks whether a deletion target is a local bulk-draft operation rather than an API `DELETE`.
@@ -41,9 +39,9 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'BANK') {
     return (
-      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
+      <div className="rounded-gm-tile border border-gm-primary-soft bg-gm-primary-soft/55 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#23272D]">
+          <span className="text-sm font-semibold text-gm-ink">
             {props.target.bankCode} — {props.target.bankName}
           </span>
           <Badge variant="error">BIN: {props.target.bankBin}</Badge>
@@ -54,12 +52,12 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'REWARD_VIDEO') {
     return (
-      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
+      <div className="rounded-gm-tile border border-gm-primary-soft bg-gm-primary-soft/55 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#23272D]">{props.target.title}</span>
+          <span className="text-sm font-semibold text-gm-ink">{props.target.title}</span>
           <Badge variant="neutral">#{props.target.videoId}</Badge>
         </div>
-        <p className="mt-1.5 text-xs font-semibold text-[#7D828A]">
+        <p className="mt-1.5 text-xs font-medium text-gm-ink-muted">
           {`Thời lượng: ${props.target.durationSeconds}s · Trạng thái hiện tại: ${labels.formatVideoStatus(props.target.status)}`}
         </p>
       </div>
@@ -68,9 +66,9 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'LUCKY_SPIN_REWARD') {
     return (
-      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
+      <div className="rounded-gm-tile border border-gm-primary-soft bg-gm-primary-soft/55 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#23272D]">{props.target.name}</span>
+          <span className="text-sm font-semibold text-gm-ink">{props.target.name}</span>
           <Badge variant="warning">
             {labels.formatSpinRewardType(props.target.rewardType)} ·{' '}
             {props.target.normalizedProbabilityPct}%
@@ -82,14 +80,14 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'VOUCHER') {
     return (
-      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
+      <div className="rounded-gm-tile border border-gm-primary-soft bg-gm-primary-soft/55 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-extrabold text-[#23272D]">
+          <span className="text-sm font-semibold text-gm-ink">
             {props.target.codePrefix} — {props.target.title}
           </span>
           <Badge variant="neutral">#{props.target.id}</Badge>
         </div>
-        <p className="mt-1.5 text-xs font-semibold text-[#7D828A]">
+        <p className="mt-1.5 text-xs font-medium text-gm-ink-muted">
           {`Đã phát hành: ${props.target.issuedCount} · Tồn khả dụng: ${props.target.availableQuantity}`}
         </p>
       </div>
@@ -98,16 +96,16 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
 
   if (props.target.kind === 'BULK_BANK_ROW') {
     return (
-      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
-        <p className="text-sm font-extrabold text-[#23272D]">{props.target.label}</p>
+      <div className="rounded-gm-tile border border-gm-primary-soft bg-gm-primary-soft/55 p-3.5">
+        <p className="text-sm font-semibold text-gm-ink">{props.target.label}</p>
       </div>
     );
   }
 
   if (props.target.kind === 'BULK_BANK_CLEAR') {
     return (
-      <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
-        <p className="text-sm font-extrabold text-[#23272D]">
+      <div className="rounded-gm-tile border border-gm-primary-soft bg-gm-primary-soft/55 p-3.5">
+        <p className="text-sm font-semibold text-gm-ink">
           {`Xóa trắng toàn bộ ${props.target.rowCount} dòng ngân hàng nháp đang nhập`}
         </p>
       </div>
@@ -115,8 +113,8 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
   }
 
   return (
-    <div className="rounded-2xl border border-[#FDE8E1] bg-[#FDE8E1]/55 p-4">
-      <p className="text-sm font-extrabold text-[#23272D]">
+    <div className="rounded-gm-tile border border-gm-primary-soft bg-gm-primary-soft/55 p-3.5">
+      <p className="text-sm font-semibold text-gm-ink">
         {`Xóa trắng toàn bộ ${props.target.codeCount} mã ưu đãi nháp trong ô nhập liệu`}
       </p>
     </div>
@@ -127,7 +125,7 @@ const DeleteTargetSummaryBox = (props: { target: AdminDeleteConfirmTarget }) => 
  * Renders the mandatory confirmation dialog gating every Admin delete or bulk-draft clear action.
  *
  * @param props - Optional handler executed when confirming local draft row/list removal.
- * @returns Controlled `Modal` connected to `state.adminBilling.deleteConfirmModal`.
+ * @returns Controlled `AdminConfirmDialog` connected to `state.adminBilling.deleteConfirmModal`.
  */
 export const AdminDeleteConfirmModal = (props: {
   onConfirmLocalDraft?: (target: AdminDeleteConfirmTarget) => void;
@@ -178,39 +176,26 @@ export const AdminDeleteConfirmModal = (props: {
   };
 
   return (
-    <Modal
+    <AdminConfirmDialog
       isOpen
       size="md"
-      closeOnBackdrop={!isDeleting}
-      onClose={handleClose}
+      tone="danger"
+      icon="trash"
       title={localDraft ? 'Xác nhận xóa dữ liệu nháp' : 'Xác nhận xóa bản ghi'}
       subtitle={
         localDraft
           ? 'Kiểm tra kỹ mục nháp bên dưới trước khi loại bỏ khỏi danh sách chuẩn bị nhập.'
           : 'Kiểm tra tên định danh bản ghi và nhập lý do kiểm toán trước khi xác nhận xóa.'
       }
-      footer={
-        <div className="flex flex-wrap items-center justify-end gap-2.5">
-          <Button variant="outline" size="sm" disabled={isDeleting} onClick={handleClose}>
-            Hủy
-          </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={isDeleting}
-            isLoading={isDeleting}
-            loadingText="Đang xóa..."
-            leftIcon={<AppIcon name="trash" size={15} />}
-            onClick={() => {
-              void handleConfirm();
-            }}
-          >
-            {usePermanentDelete ? 'Xóa vĩnh viễn' : 'Xác nhận xóa'}
-          </Button>
-        </div>
-      }
+      cancelLabel="Hủy"
+      confirmLabel={usePermanentDelete ? 'Xóa vĩnh viễn' : 'Xác nhận xóa'}
+      isSubmitting={isDeleting}
+      onCancel={handleClose}
+      onConfirm={() => {
+        void handleConfirm();
+      }}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3.5">
         <DeleteTargetSummaryBox target={target} />
 
         {!localDraft && (
@@ -230,7 +215,7 @@ export const AdminDeleteConfirmModal = (props: {
         )}
 
         {supportsPermanentVoucherDelete && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-[#FDE8E1] bg-[#FEF2F2] px-3.5 py-3 text-xs text-[#23272D]">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-gm-tile border border-gm-primary-soft bg-gm-error-soft px-3.5 py-3 text-xs text-gm-ink">
             <input
               type="checkbox"
               disabled={isDeleting}
@@ -238,33 +223,31 @@ export const AdminDeleteConfirmModal = (props: {
               onChange={(event) => {
                 setPermanentVoucherDelete(event.target.checked);
               }}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[#C83E3B]"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-gm-error"
             />
-            <span className="font-bold text-[#C83E3B]">
+            <span className="font-semibold text-gm-error">
               Xóa vĩnh viễn voucher này khỏi hệ thống (xóa luôn kho mã và lịch sử đã phát hành/sử
               dụng)
             </span>
           </label>
         )}
 
-        <Toast
-          isOpen={Boolean(modalState.error)}
-          variant="error"
-          title="Không thể xóa bản ghi"
-          message={modalState.error ?? ''}
-          onClose={() => {
-            dispatch(clearAdminDeleteError());
-          }}
-        />
+        {modalState.error && (
+          <InlineAlert
+            variant="error"
+            title="Không thể xóa bản ghi"
+            message={modalState.error}
+            onClose={() => {
+              dispatch(clearAdminDeleteError());
+            }}
+          />
+        )}
 
         {!localDraft && (
-          <div>
-            <label
-              htmlFor="admin-delete-reason"
-              className="mb-1.5 block text-xs font-bold text-[#23272D]"
-            >
-              Lý do xóa phục vụ nhật ký kiểm toán (không bắt buộc)
-            </label>
+          <AdminFormField
+            id="admin-delete-reason"
+            label="Lý do xóa phục vụ nhật ký kiểm toán (không bắt buộc)"
+          >
             <input
               id="admin-delete-reason"
               type="text"
@@ -274,11 +257,11 @@ export const AdminDeleteConfirmModal = (props: {
                 setReason(event.target.value);
               }}
               placeholder="Nhập lý do xóa..."
-              className="h-10.5 w-full rounded-xl border border-[#ECE6DA] bg-white px-3.5 text-sm font-medium text-[#23272D] placeholder-[#7D828A] outline-none focus:border-[#EF6B5B]"
+              className={ADMIN_INPUT_CLASS}
             />
-          </div>
+          </AdminFormField>
         )}
       </div>
-    </Modal>
+    </AdminConfirmDialog>
   );
 };

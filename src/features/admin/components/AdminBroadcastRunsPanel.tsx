@@ -30,23 +30,23 @@ const DELIVERY_CHANNELS: { id: BroadcastDeliveryChannel; label: string }[] = [
 ];
 
 const RUN_STATUS_BADGE: Record<BroadcastRunStatus, { label: string; className: string }> = {
-  IN_PROGRESS: { label: 'Đang chạy', className: 'bg-[#E2F3EE] text-[#0D7A5F]' },
-  UPCOMING: { label: 'Sắp tới', className: 'bg-[#EFF6FF] text-[#1D4ED8]' },
-  COMPLETED: { label: 'Đã xong', className: 'bg-[#F4F4F5] text-[#3F3F46]' },
+  IN_PROGRESS: { label: 'Đang chạy', className: 'bg-[#ECFDF5] text-[#15803D]' },
+  UPCOMING: { label: 'Sắp tới', className: 'bg-[#F3EFE6] text-[#4B5058]' },
+  COMPLETED: { label: 'Đã xong', className: 'bg-[#F3EFE6] text-[#23272D]' },
 };
 
 const CELL_STATUS_CLASS: Record<BroadcastRecipientChannelCell['status'], string> = {
-  SENT: 'bg-[#E2F3EE] text-[#0D7A5F]',
-  SENT_WITH_FALLBACK: 'bg-[#FEF7E6] text-[#A46700]',
-  FAILED: 'bg-[#FDEEEB] text-[#D9381E]',
-  PENDING: 'bg-[#EFF6FF] text-[#1D4ED8]',
+  SENT: 'bg-[#ECFDF5] text-[#15803D]',
+  SENT_WITH_FALLBACK: 'bg-[#FDF3D8] text-[#7A5300]',
+  FAILED: 'bg-[#FEF2F2] text-[#C83E3B]',
+  PENDING: 'bg-[#F3EFE6] text-[#4B5058]',
 };
 
 const CELL_STATUS_LABEL: Record<BroadcastRecipientChannelCell['status'], string> = {
-  SENT: 'SENT',
-  SENT_WITH_FALLBACK: 'FALLBACK',
-  FAILED: 'FAILED',
-  PENDING: 'PENDING',
+  SENT: 'Đã gửi',
+  SENT_WITH_FALLBACK: 'Dự phòng',
+  FAILED: 'Thất bại',
+  PENDING: 'Chờ gửi',
 };
 
 const RECIPIENTS_PAGE_SIZE = 20;
@@ -76,37 +76,37 @@ const formatDateTime = (iso: string | null): string => {
 
 const getDayChipClass = (day: BroadcastRunItem['days'][number]): string => {
   if (day.isToday) {
-    return 'border-[#0D7A5F] bg-[#0D7A5F] text-white';
+    return 'border-[#EF6B5B] bg-[#EF6B5B] text-white';
   }
   if (day.isPast) {
-    return 'border-[#C8EADE] bg-[#E8F5F1] text-[#0D7A5F]';
+    return 'border-[#ECE6DA] bg-[#FDE8E1] text-[#EF6B5B]';
   }
-  return 'border-dashed border-[#D5D0C5] bg-white text-[#71717A]';
+  return 'border-dashed border-[#ECE6DA] bg-white text-[#7D828A]';
 };
 
 const BroadcastSummaryStrip: React.FC<{ summary: BroadcastSummary }> = (props) => (
   <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-    <div className="rounded-2xl border border-[#E8E4DC] bg-white p-5 shadow-xs">
-      <div className="text-xs font-medium text-[#71717A]">Tổng người dùng</div>
-      <div className="mt-1 text-3xl font-extrabold text-[#1C1F26]">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-xs">
+      <div className="text-xs font-medium text-[#7D828A]">Tổng người dùng</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#23272D]">
         {formatCount(props.summary.totalUsers)}
       </div>
     </div>
-    <div className="rounded-2xl border border-[#C8EADE] bg-[#E8F5F1] p-5">
-      <div className="text-xs font-medium text-[#52786B]">Bật nhắc điểm danh</div>
-      <div className="mt-1 text-3xl font-extrabold text-[#0D7A5F]">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FDE8E1] p-5">
+      <div className="text-xs font-medium text-[#7D828A]">Bật nhắc điểm danh</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#EF6B5B]">
         {formatCount(props.summary.checkinEnabledUsers)}
       </div>
     </div>
-    <div className="rounded-2xl border border-[#FBE5B5] bg-[#FEF7E6] p-5">
-      <div className="text-xs font-medium text-[#8B6B23]">Bật nhắc ngày lễ</div>
-      <div className="mt-1 text-3xl font-extrabold text-[#A46700]">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FDF3D8] p-5">
+      <div className="text-xs font-medium text-[#7A5300]">Bật nhắc ngày lễ</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#7A5300]">
         {formatCount(props.summary.holidayEnabledUsers)}
       </div>
     </div>
-    <div className="rounded-2xl border border-[#BFDBFE] bg-[#EFF6FF] p-5">
-      <div className="text-xs font-medium text-[#1E40AF]">Đợt đang chạy / sắp tới</div>
-      <div className="mt-1 text-3xl font-extrabold text-[#1D4ED8]">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-[#F3EFE6] p-5">
+      <div className="text-xs font-medium text-[#7D828A]">Đợt đang chạy / sắp tới</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#4B5058]">
         {props.summary.inProgressRuns} / {props.summary.upcomingRuns}
       </div>
     </div>
@@ -128,14 +128,14 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
       : 0;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#E8E4DC] bg-white p-5 shadow-xs">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-xs">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[11px] font-bold tracking-wider text-[#0D7A5F] uppercase">
+          <div className="text-[11px] font-bold tracking-wider text-[#EF6B5B] uppercase">
             {props.run.campaign === 'DAILY_CHECKIN' ? 'Nhắc điểm danh' : 'Ngày lễ'}
           </div>
-          <h3 className="text-sm font-bold text-[#1C1F26]">{props.run.title}</h3>
-          <p className="mt-0.5 text-[11px] text-[#71717A]">{props.run.scheduleText}</p>
+          <h3 className="text-sm font-bold text-[#23272D]">{props.run.title}</h3>
+          <p className="mt-0.5 text-[11px] text-[#7D828A]">{props.run.scheduleText}</p>
         </div>
         <span
           className={`shrink-0 rounded-md px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`}
@@ -146,12 +146,12 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
 
       <div className="grid grid-cols-2 gap-2 text-[11px]">
         <div>
-          <span className="text-[#71717A]">Lần gửi tiếp theo: </span>
-          <span className="font-semibold text-[#2563EB]">{props.run.nextSendAtText ?? '—'}</span>
+          <span className="text-[#7D828A]">Lần gửi tiếp theo: </span>
+          <span className="font-semibold text-[#D95D4C]">{props.run.nextSendAtText ?? '—'}</span>
         </div>
         <div>
-          <span className="text-[#71717A]">Gửi gần nhất: </span>
-          <span className="font-semibold text-[#1C1F26]">
+          <span className="text-[#7D828A]">Gửi gần nhất: </span>
+          <span className="font-semibold text-[#23272D]">
             {formatDateTime(props.run.lastSentAt)}
           </span>
         </div>
@@ -159,22 +159,22 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
 
       <div>
         <div className="flex items-center justify-between text-[11px]">
-          <span className="font-semibold text-[#1C1F26]">
+          <span className="font-semibold text-[#23272D]">
             Đã nhận: {formatCount(props.run.reachedUsers)} / {formatCount(props.run.targetUsers)}{' '}
             người ({percent}%)
           </span>
           <span
             className={
-              props.run.failedUsers > 0 ? 'font-bold text-[#D9381E]' : 'font-medium text-[#71717A]'
+              props.run.failedUsers > 0 ? 'font-bold text-[#C83E3B]' : 'font-medium text-[#7D828A]'
             }
           >
             {formatCount(props.run.failedUsers)} người lỗi
           </span>
         </div>
-        <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#F0ECE1]">
-          <div className="h-full rounded-full bg-[#0D7A5F]" style={{ width: `${percent}%` }} />
+        <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#ECE6DA]">
+          <div className="h-full rounded-full bg-[#EF6B5B]" style={{ width: `${percent}%` }} />
         </div>
-        <div className="mt-1 text-[10px] text-[#71717A]">
+        <div className="mt-1 text-[10px] text-[#7D828A]">
           {formatCount(props.run.totalDeliveries)} lượt gửi · {props.run.recipientHint}
         </div>
       </div>
@@ -187,19 +187,19 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
             failed: 0,
           };
           return (
-            <div key={ch.id} className="rounded-xl bg-[#FAF9F5] px-2.5 py-2 text-[11px]">
-              <div className="font-bold text-[#1C1F26]">{ch.label}</div>
+            <div key={ch.id} className="rounded-xl bg-[#FCF9F2] px-2.5 py-2 text-[11px]">
+              <div className="font-bold text-[#23272D]">{ch.label}</div>
               <div className="mt-0.5 flex flex-wrap gap-x-1.5">
-                <span className="font-semibold text-[#0D7A5F]" title="Gửi thành công">
+                <span className="font-semibold text-[#EF6B5B]" title="Gửi thành công">
                   {formatCount(stats.sent)}
                 </span>
-                <span className="text-[#A1A1AA]">·</span>
-                <span className="font-semibold text-[#A46700]" title="Gửi kèm fallback">
+                <span className="text-[#7D828A]">·</span>
+                <span className="font-semibold text-[#7A5300]" title="Gửi kèm fallback">
                   {formatCount(stats.fallback)}
                 </span>
-                <span className="text-[#A1A1AA]">·</span>
+                <span className="text-[#7D828A]">·</span>
                 <span
-                  className={`font-semibold ${stats.failed > 0 ? 'text-[#D9381E]' : 'text-[#71717A]'}`}
+                  className={`font-semibold ${stats.failed > 0 ? 'text-[#C83E3B]' : 'text-[#7D828A]'}`}
                   title="Lỗi gửi"
                 >
                   {formatCount(stats.failed)}
@@ -214,7 +214,7 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
         <div className="flex flex-wrap items-center gap-1.5">
           {props.run.days.map((day, idx) => (
             <React.Fragment key={day.date}>
-              {idx > 0 && <span className="text-[10px] text-[#A1A1AA]">→</span>}
+              {idx > 0 && <span className="text-[10px] text-[#7D828A]">→</span>}
               <div
                 className={`rounded-lg border px-2 py-1 text-center text-[10px] leading-tight ${getDayChipClass(day)}`}
                 title={formatFullDate(day.date)}
@@ -230,29 +230,29 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
       )}
 
       {props.run.giftIdeas && (
-        <p className="text-[11px] text-[#52786B]">🎁 Gợi ý quà: {props.run.giftIdeas}</p>
+        <p className="text-[11px] text-[#7D828A]">Gợi ý quà: {props.run.giftIdeas}</p>
       )}
 
       {props.run.customScheduleUsers > 0 && (
-        <p className="text-[11px] text-[#8B6B23]">
+        <p className="text-[11px] text-[#7A5300]">
           ⓘ {formatCount(props.run.customScheduleUsers)} người dùng đổi giờ riêng
         </p>
       )}
 
-      <div className="mt-auto flex items-center justify-end gap-2 border-t border-[#F0ECE1] pt-3">
+      <div className="mt-auto flex items-center justify-end gap-2 border-t border-[#ECE6DA] pt-3">
         <ConfirmDeleteButton
           isDeleting={props.isDeleting}
           confirmText="Xóa nhật ký cả đợt? Không gửi lại thông báo."
           ariaLabel="Xóa nhật ký của đợt gửi này"
           onConfirm={props.onDelete}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#F8D0C8] text-[#D9381E] transition-colors hover:bg-[#FDEEEB]"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#C83E3B] text-[#C83E3B] transition-colors hover:bg-[#FEF2F2]"
         >
           <TrashIcon size={14} />
         </ConfirmDeleteButton>
         <button
           type="button"
           onClick={props.onViewRecipients}
-          className="rounded-full bg-[#0D7A5F] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0b654e]"
+          className="rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
         >
           Xem người nhận
         </button>
@@ -269,7 +269,7 @@ type RecipientChannelCellProps = {
 
 const RecipientChannelCell: React.FC<RecipientChannelCellProps> = (props) => {
   if (!props.cell) {
-    return <span className="text-[#A1A1AA]">—</span>;
+    return <span className="text-[#7D828A]">—</span>;
   }
   const { cell } = props;
   return (
@@ -287,7 +287,7 @@ const RecipientChannelCell: React.FC<RecipientChannelCellProps> = (props) => {
             props.onResend(cell.logId);
           }}
           disabled={props.isResending}
-          className="text-[10px] font-semibold text-[#0D7A5F] hover:underline disabled:opacity-50"
+          className="text-[10px] font-semibold text-[#EF6B5B] hover:underline disabled:opacity-50"
         >
           {props.isResending ? 'Đang gửi...' : 'Gửi lại'}
         </button>
@@ -304,9 +304,9 @@ type RecipientsTableProps = {
 };
 
 const RecipientsTable: React.FC<RecipientsTableProps> = (props) => (
-  <div className="overflow-x-auto rounded-xl border border-[#E8E4DC]">
+  <div className="overflow-x-auto rounded-xl border border-[#ECE6DA]">
     <table className="w-full text-left text-[11px]">
-      <thead className="bg-[#FAF9F5] text-[10px] font-bold tracking-wider text-[#71717A] uppercase">
+      <thead className="bg-[#FCF9F2] text-[10px] font-bold tracking-wider text-[#7D828A] uppercase">
         <tr>
           <th className="px-3 py-2">Người dùng</th>
           <th className="px-3 py-2">Mốc</th>
@@ -320,12 +320,12 @@ const RecipientsTable: React.FC<RecipientsTableProps> = (props) => (
       </thead>
       <tbody className="divide-y divide-[#F3EFE6] bg-white">
         {props.items.map((item) => (
-          <tr key={item.key} className="hover:bg-[#FAF9F5]">
+          <tr key={item.key} className="hover:bg-[#FCF9F2]">
             <td className="px-3 py-2 whitespace-nowrap">
-              <div className="font-medium text-[#1C1F26]">{item.targetEmail ?? '—'}</div>
-              <div className="text-[10px] text-[#71717A]">#{item.userId}</div>
+              <div className="font-medium text-[#23272D]">{item.targetEmail ?? '—'}</div>
+              <div className="text-[10px] text-[#7D828A]">#{item.userId}</div>
             </td>
-            <td className="px-3 py-2 whitespace-nowrap text-[#374151]">
+            <td className="px-3 py-2 whitespace-nowrap text-[#4B5058]">
               {props.run.campaign === 'DAILY_CHECKIN'
                 ? formatFullDate(props.run.occurrenceDate)
                 : formatDayLabel(item.daysBefore)}
@@ -344,7 +344,7 @@ const RecipientsTable: React.FC<RecipientsTableProps> = (props) => (
                 </td>
               );
             })}
-            <td className="px-3 py-2 whitespace-nowrap text-[#374151]">
+            <td className="px-3 py-2 whitespace-nowrap text-[#4B5058]">
               {formatDateTime(item.sentAt)}
             </td>
           </tr>
@@ -445,7 +445,7 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
   };
 
   const selectClass =
-    'h-8 rounded-full border border-[#DCD7CD] bg-white px-3 text-[11px] text-[#1C1F26] focus:border-[#0D7A5F] focus:outline-hidden';
+    'h-8 rounded-full border border-[#ECE6DA] bg-white px-3 text-[11px] text-[#23272D] focus:border-[#EF6B5B] focus:outline-hidden';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -456,19 +456,19 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
         className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-xs"
       />
 
-      <div className="relative z-10 flex max-h-[90vh] w-full max-w-5xl flex-col rounded-2xl border border-[#E8E4DC] bg-white p-6 text-[#1C1F26] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#F0ECE1] pb-3">
+      <div className="relative z-10 flex max-h-[90vh] w-full max-w-5xl flex-col rounded-2xl border border-[#ECE6DA] bg-white p-6 text-[#23272D] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
           <div>
-            <span className="text-xs font-bold tracking-wider text-[#0D7A5F] uppercase">
+            <span className="text-xs font-bold tracking-wider text-[#EF6B5B] uppercase">
               Người nhận · {formatCount(props.run.reachedUsers)}/
               {formatCount(props.run.targetUsers)} người
             </span>
-            <h3 className="text-base font-bold text-[#1C1F26]">{props.run.title}</h3>
+            <h3 className="text-base font-bold text-[#23272D]">{props.run.title}</h3>
           </div>
           <button
             type="button"
             onClick={props.onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[#71717A] hover:bg-[#F9F8F5] hover:text-[#1C1F26]"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D]"
           >
             <CloseIcon size={16} />
           </button>
@@ -483,7 +483,7 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
               setSearch(searchDraft);
             }}
           >
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#9CA3AF]">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#7D828A]">
               <SearchIcon size={13} />
             </div>
             <input
@@ -493,7 +493,7 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
                 setSearchDraft(e.target.value);
               }}
               placeholder="Tìm email hoặc userId (Enter)"
-              className="h-8 w-full rounded-full border border-[#DCD7CD] bg-white pr-3 pl-8 text-[11px] text-[#1C1F26] placeholder-[#9CA3AF] focus:border-[#0D7A5F] focus:outline-hidden"
+              className="h-8 w-full rounded-full border border-[#ECE6DA] bg-white pr-3 pl-8 text-[11px] text-[#23272D] placeholder-[#7D828A] focus:border-[#EF6B5B] focus:outline-hidden"
             />
           </form>
 
@@ -515,9 +515,9 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
             className={selectClass}
           >
             <option value="ALL">Mọi trạng thái</option>
-            <option value="SENT">SENT</option>
-            <option value="SENT_WITH_FALLBACK">SENT_WITH_FALLBACK</option>
-            <option value="FAILED">FAILED</option>
+            <option value="SENT">Đã gửi</option>
+            <option value="SENT_WITH_FALLBACK">Gửi dự phòng</option>
+            <option value="FAILED">Thất bại</option>
           </select>
 
           <select
@@ -565,8 +565,8 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
             }}
             className={`rounded-full px-3.5 py-1.5 text-[11px] transition-colors ${
               status === 'FAILED'
-                ? 'border border-[#F8D0C8] bg-[#FDEEEB] font-bold text-[#D9381E]'
-                : 'border border-[#E5E0D8] bg-white font-medium text-[#4B5563] hover:bg-[#F9F8F5]'
+                ? 'border border-[#C83E3B] bg-[#FEF2F2] font-bold text-[#C83E3B]'
+                : 'border border-[#ECE6DA] bg-white font-medium text-[#4B5058] hover:bg-[#FCF9F2]'
             }`}
           >
             Chỉ lỗi
@@ -575,13 +575,13 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
 
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
           {isLoading && (
-            <div className="p-10 text-center text-xs text-[#71717A]">Đang tải người nhận...</div>
+            <div className="p-10 text-center text-xs text-[#7D828A]">Đang tải người nhận...</div>
           )}
           {!isLoading && loadError && (
-            <div className="p-8 text-center text-xs text-rose-500">{loadError}</div>
+            <div className="p-8 text-center text-xs text-[#C83E3B]">{loadError}</div>
           )}
           {!isLoading && !loadError && items.length === 0 && (
-            <div className="p-10 text-center text-xs text-[#71717A]">
+            <div className="p-10 text-center text-xs text-[#7D828A]">
               Chưa có người nhận nào phù hợp với bộ lọc.
             </div>
           )}
@@ -597,7 +597,7 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between border-t border-[#F0ECE1] pt-3 text-[11px] text-[#71717A]">
+        <div className="mt-3 flex items-center justify-between border-t border-[#ECE6DA] pt-3 text-[11px] text-[#7D828A]">
           <span>
             {formatCount(total)} dòng · trang {page}/{totalPages}
           </span>
@@ -608,7 +608,7 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
               onClick={() => {
                 setPage(page - 1);
               }}
-              className="rounded-full border border-[#D5D0C5] bg-white px-3 py-1 font-semibold text-[#4B5563] hover:bg-[#F9F8F5] disabled:opacity-40"
+              className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1 font-semibold text-[#4B5058] hover:bg-[#FCF9F2] disabled:opacity-40"
             >
               ‹ Trước
             </button>
@@ -618,7 +618,7 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
               onClick={() => {
                 setPage(page + 1);
               }}
-              className="rounded-full border border-[#D5D0C5] bg-white px-3 py-1 font-semibold text-[#4B5563] hover:bg-[#F9F8F5] disabled:opacity-40"
+              className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1 font-semibold text-[#4B5058] hover:bg-[#FCF9F2] disabled:opacity-40"
             >
               Sau ›
             </button>
@@ -733,8 +733,8 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
               }}
               className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
                 campaign === f.id
-                  ? 'border border-[#A2D8C9] bg-[#D5EDE6] font-bold text-[#0D7A5F] shadow-xs'
-                  : 'border border-[#E5E0D8] bg-white font-medium text-[#4B5563] hover:bg-[#F9F8F5]'
+                  ? 'border border-[#EF6B5B] bg-[#FDE8E1] font-bold text-[#EF6B5B] shadow-xs'
+                  : 'border border-[#ECE6DA] bg-white font-medium text-[#4B5058] hover:bg-[#FCF9F2]'
               }`}
             >
               {f.label}
@@ -751,8 +751,8 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
               }}
               className={`rounded-full px-2.5 py-1 text-[11px] transition-colors ${
                 status === f.id
-                  ? 'bg-[#1C1F26] font-bold text-white'
-                  : 'bg-[#EAE6DD] text-[#71717A] hover:bg-[#DDD8CD]'
+                  ? 'bg-[#23272D] font-bold text-white'
+                  : 'bg-[#F3EFE6] text-[#7D828A] hover:bg-[#ECE6DA]'
               }`}
             >
               {f.label}
@@ -762,17 +762,17 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
       </div>
 
       {!data && !loadError && (
-        <div className="rounded-2xl border border-[#E8E4DC] bg-white p-12 text-center text-xs text-[#71717A]">
+        <div className="rounded-2xl border border-[#ECE6DA] bg-white p-12 text-center text-xs text-[#7D828A]">
           Đang tải các đợt gửi hàng loạt...
         </div>
       )}
       {loadError && (
-        <div className="rounded-2xl border border-[#F8D0C8] bg-[#FDEEEB] p-6 text-center text-xs text-[#D9381E]">
+        <div className="rounded-2xl border border-[#C83E3B] bg-[#FEF2F2] p-6 text-center text-xs text-[#C83E3B]">
           {loadError}
         </div>
       )}
       {data && runs.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-[#E8E4DC] bg-white p-12 text-center text-xs text-[#71717A]">
+        <div className="rounded-2xl border border-dashed border-[#ECE6DA] bg-white p-12 text-center text-xs text-[#7D828A]">
           Không có đợt gửi nào phù hợp với bộ lọc hiện tại.
         </div>
       )}

@@ -3,7 +3,15 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { RefreshIcon } from '@/components/icons';
 
-type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'outline' | 'ghost' | 'danger';
+type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'accent'
+  | 'amber'
+  | 'dark'
+  | 'outline'
+  | 'ghost'
+  | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -13,6 +21,9 @@ const variantClasses: Record<ButtonVariant, string> = {
     'bg-white text-[#23272D] hover:bg-[#FCF9F2] border border-[#ECE6DA] shadow-[0_1px_2px_rgba(28,31,38,0.06)] active:scale-[0.98]',
   accent:
     'bg-[#FDE8E1] text-[#D95D4C] hover:bg-[#FAD6CB] border border-[#ECE6DA] font-bold shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] active:scale-[0.98]',
+  amber:
+    'bg-gm-coin text-gm-ink hover:brightness-95 border border-gm-coin shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] active:scale-[0.98]',
+  dark: 'bg-gm-ink text-white hover:bg-gm-ink-secondary border border-gm-ink shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] active:scale-[0.98]',
   outline:
     'bg-transparent text-[#23272D] hover:bg-[#FCF9F2] border border-[#ECE6DA] active:scale-[0.98]',
   ghost:
@@ -39,6 +50,7 @@ export const Button = (props: {
   fullWidth?: boolean;
   className?: string;
   disabled?: boolean;
+  form?: string;
   type?: ButtonHTMLAttributes<HTMLButtonElement>['type'];
   onClick?: ButtonHTMLAttributes<HTMLButtonElement>['onClick'];
   'aria-label'?: string;
@@ -74,6 +86,7 @@ export const Button = (props: {
     return (
       <button
         type="submit"
+        form={props.form}
         disabled={isDisabled}
         onClick={props.onClick}
         aria-label={props['aria-label']}

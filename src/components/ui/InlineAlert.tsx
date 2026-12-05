@@ -70,7 +70,7 @@ export const InlineAlert = (props: {
               <AppIcon name="alert" size={20} className="text-[#C83E3B]" />
             )}
             {props.variant === 'warning' && (
-              <AppIcon name="wifi-off" size={20} className="text-[#7A5300]" />
+              <AppIcon name="alert" size={20} className="text-[#7A5300]" />
             )}
             {props.variant === 'info' && (
               <AppIcon name="info" size={20} className="text-[#D95D4C]" />

@@ -8,6 +8,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
+import { AppIcon } from '@/components/icons';
 import type { VideoFeedItemDto } from '@/features/wallet/types/earnMedia.types';
 import { Env } from '@/libs/Env';
 
@@ -95,10 +96,8 @@ const PausedCenterIndicator = () => (
     aria-hidden="true"
     className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
   >
-    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/45 text-white/90 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-xs">
-      <svg width={28} height={28} viewBox="0 0 24 24" fill="currentColor">
-        <path d="M8 5.2v13.6L19 12 8 5.2Z" />
-      </svg>
+    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/45 text-white/90 shadow-gm-modal backdrop-blur-xs">
+      <AppIcon name="play" size={28} />
     </span>
   </div>
 );
@@ -316,7 +315,7 @@ export const VerticalVideoPlayerCard = (props: {
 
   if (!props.isActive) {
     return (
-      <div className="relative h-full w-full shrink-0 overflow-hidden bg-[#23272D]">
+      <div className="relative h-full w-full shrink-0 overflow-hidden bg-gm-ink">
         {posterUrl && (
           <Image
             src={posterUrl}

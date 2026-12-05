@@ -51,7 +51,7 @@
             width="10"
             height="5"
             rx="2"
-            fill="#CFE8D8"
+            fill="#FDE8E1"
             transform="rotate(65 238 640)"
           ></rect>
           <rect
@@ -60,7 +60,7 @@
             width="10"
             height="5"
             rx="2"
-            fill="#8CC9D9"
+            fill="#FDE8E1"
             transform="rotate(175 616 84)"
           ></rect>
           <rect
@@ -69,12 +69,12 @@
             width="10"
             height="5"
             rx="2"
-            fill="#4F5BD5"
+            fill="#EF6B5B"
             transform="rotate(80 832 413)"
           ></rect>
           <path
             d="M753 269 Q753 276 760 276 Q753 276 753 283 Q753 276 746 276 Q753 276 753 269Z"
-            fill="#8E97E3"
+            fill="#FDF3D8"
           ></path>
           <rect
             x="1313"
@@ -100,16 +100,16 @@
             width="10"
             height="5"
             rx="2"
-            fill="#8E97E3"
+            fill="#FDF3D8"
             transform="rotate(70 271 619)"
           ></rect>
           <path
             d="M438 394 Q438 401 445 401 Q438 401 438 408 Q438 401 431 401 Q438 401 438 394Z"
-            fill="#E8A54B"
+            fill="#F2B544"
           ></path>
           <path
             d="M918 625 Q918 632 925 632 Q918 632 918 639 Q918 632 911 632 Q918 632 918 625Z"
-            fill="#4F5BD5"
+            fill="#EF6B5B"
           ></path>
           <rect
             x="248"
@@ -117,7 +117,7 @@
             width="10"
             height="5"
             rx="2"
-            fill="#8E97E3"
+            fill="#FDF3D8"
             transform="rotate(24 248 602)"
           ></rect>
           <rect
@@ -126,12 +126,12 @@
             width="10"
             height="5"
             rx="2"
-            fill="#CFE8D8"
+            fill="#FDE8E1"
             transform="rotate(159 1016 536)"
           ></rect>
           <path
             d="M466 499 Q466 506 473 506 Q466 506 466 513 Q466 506 459 506 Q466 506 466 499Z"
-            fill="#E9B7A6"
+            fill="#F7B9B2"
           ></path>
           <rect
             x="229"
@@ -139,7 +139,7 @@
             width="10"
             height="5"
             rx="2"
-            fill="#4F5BD5"
+            fill="#EF6B5B"
             transform="rotate(30 229 134)"
           ></rect>
           <rect
@@ -148,7 +148,7 @@
             width="10"
             height="5"
             rx="2"
-            fill="#E8A54B"
+            fill="#F2B544"
             transform="rotate(134 77 175)"
           ></rect>
           <rect
@@ -157,7 +157,7 @@
             width="10"
             height="5"
             rx="2"
-            fill="#E8A54B"
+            fill="#F2B544"
             transform="rotate(175 1220 105)"
           ></rect>
           <rect
@@ -166,12 +166,12 @@
             width="10"
             height="5"
             rx="2"
-            fill="#E8A54B"
+            fill="#F2B544"
             transform="rotate(124 364 557)"
           ></rect>
           <path
             d="M961 450 Q961 457 968 457 Q961 457 961 464 Q961 457 954 457 Q961 457 961 450Z"
-            fill="#E8A54B"
+            fill="#F2B544"
           ></path>
           <rect
             x="214"
@@ -179,12 +179,12 @@
             width="10"
             height="5"
             rx="2"
-            fill="#8CC9D9"
+            fill="#FDE8E1"
             transform="rotate(115 214 272)"
           ></rect>
           <path
             d="M1280 503 Q1280 510 1287 510 Q1280 510 1280 517 Q1280 510 1273 510 Q1280 510 1280 503Z"
-            fill="#4F5BD5"
+            fill="#EF6B5B"
           ></path>
           <rect
             x="1021"
@@ -192,7 +192,7 @@
             width="10"
             height="5"
             rx="2"
-            fill="#8CC9D9"
+            fill="#FDE8E1"
             transform="rotate(180 1021 283)"
           ></rect>
           <rect
@@ -201,7 +201,7 @@
             width="10"
             height="5"
             rx="2"
-            fill="#8FD3C7"
+            fill="#F7B9B2"
             transform="rotate(145 850 443)"
           ></rect>
           <rect
@@ -210,12 +210,12 @@
             width="10"
             height="5"
             rx="2"
-            fill="#E9B7A6"
+            fill="#F7B9B2"
             transform="rotate(135 773 492)"
           ></rect>
           <path
             d="M406 46 Q406 53 413 53 Q406 53 406 60 Q406 53 399 53 Q406 53 406 46Z"
-            fill="#8CC9D9"
+            fill="#FDE8E1"
           ></path>
           <rect
             x="215"
@@ -223,226 +223,226 @@
             width="10"
             height="5"
             rx="2"
-            fill="#4F5BD5"
+            fill="#EF6B5B"
             transform="rotate(79 215 407)"
           ></rect>
-          <path d="M71 3 Q71 10 78 10 Q71 10 71 17 Q71 10 64 10 Q71 10 71 3Z" fill="#E9B7A6"></path>
+          <path d="M71 3 Q71 10 78 10 Q71 10 71 17 Q71 10 64 10 Q71 10 71 3Z" fill="#F7B9B2"></path>
           <rect
             x="753"
             y="267"
             width="10"
             height="5"
             rx="2"
-            fill="#4F5BD5"
+            fill="#EF6B5B"
             transform="rotate(37 753 267)"
           ></rect>
           <path
             d="M-20 670 Q249.2 738 518.4 670"
             fill="none"
-            stroke="#3A3F4A"
+            stroke="#23272D"
             stroke-width="1.2"
           ></path>
-          <line x1="57" y1="687" x2="57" y2="695" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <line x1="57" y1="687" x2="57" y2="695" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="57"
             cy="707"
             rx="11"
             ry="13"
             fill="#F2B544"
-            stroke="#3A3F4A"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="51" y="693" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="51" y="718" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="134" y1="698" x2="134" y2="706" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="51" y="693" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="51" y="718" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="134" y1="698" x2="134" y2="706" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="134"
             cy="718"
             rx="11"
             ry="13"
-            fill="#4F5BD5"
-            stroke="#3A3F4A"
+            fill="#EF6B5B"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="128" y="704" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="128" y="729" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="211" y1="703" x2="211" y2="711" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="128" y="704" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="128" y="729" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="211" y1="703" x2="211" y2="711" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="211"
             cy="723"
             rx="11"
             ry="13"
-            fill="#CFE8D8"
-            stroke="#3A3F4A"
+            fill="#FDE8E1"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="205" y="709" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="205" y="734" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="288" y1="703" x2="288" y2="711" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="205" y="709" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="205" y="734" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="288" y1="703" x2="288" y2="711" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="288"
             cy="723"
             rx="11"
             ry="13"
-            fill="#8FD3C7"
-            stroke="#3A3F4A"
+            fill="#F7B9B2"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="282" y="709" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="282" y="734" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="365" y1="698" x2="365" y2="706" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="282" y="709" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="282" y="734" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="365" y1="698" x2="365" y2="706" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="365"
             cy="718"
             rx="11"
             ry="13"
             fill="#F2B544"
-            stroke="#3A3F4A"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="359" y="704" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="359" y="729" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="441" y1="687" x2="441" y2="695" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="359" y="704" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="359" y="729" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="441" y1="687" x2="441" y2="695" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="441"
             cy="707"
             rx="11"
             ry="13"
-            fill="#4F5BD5"
-            stroke="#3A3F4A"
+            fill="#EF6B5B"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="435" y="693" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="435" y="718" width="12" height="4" rx="2" fill="#1C1F26"></rect>
+          <rect x="435" y="693" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="435" y="718" width="12" height="4" rx="2" fill="#23272D"></rect>
           <path
             d="M921.6 664 Q1190.8 724 1460 664"
             fill="none"
-            stroke="#3A3F4A"
+            stroke="#23272D"
             stroke-width="1.2"
           ></path>
-          <line x1="999" y1="679" x2="999" y2="687" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <line x1="999" y1="679" x2="999" y2="687" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="999"
             cy="699"
             rx="11"
             ry="13"
             fill="#F2B544"
-            stroke="#3A3F4A"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="993" y="685" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="993" y="710" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="1075" y1="688" x2="1075" y2="696" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="993" y="685" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="993" y="710" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="1075" y1="688" x2="1075" y2="696" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="1075"
             cy="708"
             rx="11"
             ry="13"
-            fill="#4F5BD5"
-            stroke="#3A3F4A"
+            fill="#EF6B5B"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="1069" y="694" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="1069" y="719" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="1152" y1="693" x2="1152" y2="701" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="1069" y="694" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="1069" y="719" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="1152" y1="693" x2="1152" y2="701" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="1152"
             cy="713"
             rx="11"
             ry="13"
-            fill="#CFE8D8"
-            stroke="#3A3F4A"
+            fill="#FDE8E1"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="1146" y="699" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="1146" y="724" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="1229" y1="693" x2="1229" y2="701" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="1146" y="699" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="1146" y="724" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="1229" y1="693" x2="1229" y2="701" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="1229"
             cy="713"
             rx="11"
             ry="13"
-            fill="#8FD3C7"
-            stroke="#3A3F4A"
+            fill="#F7B9B2"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="1223" y="699" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="1223" y="724" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="1306" y1="688" x2="1306" y2="696" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="1223" y="699" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="1223" y="724" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="1306" y1="688" x2="1306" y2="696" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="1306"
             cy="708"
             rx="11"
             ry="13"
             fill="#F2B544"
-            stroke="#3A3F4A"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="1300" y="694" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="1300" y="719" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <line x1="1383" y1="679" x2="1383" y2="687" stroke="#3A3F4A" stroke-width="1.2"></line>
+          <rect x="1300" y="694" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="1300" y="719" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <line x1="1383" y1="679" x2="1383" y2="687" stroke="#23272D" stroke-width="1.2"></line>
           <ellipse
             cx="1383"
             cy="699"
             rx="11"
             ry="13"
-            fill="#4F5BD5"
-            stroke="#3A3F4A"
+            fill="#EF6B5B"
+            stroke="#23272D"
             stroke-width="1.5"
           ></ellipse>
-          <rect x="1377" y="685" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <rect x="1377" y="710" width="12" height="4" rx="2" fill="#1C1F26"></rect>
-          <path d="M1339.2 654 q -6 20 4 40" fill="none" stroke="#3A3F4A" stroke-width="1.2"></path>
+          <rect x="1377" y="685" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <rect x="1377" y="710" width="12" height="4" rx="2" fill="#23272D"></rect>
+          <path d="M1339.2 654 q -6 20 4 40" fill="none" stroke="#23272D" stroke-width="1.2"></path>
           <ellipse
             cx="1339.2"
             cy="620"
             rx="22"
             ry="28"
-            fill="#8FD3C7"
-            stroke="#3A3F4A"
+            fill="#F7B9B2"
+            stroke="#23272D"
             stroke-width="1.8"
           ></ellipse>
           <path
             d="M1335.2 648 l4 6 l4 -6z"
-            fill="#8FD3C7"
-            stroke="#3A3F4A"
+            fill="#F7B9B2"
+            stroke="#23272D"
             stroke-width="1.2"
           ></path>
           <ellipse cx="1332" cy="610" rx="5" ry="8" fill="#FFFFFF" opacity=".6"></ellipse>
-          <path d="M1389.6 677 q -6 20 4 40" fill="none" stroke="#3A3F4A" stroke-width="1.2"></path>
+          <path d="M1389.6 677 q -6 20 4 40" fill="none" stroke="#23272D" stroke-width="1.2"></path>
           <ellipse
             cx="1389.6"
             cy="650"
             rx="18"
             ry="22"
             fill="#F2B544"
-            stroke="#3A3F4A"
+            stroke="#23272D"
             stroke-width="1.8"
           ></ellipse>
           <path
             d="M1385.6 672 l4 6 l4 -6z"
             fill="#F2B544"
-            stroke="#3A3F4A"
+            stroke="#23272D"
             stroke-width="1.2"
           ></path>
           <ellipse cx="1384" cy="642" rx="4" ry="6" fill="#FFFFFF" opacity=".6"></ellipse>
-          <path d="M72.0 659 q -6 20 4 40" fill="none" stroke="#3A3F4A" stroke-width="1.2"></path>
+          <path d="M72.0 659 q -6 20 4 40" fill="none" stroke="#23272D" stroke-width="1.2"></path>
           <ellipse
             cx="72.0"
             cy="630"
             rx="19"
             ry="24"
-            fill="#4F5BD5"
-            stroke="#3A3F4A"
+            fill="#EF6B5B"
+            stroke="#23272D"
             stroke-width="1.8"
           ></ellipse>
-          <path d="M68.0 654 l4 6 l4 -6z" fill="#4F5BD5" stroke="#3A3F4A" stroke-width="1.2"></path>
+          <path d="M68.0 654 l4 6 l4 -6z" fill="#EF6B5B" stroke="#23272D" stroke-width="1.2"></path>
           <ellipse cx="66" cy="622" rx="4" ry="7" fill="#FFFFFF" opacity=".6"></ellipse>
           <g transform="translate(0 660)">
             <path
               d="M0 180 C 216.0 110 432.0 190 648.0 150 S 1152.0 100 1440 160 L 1440 300 L 0 300Z"
-              fill="#DCEBE1"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></path>
             <rect
@@ -452,7 +452,7 @@
               height="221"
               rx="10"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -460,8 +460,8 @@
               y="51"
               width="15"
               height="221"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -471,7 +471,7 @@
               height="18"
               rx="7"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -479,8 +479,8 @@
               y="39"
               width="15"
               height="18"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -489,8 +489,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -499,8 +499,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -509,8 +509,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -519,8 +519,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -529,8 +529,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -539,8 +539,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -549,8 +549,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -559,8 +559,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -569,8 +569,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -579,8 +579,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -589,21 +589,21 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <path
               d="M25 39 C 15 17 -5 17 -1 31 C 1 39 15 40 25 39Z"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
             <path
               d="M25 39 C 35 17 55 17 51 31 C 49 39 35 40 25 39Z"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
@@ -611,8 +611,8 @@
               cx="25"
               cy="37"
               r="6"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></circle>
             <rect
@@ -622,7 +622,7 @@
               height="86"
               rx="10"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -630,8 +630,8 @@
               y="186"
               width="10"
               height="86"
-              fill="#8CC9D9"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -641,7 +641,7 @@
               height="18"
               rx="7"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -649,8 +649,8 @@
               y="174"
               width="10"
               height="18"
-              fill="#8CC9D9"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -659,21 +659,21 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <path
               d="M116 174 C 106 152 86 152 90 166 C 92 174 106 175 116 174Z"
-              fill="#8CC9D9"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
             <path
               d="M116 174 C 126 152 146 152 142 166 C 140 174 126 175 116 174Z"
-              fill="#8CC9D9"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
@@ -681,8 +681,8 @@
               cx="116"
               cy="172"
               r="6"
-              fill="#8CC9D9"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></circle>
             <rect
@@ -691,8 +691,8 @@
               width="120"
               height="222"
               rx="10"
-              fill="#E8A54B"
-              stroke="#3A3F4A"
+              fill="#F2B544"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -700,8 +700,8 @@
               y="50"
               width="20"
               height="222"
-              fill="#8E97E3"
-              stroke="#3A3F4A"
+              fill="#FDF3D8"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -710,8 +710,8 @@
               width="132"
               height="18"
               rx="7"
-              fill="#E8A54B"
-              stroke="#3A3F4A"
+              fill="#F2B544"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -719,8 +719,8 @@
               y="38"
               width="20"
               height="18"
-              fill="#8E97E3"
-              stroke="#3A3F4A"
+              fill="#FDF3D8"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -729,8 +729,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -739,8 +739,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -749,8 +749,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -759,8 +759,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -769,8 +769,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -779,8 +779,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -789,8 +789,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -799,8 +799,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -809,8 +809,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -819,21 +819,21 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <path
               d="M219 38 C 209 16 189 16 193 30 C 195 38 209 39 219 38Z"
-              fill="#8E97E3"
-              stroke="#3A3F4A"
+              fill="#FDF3D8"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
             <path
               d="M219 38 C 229 16 249 16 245 30 C 243 38 229 39 219 38Z"
-              fill="#8E97E3"
-              stroke="#3A3F4A"
+              fill="#FDF3D8"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
@@ -841,8 +841,8 @@
               cx="219"
               cy="36"
               r="6"
-              fill="#8E97E3"
-              stroke="#3A3F4A"
+              fill="#FDF3D8"
+              stroke="#23272D"
               stroke-width="1.5"
             ></circle>
             <rect
@@ -851,8 +851,8 @@
               width="112"
               height="219"
               rx="10"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -861,7 +861,7 @@
               width="18"
               height="219"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -870,8 +870,8 @@
               width="124"
               height="18"
               rx="7"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -880,7 +880,7 @@
               width="18"
               height="18"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -889,8 +889,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -899,8 +899,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -909,8 +909,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -919,8 +919,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -929,8 +929,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -939,8 +939,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -949,21 +949,21 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <path
               d="M356 41 C 346 19 326 19 330 33 C 332 41 346 42 356 41Z"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
             <path
               d="M356 41 C 366 19 386 19 382 33 C 380 41 366 42 356 41Z"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
@@ -972,7 +972,7 @@
               cy="39"
               r="6"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
             ></circle>
             <rect
@@ -981,8 +981,8 @@
               width="75"
               height="81"
               rx="10"
-              fill="#8FD3C7"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -990,8 +990,8 @@
               y="191"
               width="12"
               height="81"
-              fill="#E9B7A6"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1000,8 +1000,8 @@
               width="87"
               height="18"
               rx="7"
-              fill="#8FD3C7"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1009,8 +1009,8 @@
               y="179"
               width="12"
               height="18"
-              fill="#E9B7A6"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1019,21 +1019,21 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <path
               d="M1036 179 C 1026 157 1006 157 1010 171 C 1012 179 1026 180 1036 179Z"
-              fill="#E9B7A6"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
             <path
               d="M1036 179 C 1046 157 1066 157 1062 171 C 1060 179 1046 180 1036 179Z"
-              fill="#E9B7A6"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
@@ -1041,8 +1041,8 @@
               cx="1036"
               cy="177"
               r="6"
-              fill="#E9B7A6"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.5"
             ></circle>
             <rect
@@ -1051,8 +1051,8 @@
               width="124"
               height="130"
               rx="10"
-              fill="#8FD3C7"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1060,8 +1060,8 @@
               y="142"
               width="20"
               height="130"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1070,8 +1070,8 @@
               width="136"
               height="18"
               rx="7"
-              fill="#8FD3C7"
-              stroke="#3A3F4A"
+              fill="#F7B9B2"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1079,8 +1079,8 @@
               y="130"
               width="20"
               height="18"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1089,8 +1089,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1099,8 +1099,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1109,8 +1109,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1119,8 +1119,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1129,8 +1129,8 @@
               width="86"
               height="42"
               rx="10"
-              fill="#8E97E3"
-              stroke="#3A3F4A"
+              fill="#FDF3D8"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1138,8 +1138,8 @@
               y="88"
               width="14"
               height="42"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1148,8 +1148,8 @@
               width="98"
               height="18"
               rx="7"
-              fill="#8E97E3"
-              stroke="#3A3F4A"
+              fill="#FDF3D8"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1157,21 +1157,21 @@
               y="76"
               width="14"
               height="18"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <path
               d="M1148 76 C 1138 54 1118 54 1122 68 C 1124 76 1138 77 1148 76Z"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
             <path
               d="M1148 76 C 1158 54 1178 54 1174 68 C 1172 76 1158 77 1148 76Z"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
@@ -1179,8 +1179,8 @@
               cx="1148"
               cy="74"
               r="6"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></circle>
             <rect
@@ -1189,8 +1189,8 @@
               width="106"
               height="105"
               rx="10"
-              fill="#E8A54B"
-              stroke="#3A3F4A"
+              fill="#F2B544"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1198,8 +1198,8 @@
               y="167"
               width="17"
               height="105"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1208,8 +1208,8 @@
               width="118"
               height="18"
               rx="7"
-              fill="#E8A54B"
-              stroke="#3A3F4A"
+              fill="#F2B544"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1217,8 +1217,8 @@
               y="155"
               width="17"
               height="18"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1227,8 +1227,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1237,8 +1237,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1247,8 +1247,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1257,8 +1257,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1267,21 +1267,21 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <path
               d="M1277 155 C 1267 133 1247 133 1251 147 C 1253 155 1267 156 1277 155Z"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
             <path
               d="M1277 155 C 1287 133 1307 133 1303 147 C 1301 155 1287 156 1277 155Z"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
@@ -1289,8 +1289,8 @@
               cx="1277"
               cy="153"
               r="6"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.5"
             ></circle>
             <rect
@@ -1299,8 +1299,8 @@
               width="94"
               height="180"
               rx="10"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1309,7 +1309,7 @@
               width="15"
               height="180"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1318,8 +1318,8 @@
               width="106"
               height="18"
               rx="7"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.8"
             ></rect>
             <rect
@@ -1328,7 +1328,7 @@
               width="15"
               height="18"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
             ></rect>
             <rect
@@ -1337,8 +1337,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1347,8 +1347,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1357,8 +1357,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1367,8 +1367,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1377,8 +1377,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1387,8 +1387,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1397,8 +1397,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1407,8 +1407,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1417,8 +1417,8 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <rect
@@ -1427,21 +1427,21 @@
               width="12"
               height="16"
               rx="4"
-              fill="#F7F5F0"
-              stroke="#3A3F4A"
+              fill="#FCF9F2"
+              stroke="#23272D"
               stroke-width="1.2"
             ></rect>
             <path
               d="M1397 80 C 1387 58 1367 58 1371 72 C 1373 80 1387 81 1397 80Z"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
             <path
               d="M1397 80 C 1407 58 1427 58 1423 72 C 1421 80 1407 81 1397 80Z"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
               stroke-linejoin="round"
             ></path>
@@ -1450,13 +1450,13 @@
               cy="78"
               r="6"
               fill="#F2B544"
-              stroke="#3A3F4A"
+              stroke="#23272D"
               stroke-width="1.5"
             ></circle>
             <path
               d="M0 260 C 288.0 230 503.99999999999994 270 792.0000000000001 250 S 1224.0 228 1440 254 L 1440 300 L 0 300Z"
-              fill="#CFE8D8"
-              stroke="#3A3F4A"
+              fill="#FDE8E1"
+              stroke="#23272D"
               stroke-width="1.8"
             ></path>
           </g>

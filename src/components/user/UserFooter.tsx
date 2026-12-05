@@ -7,7 +7,7 @@ export const UserFooter = (props: { className?: string }) => {
 
   return (
     <footer
-      className={`mt-auto shrink-0 border-t border-[#ECE6DA] bg-white px-6 py-12 text-[#23272D] sm:px-12 lg:px-28 ${
+      className={`mt-auto shrink-0 border-t border-[#ECE6DA] bg-white px-6 pt-12 pb-24 text-[#23272D] sm:px-12 lg:px-28 lg:pb-12 ${
         props.className ?? ''
       }`}
     >
@@ -125,7 +125,7 @@ export const UserFooter = (props: { className?: string }) => {
         <div
           suppressHydrationWarning
         >{`© ${currentYear} GiftMatch. Nền tảng gợi ý quà thông minh cho người Việt.`}</div>
-        <div>Made with ❤️ for Vietnam</div>
+        <div>Thiết kế dành riêng cho người Việt</div>
       </div>
     </footer>
   );

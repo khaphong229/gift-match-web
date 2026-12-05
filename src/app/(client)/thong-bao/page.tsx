@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function NotificationPage() {
   return (
-    <UserLayout activeNav="calendar" showFooter={false}>
+    <UserLayout showFooter={false}>
       <NotificationCenterClient />
     </UserLayout>
   );
