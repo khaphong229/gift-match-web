@@ -16,18 +16,20 @@ const SELECTED_CLASSES = 'border-gm-ink bg-gm-ink text-white';
 /**
  * Viên nhãn bo tròn (Figma: `Chip`). Có `onClick` thì thành nút bật/tắt dùng cho bộ lọc, không có thì là nhãn tĩnh.
  *
- * @param props - Nội dung, tông màu, trạng thái chọn, icon và hàm bấm.
+ * @param props - Nội dung, tông màu, trạng thái chọn (kèm tông khi chọn nếu khác nền tối mặc định), icon và hàm bấm.
  * @returns Chip dạng nút hoặc nhãn.
  */
 export const Chip = (props: {
   children: React.ReactNode;
   tone?: ChipTone;
   isSelected?: boolean;
+  selectedTone?: ChipTone;
   icon?: React.ReactNode;
   onClick?: () => void;
   className?: string;
 }) => {
-  const colorClasses = props.isSelected ? SELECTED_CLASSES : toneClasses[props.tone ?? 'default'];
+  const selectedClasses = props.selectedTone ? toneClasses[props.selectedTone] : SELECTED_CLASSES;
+  const colorClasses = props.isSelected ? selectedClasses : toneClasses[props.tone ?? 'default'];
   const classes = `inline-flex items-center gap-1.5 rounded-full border px-3 py-1.25 text-[13px] leading-5 font-medium whitespace-nowrap transition-colors ${colorClasses} ${props.className ?? ''}`;
   const content = (
     <>

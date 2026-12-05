@@ -2,14 +2,10 @@
  * Trang Dashboard: Quản lý Người Nhận Quà.
  *
  * Server component. Layout (navigation, sidebar) được kế thừa từ dashboard/layout.tsx.
- *
- * Render hai client components:
- * - RecipientForm: Form tạo người nhận mới
- * - RecipientList: Danh sách người nhận
+ * Dùng chung danh sách người nhận với trang `/nguoi-nhan`; nút thêm mở trang `/nguoi-nhan/them`.
  */
 
 import type { Metadata } from 'next';
-import { RecipientForm } from '@/features/recipient/components/RecipientForm';
 import { RecipientList } from '@/features/recipient/components/RecipientList';
 
 /**
@@ -27,23 +23,12 @@ export function generateMetadata(): Metadata {
 /**
  * Trang quản lý danh sách người nhận quà.
  *
- * @returns Layout 2 cột responsive form và danh sách.
+ * @returns Danh sách người nhận.
  */
 export default function RecipientsPage() {
   return (
-    <div className="space-y-6 py-6">
-      {/* Layout 2 cột trên desktop, 1 cột trên mobile */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Cột trái: Form tạo mới (1/3 width trên desktop) */}
-        <div className="lg:col-span-1">
-          <RecipientForm />
-        </div>
-
-        {/* Cột phải: Danh sách người nhận (2/3 width trên desktop) */}
-        <div className="lg:col-span-2">
-          <RecipientList />
-        </div>
-      </div>
+    <div className="py-6">
+      <RecipientList />
     </div>
   );
 }
