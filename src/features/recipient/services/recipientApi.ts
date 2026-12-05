@@ -4,7 +4,7 @@
  * Tất cả HTTP calls liên quan đến người nhận đều đi qua đây.
  * Dùng axiosClient đã được cấu hình sẵn (base URL, timeout, interceptors).
  *
- * TODO: [Team] Cập nhật endpoint URL khi backend sẵn sàng.
+ * Chủ sở hữu hồ sơ lấy từ JWT phía backend nên không gửi `userId`.
  */
 
 import { axiosClient } from '@/libs/AxiosClient';
@@ -14,32 +14,7 @@ import type {
   RecipientGender,
   RecipientRelationship,
 } from '../types';
-
-/**
- * Lấy User ID đã lưu trong localStorage hoặc mặc định là 1.
- *
- * @returns User ID đã lưu, hoặc 1 nếu không có.
- */
-export const getStoredUserId = (): number => {
-  if (typeof window === 'undefined') {
-    return 1;
-  }
-  try {
-    const raw = localStorage.getItem('auth_user') ?? localStorage.getItem('user');
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed === 'object' && parsed !== null && 'id' in parsed) {
-        const idVal = parsed.id;
-        if (typeof idVal === 'number' || typeof idVal === 'string') {
-          return Number(idVal) || 1;
-        }
-      }
-    }
-  } catch {
-    // Ignore JSON error
-  }
-  return 1;
-};
+import { isRelationshipCode, RELATIONSHIP_CODE_CATEGORY } from '../utils/recipientOptions';
 
 type BackendRecipient = {
   id: number;
@@ -48,6 +23,9 @@ type BackendRecipient = {
   gender?: string;
   birthday?: string | null;
   notes?: string | null;
+  ageGroup?: string | null;
+  interestSlugs?: string[];
+  avoidSlugs?: string[];
   createdAt: string;
 };
 
@@ -77,18 +55,29 @@ const normalizeGender = (gender?: string): RecipientGender | undefined => {
 };
 
 const toRecipient = (record: BackendRecipient): Recipient => {
-  const relationship = normalizeRelationship(record.relationship);
   const rawRelationship = record.relationship.trim();
   const normalizedRawRelationship = rawRelationship.toLocaleLowerCase();
+  const relationshipCode = isRelationshipCode(normalizedRawRelationship)
+    ? normalizedRawRelationship
+    : undefined;
+  const relationship = relationshipCode
+    ? RELATIONSHIP_CODE_CATEGORY[relationshipCode]
+    : normalizeRelationship(record.relationship);
   const customRelationship =
-    relationship === 'other' && normalizedRawRelationship !== 'other' ? rawRelationship : undefined;
+    !relationshipCode && relationship === 'other' && normalizedRawRelationship !== 'other'
+      ? rawRelationship
+      : undefined;
 
   return {
     id: String(record.id),
     name: record.name,
     relationship,
+    ...(relationshipCode ? { relationshipCode } : {}),
     ...(customRelationship ? { customRelationship } : {}),
     gender: normalizeGender(record.gender),
+    ...(record.ageGroup ? { ageGroup: record.ageGroup } : {}),
+    ...(record.interestSlugs?.length ? { interestSlugs: record.interestSlugs } : {}),
+    ...(record.avoidSlugs?.length ? { avoidSlugs: record.avoidSlugs } : {}),
     ...(record.birthday ? { birthday: record.birthday } : {}),
     ...(record.notes ? { notes: record.notes } : {}),
     createdAt: record.createdAt,
@@ -96,21 +85,41 @@ const toRecipient = (record: BackendRecipient): Recipient => {
   };
 };
 
-const toBackendPayload = (payload: CreateRecipientPayload) => {
+const toBackendRelationship = (payload: CreateRecipientPayload) => {
   const customRelationship = payload.customRelationship?.trim();
-  const relationship =
-    customRelationship && customRelationship.length > 0
-      ? customRelationship
-      : payload.relationship.toUpperCase();
-  return {
-    userId: getStoredUserId(),
-    name: payload.name,
-    relationship,
-    ...(payload.gender ? { gender: payload.gender.toUpperCase() } : {}),
-    ...(payload.birthday ? { birthday: payload.birthday } : {}),
-    ...(payload.notes ? { notes: payload.notes } : {}),
-  };
+  if (customRelationship) {
+    return customRelationship;
+  }
+  return (payload.relationshipCode ?? payload.relationship).toUpperCase();
 };
+
+const toBackendPayload = (payload: CreateRecipientPayload) => ({
+  name: payload.name,
+  relationship: toBackendRelationship(payload),
+  ...(payload.gender ? { gender: payload.gender.toUpperCase() } : {}),
+  ...(payload.ageGroup ? { ageGroup: payload.ageGroup } : {}),
+  ...(payload.interestSlugs?.length ? { interestSlugs: payload.interestSlugs } : {}),
+  ...(payload.avoidSlugs?.length ? { avoidSlugs: payload.avoidSlugs } : {}),
+  ...(payload.birthday ? { birthday: payload.birthday } : {}),
+  ...(payload.notes ? { notes: payload.notes } : {}),
+});
+
+/**
+ * Payload cập nhật: trường tùy chọn bỏ trống gửi `null` để backend xóa giá trị cũ.
+ *
+ * @param payload - Dữ liệu form người nhận sau khi sửa.
+ * @returns Body gửi lên `PUT /recipients/:id`.
+ */
+const toBackendUpdatePayload = (payload: CreateRecipientPayload) => ({
+  name: payload.name,
+  relationship: toBackendRelationship(payload),
+  gender: payload.gender ? payload.gender.toUpperCase() : null,
+  ageGroup: payload.ageGroup ?? null,
+  interestSlugs: payload.interestSlugs ?? [],
+  avoidSlugs: payload.avoidSlugs ?? [],
+  birthday: payload.birthday ?? null,
+  notes: payload.notes ?? null,
+});
 
 /** Tập hợp các hàm gọi API liên quan đến người nhận quà */
 export const recipientApi = {
@@ -120,8 +129,7 @@ export const recipientApi = {
    * @returns Danh sách người nhận kèm thông tin phân trang.
    */
   async getAll(): Promise<Recipient[]> {
-    const userId = getStoredUserId();
-    const response = await axiosClient.get<BackendRecipient[]>(`/v1/recipients?userId=${userId}`);
+    const response = await axiosClient.get<BackendRecipient[]>('/v1/recipients');
     return response.data.map(toRecipient);
   },
 
@@ -146,6 +154,21 @@ export const recipientApi = {
     const response = await axiosClient.post<BackendRecipient>(
       '/v1/recipients',
       toBackendPayload(payload),
+    );
+    return toRecipient(response.data);
+  },
+
+  /**
+   * Cập nhật toàn bộ thông tin người nhận từ form sửa.
+   *
+   * @param id - ID của người nhận cần cập nhật.
+   * @param payload - Dữ liệu form người nhận sau khi sửa.
+   * @returns Người nhận sau khi cập nhật.
+   */
+  async update(id: string, payload: CreateRecipientPayload): Promise<Recipient> {
+    const response = await axiosClient.put<BackendRecipient>(
+      `/v1/recipients/${id}`,
+      toBackendUpdatePayload(payload),
     );
     return toRecipient(response.data);
   },

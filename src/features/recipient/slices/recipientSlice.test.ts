@@ -8,6 +8,7 @@
 
 import { configureStore } from '@reduxjs/toolkit';
 import { describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/libs/AxiosClient';
 import { recipientApi } from '../services/recipientApi';
 import type { Recipient, RecipientState } from '../types';
 import {
@@ -85,7 +86,7 @@ describe('recipientSlice', () => {
     it('sets errorMessage on fetchRecipients.rejected', () => {
       const action = {
         type: fetchRecipients.rejected.type,
-        payload: 'Lỗi kết nối mạng',
+        payload: { message: 'Lỗi kết nối mạng' },
       };
       const state = recipientReducer({ ...initialIdleState, status: 'loading' }, action);
       expect(state.status).toBe('failed');
@@ -96,9 +97,9 @@ describe('recipientSlice', () => {
   describe('extraReducers createRecipient', () => {
     it('preserves the backend message when creation is rejected', async () => {
       const backendMessage = 'Tài khoản gói FREE chỉ được tạo tối đa 3 hồ sơ người nhận.';
-      const apiError = Object.assign(new Error('Request failed with status code 403'), {
-        isAxiosError: true,
-        response: { data: { message: backendMessage } },
+      const apiError = new ApiError(backendMessage, {
+        status: 403,
+        code: 'FORBIDDEN_FREE_PLAN_LIMIT',
       });
       vi.spyOn(recipientApi, 'create').mockRejectedValueOnce(apiError);
       const store = configureStore({ reducer: recipientReducer });
@@ -108,7 +109,7 @@ describe('recipientSlice', () => {
       );
 
       expect(createRecipient.rejected.match(result)).toBeTruthy();
-      expect(result).toHaveProperty('payload', backendMessage);
+      expect(result).toHaveProperty('payload.message', backendMessage);
     });
 
     it('prepends new item on createRecipient.fulfilled', () => {
