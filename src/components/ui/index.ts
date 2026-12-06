@@ -30,7 +30,6 @@ export { Select } from './Select';
 export type { SelectOption, SelectProps } from './Select';
 export { StatCard } from './StatCard';
 export type { StatCardProps } from './StatCard';
-export { SuccessToast } from './SuccessToast';
 export { TextField } from './TextField';
 export { Toast, TOAST_VIEWPORT_ID, ToastViewport, toast } from './Toast';
 export type { ToastProps, ToastVariant } from './Toast';

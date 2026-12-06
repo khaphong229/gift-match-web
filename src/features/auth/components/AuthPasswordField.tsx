@@ -1,92 +1,61 @@
-/**
- * Component ô nhập mật khẩu với nút bật/tắt hiển thị mật khẩu.
- */
+'use client';
 
 /**
- * Hiển thị ô nhập mật khẩu hoặc xác nhận mật khẩu.
+ * Ô nhập mật khẩu dựa trên `TextField`, có nút bật/tắt hiển thị mật khẩu.
+ */
+
+import { useState } from 'react';
+import { AppIcon } from '@/components/icons';
+import { TextField } from '@/components/ui';
+
+/**
+ * Ô mật khẩu có nhãn, icon khóa và nút ẩn/hiện.
  *
- * @param props - Thuộc tính cấu hình ô nhập.
- * @returns Component React hiển thị ô mật khẩu.
+ * @param props - Định danh, nhãn, giá trị, gợi ý, lỗi và hàm đổi giá trị.
+ * @returns Ô nhập mật khẩu.
  */
 export const AuthPasswordField = (props: {
   id: string;
   name: string;
+  label: string;
+  hideLabel?: boolean;
   value: string;
   placeholder: string;
   autoComplete: string;
-  showPassword: boolean;
-  borderClass: string;
+  error?: string;
+  helperText?: string;
   onChange: (value: string) => void;
-  onToggleShow: () => void;
-}) => (
-  <div className="relative flex items-center">
-    <svg
-      className="pointer-events-none absolute left-3.5 text-[#7d828a] sm:left-4"
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </svg>
-    <input
+}) => {
+  const [isVisible, setIsVisible] = useState(false);
+
+  return (
+    <TextField
       id={props.id}
       name={props.name}
-      autoComplete={props.autoComplete}
-      suppressHydrationWarning
-      type={props.showPassword ? 'text' : 'password'}
+      label={props.label}
+      hideLabel={props.hideLabel}
+      type={isVisible ? 'text' : 'password'}
       value={props.value}
-      onChange={(e) => {
-        props.onChange(e.target.value);
-      }}
       placeholder={props.placeholder}
-      className={`h-10 w-full rounded-full border bg-white pr-10 pl-10 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-all outline-none focus:ring-3 sm:h-11 sm:pr-11 sm:pl-11 sm:text-sm ${props.borderClass}`}
+      autoComplete={props.autoComplete}
+      error={props.error}
+      helperText={props.helperText}
+      leftIcon={<AppIcon name="lock" size={18} />}
+      rightSlot={
+        <button
+          type="button"
+          onClick={() => {
+            setIsVisible(!isVisible);
+          }}
+          aria-label={isVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          className="inline-flex cursor-pointer text-gm-ink-muted transition-colors hover:text-gm-ink"
+        >
+          <AppIcon name={isVisible ? 'eye-off' : 'eye'} size={18} />
+        </button>
+      }
+      onChange={(event) => {
+        props.onChange(event.target.value);
+      }}
     />
-    <button
-      type="button"
-      onClick={props.onToggleShow}
-      aria-label={props.showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-      className="absolute right-3.5 cursor-pointer text-[#7d828a] transition-colors hover:text-[#23272D] sm:right-4"
-    >
-      {props.showPassword ? (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-          <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-          <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-          <line x1="2" x2="22" y1="2" y2="22" />
-        </svg>
-      ) : (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
-      )}
-    </button>
-  </div>
-);
+  );
+};

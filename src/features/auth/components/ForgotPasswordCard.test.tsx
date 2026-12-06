@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
+import { ToastViewport } from '@/components/ui';
 import { authApi } from '@/features/auth/services/authApi';
 import { ApiError } from '@/libs/AxiosClient';
 import { ForgotPasswordCard } from './ForgotPasswordCard';
@@ -40,10 +41,15 @@ describe('ForgotPasswordCard component', () => {
     await expect.element(page.getByText('Email không đúng định dạng')).toBeVisible();
   });
 
-  it('submits successfully and displays success message', async () => {
+  it('submits successfully and shows a success toast', async () => {
     const forgotSpy = vi.spyOn(authApi, 'forgotPassword').mockResolvedValueOnce();
 
-    await render(<ForgotPasswordCard />);
+    await render(
+      <>
+        <ForgotPasswordCard />
+        <ToastViewport />
+      </>,
+    );
 
     const input = page.getByPlaceholder('Nhập email của bạn');
     const submitBtn = page.getByRole('button', { name: 'Xác nhận' });
@@ -64,6 +70,7 @@ describe('ForgotPasswordCard component', () => {
           .first(),
       )
       .toBeVisible();
+    await expect.element(page.getByRole('button', { name: /Gửi lại sau \d+s/u })).toBeDisabled();
   });
 
   it('displays server error message when API fails', async () => {

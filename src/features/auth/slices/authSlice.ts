@@ -12,6 +12,7 @@ import { ApiError } from '@/libs/AxiosClient';
 import { authApi } from '../services/authApi';
 import type {
   ApiUserEntity,
+  AuthRejectPayload,
   AuthState,
   AuthUser,
   GoogleLoginPayload,
@@ -104,16 +105,18 @@ const handleAuthLoginFulfilled = (state: AuthState, payload: LoginResponse) => {
 export const loginWithEmail = createAsyncThunk<
   LoginResponse,
   LoginPayload,
-  { rejectValue: string }
+  { rejectValue: AuthRejectPayload }
 >('auth/loginWithEmail', async (payload, { rejectWithValue }) => {
   try {
     const data = await authApi.login(payload);
     return data;
   } catch (error) {
     if (error instanceof ApiError) {
-      return rejectWithValue(error.message);
+      return rejectWithValue({ message: error.message, code: error.code });
     }
-    return rejectWithValue(error instanceof Error ? error.message : 'Đăng nhập thất bại');
+    return rejectWithValue({
+      message: error instanceof Error ? error.message : 'Đăng nhập thất bại',
+    });
   }
 });
 
@@ -344,7 +347,7 @@ const authSlice = createSlice({
       // Đăng nhập bằng email thất bại
       .addCase(loginWithEmail.rejected, (state, action) => {
         state.status = 'failed';
-        state.errorMessage = action.payload ?? 'Đăng nhập thất bại';
+        state.errorMessage = action.payload?.message ?? 'Đăng nhập thất bại';
       })
       // Đang gửi request đăng nhập / đăng ký bằng Google
       .addCase(loginWithGoogle.pending, (state) => {

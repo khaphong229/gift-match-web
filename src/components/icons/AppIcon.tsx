@@ -37,6 +37,7 @@ export type AppIconName =
   | 'logout'
   | 'mail'
   | 'map-pin'
+  | 'menu'
   | 'minus'
   | 'moon'
   | 'package'
@@ -220,6 +221,7 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
       <path d="m3 7 9 6 9-6" />
     </>
   ),
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   'map-pin': (
     <>
       <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" />

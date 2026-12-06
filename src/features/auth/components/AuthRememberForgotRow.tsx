@@ -3,6 +3,7 @@
  */
 
 import Link from 'next/link';
+import { AppIcon } from '@/components/icons';
 
 /**
  * Hiển thị checkbox ghi nhớ đăng nhập và liên kết quên mật khẩu.
@@ -16,8 +17,8 @@ export const AuthRememberForgotRow = (props: {
   forgotLabel: string;
   onToggleRemember: (checked: boolean) => void;
 }) => (
-  <div className="flex items-center justify-between pt-0.5 text-xs sm:text-sm">
-    <label className="inline-flex cursor-pointer items-center gap-1.5 select-none sm:gap-2">
+  <div className="flex items-center justify-between text-sm">
+    <label className="inline-flex cursor-pointer items-center gap-2 select-none">
       <input
         id="auth-remember-me"
         name="rememberMe"
@@ -29,27 +30,13 @@ export const AuthRememberForgotRow = (props: {
         }}
         className="peer sr-only"
       />
-      <div className="flex h-4.5 w-4.5 items-center justify-center rounded border border-[#ECE6DA] bg-white transition-all peer-checked:border-[#D95D4C] peer-checked:bg-[#D95D4C] sm:h-5 sm:w-5 sm:rounded-md">
-        <svg
-          className="h-3 w-3 text-white sm:h-3.5 sm:w-3.5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-      </div>
-      <span className="font-semibold text-[#23272D]">{props.rememberLabel}</span>
+      <span className="flex size-5 items-center justify-center rounded-md border border-gm-outline bg-gm-surface text-transparent transition-colors peer-checked:border-gm-primary peer-checked:bg-gm-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-gm-primary/40">
+        <AppIcon name="check" size={14} strokeWidth={3} />
+      </span>
+      <span className="text-gm-ink-secondary">{props.rememberLabel}</span>
     </label>
 
-    <Link
-      href="/quen-mat-khau"
-      className="font-semibold text-[#D95D4C] transition-colors hover:underline"
-    >
+    <Link href="/quen-mat-khau" className="font-medium text-gm-primary-ink hover:underline">
       {props.forgotLabel}
     </Link>
   </div>

@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon, GigiMascot, SparkleIcon } from '@/components/icons';
-import { InlineAlert, ProductCard } from '@/components/ui';
+import { InlineAlert, ProductCard, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
@@ -73,7 +73,6 @@ export const ProductCatalogView = (props: {
   const initialSort = parseSortParam(props.initialSort ?? null);
 
   const [searchText, setSearchText] = useState(initialQ);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const userId = user?.id ? Number(user.id) : 1;
 
@@ -102,19 +101,6 @@ export const ProductCatalogView = (props: {
     parsedMaxPrice,
     userId,
   ]);
-
-  useEffect(() => {
-    const timer = toastMessage
-      ? setTimeout(() => {
-          setToastMessage(null);
-        }, 3000)
-      : undefined;
-    return () => {
-      if (timer !== undefined) {
-        clearTimeout(timer);
-      }
-    };
-  }, [toastMessage]);
 
   const applyFilterPatch = (patch: Partial<CatalogFilterParams>) => {
     const nextFilters: CatalogFilterParams = { ...filters, ...patch };
@@ -147,11 +133,11 @@ export const ProductCatalogView = (props: {
 
     // oxlint-disable-next-line unicorn/prefer-regexp-test
     if (saveCatalogWishlistItem.fulfilled.match(result)) {
-      setToastMessage(
+      toast.success(
         result.payload.alreadySaved ? t('wishlist_already_saved') : t('wishlist_saved_success'),
       );
     } else {
-      setToastMessage(t('wishlist_save_error'));
+      toast.error(t('wishlist_save_error'));
     }
   };
 
@@ -200,12 +186,6 @@ export const ProductCatalogView = (props: {
         onFilterChange={applyFilterPatch}
         onReset={handleResetFilters}
       />
-
-      {toastMessage && (
-        <output className="fixed right-5 bottom-22 z-50 rounded-2xl border border-[#ECE6DA] bg-[#23272D] px-4 py-3 text-xs font-bold text-white shadow-xl lg:bottom-6">
-          {toastMessage}
-        </output>
-      )}
 
       {status === 'failed' && errorMessage && (
         <InlineAlert variant="error" title={t('load_error_title')} message={errorMessage} />

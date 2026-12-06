@@ -4,11 +4,9 @@
 
 'use client';
 
-import { googleLogo } from '@assets';
-import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { requestGoogleAuthCode } from '@/features/auth/utils/googleAuth';
 import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
@@ -18,6 +16,7 @@ import type { AuthEmailFormData } from './AuthEmailForm';
 import { AuthEmailForm } from './AuthEmailForm';
 import { AuthLayoutWrapper } from './AuthLayoutWrapper';
 import { AuthOtpForm } from './AuthOtpForm';
+import { AuthGoogleSection, AuthSwitchLink } from './AuthSocialSection';
 
 const PENDING_REFERRAL_STORAGE_KEY = 'giftmatch_pending_referral_code';
 
@@ -62,7 +61,6 @@ export const SignUpCard = () => {
   const [step, setStep] = useState<'form' | 'otp'>('form');
   const [userEmail, setUserEmail] = useState('');
   const [userPassword, setUserPassword] = useState('');
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
 
@@ -83,7 +81,6 @@ export const SignUpCard = () => {
   const handleEmailFormSubmit = async (data: AuthEmailFormData) => {
     setUserEmail(data.email);
     setUserPassword(data.password);
-    setSuccessMessage(null);
 
     const cleanReferralCode = data.referralCode?.trim().toUpperCase();
     const ok = await registerWithEmail({
@@ -95,44 +92,52 @@ export const SignUpCard = () => {
 
     if (ok) {
       setStep('otp');
-      setSuccessMessage('Mã OTP 6 số đã được gửi qua email. Vui lòng nhập để kích hoạt tài khoản.');
+      toast.success('Đã gửi mã OTP', {
+        message: 'Mã 6 số đã được gửi qua email để kích hoạt tài khoản',
+      });
     }
   };
 
   const handleVerifyOtp = async (otp: string) => {
     const targetEmail = pendingEmail ?? userEmail;
-    const ok = await verifyRegisterOtp({
+    const verifyResult = await verifyRegisterOtp({
       email: targetEmail,
       otp,
     });
 
-    if (ok) {
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
-      }
+    if (!verifyResult.success) {
+      toast.error(verifyResult.message ?? 'Mã OTP không hợp lệ hoặc đã hết hạn');
+      return;
+    }
 
-      const loginRes = await loginWithEmail({
-        email: targetEmail,
-        password: userPassword,
-      });
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
+    }
 
-      if (loginRes.success) {
-        void dispatch(fetchWalletOverview());
-        router.push('/trang-chu');
-      } else {
-        router.push('/dang-nhap');
-      }
+    const loginRes = await loginWithEmail({
+      email: targetEmail,
+      password: userPassword,
+    });
+
+    if (loginRes.success) {
+      void dispatch(fetchWalletOverview());
+      router.push('/trang-chu');
+    } else {
+      router.push('/dang-nhap');
     }
   };
 
   const handleResendOtp = async () => {
     const targetEmail = pendingEmail ?? userEmail;
-    return await resendRegisterOtp({ email: targetEmail });
+    const resendResult = await resendRegisterOtp({ email: targetEmail });
+    if (!resendResult.success) {
+      toast.error(resendResult.message ?? 'Không thể gửi lại mã OTP');
+    }
+    return resendResult.success;
   };
 
   const handleGoogleSignUp = async () => {
     handleClearAllErrors();
-    setSuccessMessage(null);
     setGoogleLoading(true);
     try {
       const storedRef =
@@ -165,35 +170,41 @@ export const SignUpCard = () => {
     }
   };
 
+  const handleBackToForm = () => {
+    setStep('form');
+    clearError();
+  };
+
   const isOtpStep = step === 'otp';
 
   const otpSubtitle = (
-    <span>
+    <>
       Mã 6 số đã gửi tới{' '}
-      <strong className="font-bold text-[#23272D]">{pendingEmail ?? userEmail}</strong> qua email.{' '}
+      <strong className="font-semibold text-gm-ink">{pendingEmail ?? userEmail}</strong> qua email.{' '}
       <button
         type="button"
-        onClick={() => {
-          setStep('form');
-          clearError();
-        }}
-        className="cursor-pointer font-bold text-[#EF6B5B] underline underline-offset-2 hover:text-[#23272D]"
+        onClick={handleBackToForm}
+        className="cursor-pointer font-semibold text-gm-primary-ink underline underline-offset-2 hover:text-gm-primary"
       >
         Đổi email
       </button>
-    </span>
+    </>
   );
 
   return (
     <AuthLayoutWrapper
-      eyebrow={isOtpStep ? 'BƯỚC 2/3 · XÁC THỰC' : 'GIFTMATCH · ĐĂNG KÝ TÀI KHOẢN MỚI'}
+      eyebrow={isOtpStep ? 'Bước 2/3 · Xác thực' : 'GiftMatch · Đăng ký tài khoản mới'}
       title={isOtpStep ? 'Nhập mã GiGi vừa gửi' : 'Tạo tài khoản mới\nnhận quà bất ngờ'}
       subtitle={
         isOtpStep
           ? otpSubtitle
           : 'Tạo tài khoản GiftMatch nhanh chóng để lưu hồ sơ người nhận và lịch nhắc quà.'
       }
-      cardClassName={isOtpStep ? 'max-w-[460px] sm:max-w-[500px]' : 'max-w-[420px]'}
+      cardTitle={isOtpStep ? undefined : 'Đăng ký'}
+      bubbleLeft="Xin chào!"
+      bubbleRight="Happy birthday!"
+      mascotVariant={isOtpStep ? 'reminder' : 'default'}
+      cardClassName={isOtpStep ? 'max-w-[500px]' : undefined}
     >
       {isOtpStep ? (
         <AuthOtpForm
@@ -202,81 +213,28 @@ export const SignUpCard = () => {
           activeError={authErrorMessage}
           onVerify={handleVerifyOtp}
           onResend={handleResendOtp}
-          onBack={() => {
-            setStep('form');
-            clearError();
-          }}
+          onBack={handleBackToForm}
         />
       ) : (
         <>
-          <h2 className="mb-3 text-center text-lg font-bold tracking-tight text-[#23272D] sm:mb-4 sm:text-xl">
-            Đăng ký
-          </h2>
-
           <AuthEmailForm
             isSignUp={true}
             isLoading={isLoading}
             activeError={googleError ?? authErrorMessage}
-            successMessage={successMessage}
             initialReferralCode={initialReferralCode}
             onSubmit={handleEmailFormSubmit}
             onClearError={handleClearAllErrors}
           />
 
-          {/* Đường kẻ phân cách */}
-          <div className="relative my-3 flex items-center justify-center sm:my-3.5">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#ECE6DA]" />
-            </div>
-            <span className="relative bg-white px-3 text-[11px] font-medium text-[#7D828A] sm:px-3.5 sm:text-xs">
-              hoặc đăng nhập nhanh
-            </span>
-          </div>
+          <AuthGoogleSection
+            isDisabled={isLoading}
+            isGoogleLoading={googleLoading}
+            onClick={() => {
+              void handleGoogleSignUp();
+            }}
+          />
 
-          {/* Nút đăng ký nhanh bằng Google */}
-          <button
-            type="button"
-            onClick={handleGoogleSignUp}
-            disabled={isLoading}
-            className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2] disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:gap-2.5 sm:text-sm"
-          >
-            {googleLoading ? (
-              <span className="flex items-center gap-2">
-                <svg
-                  className="h-4 w-4 animate-spin text-[#EF6B5B]"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-                <span>Đang đăng nhập...</span>
-              </span>
-            ) : (
-              <>
-                <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
-                <span>Google</span>
-              </>
-            )}
-          </button>
-
-          {/* Chuyển hướng sang route đăng nhập */}
-          <div className="mt-3.5 text-center text-xs font-medium text-[#23272D] sm:mt-4 sm:text-sm">
-            <span className="text-[#7D828A]">Bạn đã có tài khoản? </span>
-            <Link
-              href="/dang-nhap"
-              className="font-bold text-[#D95D4C] underline underline-offset-2 transition-colors hover:text-[#EF6B5B]"
-            >
-              Đăng nhập ngay
-            </Link>
-          </div>
+          <AuthSwitchLink prompt="Bạn đã có tài khoản?" label="Đăng nhập ngay" href="/dang-nhap" />
         </>
       )}
     </AuthLayoutWrapper>
