@@ -35,6 +35,7 @@ export const RecipientChoiceFields = (props: {
       {RELATIONSHIP_CODE_OPTIONS.map((option) => (
         <Chip
           key={option.value}
+          selectedTone="coral"
           isSelected={!props.isCustomRelationship && props.values.relationship === option.value}
           onClick={() => {
             props.onCustomRelationshipChange(false);
@@ -45,6 +46,7 @@ export const RecipientChoiceFields = (props: {
         </Chip>
       ))}
       <Chip
+        selectedTone="coral"
         isSelected={props.isCustomRelationship}
         onClick={() => {
           props.onCustomRelationshipChange(true);
@@ -72,6 +74,7 @@ export const RecipientChoiceFields = (props: {
         {GENDER_OPTIONS.map((option) => (
           <Chip
             key={option.value}
+            selectedTone="coral"
             isSelected={props.values.gender === option.value}
             onClick={() => {
               props.onChange({ gender: option.value });
@@ -86,6 +89,7 @@ export const RecipientChoiceFields = (props: {
         {AGE_GROUP_OPTIONS.map((option) => (
           <Chip
             key={option.value}
+            selectedTone="coral"
             isSelected={props.values.ageGroup === option.value}
             onClick={() => {
               props.onChange({ ageGroup: option.value });
@@ -102,7 +106,7 @@ export const RecipientChoiceFields = (props: {
       addLabel="Nhập sở thích khác"
       options={INTEREST_OPTIONS}
       selected={props.values.interestSlugs}
-      selectedTone="neutral"
+      selectedTone="coral"
       max={MAX_INTERESTS}
       error={props.errors.interestSlugs}
       onChange={(slugs) => {
