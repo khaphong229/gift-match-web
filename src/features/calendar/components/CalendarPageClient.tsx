@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { PlusIcon } from '@/components/icons';
-import { SuccessToast } from '@/components/ui';
+import { toast } from '@/components/ui';
 import { fetchRecipients } from '@/features/recipient/slices/recipientSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
@@ -15,9 +15,12 @@ import { CalendarView } from './CalendarView';
 import { EventFormModal } from './EventFormModal';
 import { UpcomingEventsSidebar } from './UpcomingEventsSidebar';
 
+const showSuccess = (message: string) => {
+  toast.success('Thành công', { message });
+};
+
 export const CalendarPageClient = () => {
   const dispatch = useAppDispatch();
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const calendarError = useAppSelector((state) => state.calendar.errorMessage);
   const calendarRefreshKey = useAppSelector((state) => state.calendar.refreshKey);
   const recipientError = useAppSelector((state) => state.recipient.errorMessage);
@@ -44,9 +47,6 @@ export const CalendarPageClient = () => {
     void dispatch(fetchUpcomingEvents(currentUserId));
     void dispatch(fetchRecipients());
   };
-  const closeToast = useCallback(() => {
-    setToastMessage(null);
-  }, []);
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-100px)] w-full max-w-[1600px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100dvh-100px)] lg:min-h-0 lg:px-[30px]">
@@ -93,12 +93,11 @@ export const CalendarPageClient = () => {
         <CalendarView />
 
         {/* Right Column: Upcoming Events List */}
-        <UpcomingEventsSidebar onSuccess={setToastMessage} />
+        <UpcomingEventsSidebar onSuccess={showSuccess} />
       </div>
 
       {/* Event Create / Edit Modal */}
-      <EventFormModal onSuccess={setToastMessage} />
-      {toastMessage && <SuccessToast message={toastMessage} onClose={closeToast} />}
+      <EventFormModal onSuccess={showSuccess} />
     </div>
   );
 };

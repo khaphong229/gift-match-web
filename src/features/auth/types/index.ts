@@ -113,7 +113,15 @@ export type LoginResponse = {
 export type LoginResult = {
   success: boolean;
   message?: string;
+  /** Mã lỗi nghiệp vụ từ backend khi thất bại, ví dụ `EMAIL_NOT_VERIFIED`. */
+  errorCode?: string;
   user?: ApiUserEntity;
+};
+
+/** Giá trị reject của thunk đăng nhập: thông báo lỗi kèm mã lỗi nghiệp vụ (nếu có). */
+export type AuthRejectPayload = {
+  message: string;
+  code?: string;
 };
 
 /** Trạng thái quản lý trong Redux authSlice */

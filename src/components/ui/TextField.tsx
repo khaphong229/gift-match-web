@@ -20,6 +20,7 @@ const applyInputRef = (
 export const TextField = (props: {
   id: string;
   label: string;
+  hideLabel?: boolean;
   inputRef?: React.Ref<HTMLInputElement>;
   name?: string;
   type?: 'text' | 'email' | 'password' | 'tel' | 'url' | 'number' | 'search';
@@ -53,7 +54,10 @@ export const TextField = (props: {
 
   return (
     <div className={`flex flex-col gap-1.5 ${props.className ?? ''}`}>
-      <label htmlFor={props.id} className="text-[13px] font-medium text-gm-ink">
+      <label
+        htmlFor={props.id}
+        className={props.hideLabel ? 'sr-only' : 'text-[13px] font-medium text-gm-ink'}
+      >
         {props.label}
         {props.required && <span className="ml-0.5 text-gm-error">*</span>}
       </label>

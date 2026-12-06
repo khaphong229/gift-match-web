@@ -1,8 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
+import { AppIcon } from '@/components/icons';
+import { Badge, Button, Card } from '@/components/ui';
 import { BrandLoadingScreen } from '@/components/ui/BrandLoadingScreen';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { getAuthCookie } from '@/libs/AuthCookie';
@@ -67,61 +68,53 @@ export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps)
   // Đã đăng nhập nhưng tài khoản KHÔNG CÓ quyền Admin
   if (!isAdmin) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-[#FCF9F2] p-4">
-        <div className="w-full max-w-md rounded-3xl border border-[#ECE6DA] bg-white p-6 text-center shadow-xl sm:p-8">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FEF2F2] text-[#C83E3B]">
-            <svg
-              className="h-8 w-8"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth="2"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-              />
-            </svg>
+      <div className="flex min-h-screen w-full items-center justify-center bg-gm-canvas p-4">
+        <Card padding="lg" radius="lg" className="w-full max-w-md text-center shadow-gm-modal">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gm-error-soft text-gm-error">
+            <AppIcon name="lock" size={26} />
           </div>
 
-          <span className="mt-4 inline-block rounded-full bg-[#FEF2F2] px-3 py-1 text-xs font-black text-[#C83E3B]">
-            403 - KHÔNG CÓ QUYỀN TRUY CẬP
-          </span>
+          <div className="mt-4 flex justify-center">
+            <Badge variant="error">403 · Không có quyền truy cập</Badge>
+          </div>
 
-          <h2 className="mt-2 text-xl font-black text-[#23272D]">
+          <h2 className="mt-3 text-xl font-extrabold text-gm-ink">
             Yêu cầu tài khoản Quản trị viên
           </h2>
 
-          <p className="mt-2 text-xs leading-relaxed text-[#7D828A]">
+          <p className="mt-2 text-xs leading-relaxed text-gm-ink-muted">
             Phân hệ Quản trị (Admin) chỉ dành riêng cho tài khoản có quyền Admin. Tài khoản hiện tại{' '}
-            <strong className="text-[#23272D]">
+            <strong className="text-gm-ink">
               {user?.email?.length ? user.email : 'người dùng thông thường'}
             </strong>{' '}
             không được cấp quyền truy cập khu vực này.
           </p>
 
           <div className="mt-6 flex flex-col gap-2.5">
-            <Link
-              href="/trang-chu"
-              className="flex h-11 w-full items-center justify-center rounded-full bg-gm-primary text-sm font-bold text-white shadow-sm transition-colors hover:bg-gm-primary-ink"
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              onClick={() => {
+                router.push('/trang-chu');
+              }}
             >
               Về Trang chủ người dùng
-            </Link>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
               onClick={() => {
                 logout();
                 router.push('/dang-nhap?redirect=/admin');
               }}
-              className="flex h-11 w-full items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
             >
-              Đăng xuất & Đăng nhập bằng tài khoản Admin
-            </button>
+              Đăng xuất &amp; Đăng nhập bằng tài khoản Admin
+            </Button>
           </div>
-        </div>
+        </Card>
       </div>
     );
   }

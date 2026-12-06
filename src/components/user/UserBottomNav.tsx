@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CalendarIcon, GiftIcon, HeartIcon, UsersIcon } from '@/components/icons';
-import type { UserNavSection } from './UserHeader';
+import type { UserNavSection } from './userNav';
 
 type UserBottomNavProps = {
   activeNav?: UserNavSection;

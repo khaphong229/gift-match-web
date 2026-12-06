@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { RefreshIcon } from '@/components/icons';
 
@@ -38,7 +39,12 @@ const sizeClasses: Record<ButtonSize, string> = {
   lg: 'h-14 px-8 text-base font-bold gap-2.5',
 };
 
-// Reusable rounded button conforming to GiftMatch design tokens and state specifications. / export const
+/**
+ * Nút bo tròn theo token GiftMatch. Có `href` thì hiển thị dạng link điều hướng.
+ *
+ * @param props - Nội dung, biến thể, kích thước, trạng thái và hành động của nút.
+ * @returns Nút hoặc link mang style nút.
+ */
 export const Button = (props: {
   children: ReactNode;
   variant?: ButtonVariant;
@@ -53,6 +59,7 @@ export const Button = (props: {
   form?: string;
   type?: ButtonHTMLAttributes<HTMLButtonElement>['type'];
   onClick?: ButtonHTMLAttributes<HTMLButtonElement>['onClick'];
+  href?: string;
   'aria-label'?: string;
 }) => {
   const variant = props.variant ?? 'secondary';
@@ -74,13 +81,23 @@ export const Button = (props: {
     </>
   );
 
-  const buttonClasses = `inline-flex cursor-pointer items-center justify-center rounded-full whitespace-nowrap transition-all duration-150 select-none ${
-    variantClasses[variant]
-  } ${sizeClasses[size]} ${props.fullWidth ? 'w-full' : ''} ${
-    isDisabled
-      ? 'cursor-not-allowed border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A] opacity-60 shadow-none active:scale-100'
-      : ''
-  } ${props.className ?? ''}`;
+  // Khóa (không phải đang tải) thì thay hẳn màu biến thể để không bị chồng màu
+  const colorClasses =
+    props.disabled && !props.isLoading
+      ? 'cursor-not-allowed border border-gm-outline bg-gm-disabled text-gm-disabled-ink shadow-none active:scale-100'
+      : variantClasses[variant];
+
+  const buttonClasses = `inline-flex cursor-pointer items-center justify-center rounded-full whitespace-nowrap transition-all duration-150 select-none ${colorClasses} ${
+    sizeClasses[size]
+  } ${props.fullWidth ? 'w-full' : ''} ${props.isLoading ? 'cursor-wait' : ''} ${props.className ?? ''}`;
+
+  if (props.href && !isDisabled) {
+    return (
+      <Link href={props.href} aria-label={props['aria-label']} className={buttonClasses}>
+        {content}
+      </Link>
+    );
+  }
 
   if (props.type === 'submit') {
     return (

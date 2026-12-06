@@ -12,19 +12,25 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeftIcon,
   ArrowRightIcon,
-  CheckIcon,
   FilterIcon,
+  PlusIcon,
   RefreshIcon,
   SparkleIcon,
+  UsersIcon,
 } from '@/components/icons';
-import { ProductCard } from '@/components/ui';
-import { fetchRecipients } from '@/features/recipient/slices/recipientSlice';
+import { Badge, Button, Card, Modal, ProductCard, TextField, toast } from '@/components/ui';
+import { createRecipient, fetchRecipients } from '@/features/recipient/slices/recipientSlice';
+import type {
+  Recipient,
+  RecipientAgeGroup,
+  RecipientGender,
+  RecipientRelationship,
+  RecipientRelationshipCode,
+} from '@/features/recipient/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { matchingApi } from '../services/matchingApi';
 import {
@@ -45,7 +51,6 @@ import type {
   MatchingRelationship,
 } from '../types';
 import { MatchingProductDetailModal } from './MatchingProductDetailModal';
-import { MatchingProgress } from './MatchingProgress';
 
 // 10 Mối quan hệ phổ biến
 const relationshipOptions: { value: MatchingRelationship; label: string; icon: string }[] = [
@@ -677,6 +682,104 @@ type ChatMessage = {
   advice?: string;
 };
 
+type QuickRecipientRoleOption = {
+  id: string;
+  label: string;
+  relationship: RecipientRelationship;
+  relationshipCode?: RecipientRelationshipCode;
+  matchingRelationship: MatchingRelationship;
+};
+
+const QUICK_RECIPIENT_ROLE_OPTIONS: QuickRecipientRoleOption[] = [
+  {
+    id: 'mother',
+    label: 'Mẹ',
+    relationship: 'family',
+    relationshipCode: 'mother',
+    matchingRelationship: 'mother',
+  },
+  {
+    id: 'father',
+    label: 'Bố',
+    relationship: 'family',
+    relationshipCode: 'father',
+    matchingRelationship: 'father',
+  },
+  {
+    id: 'lover',
+    label: 'Người yêu',
+    relationship: 'family',
+    relationshipCode: 'lover',
+    matchingRelationship: 'lover',
+  },
+  {
+    id: 'best_friend',
+    label: 'Bạn thân',
+    relationship: 'friend',
+    relationshipCode: 'best_friend',
+    matchingRelationship: 'friend',
+  },
+  {
+    id: 'boss',
+    label: 'Sếp',
+    relationship: 'colleague',
+    relationshipCode: 'boss',
+    matchingRelationship: 'boss',
+  },
+  {
+    id: 'colleague',
+    label: 'Đồng nghiệp',
+    relationship: 'colleague',
+    relationshipCode: 'colleague',
+    matchingRelationship: 'colleague',
+  },
+  {
+    id: 'other',
+    label: 'Khác',
+    relationship: 'other',
+    matchingRelationship: 'other',
+  },
+];
+
+const MATCHING_RELATIONSHIP_BY_CODE: Record<RecipientRelationshipCode, MatchingRelationship> = {
+  mother: 'mother',
+  father: 'father',
+  lover: 'lover',
+  best_friend: 'friend',
+  boss: 'boss',
+  colleague: 'colleague',
+};
+
+const MATCHING_RELATIONSHIP_BY_CATEGORY: Record<RecipientRelationship, MatchingRelationship> = {
+  family: 'parent',
+  friend: 'friend',
+  colleague: 'colleague',
+  teacher: 'other',
+  other: 'other',
+};
+
+const AGE_GROUP_ESTIMATE_MAP: Record<string, number> = {
+  under_18: 15,
+  '18_25': 22,
+  '26_40': 32,
+  '41_60': 50,
+  over_60: 65,
+};
+
+const mapRecipientToMatchingRelationship = (recipient: Recipient): MatchingRelationship => {
+  if (recipient.relationshipCode) {
+    return MATCHING_RELATIONSHIP_BY_CODE[recipient.relationshipCode];
+  }
+  return MATCHING_RELATIONSHIP_BY_CATEGORY[recipient.relationship];
+};
+
+const filterPillClass = (selected: boolean): string =>
+  `inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-[14px] text-xs transition-colors whitespace-nowrap ${
+    selected
+      ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+      : 'border-gm-outline bg-gm-surface font-semibold text-gm-ink-secondary hover:border-gm-primary/60 hover:text-gm-ink'
+  }`;
+
 const CriteriaStatusItem = ({
   active,
   label,
@@ -686,21 +789,14 @@ const CriteriaStatusItem = ({
   label: string;
   value: string | null;
 }) => (
-  <div className="flex items-start gap-2.5">
-    {active ? (
-      <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#FDE8E1] text-[#D95D4C]">
-        <CheckIcon size={12} strokeWidth={2.4} />
-      </span>
-    ) : (
-      <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#ECE6DA] text-[10px] font-bold text-[#7D828A]">
-        ·
-      </span>
-    )}
-    <div>
-      <div className="font-bold text-[#7D828A]">{label}</div>
-      <div className="text-sm font-semibold text-[#23272D]">
-        {value ?? <span className="font-normal text-[#7D828A] italic">Chưa chọn</span>}
-      </div>
+  <div className="flex flex-col gap-0.5 rounded-[12px] bg-gm-canvas px-3 py-2">
+    <div
+      className={`text-xs font-semibold ${active ? 'text-gm-primary-ink' : 'text-gm-ink-muted'}`}
+    >
+      {active ? `✓  ${label}` : `·  ${label}`}
+    </div>
+    <div className="text-sm font-medium text-gm-ink">
+      {value ?? <span className="text-xs font-normal text-gm-ink-muted italic">Chưa chọn</span>}
     </div>
   </div>
 );
@@ -708,17 +804,24 @@ const CriteriaStatusItem = ({
 export const MatchingWizard = () => {
   const dispatch = useAppDispatch();
   const criteria = useAppSelector((state) => state.matching.criteria);
-  const understandingScore = useAppSelector((state) => state.matching.understandingScore);
   const understandingPercent = useAppSelector((state) => state.matching.understandingPercent);
   const products = useAppSelector((state) => state.matching.products);
   const sessionId = useAppSelector((state) => state.matching.sessionId);
   const selectedProduct = useAppSelector((state) => state.matching.selectedProduct);
+  const savedRecipients = useAppSelector((state) => state.recipient.items);
 
   const [inputAnswer, setInputAnswer] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [currentStep, setCurrentStep] = useState<
     'recipient' | 'occasion' | 'budget' | 'interests' | 'results'
   >('recipient');
+  const [isCreateRecipientOpen, setIsCreateRecipientOpen] = useState(false);
+  const [newRecipientName, setNewRecipientName] = useState('');
+  const [newRecipientRoleId, setNewRecipientRoleId] = useState('mother');
+  const [newRecipientGender, setNewRecipientGender] = useState<RecipientGender>('female');
+  const [newRecipientAgeGroup, setNewRecipientAgeGroup] = useState<RecipientAgeGroup>('26_40');
+  const [newRecipientNameError, setNewRecipientNameError] = useState<string | undefined>();
+  const [isCreatingRecipient, setIsCreatingRecipient] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -867,6 +970,139 @@ export const MatchingWizard = () => {
       setMessages((prev) => [...prev, botMsg]);
       setCurrentStep('occasion');
     }, 350);
+  };
+
+  /**
+   * Xử lý khi chọn một hồ sơ người nhận đã lưu từ danh sách.
+   *
+   * @param recipient - Hồ sơ người nhận đã lưu trong tài khoản.
+   */
+  const handleSelectSavedRecipient = (recipient: Recipient) => {
+    const mappedRelationship = mapRecipientToMatchingRelationship(recipient);
+    let mappedGender: MatchingCriteria['gender'] = 'unknown';
+    if (recipient.gender === 'male' || recipient.gender === 'female') {
+      mappedGender = recipient.gender;
+    }
+
+    const estimatedAge = recipient.ageGroup
+      ? AGE_GROUP_ESTIMATE_MAP[recipient.ageGroup]
+      : undefined;
+
+    const newCriteria: MatchingCriteria = {
+      ...criteria,
+      recipientId: Number(recipient.id) || undefined,
+      recipientName: recipient.name,
+      relationship: mappedRelationship,
+      gender: mappedGender,
+      estimatedAge,
+      interests: recipient.interestSlugs?.length ? recipient.interestSlugs : criteria.interests,
+      avoidNotes: recipient.avoidSlugs?.length
+        ? recipient.avoidSlugs.join(', ')
+        : criteria.avoidNotes,
+      budgetMin: recipient.budgetMin ?? criteria.budgetMin,
+      budgetMax: recipient.budgetMax ?? criteria.budgetMax,
+      understandingLevel:
+        (recipient.interestSlugs?.length ?? 0) >= 2 ? 'deep' : criteria.understandingLevel,
+    };
+    dispatch(setCriteria(newCriteria));
+
+    const userMsg: ChatMessage = {
+      id: nextMessageId('usr'),
+      sender: 'user',
+      text: `Chọn hồ sơ ${recipient.name}`,
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setIsTyping(true);
+
+    setTimeout(() => {
+      setIsTyping(false);
+      const interestNote =
+        recipient.interestSlugs && recipient.interestSlugs.length > 0
+          ? ` GiGi đã đồng bộ ${recipient.interestSlugs.length} sở thích từ hồ sơ này.`
+          : '';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextMessageId('bot'),
+          sender: 'gigi',
+          text: `Tuyệt vời!${interestNote} Bạn muốn tặng quà cho ${recipient.name} vào dịp nào?`,
+          step: 'occasion',
+        },
+      ]);
+      setCurrentStep('occasion');
+    }, 350);
+  };
+
+  /**
+   * Tạo nhanh hồ sơ người nhận mới ngay trong Wizard và tiếp tục chọn dịp tặng.
+   *
+   * @param e - Sự kiện submit form modal.
+   */
+  const handleQuickCreateRecipient = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    const trimmedName = newRecipientName.trim();
+    if (!trimmedName) {
+      setNewRecipientNameError('Vui lòng nhập tên người nhận');
+      return;
+    }
+    setNewRecipientNameError(undefined);
+
+    const roleOption =
+      QUICK_RECIPIENT_ROLE_OPTIONS.find((item) => item.id === newRecipientRoleId) ??
+      QUICK_RECIPIENT_ROLE_OPTIONS[0];
+    if (!roleOption) {
+      return;
+    }
+
+    setIsCreatingRecipient(true);
+    const resultAction = await dispatch(
+      createRecipient({
+        name: trimmedName,
+        relationship: roleOption.relationship,
+        ...(roleOption.relationshipCode ? { relationshipCode: roleOption.relationshipCode } : {}),
+        gender: newRecipientGender,
+        ageGroup: newRecipientAgeGroup,
+      }),
+    );
+    setIsCreatingRecipient(false);
+
+    const { payload } = resultAction;
+    if (resultAction.type === createRecipient.fulfilled.type && payload && 'name' in payload) {
+      toast.success(`Đã lưu hồ sơ ${payload.name}`);
+      setIsCreateRecipientOpen(false);
+      setNewRecipientName('');
+      handleSelectSavedRecipient(payload);
+      return;
+    }
+
+    // Fallback gracefully if guest or plan limit reached: vẫn tiếp tục luồng matching với thông tin vừa nhập
+    const fallbackError =
+      payload && 'message' in payload
+        ? payload.message
+        : 'Chưa lưu được lên tài khoản, GiGi vẫn ghi nhận tạm cho phiên này';
+    toast.error(fallbackError);
+    setIsCreateRecipientOpen(false);
+    setNewRecipientName('');
+    dispatch(
+      setCriteria({
+        ...criteria,
+        recipientName: trimmedName,
+        relationship: roleOption.matchingRelationship,
+        gender: newRecipientGender === 'other' ? 'unknown' : newRecipientGender,
+        estimatedAge: AGE_GROUP_ESTIMATE_MAP[newRecipientAgeGroup],
+      }),
+    );
+    setMessages((prev) => [
+      ...prev,
+      { id: nextMessageId('usr'), sender: 'user', text: `Tìm quà cho ${trimmedName}` },
+      {
+        id: nextMessageId('bot'),
+        sender: 'gigi',
+        text: `GiGi đã ghi nhận ${trimmedName}. Bạn muốn tặng quà vào dịp đặc biệt nào?`,
+        step: 'occasion',
+      },
+    ]);
+    setCurrentStep('occasion');
   };
 
   /**
@@ -1137,517 +1373,585 @@ export const MatchingWizard = () => {
     ]);
   };
 
-  // Tính chu vi vòng tròn Gauge
-  const radius = 35;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - circumference * (understandingScore / 10);
-
-  // Task 2: Điều kiện hiển thị nút Xem gợi ý ngay
   const canShowResults = Boolean(criteria.relationship && criteria.budgetMax > 0);
 
   const relationshipLabel =
     relationshipOptions.find((r) => r.value === criteria.relationship)?.label ??
     criteria.relationship;
 
-  // Tính toán bước Stepper động theo ngữ cảnh (đảm bảo hiển thị đúng từng bước và sạch khi mới vào)
-  const stepperStep: 1 | 2 | 3 | 4 = (() => {
-    if (
-      currentStep === 'results' ||
-      messages.some((m) => m.step === 'results' || (m.products && m.products.length > 0))
-    ) {
-      return 4;
-    }
-    if (currentStep === 'budget' || currentStep === 'interests') {
-      return 3;
-    }
-    if (currentStep === 'occasion') {
-      return 2;
-    }
-    if (currentStep === 'recipient') {
-      return criteria.relationship ? 2 : 1;
-    }
-    return 1;
-  })();
-
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-4 sm:px-6 lg:px-8">
-      {/* Top Bar: Nút quay lại & Tiến trình */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          href="/trang-chu"
-          className="inline-flex items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white px-4 py-2 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#FCF9F2]"
-        >
-          <ArrowLeftIcon size={16} strokeWidth={2.4} />
-          <span>Quay lại trang chủ</span>
-        </Link>
-
-        <MatchingProgress currentStep={stepperStep} />
-      </div>
-
-      {/* Main Grid: Cột trái Khung Chat & Cột phải Sidebar Tóm Tắt */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* KHUNG CHAT GI-GI */}
-        <section
-          aria-label="Trò chuyện tương tác với GiGi"
-          className="flex h-[calc(100dvh-180px)] max-h-[740px] min-h-[520px] flex-col overflow-hidden rounded-[28px] border border-[#ECE6DA] bg-white shadow-[0_10px_30px_rgba(35,39,45,0.07)] lg:col-span-8"
-        >
-          {/* Header khung chat */}
-          <div className="flex items-center justify-between border-b border-[#ECE6DA] px-5 py-4">
-            <div className="flex items-center gap-3">
-              <div className="relative h-10 w-10 shrink-0">
-                <Image
-                  src="/assets/gigi-default.svg"
-                  alt="Linh vật GiGi"
-                  width={40}
-                  height={40}
-                  className="h-10 w-10"
-                />
-              </div>
-              <div className="min-w-0">
-                <h1 className="truncate text-base font-bold text-[#23272D]">
-                  GiGi Trợ Lý Tìm Quà Thông Minh
-                </h1>
-                <p className="flex items-center gap-1.5 text-xs font-medium text-[#EF6B5B]">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-[#EF6B5B]" />
-                  Đang trực tuyến · Tư vấn tức thì
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleResetChat}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-xs font-semibold text-[#7D828A] hover:bg-[#FCF9F2]"
-            >
-              <RefreshIcon size={14} />
-              <span>Tìm mới</span>
-            </button>
+    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-7 px-4 py-7 sm:px-6 lg:flex-row lg:items-start lg:px-8">
+      {/* KHUNG CHAT GI-GI */}
+      <section
+        aria-label="Trò chuyện tương tác với GiGi"
+        className="flex h-[calc(100dvh-132px)] max-h-[820px] min-h-[580px] min-w-0 flex-1 flex-col overflow-hidden rounded-gm-card-lg border border-gm-outline bg-gm-surface shadow-gm-card-sm"
+      >
+        {/* Header khung chat gọn ngang, icon nằm bên trái */}
+        <div className="flex items-center justify-between gap-3 border-b border-gm-outline bg-gm-surface px-5 py-3">
+          <div className="flex items-center gap-3">
+            <Image
+              src="/assets/gigi-happy.svg"
+              alt="Linh vật GiGi"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0"
+            />
+            <h1 className="text-base leading-6 font-bold text-gm-ink">Trợ lý AI GiGi</h1>
           </div>
 
-          {/* Danh sách tin nhắn hội thoại (Cuộn nội bộ êm ái, không giật màn hình) */}
-          <div
-            ref={chatContainerRef}
-            className="flex-1 space-y-5 overflow-y-auto bg-[#FCF9F2] p-4 sm:p-6"
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon={<RefreshIcon size={14} />}
+            onClick={handleResetChat}
           >
-            {messages.map((msg) => (
-              <div key={msg.id} className="space-y-3">
-                {msg.sender === 'user' ? (
-                  /* Tin nhắn của User */
-                  <div className="flex justify-end">
-                    <div className="max-w-[80%] rounded-[20px] rounded-br-[6px] bg-[#EF6B5B] px-4 py-2.5 text-[15px] font-semibold text-white shadow-xs">
-                      {msg.text}
-                    </div>
-                  </div>
-                ) : (
-                  /* Tin nhắn của GiGi */
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-3">
-                      <Image
-                        src="/assets/gigi-happy.svg"
-                        alt="GiGi"
-                        width={36}
-                        height={36}
-                        className="mt-0.5 h-9 w-9 shrink-0"
-                      />
-                      <div className="max-w-[88%] rounded-[20px] rounded-bl-[6px] bg-white p-3.5 px-4.5 text-[15px] leading-relaxed text-[#23272D] shadow-[0_4px_14px_rgba(28,31,38,0.06)]">
-                        <div>{msg.text}</div>
+            Tìm mới
+          </Button>
+        </div>
 
-                        {/* Lời khuyên động nếu có */}
-                        {msg.advice && (
-                          <div className="mt-3 rounded-xl bg-[#FCF9F2] p-3 text-xs leading-relaxed text-[#23272D]">
-                            <p>
-                              <b>💡 Góc nhìn GiGi:</b> {msg.advice}
-                            </p>
-                          </div>
-                        )}
+        {/* Danh sách tin nhắn hội thoại */}
+        <div
+          ref={chatContainerRef}
+          className="flex-1 space-y-4 overflow-y-auto bg-gm-canvas px-6 py-5"
+        >
+          {messages.map((msg) => (
+            <div key={msg.id} className="space-y-3">
+              {msg.sender === 'user' ? (
+                /* Tin nhắn của User (blush-soft + viền coral giống Figma) */
+                <div className="flex justify-end">
+                  <div className="max-w-[82%] rounded-[16px] border border-gm-primary bg-gm-primary-soft px-[18px] py-3 text-[14px] leading-[21px] font-medium text-gm-ink">
+                    {msg.text}
+                  </div>
+                </div>
+              ) : (
+                /* Tin nhắn của GiGi (card trắng viền ấm, không lặp avatar) */
+                <div className="space-y-3">
+                  <div className="max-w-[88%] rounded-[16px] border border-gm-outline bg-gm-surface px-[18px] py-[14px] text-[14px] leading-[21px] text-gm-ink">
+                    <div className="whitespace-pre-line">{msg.text}</div>
+
+                    {/* Lời khuyên động nếu có */}
+                    {msg.advice && (
+                      <div className="mt-2.5 rounded-[12px] bg-gm-canvas px-3 py-2.5 text-xs leading-[18px] font-semibold text-gm-ink-secondary">
+                        💡 Góc nhìn GiGi: {msg.advice}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* SẢN PHẨM GỢI Ý NGAY TRONG LUỒNG CHAT */}
+                  {msg.products && msg.products.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {msg.products.map((prod) => (
+                          <ProductCard
+                            key={prod.id}
+                            id={prod.id}
+                            title={prod.title}
+                            price={prod.price}
+                            originalPrice={prod.originalPrice}
+                            discountPercent={prod.discountPercent}
+                            matchScore={prod.matchScore}
+                            meaningQuote={prod.meaningQuote}
+                            merchantName={prod.merchantName}
+                            deliveryBadge={prod.deliveryBadge}
+                            badgeLabel={prod.badgeLabel}
+                            bgIndex={prod.bgIndex}
+                            imageUrl={prod.imageUrl}
+                            isWishlisted={prod.isWishlisted}
+                            onSelect={() => dispatch(setSelectedProduct(prod))}
+                            onToggleWishlist={() => {
+                              handleToggleWishlist(prod.id, prod.isWishlisted);
+                            }}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          leftIcon={<FilterIcon size={14} />}
+                          onClick={() => dispatch(setActiveStep('results'))}
+                        >
+                          Xem tất cả {products.length} món quà trên trang kết quả
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          leftIcon={<RefreshIcon size={14} />}
+                          onClick={handleResetChat}
+                        >
+                          Tìm cho người khác
+                        </Button>
                       </div>
                     </div>
+                  )}
 
-                    {/* SẢN PHẨM GỢI Ý NGAY TRONG LUỒNG CHAT (KHI BƯỚC RESULTS) */}
-                    {msg.products && msg.products.length > 0 && (
-                      <div className="ml-12 space-y-3">
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          {msg.products.map((prod) => (
-                            <ProductCard
-                              key={prod.id}
-                              id={prod.id}
-                              title={prod.title}
-                              price={prod.price}
-                              originalPrice={prod.originalPrice}
-                              discountPercent={prod.discountPercent}
-                              matchScore={prod.matchScore}
-                              meaningQuote={prod.meaningQuote}
-                              merchantName={prod.merchantName}
-                              deliveryBadge={prod.deliveryBadge}
-                              badgeLabel={prod.badgeLabel}
-                              bgIndex={prod.bgIndex}
-                              imageUrl={prod.imageUrl}
-                              isWishlisted={prod.isWishlisted}
-                              onSelect={() => dispatch(setSelectedProduct(prod))}
-                              onToggleWishlist={() => {
-                                handleToggleWishlist(prod.id, prod.isWishlisted);
+                  {/* NÚT CHỌN NHANH DƯỚI BƯỚC RECIPIENT */}
+                  {msg.step === 'recipient' && currentStep === 'recipient' && (
+                    <div className="space-y-3 pt-1">
+                      {savedRecipients.length > 0 && (
+                        <div className="space-y-2">
+                          <span className="flex items-center gap-1.5 text-xs font-semibold text-gm-ink-muted">
+                            <UsersIcon size={13} className="text-gm-primary" />
+                            <span>Hồ sơ người nhận đã lưu:</span>
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {savedRecipients.slice(0, 6).map((recipient) => (
+                              <button
+                                key={recipient.id}
+                                type="button"
+                                onClick={() => {
+                                  handleSelectSavedRecipient(recipient);
+                                }}
+                                className={filterPillClass(false)}
+                              >
+                                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-gm-primary-soft text-[10px] font-bold text-gm-primary-ink">
+                                  {recipient.name.slice(0, 1).toUpperCase()}
+                                </span>
+                                <span>{recipient.name}</span>
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsCreateRecipientOpen(true);
                               }}
-                            />
+                              className={filterPillClass(true)}
+                            >
+                              <PlusIcon size={13} />
+                              <span>Tạo hồ sơ mới</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-gm-ink-muted">
+                            {savedRecipients.length > 0
+                              ? 'Hoặc chọn nhanh mối quan hệ:'
+                              : 'Chọn người nhận hoặc tạo hồ sơ mới:'}
+                          </span>
+                          {savedRecipients.length === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsCreateRecipientOpen(true);
+                              }}
+                              className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-gm-primary-ink hover:underline"
+                            >
+                              <PlusIcon size={13} />
+                              <span>Tạo hồ sơ người nhận</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {relationshipOptions.map((opt) => (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              onClick={() => {
+                                handleSelectRecipient(opt);
+                              }}
+                              className={filterPillClass(criteria.relationship === opt.value)}
+                            >
+                              <span>
+                                {opt.icon} {opt.label}
+                              </span>
+                            </button>
                           ))}
                         </div>
+                      </div>
+                    </div>
+                  )}
 
-                        {/* Thanh nút hành động nhanh sau khi nhận gợi ý */}
-                        <div className="flex flex-wrap items-center gap-2 pt-2">
-                          <button
-                            type="button"
-                            onClick={() => dispatch(setActiveStep('results'))}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#23272D] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#23272D]"
-                          >
-                            <FilterIcon size={14} />
-                            <span>Xem tất cả {products.length} món quà trên trang kết quả</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleResetChat}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3.5 py-2 text-xs font-semibold text-[#23272D] hover:bg-[#FCF9F2]"
-                          >
-                            <RefreshIcon size={14} />
-                            <span>Tìm cho người khác</span>
-                          </button>
+                  {/* NÚT CHỌN NHANH DƯỚI BƯỚC OCCASION */}
+                  {msg.step === 'occasion' && currentStep === 'occasion' && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {occasionOptions.map((occ) => (
+                        <button
+                          key={occ.slug}
+                          type="button"
+                          onClick={() => {
+                            handleSelectOccasion(occ);
+                          }}
+                          className={filterPillClass(criteria.occasion === occ.label)}
+                        >
+                          <span>
+                            {occ.icon} {occ.label}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* NÚT CHỌN NHANH DƯỚI BƯỚC BUDGET */}
+                  {msg.step === 'budget' && currentStep === 'budget' && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {budgetPresets.map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => {
+                            handleSelectBudget(preset);
+                          }}
+                          className={filterPillClass(
+                            criteria.budgetMin === preset.min && criteria.budgetMax === preset.max,
+                          )}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                      <Button
+                        variant="accent"
+                        size="sm"
+                        leftIcon={<SparkleIcon size={14} />}
+                        onClick={async () => {
+                          await triggerMatchingRecommendations(criteria);
+                        }}
+                      >
+                        Xem gợi ý ngay
+                      </Button>
+                    </div>
+                  )}
+
+                  {/* NÚT CHỌN NHANH DƯỚI BƯỚC SỞ THÍCH & Ý NGHĨA */}
+                  {msg.step === 'interests' && currentStep === 'interests' && (
+                    <div className="space-y-2.5 pt-1">
+                      <div className="space-y-2">
+                        <span className="text-xs font-semibold text-gm-ink-muted">
+                          Gợi ý sở thích phổ biến:
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {interestOptions.map((item) => (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => dispatch(toggleInterest(item))}
+                              className={filterPillClass(criteria.interests.includes(item))}
+                            >
+                              {item}
+                            </button>
+                          ))}
                         </div>
                       </div>
-                    )}
 
-                    {/* NÚT CHỌN NHANH DƯỚI BƯỚC RECIPIENT */}
-                    {msg.step === 'recipient' && currentStep === 'recipient' && (
-                      <div className="ml-12 flex flex-wrap gap-2 pt-1">
-                        {relationshipOptions.map((opt) => (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            onClick={() => {
-                              handleSelectRecipient(opt);
-                            }}
-                            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1] hover:text-[#D95D4C]"
-                          >
-                            <span>
-                              {opt.icon} {opt.label}
-                            </span>
-                          </button>
-                        ))}
+                      <div className="space-y-2">
+                        <span className="text-xs font-semibold text-gm-ink-muted">
+                          Thông điệp muốn gửi:
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {meaningOptions.map((m) => (
+                            <button
+                              key={m.slug}
+                              type="button"
+                              onClick={() => dispatch(toggleMeaning(m.label))}
+                              className={filterPillClass(criteria.meanings.includes(m.label))}
+                            >
+                              {m.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    )}
 
-                    {/* NÚT CHỌN NHANH DƯỚI BƯỚC OCCASION */}
-                    {msg.step === 'occasion' && currentStep === 'occasion' && (
-                      <div className="ml-12 flex flex-wrap gap-2 pt-1">
-                        {occasionOptions.map((occ) => (
-                          <button
-                            key={occ.slug}
-                            type="button"
-                            onClick={() => {
-                              handleSelectOccasion(occ);
-                            }}
-                            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1] hover:text-[#D95D4C]"
-                          >
-                            <span>
-                              {occ.icon} {occ.label}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* NÚT CHỌN NHANH DƯỚI BƯỚC BUDGET */}
-                    {msg.step === 'budget' && currentStep === 'budget' && (
-                      <div className="ml-12 flex flex-wrap gap-2 pt-1">
-                        {budgetPresets.map((preset) => (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => {
-                              handleSelectBudget(preset);
-                            }}
-                            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-sm font-bold text-[#23272D] transition-all hover:border-[#EF6B5B] hover:bg-[#EF6B5B] hover:text-white"
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
+                      <div className="pt-1">
+                        <Button
+                          variant="primary"
+                          size="md"
+                          rightIcon={<ArrowRightIcon size={15} strokeWidth={2.4} />}
                           onClick={async () => {
                             await triggerMatchingRecommendations(criteria);
                           }}
-                          className="cursor-pointer rounded-full border border-[#EF6B5B] bg-[#FDE8E1] px-3.5 py-1.5 text-sm font-bold text-[#EF6B5B] transition-all hover:bg-[#EF6B5B] hover:text-white"
                         >
-                          ✨ Xem gợi ý ngay
-                        </button>
+                          Gợi ý quà ngay
+                        </Button>
                       </div>
-                    )}
-
-                    {/* NÚT CHỌN NHANH DƯỚI BƯỚC SỞ THÍCH & Ý NGHĨA */}
-                    {msg.step === 'interests' && currentStep === 'interests' && (
-                      <div className="ml-12 space-y-3 pt-1">
-                        {/* Sở thích */}
-                        <div className="space-y-1.5">
-                          <span className="text-xs font-bold text-[#7D828A]">
-                            Gợi ý sở thích phổ biến:
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {interestOptions.map((item) => {
-                              const isChecked = criteria.interests.includes(item);
-                              return (
-                                <button
-                                  key={item}
-                                  type="button"
-                                  onClick={() => dispatch(toggleInterest(item))}
-                                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all ${
-                                    isChecked
-                                      ? 'border-[1.5px] border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]'
-                                      : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
-                                  }`}
-                                >
-                                  {item}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Ý nghĩa */}
-                        <div className="space-y-1.5">
-                          <span className="text-xs font-bold text-[#7D828A]">
-                            Thông điệp muốn gửi:
-                          </span>
-                          <div className="flex flex-wrap gap-1.5">
-                            {meaningOptions.map((m) => {
-                              const isChecked = criteria.meanings.includes(m.label);
-                              return (
-                                <button
-                                  key={m.slug}
-                                  type="button"
-                                  onClick={() => dispatch(toggleMeaning(m.label))}
-                                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-all ${
-                                    isChecked
-                                      ? 'border-[1.5px] border-[#EF6B5B] bg-[#FDE8E1] text-[#D95D4C]'
-                                      : 'border border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
-                                  }`}
-                                >
-                                  {m.label}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        {/* Nút chốt tìm quà */}
-                        <div className="pt-2">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await triggerMatchingRecommendations(criteria);
-                            }}
-                            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#EF6B5B] px-5 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:bg-[#D95D4C]"
-                          >
-                            <SparkleIcon size={16} />
-                            <span>Gợi ý quà ngay 🚀</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {/* Hiệu ứng GiGi đang suy nghĩ / typing */}
-            {isTyping && (
-              <div className="flex items-center gap-3">
-                <Image
-                  src="/assets/gigi-thinking.svg"
-                  alt="GiGi đang suy nghĩ"
-                  width={36}
-                  height={36}
-                  className="h-9 w-9 shrink-0"
-                />
-                <div className="flex items-center gap-1.5 rounded-[20px] rounded-bl-[6px] bg-white px-4 py-3 shadow-[0_4px_14px_rgba(28,31,38,0.06)]">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#EF6B5B]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#EF6B5B] [animation-delay:0.2s]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-[#EF6B5B] [animation-delay:0.4s]" />
-                  <span className="ml-2 text-xs font-medium text-[#7D828A]">
-                    GiGi đang lọc quà phù hợp...
-                  </span>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
-
-            <div ref={chatEndRef} />
-          </div>
-
-          {/* Ô nhập tin nhắn trả lời phía dưới */}
-          <div className="border-t border-[#ECE6DA] bg-white p-4 sm:p-5">
-            {/* Quick Prompt Pills */}
-            <div className="mb-3 flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold text-[#7D828A]">Gợi ý mẫu:</span>
-              {QUICK_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={async () => {
-                    await handleSendMessage(undefined, prompt);
-                  }}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 text-[11px] font-bold text-[#23272D] shadow-2xs transition-all hover:border-[#EF6B5B] hover:bg-[#FDE8E1] hover:text-[#EF6B5B] active:scale-95"
-                >
-                  <SparkleIcon size={11} className="text-[#EF6B5B]" />
-                  <span>{prompt}</span>
-                </button>
-              ))}
+              )}
             </div>
+          ))}
 
-            <form onSubmit={handleSendMessage} className="flex gap-2">
-              <input
-                type="text"
-                value={inputAnswer}
-                onChange={(e) => {
-                  setInputAnswer(e.target.value);
-                }}
-                placeholder="Nhập tự nhiên, vd: 'Tìm quà sinh nhật cho mẹ tầm 500k'..."
-                className="flex-1 rounded-full border border-[#ECE6DA] bg-[#FFFFFF] px-5 py-3 text-sm font-medium text-[#23272D] placeholder-[#7D828A] shadow-inner transition-all focus:border-[#EF6B5B] focus:bg-white focus:ring-2 focus:ring-[#EF6B5B]/20 focus:outline-hidden"
-              />
+          {/* Hiệu ứng GiGi đang suy nghĩ / typing */}
+          {isTyping && (
+            <div className="inline-flex items-center gap-2 rounded-[16px] border border-gm-outline bg-gm-surface px-4 py-3">
+              <span className="h-2 w-2 animate-bounce rounded-full bg-gm-primary" />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-gm-primary [animation-delay:0.2s]" />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-gm-primary [animation-delay:0.4s]" />
+              <span className="ml-1 text-xs font-medium text-gm-ink-muted">GiGi đang xử lý...</span>
+            </div>
+          )}
+
+          <div ref={chatEndRef} />
+        </div>
+
+        {/* Ô nhập tin nhắn trả lời phía dưới giống Figma 11:2125 */}
+        <div className="flex flex-col gap-2.5 border-t border-gm-outline bg-gm-surface px-5 pt-3.5 pb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-gm-ink-muted">Gợi ý mẫu:</span>
+            {QUICK_PROMPTS.map((prompt) => (
               <button
-                type="submit"
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#EF6B5B] px-6 py-3 text-sm font-extrabold text-white shadow-md transition-all hover:bg-[#D95D4C] hover:shadow-lg active:scale-95"
+                key={prompt}
+                type="button"
+                onClick={async () => {
+                  await handleSendMessage(undefined, prompt);
+                }}
+                className={filterPillClass(false)}
               >
-                <span>Gửi</span>
-                <ArrowRightIcon size={14} strokeWidth={2.6} />
+                <span>{prompt}</span>
               </button>
-            </form>
-            <div className="mt-2 text-center text-[11px] font-medium text-[#7D828A]">
-              Mẹo: Bạn có thể chọn nhanh các nút phía trên hoặc gõ câu nói tự do để GiGi AI tự bóc
-              tách tiêu chí.
-            </div>
-          </div>
-        </section>
-
-        {/* CỘT PHẢI: STICKY SIDEBAR TÓM TẮT TIÊU CHÍ */}
-        <aside className="sticky top-6 flex flex-col gap-4 lg:col-span-4">
-          {/* Card Trắng: Gauge tiến độ thấu hiểu GiGi */}
-          <div className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5 text-[#23272D] shadow-xs">
-            <div className="flex items-center gap-4">
-              <div
-                aria-label={`Độ phù hợp ${understandingScore} trên 10`}
-                className="relative h-[86px] w-[86px] shrink-0"
-              >
-                <svg className="h-[86px] w-[86px] -rotate-90" viewBox="0 0 86 86">
-                  <circle cx="43" cy="43" r={radius} fill="none" stroke="#F3EFE6" strokeWidth="8" />
-                  <circle
-                    cx="43"
-                    cy="43"
-                    r={radius}
-                    fill="none"
-                    stroke="#EF6B5B"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={strokeDashoffset}
-                    className="transition-all duration-700 ease-out"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[26px] leading-none font-black text-[#23272D]">
-                    {understandingScore}
-                  </span>
-                  <span className="text-[9px] font-extrabold tracking-wider text-[#D95D4C] uppercase">
-                    /10 Độ hợp
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#D95D4C] uppercase">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#EF6B5B]" />
-                  GIGI ĐÃ HIỂU
-                </div>
-                <div className="max-w-[170px] truncate text-lg font-black text-[#23272D]">
-                  {criteria.relationship
-                    ? `${criteria.recipientName || relationshipLabel} · ${understandingPercent}%`
-                    : `Chờ thông tin · ${understandingPercent}%`}
-                </div>
-                <div className="text-xs text-[#7D828A]">
-                  {understandingPercent >= 50 && 'Đủ tiêu chí để gợi ý chuẩn xác'}
-                  {understandingPercent < 50 &&
-                    understandingPercent > 0 &&
-                    'Đang tiếp tục lắng nghe...'}
-                  {understandingPercent <= 0 && 'Hãy chọn đối tượng nhận quà để bắt đầu'}
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
 
-          {/* Card Trắng: Tóm tắt thông tin hồ sơ đang ghi nhận */}
-          <div className="flex flex-col gap-3 rounded-[24px] border border-[#ECE6DA] bg-white p-5 shadow-xs">
-            <div className="flex items-center gap-2.5 border-b border-[#ECE6DA] pb-2">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FDE8E1] text-sm font-black text-[#23272D]">
+          <form
+            onSubmit={handleSendMessage}
+            className="flex items-center gap-2 rounded-full border border-gm-outline bg-gm-surface py-[6px] pr-[6px] pl-[18px] transition-all focus-within:border-gm-primary focus-within:ring-2 focus-within:ring-gm-primary/15"
+          >
+            <input
+              type="text"
+              value={inputAnswer}
+              onChange={(e) => {
+                setInputAnswer(e.target.value);
+              }}
+              placeholder="Nhập tự nhiên, vd: 'Tìm quà sinh nhật cho mẹ tầm 500k'..."
+              className="min-w-0 flex-1 bg-transparent text-sm text-gm-ink placeholder:text-gm-ink-muted focus:outline-hidden"
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              rightIcon={<ArrowRightIcon size={14} strokeWidth={2.5} />}
+            >
+              Gửi
+            </Button>
+          </form>
+        </div>
+      </section>
+
+      {/* CỘT PHẢI: STICKY SIDEBAR TÓM TẮT TIÊU CHÍ (396px giống Figma) */}
+      <aside className="sticky top-6 flex w-full shrink-0 flex-col gap-4 lg:w-[396px]">
+        {/* Card 1: Độ thấu hiểu horizontal bar giống Figma 11:2137 */}
+        <Card padding="md" radius="lg" className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-gm-ink-muted">Độ thấu hiểu</span>
+            <span className="text-sm font-bold text-gm-primary-ink tabular-nums">
+              {understandingPercent}%
+            </span>
+          </div>
+          <div className="h-[10px] w-full overflow-hidden rounded-full bg-gm-surface-muted">
+            <div
+              className="h-full rounded-full bg-gm-primary transition-all duration-500 ease-out"
+              style={{ width: `${understandingPercent}%` }}
+            />
+          </div>
+        </Card>
+
+        {/* Card 2: Tóm tắt thông tin hồ sơ đang ghi nhận giống Figma 11:2143 */}
+        <Card padding="md" radius="lg" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-gm-primary-soft text-xs font-bold text-gm-primary-ink">
                 {criteria.recipientName ? criteria.recipientName.slice(0, 2).toUpperCase() : 'GM'}
               </div>
-              <b className="text-base text-[#23272D]">Hồ sơ đang tìm quà</b>
+              <b className="text-[15px] font-bold text-gm-ink">Hồ sơ đang tìm quà</b>
             </div>
+            {criteria.recipientId && <Badge variant="primary">Đã lưu</Badge>}
+          </div>
 
-            <div className="space-y-2.5 text-xs">
-              <CriteriaStatusItem
-                active={Boolean(criteria.relationship)}
-                label="Người nhận & Quan hệ"
-                value={
-                  criteria.relationship
-                    ? `${criteria.recipientName || relationshipLabel} (${relationshipLabel})`
-                    : null
-                }
-              />
-              <CriteriaStatusItem
-                active={Boolean(criteria.occasion)}
-                label="Dịp tặng"
-                value={criteria.occasion || null}
-              />
-              <CriteriaStatusItem
-                active={criteria.budgetMax > 0}
-                label="Khoảng ngân sách"
-                value={
-                  criteria.budgetMax > 0
-                    ? `${criteria.budgetMin.toLocaleString('vi-VN')}đ – ${criteria.budgetMax.toLocaleString('vi-VN')}đ`
-                    : null
-                }
-              />
-              {criteria.interests.length > 0 && (
-                <CriteriaStatusItem active label="Sở thích" value={criteria.interests.join(', ')} />
-              )}
-              {criteria.meanings.length > 0 && (
-                <CriteriaStatusItem
-                  active
-                  label="Ý nghĩa thông điệp"
-                  value={criteria.meanings.join(', ')}
-                />
-              )}
+          <div className="space-y-2.5">
+            <CriteriaStatusItem
+              active={Boolean(criteria.relationship)}
+              label="Người nhận & Quan hệ"
+              value={
+                criteria.relationship
+                  ? `${criteria.recipientName || relationshipLabel} (${relationshipLabel})`
+                  : null
+              }
+            />
+            <CriteriaStatusItem
+              active={Boolean(criteria.occasion)}
+              label="Dịp tặng"
+              value={criteria.occasion || null}
+            />
+            <CriteriaStatusItem
+              active={criteria.budgetMax > 0}
+              label="Khoảng ngân sách"
+              value={
+                criteria.budgetMax > 0
+                  ? `${criteria.budgetMin.toLocaleString('vi-VN')}đ – ${criteria.budgetMax.toLocaleString('vi-VN')}đ`
+                  : null
+              }
+            />
+            <CriteriaStatusItem
+              active={criteria.interests.length > 0}
+              label="Sở thích"
+              value={criteria.interests.length > 0 ? criteria.interests.join(', ') : null}
+            />
+            <CriteriaStatusItem
+              active={criteria.meanings.length > 0}
+              label="Ý nghĩa thông điệp"
+              value={criteria.meanings.length > 0 ? criteria.meanings.join(', ') : null}
+            />
+          </div>
+        </Card>
+
+        {/* Nút Xem Gợi Ý Ngay */}
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          disabled={!canShowResults}
+          rightIcon={<ArrowRightIcon size={18} strokeWidth={2.5} />}
+          onClick={async () => {
+            await triggerMatchingRecommendations(criteria);
+          }}
+        >
+          Xem gợi ý ngay
+        </Button>
+      </aside>
+
+      {/* Modal Tạo nhanh hồ sơ người nhận mới */}
+      <Modal
+        isOpen={isCreateRecipientOpen}
+        onClose={() => {
+          if (!isCreatingRecipient) {
+            setIsCreateRecipientOpen(false);
+          }
+        }}
+        size="sm"
+        title="Tạo hồ sơ người nhận mới"
+        subtitle="Lưu nhanh thông tin để GiGi matching chuẩn xác hơn cho lần sau."
+        footer={
+          <div className="flex items-center justify-end gap-2.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isCreatingRecipient}
+              onClick={() => {
+                setIsCreateRecipientOpen(false);
+              }}
+            >
+              Huỷ
+            </Button>
+            <Button
+              type="submit"
+              form="quick-create-recipient-form"
+              variant="primary"
+              size="sm"
+              isLoading={isCreatingRecipient}
+            >
+              Lưu & Tiếp tục
+            </Button>
+          </div>
+        }
+      >
+        <form
+          id="quick-create-recipient-form"
+          onSubmit={handleQuickCreateRecipient}
+          className="space-y-4"
+        >
+          <TextField
+            id="wizard-new-recipient-name"
+            label="Tên hoặc biệt danh"
+            placeholder="Ví dụ: Mẹ Hoa, Chị Lan, Minh..."
+            required
+            value={newRecipientName}
+            error={newRecipientNameError}
+            onChange={(e) => {
+              setNewRecipientName(e.target.value);
+              if (newRecipientNameError) {
+                setNewRecipientNameError(undefined);
+              }
+            }}
+          />
+
+          <div className="space-y-1.5">
+            <span className="text-[13px] font-medium text-gm-ink">Mối quan hệ</span>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_RECIPIENT_ROLE_OPTIONS.map((opt) => {
+                const isSelected = newRecipientRoleId === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setNewRecipientRoleId(opt.id);
+                    }}
+                    className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      isSelected
+                        ? 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink'
+                        : 'border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Nút Xem Gợi Ý Ngay */}
-          <button
-            type="button"
-            disabled={!canShowResults}
-            onClick={async () => {
-              await triggerMatchingRecommendations(criteria);
-            }}
-            className={`flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-base font-extrabold shadow-md transition-all duration-300 ${
-              canShowResults
-                ? 'cursor-pointer bg-[#EF6B5B] text-white shadow-[#EF6B5B]/25 hover:bg-[#D95D4C] hover:shadow-xl active:scale-98'
-                : 'pointer-events-none cursor-not-allowed bg-[#F3EFE6] text-[#7D828A] opacity-50'
-            }`}
-          >
-            <span>Xem gợi ý ngay</span>
-            <ArrowRightIcon size={18} strokeWidth={2.6} />
-          </button>
-          {!canShowResults && (
-            <p className="mt-1 text-center text-xs text-[#7D828A]">
-              Chọn người nhận và ngân sách để xem gợi ý
-            </p>
-          )}
-        </aside>
-      </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <span className="text-[13px] font-medium text-gm-ink">Giới tính</span>
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { value: 'female', label: 'Nữ' },
+                    { value: 'male', label: 'Nam' },
+                    { value: 'other', label: 'Khác' },
+                  ] as const
+                ).map((g) => (
+                  <button
+                    key={g.value}
+                    type="button"
+                    onClick={() => {
+                      setNewRecipientGender(g.value);
+                    }}
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                      newRecipientGender === g.value
+                        ? 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink'
+                        : 'border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[13px] font-medium text-gm-ink">Độ tuổi</span>
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { value: 'under_18', label: '<18' },
+                    { value: '18_25', label: '18–25' },
+                    { value: '26_40', label: '26–40' },
+                    { value: '41_60', label: '41–60' },
+                    { value: 'over_60', label: '60+' },
+                  ] as const
+                ).map((age) => (
+                  <button
+                    key={age.value}
+                    type="button"
+                    onClick={() => {
+                      setNewRecipientAgeGroup(age.value);
+                    }}
+                    className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                      newRecipientAgeGroup === age.value
+                        ? 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink'
+                        : 'border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
+                    }`}
+                  >
+                    {age.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </form>
+      </Modal>
 
       {/* Modal Chi tiết sản phẩm khi click vào card */}
       <MatchingProductDetailModal

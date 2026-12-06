@@ -13,6 +13,13 @@ describe(TextField, () => {
     await expect.element(input).toHaveAccessibleDescription('Dùng email đăng nhập');
   });
 
+  it('keeps a hidden label accessible', async () => {
+    await render(<TextField id="email" label="Email" hideLabel placeholder="Email" />);
+
+    await expect.element(page.getByLabelText('Email')).toBeVisible();
+    await expect.element(page.getByText('Email', { exact: true })).toHaveClass('sr-only');
+  });
+
   it('shows the error in place of the helper text', async () => {
     await render(
       <TextField

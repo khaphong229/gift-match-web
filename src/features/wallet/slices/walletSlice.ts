@@ -85,7 +85,7 @@ const resolveNextFilterMonth = (currentMonth: string, candidate: string | undefi
  * @param errorInfo - Structured error payload from `extractBillingError`.
  * @returns `true` when HTTP status is `409` or code is `ALREADY_CHECKED_IN_TODAY`.
  */
-const isAlreadyCheckedInError = (errorInfo: BillingApiErrorInfo | undefined): boolean => {
+export const isAlreadyCheckedInError = (errorInfo: BillingApiErrorInfo | undefined): boolean => {
   if (!errorInfo) {
     return false;
   }

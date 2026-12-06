@@ -11,6 +11,8 @@ import type { Recipient } from '../types';
 export type RecipientOccasion = {
   /** Mô tả dịp, vd `Sinh nhật 15/11 Âm lịch` */
   label: string;
+  /** Ngày dạng `dd/MM`, vd `13/12` */
+  date: string;
   /** Số ngày còn lại, 0 là hôm nay */
   daysLeft: number;
 };
@@ -20,13 +22,15 @@ const URGENT_DAYS = 7;
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
+const formatDate = (day: number, month: number) => `${pad(day)}/${pad(month)}`;
+
 const formatOccasionLabel = (options: {
   title: string;
   day: number;
   month: number;
   isLunar: boolean;
 }) =>
-  `${options.title} ${pad(options.day)}/${pad(options.month)}${options.isLunar ? ' Âm lịch' : ''}`;
+  `${options.title} ${formatDate(options.day, options.month)}${options.isLunar ? ' Âm lịch' : ''}`;
 
 const toEventOccasion = (event: ReminderEvent, today?: Date): RecipientOccasion | null => {
   const daysLeft = getDaysUntilEvent({
@@ -46,6 +50,7 @@ const toEventOccasion = (event: ReminderEvent, today?: Date): RecipientOccasion 
       month: event.eventMonth,
       isLunar: event.calendarType === 'LUNAR',
     }),
+    date: formatDate(event.eventDay, event.eventMonth),
     daysLeft,
   };
 };
@@ -71,6 +76,7 @@ const toBirthdayOccasion = (recipient: Recipient, today?: Date): RecipientOccasi
       month: birthday.month,
       isLunar: false,
     }),
+    date: formatDate(birthday.day, birthday.month),
     daysLeft,
   };
 };

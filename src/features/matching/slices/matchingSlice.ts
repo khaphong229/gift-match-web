@@ -57,7 +57,6 @@ const initialState: MatchingState = {
   products: defaultMockProducts,
   filteredProducts: defaultMockProducts,
   filter: defaultFilter,
-  isFilterOpen: false,
   status: 'idle',
   errorMessage: null,
   waitingProgress: 0,
@@ -237,10 +236,6 @@ const matchingSlice = createSlice({
       state.criteria.budgetMax = action.payload.max;
     },
 
-    setFilterOpen: (state, action: PayloadAction<boolean>) => {
-      state.isFilterOpen = action.payload;
-    },
-
     setFilter: (state, action: PayloadAction<Partial<MatchingFilter>>) => {
       state.filter = { ...state.filter, ...action.payload };
       state.filteredProducts = applyFilterToProducts(state.products, state.filter);
@@ -310,7 +305,6 @@ export const {
   toggleInterest,
   toggleMeaning,
   setBudgetRange,
-  setFilterOpen,
   setFilter,
   resetFilter,
   toggleWishlistProduct,

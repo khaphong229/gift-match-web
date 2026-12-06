@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { AdminDataCard } from '@/components/admin';
 import { CheckIcon, SettingsIcon } from '@/components/icons';
+import { Badge, Button } from '@/components/ui';
 import type { MatchingRuleConfig } from '../types';
 
 type AdminMatchingRulesProps = {
@@ -10,28 +12,19 @@ type AdminMatchingRulesProps = {
   isLoading?: boolean;
 };
 
-const getTierBadge = (tier: number) => {
+const getTierBadge = (tier: number): { label: string; variant: 'primary' | 'neutral' } => {
   switch (tier) {
     case 1: {
-      return {
-        label: 'Tầng 1: Lọc cứng & Loại trừ',
-        color: 'bg-[#FDE8E1] text-[#D95D4C] border-[#ECE6DA]',
-      };
+      return { label: 'Tầng 1 · Lọc cứng & Loại trừ', variant: 'primary' };
     }
     case 2: {
-      return {
-        label: 'Tầng 2: Điểm phù hợp & Cảm xúc',
-        color: 'bg-[#FDF3D8] text-[#7A5300] border-[#ECE6DA]',
-      };
+      return { label: 'Tầng 2 · Điểm phù hợp & Cảm xúc', variant: 'neutral' };
     }
     case 3: {
-      return {
-        label: 'Tầng 3: Tối ưu MMR & Đa dạng',
-        color: 'bg-[#F3EFE6] text-[#23272D] border-[#ECE6DA]',
-      };
+      return { label: 'Tầng 3 · Tối ưu MMR & Đa dạng', variant: 'neutral' };
     }
     default: {
-      return { label: `Tầng ${tier}`, color: 'bg-[#F3EFE6] text-[#7D828A] border-[#ECE6DA]' };
+      return { label: `Tầng ${tier}`, variant: 'neutral' };
     }
   }
 };
@@ -51,7 +44,6 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
   const [savingId, setSavingId] = useState<number | null>(null);
   const [successId, setSuccessId] = useState<number | null>(null);
 
-  // Sync when prop updates
   if (rules.length > 0 && localRules.length === 0) {
     setLocalRules(rules);
   }
@@ -79,29 +71,28 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
   };
 
   return (
-    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
-      <div className="flex flex-col gap-3 border-b border-[#ECE6DA] pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FDE8E1] text-[#D95D4C] shadow-xs">
-            <SettingsIcon size={22} strokeWidth={2.4} />
+    <AdminDataCard
+      toolbar={
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
+              <SettingsIcon size={20} strokeWidth={2.2} />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-gm-ink">
+                Cấu hình trọng số Rule-Based Scoring
+              </h3>
+              <p className="text-xs font-medium text-gm-ink-muted">
+                Điều chỉnh điểm cộng/trừ Tầng 1, Tầng 2 và hệ số đa dạng hóa (λ) theo thời gian thực
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base font-extrabold text-[#23272D]">
-              Cấu hình trọng số chấm điểm gợi ý
-            </h3>
-            <p className="text-xs font-medium text-[#7D828A]">
-              Kéo thanh trượt để điều chỉnh điểm cộng/trừ và hệ số đa dạng hóa (λ) theo thời gian
-              thực
-            </p>
-          </div>
-        </div>
 
-        <div className="self-start rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 text-xs font-bold text-[#7D828A] tabular-nums">
-          {localRules.length} quy tắc đang áp dụng
+          <Badge variant="neutral">{localRules.length} quy tắc</Badge>
         </div>
-      </div>
-
-      <div className="mt-6 space-y-4">
+      }
+    >
+      <div className="space-y-3 p-5 sm:p-6">
         {localRules.map((rule) => {
           const isSaving = savingId === rule.id;
           const isSuccess = successId === rule.id;
@@ -112,41 +103,32 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
           return (
             <div
               key={rule.id}
-              className={`group relative rounded-2xl border p-5 transition-all duration-300 ${
+              className={`rounded-gm-card border p-4.5 transition-colors sm:p-5 ${
                 rule.isActive
-                  ? 'border-[#ECE6DA] bg-white shadow-xs hover:border-[#EF6B5B]/40 hover:shadow-md'
-                  : 'border-dashed border-[#ECE6DA] bg-[#FCF9F2] opacity-60'
+                  ? 'border-gm-outline bg-gm-surface hover:border-gm-primary/40'
+                  : 'border-dashed border-gm-outline bg-gm-canvas opacity-70'
               }`}
             >
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 {/* Rule Info */}
                 <div className="max-w-xl space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-[#FDE8E1] px-2 py-0.5 font-mono text-xs font-extrabold text-[#EF6B5B]">
+                    <span className="rounded-md bg-gm-primary-soft px-2 py-0.5 font-mono text-xs font-bold text-gm-primary-ink">
                       {rule.ruleCode}
                     </span>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${tierInfo.color}`}
-                    >
-                      {tierInfo.label}
-                    </span>
+                    <Badge variant={tierInfo.variant}>{tierInfo.label}</Badge>
                   </div>
-                  <div className="text-sm font-bold text-[#23272D] transition-colors group-hover:text-[#EF6B5B]">
-                    {rule.ruleName}
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-[#7D828A]">
-                    <span>
-                      Giới hạn trần:{' '}
-                      <strong className="text-[#23272D]">
-                        {rule.maxCap === null ? 'Không giới hạn' : `${rule.maxCap}đ`}
-                      </strong>
-                    </span>
+                  <div className="text-sm font-bold text-gm-ink">{rule.ruleName}</div>
+                  <div className="text-xs text-gm-ink-muted">
+                    Giới hạn trần:{' '}
+                    <strong className="text-gm-ink tabular-nums">
+                      {rule.maxCap === null ? 'Không giới hạn' : `${rule.maxCap}đ`}
+                    </strong>
                   </div>
                 </div>
 
-                {/* Interactive Controls (Slider + Number input + Switch + Save) */}
-                <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-                  {/* Slider Control */}
+                {/* Interactive Controls */}
+                <div className="flex flex-wrap items-center gap-4 sm:gap-5">
                   <div className="flex items-center gap-3">
                     <input
                       type="range"
@@ -158,11 +140,11 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                         handleScoreChange(rule.id, Number(e.target.value));
                       }}
                       disabled={!rule.isActive}
-                      className="h-2 w-28 cursor-pointer appearance-none rounded-lg bg-[#F3EFE6] accent-[#EF6B5B] disabled:opacity-50 sm:w-36"
+                      aria-label={`Thanh trượt trọng số ${rule.ruleName}`}
+                      className="h-2 w-28 cursor-pointer appearance-none rounded-lg bg-gm-surface-muted accent-gm-primary disabled:opacity-50 sm:w-36"
                     />
 
-                    {/* Live Value Tag */}
-                    <div className="flex items-center gap-1 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-2.5 py-1">
+                    <div className="flex items-center gap-1 rounded-xl border border-gm-outline bg-gm-canvas px-2.5 py-1 focus-within:border-gm-primary">
                       <input
                         type="number"
                         step={bounds.step}
@@ -171,15 +153,16 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                           handleScoreChange(rule.id, Number(e.target.value) || 0);
                         }}
                         disabled={!rule.isActive}
-                        className="w-14 text-center font-mono text-xs font-extrabold text-[#23272D] focus:outline-hidden disabled:bg-transparent"
+                        aria-label={`Giá trị trọng số ${rule.ruleName}`}
+                        className="w-14 bg-transparent text-center font-mono text-xs font-bold text-gm-ink tabular-nums focus:outline-hidden disabled:opacity-60"
                       />
-                      <span className="text-[11px] font-bold text-[#EF6B5B]">
+                      <span className="text-[11px] font-bold text-gm-primary-ink">
                         {isLambda ? 'λ' : 'đ'}
                       </span>
                     </div>
                   </div>
 
-                  {/* iOS Style Toggle Switch */}
+                  {/* Toggle Switch */}
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -190,53 +173,39 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                         handleToggleActive(rule.id, !rule.isActive);
                       }}
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                        rule.isActive ? 'bg-[#EF6B5B]' : 'bg-[#F3EFE6]'
+                        rule.isActive ? 'bg-gm-primary' : 'bg-gm-surface-muted'
                       }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
                           rule.isActive ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />
                     </button>
-                    <span className="text-xs font-bold text-[#23272D]">
+                    <span className="text-xs font-semibold text-gm-ink">
                       {rule.isActive ? 'Bật' : 'Tắt'}
                     </span>
                   </div>
 
                   {/* Save Button */}
-                  <button
-                    type="button"
+                  <Button
+                    variant={isSuccess ? 'secondary' : 'primary'}
+                    size="sm"
+                    isLoading={isSaving}
+                    loadingText="Đang lưu..."
+                    leftIcon={!isSaving && isSuccess ? <CheckIcon size={14} /> : undefined}
                     onClick={async () => {
                       await handleSave(rule);
                     }}
-                    disabled={isSaving}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold shadow-xs transition-all duration-200 hover:-translate-y-0.5 ${
-                      isSuccess
-                        ? 'border border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D]'
-                        : 'bg-[#EF6B5B] text-white hover:bg-[#D95D4C] active:translate-y-0'
-                    }`}
                   >
-                    {isSaving && (
-                      <span className="flex items-center gap-1.5">
-                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                        Lưu...
-                      </span>
-                    )}
-                    {!isSaving && isSuccess && (
-                      <>
-                        <CheckIcon size={14} strokeWidth={2.6} />
-                        Đã lưu!
-                      </>
-                    )}
-                    {!isSaving && !isSuccess && 'Cập nhật'}
-                  </button>
+                    {isSuccess ? 'Đã lưu' : 'Cập nhật'}
+                  </Button>
                 </div>
               </div>
             </div>
           );
         })}
       </div>
-    </div>
+    </AdminDataCard>
   );
 };

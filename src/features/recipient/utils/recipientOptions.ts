@@ -83,13 +83,6 @@ export const AVOID_OPTIONS: Option[] = [
   { value: 'hoa-tuoi', label: 'Hoa tươi' },
 ];
 
-const AVATAR_CORAL = { background: '#EF6B5B', text: '#FFFFFF' };
-const AVATAR_COLORS = [
-  AVATAR_CORAL,
-  { background: '#23272D', text: '#FFFFFF' },
-  { background: '#F2B544', text: '#23272D' },
-];
-
 const findLabel = (options: Option[], value: string) =>
   options.find((option) => option.value === value)?.label;
 
@@ -155,21 +148,6 @@ export const getAgeGroupLabel = (ageGroup: string) => {
 };
 
 /**
- * Ghép dòng mô tả ngắn dưới tên người nhận.
- *
- * @param recipient - Người nhận cần mô tả.
- * @returns Chuỗi dạng `Mẹ · Nữ · 41–60 tuổi`.
- */
-export const getRecipientSummary = (recipient: Recipient) =>
-  [
-    getRelationshipLabel(recipient),
-    recipient.gender ? findLabel(GENDER_OPTIONS, recipient.gender) : undefined,
-    recipient.ageGroup ? getAgeGroupLabel(recipient.ageGroup) : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-/**
  * Lấy nhãn sở thích theo slug.
  *
  * @param slug - Slug sở thích.
@@ -179,33 +157,40 @@ export const getInterestLabel = (slug: string) =>
   findLabel(INTEREST_OPTIONS, slug) ?? humanizeSlug(slug);
 
 /**
- * Lấy nhãn điều cần tránh theo slug.
- *
- * @param slug - Slug điều cần tránh.
- * @returns Nhãn hiển thị.
- */
-export const getAvoidLabel = (slug: string) => findLabel(AVOID_OPTIONS, slug) ?? humanizeSlug(slug);
-
-/**
- * Lấy chữ viết tắt cho avatar: 2 chữ đầu nếu tên một từ, chữ đầu của từ đầu và từ cuối nếu nhiều từ.
+ * Lấy chữ cái đầu của tên người nhận để hiện trên avatar.
  *
  * @param name - Tên người nhận.
- * @returns Chữ viết tắt viết hoa.
+ * @returns Chữ cái đầu viết hoa.
  */
-export const getRecipientInitials = (name: string) => {
-  const words = name.trim().split(/\s+/u).filter(Boolean);
-  const first = words[0] ?? '';
-  if (words.length <= 1) {
-    return first.slice(0, 2).toUpperCase();
-  }
-  return `${first.charAt(0)}${(words.at(-1) ?? '').charAt(0)}`.toUpperCase();
-};
+export const getRecipientInitial = (name: string) => name.trim().charAt(0).toUpperCase();
+
+/** Bộ lọc nhóm quan hệ trên trang danh sách người nhận */
+export type RecipientFilter = 'all' | 'family' | 'lover' | 'friend' | 'colleague';
+
+export const RECIPIENT_FILTER_OPTIONS: Option<RecipientFilter>[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'family', label: 'Gia đình' },
+  { value: 'lover', label: 'Người yêu' },
+  { value: 'friend', label: 'Bạn bè' },
+  { value: 'colleague', label: 'Đồng nghiệp' },
+];
 
 /**
- * Chọn màu avatar xoay vòng coral → navy → amber theo vị trí trong danh sách.
+ * Kiểm tra người nhận có thuộc nhóm lọc không. "Người yêu" lọc theo mã quan hệ vì nhóm của nó là `other`.
  *
- * @param index - Vị trí người nhận trong danh sách.
- * @returns Màu nền và màu chữ.
+ * @param recipient - Người nhận cần kiểm tra.
+ * @param filter - Nhóm lọc đang chọn.
+ * @returns `true` khi người nhận thuộc nhóm.
  */
-export const getRecipientAvatarColors = (index: number) =>
-  AVATAR_COLORS[index % AVATAR_COLORS.length] ?? AVATAR_CORAL;
+export const matchesRecipientFilter = (
+  recipient: Pick<Recipient, 'relationship' | 'relationshipCode'>,
+  filter: RecipientFilter,
+) => {
+  if (filter === 'all') {
+    return true;
+  }
+  if (filter === 'lover') {
+    return recipient.relationshipCode === 'lover';
+  }
+  return recipient.relationship === filter;
+};

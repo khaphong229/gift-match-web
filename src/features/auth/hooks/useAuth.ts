@@ -41,8 +41,8 @@ export type UseAuthReturn = {
   loginWithEmail: (payload: LoginPayload) => Promise<LoginResult>;
   loginWithGoogle: (payload: GoogleLoginPayload) => Promise<LoginResult>;
   registerWithEmail: (payload: RegisterPayload) => Promise<boolean>;
-  verifyRegisterOtp: (payload: VerifyOtpPayload) => Promise<boolean>;
-  resendRegisterOtp: (payload: ResendOtpPayload) => Promise<boolean>;
+  verifyRegisterOtp: (payload: VerifyOtpPayload) => Promise<LoginResult>;
+  resendRegisterOtp: (payload: ResendOtpPayload) => Promise<LoginResult>;
   setPendingEmail: (email: string | null) => void;
   logout: () => void;
   clearError: () => void;
@@ -80,7 +80,8 @@ export const useAuth = (): UseAuthReturn => {
       }
       return {
         success: false,
-        message: typeof result.payload === 'string' ? result.payload : 'Đăng nhập thất bại',
+        message: result.payload?.message ?? 'Đăng nhập thất bại',
+        errorCode: result.payload?.code,
       };
     },
     loginWithGoogle: async (payload: GoogleLoginPayload): Promise<LoginResult> => {
@@ -104,11 +105,23 @@ export const useAuth = (): UseAuthReturn => {
     },
     verifyRegisterOtp: async (payload: VerifyOtpPayload) => {
       const result = await dispatch(verifyRegisterOtpAction(payload));
-      return verifyRegisterOtpAction.fulfilled.match(result);
+      if (result.meta.requestStatus === 'rejected') {
+        return {
+          success: false,
+          message: typeof result.payload === 'string' ? result.payload : undefined,
+        };
+      }
+      return { success: true };
     },
     resendRegisterOtp: async (payload: ResendOtpPayload) => {
       const result = await dispatch(resendRegisterOtpAction(payload));
-      return resendRegisterOtpAction.fulfilled.match(result);
+      if (result.meta.requestStatus === 'rejected') {
+        return {
+          success: false,
+          message: typeof result.payload === 'string' ? result.payload : undefined,
+        };
+      }
+      return { success: true };
     },
     setPendingEmail: (email: string | null) => {
       dispatch(setPendingEmailAction(email));
