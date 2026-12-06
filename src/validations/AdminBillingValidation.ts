@@ -83,6 +83,75 @@ export const validateAdminRewardThumbnailFile = (file: {
   return { valid: true };
 };
 
+/**
+ * Maximum allowed bank logo image upload size for `POST /admin/banks/upload-logo` (5 MB).
+ */
+const MAX_BANK_LOGO_FILE_BYTES = 5_242_880;
+
+/**
+ * Allowed MIME types for `POST /admin/banks/upload-logo`.
+ */
+const ALLOWED_BANK_LOGO_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+/**
+ * Validates a browser `File`-like descriptor before uploading a bank logo (`POST /admin/banks/upload-logo`).
+ *
+ * @param file - Object containing MIME `type` and byte `size`.
+ * @returns Validation outcome with `valid: true` or error reason code.
+ */
+export const validateAdminBankLogoFile = (file: {
+  type: string;
+  size: number;
+}):
+  | { valid: true }
+  | { valid: false; errorKey: 'invalid_mime' | 'empty_file' | 'exceeds_max_size' } => {
+  if (!ALLOWED_BANK_LOGO_MIME_TYPES.has(file.type.trim().toLowerCase())) {
+    return { valid: false, errorKey: 'invalid_mime' };
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return { valid: false, errorKey: 'empty_file' };
+  }
+  if (file.size > MAX_BANK_LOGO_FILE_BYTES) {
+    return { valid: false, errorKey: 'exceeds_max_size' };
+  }
+  return { valid: true };
+};
+
+const LOCAL_BANK_LOGO_URL_REGEX =
+  /^(?:https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?)?\/api\/v1\/videos\/media\/bank_logo_[A-Za-z0-9_-]{6,80}\.(?:jpg|jpeg|png|webp|svg)$/u;
+
+/**
+ * Checks whether a bank logo URL is either a valid HTTPS URL or a local dev fallback asset URL.
+ *
+ * @param rawUrl - Trimmed candidate logo URL.
+ * @returns `true` when accepted by backend `supported_bank.logo_url` rules.
+ */
+export const isValidAdminBankLogoUrl = (rawUrl: string): boolean => {
+  const trimmed = rawUrl.trim();
+  if (trimmed.length === 0) {
+    return true;
+  }
+  if (LOCAL_BANK_LOGO_URL_REGEX.test(trimmed)) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+const optionalBankLogoUrlSchema = z
+  .string()
+  .trim()
+  .max(500, { message: 'Đường dẫn ảnh logo tối đa 500 ký tự' })
+  .refine((val) => isValidAdminBankLogoUrl(val), {
+    message: 'Đường dẫn ảnh logo phải là URL https:// hợp lệ',
+  })
+  .optional()
+  .nullable();
+
 const bankCodeSchema = z
   .string()
   .trim()
@@ -98,13 +167,13 @@ export const AdminCreateBankValidation = z.object({
   bankBin: BankBinSchema,
   bankCode: bankCodeSchema,
   bankName: z.string().trim().min(2).max(150),
-  shortName: z.string().trim().max(60).optional().nullable(),
-  logoUrl: z.string().trim().max(500).optional().nullable(),
+  shortName: z.string().trim().max(80).optional().nullable(),
+  logoUrl: optionalBankLogoUrlSchema,
   enabled: z.boolean(),
   supportsWithdrawal: z.boolean(),
   source: z.string().trim().min(2).max(80).optional(),
   displayOrder: z.number().int().min(0).max(10_000),
-  note: z.string().trim().max(500).optional().nullable(),
+  note: z.string().trim().max(1000).optional().nullable(),
   reason: z.string().trim().max(300).optional(),
 });
 
@@ -115,13 +184,13 @@ export const AdminUpdateBankValidation = z.object({
   expectedVersion: z.number().int().min(1),
   bankCode: bankCodeSchema,
   bankName: z.string().trim().min(2).max(150),
-  shortName: z.string().trim().max(60).optional().nullable(),
-  logoUrl: z.string().trim().max(500).optional().nullable(),
+  shortName: z.string().trim().max(80).optional().nullable(),
+  logoUrl: optionalBankLogoUrlSchema,
   enabled: z.boolean(),
   supportsWithdrawal: z.boolean(),
   source: z.string().trim().min(2).max(80).optional(),
   displayOrder: z.number().int().min(0).max(10_000),
-  note: z.string().trim().max(500).optional().nullable(),
+  note: z.string().trim().max(1000).optional().nullable(),
   reason: z.string().trim().max(300).optional(),
 });
 
@@ -132,12 +201,13 @@ export const AdminBulkBankRowValidation = z.object({
   bankBin: BankBinSchema,
   bankCode: bankCodeSchema,
   bankName: z.string().trim().min(2).max(150),
-  shortName: z.string().trim().max(60).optional().nullable(),
+  shortName: z.string().trim().max(80).optional().nullable(),
+  logoUrl: optionalBankLogoUrlSchema,
   enabled: z.boolean(),
   supportsWithdrawal: z.boolean(),
   source: z.string().trim().max(80).optional(),
   displayOrder: z.number().int().min(0).max(10_000).optional(),
-  note: z.string().trim().max(500).optional().nullable(),
+  note: z.string().trim().max(1000).optional().nullable(),
 });
 
 /**

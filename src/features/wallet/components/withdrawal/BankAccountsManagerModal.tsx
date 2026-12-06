@@ -23,7 +23,6 @@ import {
   fetchSupportedUserBanks,
   lookupBankAccount,
   removeBankAccount,
-  setIncludeDisabledBanks,
   verifyBankAccount,
 } from '@/features/wallet/slices/withdrawalSlice';
 import type {
@@ -166,11 +165,6 @@ export const BankAccountsManagerModal = (props: {
       backLabel={isFormMode ? 'Danh sách ngân hàng' : undefined}
       size="lg"
       title={isFormMode ? 'Thêm tài khoản ngân hàng nhận tiền' : 'Quản lý tài khoản ngân hàng'}
-      subtitle={
-        isFormMode
-          ? 'Nhập chính xác thông tin thụ hưởng để hệ thống chuyển khoản chi trả.'
-          : 'Liên kết, kiểm tra trạng thái xác minh và quản lý tài khoản ngân hàng thụ hưởng của bạn.'
-      }
       footer={modalFooter}
     >
       <div className="flex flex-col gap-4">
@@ -180,7 +174,6 @@ export const BankAccountsManagerModal = (props: {
           supportedBanks={supportedBanks}
           activeCount={bankActiveCount}
           maxAllowed={bankMaxAllowed}
-          includeDisabled={includeDisabledBanks}
           isLoading={banksStatus === 'loading'}
           isMutating={bankMutationStatus === 'loading'}
           isLookingUpBank={bankLookupStatus === 'loading'}
@@ -192,9 +185,6 @@ export const BankAccountsManagerModal = (props: {
           listError={banksError}
           mutationError={bankMutationError}
           mutationErrorCode={bankMutationErrorCode}
-          onToggleIncludeDisabled={(next) => {
-            dispatch(setIncludeDisabledBanks(next));
-          }}
           onOpenAddForm={() => {
             dispatch(clearWithdrawalFeedback());
             setViewMode('form');

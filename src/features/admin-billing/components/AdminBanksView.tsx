@@ -64,6 +64,45 @@ const parseTriStateBoolean = (val: TriStateFilter): boolean | undefined => {
 };
 
 /**
+ * Renders a bank logo thumbnail inside the admin table with a fallback code badge when empty or broken.
+ *
+ * @param props - Bank logo URL, bank code, and display name for alt text.
+ * @returns Crisp bordered logo avatar cell element.
+ */
+const AdminBankLogoThumbnail = (props: {
+  logoUrl: string | null;
+  bankCode: string;
+  bankName: string;
+}) => {
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const trimmedUrl = props.logoUrl?.trim() ?? '';
+  const hasImage = trimmedUrl.length > 0 && brokenUrl !== trimmedUrl;
+  const fallbackText = props.bankCode.trim().slice(0, 4).toUpperCase() || 'BANK';
+
+  return (
+    <div className="relative flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gm-outline bg-white p-1">
+      {hasImage ? (
+        // oxlint-disable-next-line nextjs/no-img-element
+        <img
+          src={trimmedUrl}
+          alt={props.bankName}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-contain"
+          onError={() => {
+            setBrokenUrl(trimmedUrl);
+          }}
+        />
+      ) : (
+        <span className="text-[10px] font-extrabold tracking-tight text-gm-ink-muted">
+          {fallbackText}
+        </span>
+      )}
+    </div>
+  );
+};
+
+/**
  * Renders the Admin Supported Banks management screen (`/admin/banks`).
  *
  * @returns Admin Banks view wrapped in `AdminBillingShell`.
@@ -154,8 +193,17 @@ export const AdminBanksView = () => {
     {
       key: 'bankName',
       header: 'Tên đầy đủ',
-      className: 'min-w-56',
-      render: (bank) => <span className="font-semibold text-gm-ink">{bank.bankName}</span>,
+      className: 'min-w-64',
+      render: (bank) => (
+        <div className="flex items-center gap-3">
+          <AdminBankLogoThumbnail
+            logoUrl={bank.logoUrl}
+            bankCode={bank.bankCode}
+            bankName={bank.bankName}
+          />
+          <span className="font-semibold text-gm-ink">{bank.bankName}</span>
+        </div>
+      ),
     },
     {
       key: 'bankBin',
@@ -166,13 +214,37 @@ export const AdminBanksView = () => {
       ),
     },
     {
+      key: 'bankCode',
+      header: 'Mã ngân hàng',
+      className: 'whitespace-nowrap',
+      render: (bank) => (
+        <span className="font-mono text-xs font-semibold text-gm-ink uppercase">
+          {bank.bankCode}
+        </span>
+      ),
+    },
+    {
       key: 'shortName',
       header: 'Tên viết tắt',
       className: 'whitespace-nowrap',
+      render: (bank) => {
+        const shortLabel = bank.shortName?.trim() ?? '';
+        return (
+          <span
+            className={shortLabel.length > 0 ? 'font-semibold text-gm-ink' : 'text-gm-ink-muted'}
+          >
+            {shortLabel.length > 0 ? shortLabel : '—'}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'displayOrder',
+      header: 'Thứ tự hiển thị',
+      align: 'center',
+      className: 'whitespace-nowrap tabular-nums',
       render: (bank) => (
-        <span className="font-semibold text-gm-ink">
-          {bank.shortName && bank.shortName.trim().length > 0 ? bank.shortName : bank.bankCode}
-        </span>
+        <span className="text-xs font-semibold text-gm-ink">{bank.displayOrder}</span>
       ),
     },
     {
@@ -189,6 +261,24 @@ export const AdminBanksView = () => {
           </Badge>
         </div>
       ),
+    },
+    {
+      key: 'note',
+      header: 'Ghi chú quản trị',
+      className: 'max-w-56',
+      render: (bank) => {
+        const noteText = bank.note?.trim() ?? '';
+        return (
+          <span
+            title={noteText.length > 0 ? noteText : undefined}
+            className={`block truncate text-xs ${
+              noteText.length > 0 ? 'text-gm-ink' : 'text-gm-ink-muted'
+            }`}
+          >
+            {noteText.length > 0 ? noteText : '—'}
+          </span>
+        );
+      },
     },
     {
       key: 'actions',
