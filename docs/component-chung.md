@@ -74,7 +74,7 @@ import { AppIcon, PlusIcon } from '@/components/icons';
 | `HomeDailyQuests` | `QuestCard` | 2 card tách rời nhau, icon squircle `bg-gm-primary-soft` |
 | `StatCard` | `StatCard` (`@/components/ui`) / `AdminStatCard` (`@/components/admin`) | Thẻ số liệu kèm pill tăng/giảm |
 | `Icon / GigiMark` | `GigiMark` | Logo hộp quà chính thức của UserHeader, Auth & AdminSidebar |
-| `Icon / App / <name>` | `AppIcon name="…"` | Đủ 62 icon nét đồng bộ |
+| `Icon / App / <name>` | `AppIcon name="…"` | Đủ 63 icon nét đồng bộ |
 | `Illustration / Gift / <name>` | `GiftIllustration name="…"` | 8 hình minh hoạ quà tặng |
 | `Mascot / GiGi *` | `GigiMascot variant="…"` | 7 biểu cảm GiGi |
 
@@ -700,7 +700,7 @@ Tìm icon trong các bảng dưới, chép **tên** in dưới ảnh rồi dùng
 
 | Nhóm | Component | Dùng cho |
 |---|---|---|
-| Icon nét (62) | `AppIcon` | Nút, menu, ô nhập, trạng thái. Màu theo màu chữ |
+| Icon nét (63) | `AppIcon` | Nút, menu, ô nhập, trạng thái. Màu theo màu chữ |
 | Icon tính năng (17) | `FeatureIcon` | Thẻ tính năng, màn giới thiệu. Nhiều màu, không đổi màu được |
 | Mascot GiGi (7) | `GigiMascot` | Trạng thái trống, chờ, thông báo, logo thu nhỏ |
 | Hình minh hoạ quà (8) | `GiftIllustration` | Ảnh thay thế khi sản phẩm chưa có ảnh |
@@ -726,7 +726,7 @@ import { AppIcon } from '@/components/icons';
 | <img src="./assets/icons/line/lock.svg" width="48" alt="lock"><br>`lock` | <img src="./assets/icons/line/logout.svg" width="48" alt="logout"><br>`logout` | <img src="./assets/icons/line/mail.svg" width="48" alt="mail"><br>`mail` | <img src="./assets/icons/line/map-pin.svg" width="48" alt="map-pin"><br>`map-pin` | <img src="./assets/icons/line/minus.svg" width="48" alt="minus"><br>`minus` | <img src="./assets/icons/line/moon.svg" width="48" alt="moon"><br>`moon` | <img src="./assets/icons/line/package.svg" width="48" alt="package"><br>`package` | <img src="./assets/icons/line/phone.svg" width="48" alt="phone"><br>`phone` |
 | <img src="./assets/icons/line/play.svg" width="48" alt="play"><br>`play` | <img src="./assets/icons/line/plus.svg" width="48" alt="plus"><br>`plus` | <img src="./assets/icons/line/power.svg" width="48" alt="power"><br>`power` | <img src="./assets/icons/line/qr.svg" width="48" alt="qr"><br>`qr` | <img src="./assets/icons/line/refresh.svg" width="48" alt="refresh"><br>`refresh` | <img src="./assets/icons/line/search.svg" width="48" alt="search"><br>`search` | <img src="./assets/icons/line/settings.svg" width="48" alt="settings"><br>`settings` | <img src="./assets/icons/line/share.svg" width="48" alt="share"><br>`share` |
 | <img src="./assets/icons/line/sort.svg" width="48" alt="sort"><br>`sort` | <img src="./assets/icons/line/sparkle.svg" width="48" alt="sparkle"><br>`sparkle` | <img src="./assets/icons/line/star.svg" width="48" alt="star"><br>`star` | <img src="./assets/icons/line/tag.svg" width="48" alt="tag"><br>`tag` | <img src="./assets/icons/line/target.svg" width="48" alt="target"><br>`target` | <img src="./assets/icons/line/trash.svg" width="48" alt="trash"><br>`trash` | <img src="./assets/icons/line/truck.svg" width="48" alt="truck"><br>`truck` | <img src="./assets/icons/line/upload.svg" width="48" alt="upload"><br>`upload` |
-| <img src="./assets/icons/line/user.svg" width="48" alt="user"><br>`user` | <img src="./assets/icons/line/users.svg" width="48" alt="users"><br>`users` | <img src="./assets/icons/line/wallet.svg" width="48" alt="wallet"><br>`wallet` | <img src="./assets/icons/line/wheel.svg" width="48" alt="wheel"><br>`wheel` | <img src="./assets/icons/line/wifi-off.svg" width="48" alt="wifi-off"><br>`wifi-off` | <img src="./assets/icons/line/x.svg" width="48" alt="x"><br>`x` |  |  |
+| <img src="./assets/icons/line/user.svg" width="48" alt="user"><br>`user` | <img src="./assets/icons/line/users.svg" width="48" alt="users"><br>`users` | <img src="./assets/icons/line/wallet.svg" width="48" alt="wallet"><br>`wallet` | <img src="./assets/icons/line/wheel.svg" width="48" alt="wheel"><br>`wheel` | <img src="./assets/icons/line/wifi-off.svg" width="48" alt="wifi-off"><br>`wifi-off` | <img src="./assets/icons/line/x.svg" width="48" alt="x"><br>`x` | <img src="./assets/icons/line/menu.svg" width="48" alt="menu"><br>`menu` |  |
 
 ### 5.2. Icon tính năng: `FeatureIcon`
 
