@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Chip } from '@/components/ui';
 import type { ChipTone } from '@/components/ui';
 import type { Option } from '../utils/recipientOptions';
-import { toTagSlug } from '../utils/recipientOptions';
+import { humanizeSlug, toTagSlug } from '../utils/recipientOptions';
 import { AddChipInput } from './AddChipInput';
 import { ChipField } from './ChipField';
 
@@ -31,7 +31,12 @@ export const TagChipField = (props: {
   onChange: (slugs: string[]) => void;
 }) => {
   const [customOptions, setCustomOptions] = useState<Option[]>([]);
-  const options = [...props.options, ...customOptions];
+  const knownOptions = [...props.options, ...customOptions];
+  // Mục đã lưu từ trước nhưng không có trong danh sách (khi sửa hồ sơ) vẫn hiện để bỏ chọn được
+  const savedOptions = props.selected
+    .filter((slug) => !knownOptions.some((option) => option.value === slug))
+    .map((slug) => ({ value: slug, label: humanizeSlug(slug) }));
+  const options = [...knownOptions, ...savedOptions];
   const isFull = props.max !== undefined && props.selected.length >= props.max;
 
   const toggle = (slug: string) => {

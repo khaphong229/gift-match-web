@@ -6,6 +6,7 @@
  * - Tải danh sách người nhận và sự kiện lịch nhắc để tính dịp sắp tới của từng người
  * - Lọc theo nhóm quan hệ bằng hàng chip
  * - Hiện băng hạn mức khi người dùng đang ở gói Miễn phí
+ * - Xoá người nhận qua hộp thoại xác nhận
  * - Xử lý các trạng thái: đang tải / lỗi / trống / có dữ liệu
  */
 
@@ -13,11 +14,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Chip, EmptyState, InlineAlert } from '@/components/ui';
+import { Button, Chip, EmptyState, InlineAlert, Modal, toast } from '@/components/ui';
 import { fetchUpcomingEvents } from '@/features/calendar/slices/calendarSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { useRecipientQuota } from '../hooks/useRecipientQuota';
-import { fetchRecipients } from '../slices/recipientSlice';
+import { deleteRecipient, fetchRecipients } from '../slices/recipientSlice';
+import type { Recipient } from '../types';
 import { getNextRecipientOccasion } from '../utils/recipientOccasion';
 import { matchesRecipientFilter, RECIPIENT_FILTER_OPTIONS } from '../utils/recipientOptions';
 import type { RecipientFilter } from '../utils/recipientOptions';
@@ -49,6 +51,29 @@ export const RecipientList = () => {
   const events = useAppSelector((state) => state.calendar.upcomingEvents);
   const quota = useRecipientQuota();
   const [filter, setFilter] = useState<RecipientFilter>('all');
+  const [deleteTarget, setDeleteTarget] = useState<Recipient | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const closeDeleteDialog = () => {
+    if (!isDeleting) {
+      setDeleteTarget(null);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) {
+      return;
+    }
+    setIsDeleting(true);
+    const result = await dispatch(deleteRecipient(deleteTarget.id));
+    setIsDeleting(false);
+    if ('error' in result) {
+      toast.error(result.payload?.message ?? 'Không thể xoá người nhận');
+      return;
+    }
+    toast.success(`Đã xoá ${deleteTarget.name}`);
+    setDeleteTarget(null);
+  };
 
   useEffect(() => {
     void dispatch(fetchRecipients());
@@ -148,11 +173,49 @@ export const RecipientList = () => {
               <RecipientCard
                 recipient={recipient}
                 occasion={getNextRecipientOccasion({ recipient, events })}
+                onDelete={() => {
+                  setDeleteTarget(recipient);
+                }}
               />
             </li>
           ))}
         </ul>
       )}
+
+      <Modal
+        isOpen={deleteTarget !== null}
+        onClose={closeDeleteDialog}
+        size="sm"
+        title="Xoá người nhận?"
+        subtitle={
+          deleteTarget
+            ? `Hồ sơ ${deleteTarget.name} cùng sở thích đã lưu sẽ bị xoá và không khôi phục được.`
+            : undefined
+        }
+        closeOnBackdrop={!isDeleting}
+        footer={
+          <div className="flex justify-end gap-2.5">
+            <Button variant="secondary" size="sm" disabled={isDeleting} onClick={closeDeleteDialog}>
+              Huỷ
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              isLoading={isDeleting}
+              loadingText="Đang xoá..."
+              onClick={() => {
+                void handleDelete();
+              }}
+            >
+              Xoá người nhận
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-gm-ink-secondary">
+          Các lịch nhắc đã tạo cho người này vẫn giữ trong Lịch nhắc.
+        </p>
+      </Modal>
     </div>
   );
 };
