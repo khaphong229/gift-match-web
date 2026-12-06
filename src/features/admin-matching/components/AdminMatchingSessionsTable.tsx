@@ -1,7 +1,19 @@
 'use client';
 
-import { useState } from 'react';
-import { CloseIcon, SearchIcon, SparkleIcon, TrashIcon } from '@/components/icons';
+import { useMemo, useState } from 'react';
+import type { AdminTableColumn } from '@/components/admin';
+import {
+  AdminConfirmDialog,
+  AdminDataCard,
+  AdminDetailList,
+  AdminPagination,
+  AdminSearchInput,
+  AdminTable,
+  AdminToolbar,
+} from '@/components/admin';
+import { CheckIcon } from '@/components/icons';
+import { Badge, Button, IconButton, Modal } from '@/components/ui';
+import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import type { AdminMatchingSession } from '../types';
 
 type AdminMatchingSessionsTableProps = {
@@ -14,6 +26,10 @@ type AdminMatchingSessionsTableProps = {
   isLoading?: boolean;
 };
 
+type StatusFilterValue = 'ALL' | 'COMPLETED' | 'PENDING' | 'FAILED_COMPENSATED';
+
+const PAGE_LIMIT = 15;
+
 const OCCASION_NAMES: Record<string, string> = {
   'sinh-nhat': 'Sinh nhật',
   '20-10': '20/10 Phụ nữ VN',
@@ -21,6 +37,7 @@ const OCCASION_NAMES: Record<string, string> = {
   tet: 'Tết Nguyên Đán',
   'ky-niem': 'Kỷ niệm',
   valentine: 'Valentine 14/2',
+  'giang-sinh': 'Giáng sinh (Noel)',
 };
 
 const RELATIONSHIP_LABELS: Record<string, string> = {
@@ -37,6 +54,31 @@ const RELATIONSHIP_LABELS: Record<string, string> = {
   other: 'Khác',
 };
 
+const STATUS_OPTIONS: { value: StatusFilterValue; label: string }[] = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'COMPLETED', label: 'Hoàn tất' },
+  { value: 'PENDING', label: 'Đang xử lý' },
+  { value: 'FAILED_COMPENSATED', label: 'Bồi hoàn' },
+];
+
+const STATUS_BADGE_MAP: Record<
+  AdminMatchingSession['status'],
+  { label: string; variant: 'success' | 'warning' | 'error' }
+> = {
+  COMPLETED: { label: 'Hoàn tất', variant: 'success' },
+  PENDING: { label: 'Đang xử lý', variant: 'warning' },
+  FAILED_COMPENSATED: { label: 'Bồi hoàn', variant: 'error' },
+};
+
+const formatDateTime = (isoDate: string): string =>
+  new Date(isoDate).toLocaleString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
 export const AdminMatchingSessionsTable = ({
   sessions,
   total,
@@ -46,368 +88,385 @@ export const AdminMatchingSessionsTable = ({
   isLoading,
 }: AdminMatchingSessionsTableProps) => {
   const [selectedSession, setSelectedSession] = useState<AdminMatchingSession | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [pendingDeleteSession, setPendingDeleteSession] = useState<AdminMatchingSession | null>(
+    null,
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('ALL');
 
-  const filteredSessions = sessions.filter((s) => {
-    const matchesSearch =
-      s.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (s.relationship ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (s.occasionSlug ?? '').toLowerCase().includes(searchTerm.toLowerCase());
+  const filteredSessions = useMemo(
+    () =>
+      sessions.filter((s) => {
+        const keyword = searchTerm.trim().toLowerCase();
+        const matchesSearch =
+          keyword.length === 0 ||
+          s.id.toLowerCase().includes(keyword) ||
+          (s.relationship ?? '').toLowerCase().includes(keyword) ||
+          (s.occasionSlug ?? '').toLowerCase().includes(keyword);
 
-    const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter;
+        const matchesStatus = statusFilter === 'ALL' || s.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      }),
+    [sessions, searchTerm, statusFilter],
+  );
 
-    return matchesSearch && matchesStatus;
-  });
-
-  const handleDelete = async (id: string) => {
-    setConfirmDeleteId(null);
-    setDeletingId(id);
-    await onDeleteSession(id);
-    setDeletingId(null);
-    if (selectedSession?.id === id) {
-      setSelectedSession(null);
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteSession) {
+      return;
+    }
+    const targetId = pendingDeleteSession.id;
+    setIsDeleting(true);
+    try {
+      await onDeleteSession(targetId);
+      setPendingDeleteSession(null);
+      if (selectedSession?.id === targetId) {
+        setSelectedSession(null);
+      }
+    } finally {
+      setIsDeleting(false);
     }
   };
 
+  const columns: AdminTableColumn<AdminMatchingSession>[] = [
+    {
+      key: 'id',
+      header: 'Mã phiên',
+      render: (session) => (
+        <span
+          title={session.id}
+          className="inline-block rounded-md border border-gm-outline bg-gm-canvas px-2 py-0.5 font-mono text-xs font-semibold text-gm-primary-ink"
+        >
+          #{session.id.slice(0, 8)}
+        </span>
+      ),
+    },
+    {
+      key: 'target',
+      header: 'Đối tượng & Dịp tặng',
+      render: (session) => {
+        const relLabel =
+          RELATIONSHIP_LABELS[session.relationship ?? ''] ?? session.relationship ?? 'Chưa rõ';
+        const occasion =
+          OCCASION_NAMES[session.occasionSlug ?? ''] ?? session.occasionSlug ?? 'Dịp chung';
+        return (
+          <div>
+            <div className="font-semibold text-gm-ink">{relLabel}</div>
+            <div className="text-xs text-gm-ink-muted">{occasion}</div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'budget',
+      header: 'Ngân sách',
+      render: (session) => (
+        <div className="tabular-nums">
+          <div className="font-semibold text-gm-ink">{formatCurrencyVnd(session.budgetMax)}</div>
+          <div className="text-xs text-gm-ink-muted">Từ {formatCurrencyVnd(session.budgetMin)}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'recommendation',
+      header: 'Top gợi ý AI',
+      className: 'min-w-[220px]',
+      render: (session) => {
+        const topGift = session.recommendations?.[0];
+        if (!topGift) {
+          return <span className="text-xs text-gm-ink-muted">Chưa có kết quả</span>;
+        }
+        return (
+          <div className="max-w-xs space-y-1">
+            <div className="truncate font-semibold text-gm-ink" title={topGift.productName}>
+              {topGift.productName}
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-semibold text-gm-ink-secondary tabular-nums">
+                {formatCurrencyVnd(topGift.price)}
+              </span>
+              <Badge variant="score">{topGift.matchScore.toFixed(1)}/10</Badge>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'status',
+      header: 'Trạng thái',
+      render: (session) => {
+        const statusInfo = STATUS_BADGE_MAP[session.status];
+        return <Badge variant={statusInfo.variant}>{statusInfo.label}</Badge>;
+      },
+    },
+    {
+      key: 'createdAt',
+      header: 'Thời gian',
+      render: (session) => (
+        <span className="text-xs text-gm-ink-muted tabular-nums">
+          {formatDateTime(session.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Thao tác',
+      align: 'right',
+      render: (session) => (
+        <div className="flex items-center justify-end gap-1.5">
+          <IconButton
+            icon="eye"
+            label={`Xem chi tiết phiên ${session.id.slice(0, 8)}`}
+            variant="neutral"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedSession(session);
+            }}
+          />
+          <IconButton
+            icon="trash"
+            label={`Xóa phiên ${session.id.slice(0, 8)}`}
+            variant="danger"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPendingDeleteSession(session);
+            }}
+          />
+        </div>
+      ),
+    },
+  ];
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
+  const hasNext = currentPage < totalPages;
+
   return (
-    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.04)]">
-      {/* Header & Controls */}
-      <div className="flex flex-col gap-4 border-b border-[#ECE6DA] pb-5 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-base font-extrabold text-[#23272D]">
-              Lịch sử các Phiên tìm quà gần đây
-            </h3>
-            <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-xs font-bold text-[#EF6B5B]">
-              {total} phiên ghi nhận
-            </span>
-          </div>
-          <p className="text-xs font-medium text-[#7D828A]">
-            Theo dõi chi tiết các truy vấn người dùng, tiêu chí AI bóc tách và sản phẩm được xếp
-            hạng
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Search box */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Tìm theo mã ID, đối tượng, dịp..."
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-              }}
-              className="h-9 w-64 rounded-full border border-[#ECE6DA] bg-white pr-3 pl-9 text-xs font-medium text-[#23272D] placeholder-[#7D828A] transition-colors focus:border-[#EF6B5B] focus:ring-1 focus:ring-[#EF6B5B] focus:outline-hidden"
-            />
-            <span className="pointer-events-none absolute top-2.5 left-3 text-[#7D828A]">
-              <SearchIcon size={14} />
-            </span>
-          </div>
-
-          {/* Status filter tabs */}
-          <div className="flex items-center gap-1 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] p-1 text-xs font-bold">
-            {(['ALL', 'COMPLETED', 'FAILED_COMPENSATED'] as const).map((st) => {
-              const statusLabels: Record<'ALL' | 'COMPLETED' | 'FAILED_COMPENSATED', string> = {
-                ALL: 'Tất cả',
-                COMPLETED: 'Hoàn tất',
-                FAILED_COMPENSATED: 'Bồi hoàn',
-              };
-              return (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter(st);
-                  }}
-                  className={`cursor-pointer rounded-full px-3 py-1 transition-all ${
-                    statusFilter === st
-                      ? 'bg-white text-[#23272D] shadow-xs'
-                      : 'text-[#7D828A] hover:text-[#23272D]'
-                  }`}
-                >
-                  {statusLabels[st]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-left text-xs text-[#23272D]">
-          <thead className="border-b border-[#ECE6DA] bg-[#FCF9F2] text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
-            <tr>
-              <th className="px-4 py-3.5">Mã phiên (ID)</th>
-              <th className="px-4 py-3.5">Đối tượng & Dịp</th>
-              <th className="px-4 py-3.5">Ngân sách</th>
-              <th className="px-4 py-3.5">Top 1 Gợi ý từ AI</th>
-              <th className="px-4 py-3.5">Trạng thái</th>
-              <th className="px-4 py-3.5">Thời gian</th>
-              <th className="px-4 py-3.5 text-right">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#ECE6DA]">
-            {!isLoading &&
-              filteredSessions.length > 0 &&
-              filteredSessions.map((session) => {
-                const topGift = session.recommendations?.[0];
-                const occasion =
-                  OCCASION_NAMES[session.occasionSlug ?? ''] ?? session.occasionSlug ?? 'Chung';
-                const relLabel =
-                  RELATIONSHIP_LABELS[session.relationship ?? ''] ??
-                  session.relationship ??
-                  'Chưa rõ';
-                const isCompleted = session.status === 'COMPLETED';
-
+    <>
+      <AdminDataCard
+        toolbar={
+          <AdminToolbar
+            trailing={
+              <div className="flex flex-wrap items-center gap-2.5">
+                <AdminSearchInput
+                  value={searchTerm}
+                  onChange={setSearchTerm}
+                  placeholder="Tìm theo mã phiên, đối tượng, dịp..."
+                  ariaLabel="Tìm phiên gợi ý"
+                />
+                <Badge variant="neutral">{total.toLocaleString('vi-VN')} phiên</Badge>
+              </div>
+            }
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              {STATUS_OPTIONS.map((opt) => {
+                const isSelected = statusFilter === opt.value;
                 return (
-                  <tr
-                    key={session.id}
-                    className="group transition-colors duration-150 hover:bg-[#FCF9F2]"
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(opt.value);
+                    }}
+                    className={`inline-flex h-[34px] cursor-pointer items-center justify-center rounded-full border px-[14px] text-xs whitespace-nowrap transition-colors ${
+                      isSelected
+                        ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+                        : 'border-gm-outline bg-gm-surface font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
+                    }`}
                   >
-                    <td className="px-4 py-3.5">
-                      <span className="rounded-md border border-[#ECE6DA] bg-[#FCF9F2] px-2 py-1 font-mono text-[11px] font-bold text-[#EF6B5B] group-hover:border-[#EF6B5B]/40">
-                        {session.id.slice(0, 8)}...
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#23272D]">{relLabel}</div>
-                      <div className="text-[11px] font-medium text-[#7D828A]">{occasion}</div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#23272D]">
-                        {session.budgetMax.toLocaleString('vi-VN')}đ
-                      </div>
-                      <div className="text-[10px] text-[#7D828A]">
-                        Từ {session.budgetMin.toLocaleString('vi-VN')}đ
-                      </div>
-                    </td>
-                    <td className="max-w-xs px-4 py-3.5">
-                      {topGift ? (
-                        <div>
-                          <div
-                            className="truncate font-semibold text-[#23272D]"
-                            title={topGift.productName}
-                          >
-                            {topGift.productName}
-                          </div>
-                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
-                            <span className="font-bold text-[#EF6B5B]">
-                              {topGift.price.toLocaleString('vi-VN')}đ
-                            </span>
-                            <span className="py-0.2 rounded bg-[#FDE8E1] px-1.5 text-[10px] font-extrabold text-[#EF6B5B]">
-                              ★ {topGift.matchScore}đ
-                            </span>
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-[#7D828A]">Chưa có kết quả</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                          isCompleted
-                            ? 'border border-[#ECE6DA] bg-[#ECFDF5] text-[#15803D]'
-                            : 'border border-[#ECE6DA] bg-[#FDF3D8] text-[#7A5300]'
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            isCompleted ? 'bg-[#15803D]' : 'bg-[#D97706]'
-                          }`}
-                        />
-                        {isCompleted ? 'Hoàn tất' : 'Bồi hoàn'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 font-mono text-[11px] text-[#7D828A]">
-                      {new Date(session.createdAt).toLocaleDateString('vi-VN', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedSession(session);
-                          }}
-                          className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3 py-1 text-[11px] font-bold text-[#23272D] shadow-2xs transition-all hover:border-[#EF6B5B] hover:bg-[#FCF9F2]"
-                        >
-                          Chi tiết
-                        </button>
-                        {confirmDeleteId === session.id ? (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await handleDelete(session.id);
-                            }}
-                            disabled={deletingId === session.id}
-                            className="cursor-pointer rounded-full bg-[#C83E3B] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#B03230]"
-                          >
-                            Xác nhận xóa
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setConfirmDeleteId(session.id);
-                            }}
-                            disabled={deletingId === session.id}
-                            aria-label={`Xóa phiên ${session.id}`}
-                            className="cursor-pointer rounded-full p-1.5 text-[#7D828A] transition-colors hover:bg-[#FEF2F2] hover:text-[#C83E3B]"
-                            title="Xóa phiên này"
-                          >
-                            <TrashIcon size={14} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
+                    {opt.label}
+                  </button>
                 );
               })}
-          </tbody>
-        </table>
-      </div>
+            </div>
+          </AdminToolbar>
+        }
+        footer={
+          <AdminPagination
+            page={currentPage}
+            total={total}
+            totalPages={totalPages}
+            hasNext={hasNext}
+            onPageChange={onPageChange}
+            isLoading={isLoading}
+          />
+        }
+      >
+        <AdminTable
+          columns={columns}
+          rows={filteredSessions}
+          getRowKey={(session) => session.id}
+          isLoading={isLoading}
+          onRowClick={(session) => {
+            setSelectedSession(session);
+          }}
+          emptyTitle="Không tìm thấy phiên gợi ý phù hợp"
+          emptyDescription="Thử xóa bộ lọc tìm kiếm hoặc làm mới dữ liệu để xem các phiên gần đây."
+          emptyActionLabel={searchTerm || statusFilter !== 'ALL' ? 'Đặt lại bộ lọc' : undefined}
+          onEmptyAction={() => {
+            setSearchTerm('');
+            setStatusFilter('ALL');
+          }}
+        />
+      </AdminDataCard>
 
-      {/* Pagination */}
-      <div className="mt-5 flex items-center justify-between border-t border-[#ECE6DA] pt-4 text-xs font-semibold text-[#7D828A]">
-        <span>Hiển thị trang {currentPage}</span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={currentPage <= 1}
-            onClick={() => {
-              onPageChange(currentPage - 1);
-            }}
-            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-xs font-bold text-[#23272D] shadow-2xs transition-colors hover:bg-[#FCF9F2] disabled:opacity-40"
-          >
-            Trang trước
-          </button>
-          <button
-            type="button"
-            disabled={filteredSessions.length < 15}
-            onClick={() => {
-              onPageChange(currentPage + 1);
-            }}
-            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-xs font-bold text-[#23272D] shadow-2xs transition-colors hover:bg-[#FCF9F2] disabled:opacity-40"
-          >
-            Trang sau
-          </button>
-        </div>
-      </div>
-
-      {/* MODAL CHI TIẾT PHIÊN */}
-      {selectedSession && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="animate-in fade-in zoom-in-95 w-full max-w-2xl overflow-hidden rounded-3xl border border-[#ECE6DA] bg-white p-6 shadow-2xl duration-200">
-            <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FDE8E1] text-[#EF6B5B]">
-                    <SparkleIcon size={16} />
-                  </span>
-                  <h4 className="text-base font-extrabold text-[#23272D]">
-                    Chi tiết Phiên Matching #{selectedSession.id.slice(0, 8)}
-                  </h4>
-                </div>
-                <p className="mt-1 text-xs text-[#7D828A]">
-                  {RELATIONSHIP_LABELS[selectedSession.relationship ?? ''] ??
-                    selectedSession.relationship}{' '}
-                  · Dịp:{' '}
-                  {OCCASION_NAMES[selectedSession.occasionSlug ?? ''] ??
-                    selectedSession.occasionSlug}{' '}
-                  · Ngân sách: {selectedSession.budgetMin.toLocaleString('vi-VN')}đ –{' '}
-                  {selectedSession.budgetMax.toLocaleString('vi-VN')}đ
-                </p>
-              </div>
-              <button
-                type="button"
+      {/* Modal Chi tiết phiên Matching */}
+      <Modal
+        isOpen={Boolean(selectedSession)}
+        onClose={() => {
+          setSelectedSession(null);
+        }}
+        size="lg"
+        title={selectedSession ? `Chi tiết phiên #${selectedSession.id.slice(0, 8)}` : undefined}
+        subtitle={selectedSession ? `Mã đầy đủ: ${selectedSession.id}` : undefined}
+        footer={
+          selectedSession ? (
+            <div className="flex items-center justify-between gap-3">
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  setPendingDeleteSession(selectedSession);
+                }}
+              >
+                Xóa phiên này
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   setSelectedSession(null);
                 }}
-                className="cursor-pointer rounded-full p-2 text-[#7D828A] transition-colors hover:bg-[#FCF9F2] hover:text-[#23272D]"
               >
-                <CloseIcon size={18} />
-              </button>
+                Đóng
+              </Button>
             </div>
+          ) : undefined
+        }
+      >
+        {selectedSession && (
+          <div className="space-y-6">
+            <AdminDetailList
+              title="Thông tin phiên tìm quà"
+              fields={[
+                {
+                  label: 'Trạng thái',
+                  value: (() => {
+                    const info = STATUS_BADGE_MAP[selectedSession.status];
+                    return <Badge variant={info.variant}>{info.label}</Badge>;
+                  })(),
+                },
+                {
+                  label: 'Đối tượng nhận',
+                  value:
+                    RELATIONSHIP_LABELS[selectedSession.relationship ?? ''] ??
+                    selectedSession.relationship ??
+                    'Chưa rõ',
+                },
+                {
+                  label: 'Dịp tặng',
+                  value:
+                    OCCASION_NAMES[selectedSession.occasionSlug ?? ''] ??
+                    selectedSession.occasionSlug ??
+                    'Dịp chung',
+                },
+                {
+                  label: 'Khoảng ngân sách',
+                  value: `${formatCurrencyVnd(selectedSession.budgetMin)} – ${formatCurrencyVnd(selectedSession.budgetMax)}`,
+                },
+                {
+                  label: 'Thông điệp ý nghĩa',
+                  value:
+                    selectedSession.meaningSlugs && selectedSession.meaningSlugs.length > 0
+                      ? selectedSession.meaningSlugs.join(', ')
+                      : 'Theo gợi ý mặc định',
+                },
+                {
+                  label: 'Thời gian tạo',
+                  value: formatDateTime(selectedSession.createdAt),
+                },
+              ]}
+            />
 
-            <div className="mt-4 max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+            <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h5 className="text-[11px] font-extrabold tracking-wider text-[#7D828A] uppercase">
-                  Top Quà được thuật toán AI chấm điểm (
-                  {selectedSession.recommendations?.length ?? 0} món):
-                </h5>
-                <span className="text-[11px] font-bold text-[#EF6B5B]">Sắp xếp theo MMR Rank</span>
+                <h3 className="text-xs font-semibold text-gm-ink-muted">
+                  Danh sách quà được xếp hạng ({selectedSession.recommendations?.length ?? 0} món)
+                </h3>
+                <Badge variant="primary">Sắp xếp theo MMR Rank</Badge>
               </div>
 
               {selectedSession.recommendations && selectedSession.recommendations.length > 0 ? (
-                selectedSession.recommendations.map((rec, idx) => (
-                  <div
-                    key={rec.id || idx}
-                    className="flex items-start gap-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-3.5 text-xs transition-all hover:border-[#EF6B5B]/40 hover:shadow-xs"
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#EF6B5B] font-mono text-xs font-black text-white shadow-xs">
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-extrabold text-[#23272D]">{rec.productName}</div>
-                      <div className="mt-1 flex items-center gap-2">
-                        <span className="font-extrabold text-[#EF6B5B]">
-                          {rec.price.toLocaleString('vi-VN')}đ
-                        </span>
-                        <span className="rounded-md bg-[#FDE8E1] px-2 py-0.5 text-[10px] font-bold text-[#EF6B5B]">
-                          Điểm phù hợp: {rec.matchScore} / 10
-                        </span>
-                      </div>
-                      {rec.matchReasons && rec.matchReasons.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {rec.matchReasons.map((r, i) => (
-                            <span
-                              key={i}
-                              className="rounded-md border border-[#ECE6DA] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#7D828A]"
-                            >
-                              ✓ {r}
-                            </span>
-                          ))}
+                <div className="space-y-3">
+                  {selectedSession.recommendations.map((rec, idx) => (
+                    <div
+                      key={rec.id || idx}
+                      className="flex items-start gap-3.5 rounded-gm-card border border-gm-outline bg-gm-canvas p-4"
+                    >
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gm-primary font-mono text-xs font-bold text-white tabular-nums">
+                        {rec.rankOrder ?? idx + 1}
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-bold text-gm-ink">{rec.productName}</span>
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant="score">{rec.matchScore.toFixed(1)}/10</Badge>
+                            <Badge variant="neutral">Tầng {rec.tierMatched}</Badge>
+                          </div>
                         </div>
-                      )}
-                      {rec.meaningStatement && (
-                        <p className="mt-2 rounded-xl bg-[#FCF9F2]/60 p-2 text-[11px] text-[#7D828A] italic">
-                          &ldquo;{rec.meaningStatement}&rdquo;
-                        </p>
-                      )}
+                        <div className="text-xs font-semibold text-gm-ink-secondary tabular-nums">
+                          {formatCurrencyVnd(rec.price)}
+                        </div>
+                        {rec.meaningStatement && (
+                          <p className="rounded-gm-tile border border-gm-outline bg-gm-primary-soft/60 px-3 py-2 font-serif text-xs text-gm-ink italic">
+                            &ldquo;{rec.meaningStatement}&rdquo;
+                          </p>
+                        )}
+                        {rec.matchReasons && rec.matchReasons.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {rec.matchReasons.map((reason) => (
+                              <span
+                                key={reason}
+                                className="inline-flex items-center gap-1 rounded-full border border-gm-outline bg-gm-surface px-2.5 py-0.5 text-[11px] font-medium text-gm-ink-secondary"
+                              >
+                                <CheckIcon size={11} className="text-gm-primary" />
+                                {reason}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               ) : (
-                <p className="py-6 text-center text-xs text-[#7D828A]">
-                  Không có sản phẩm nào trong phiên này.
+                <p className="rounded-gm-card border border-gm-outline bg-gm-canvas py-6 text-center text-xs text-gm-ink-muted">
+                  Không có sản phẩm nào được ghi nhận trong phiên này.
                 </p>
               )}
-            </div>
-
-            <div className="mt-6 flex justify-end border-t border-[#ECE6DA] pt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedSession(null);
-                }}
-                className="cursor-pointer rounded-full bg-[#23272D] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs transition-all hover:bg-black"
-              >
-                Đóng
-              </button>
-            </div>
+            </section>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </Modal>
+
+      {/* Dialog xác nhận xóa phiên */}
+      <AdminConfirmDialog
+        isOpen={Boolean(pendingDeleteSession)}
+        title="Xóa phiên gợi ý?"
+        subtitle={
+          pendingDeleteSession ? `Mã phiên: #${pendingDeleteSession.id.slice(0, 8)}` : undefined
+        }
+        description="Hành động này sẽ xóa vĩnh viễn lịch sử phiên gợi ý và danh sách sản phẩm đã xếp hạng khỏi hệ thống."
+        confirmLabel="Xóa phiên"
+        cancelLabel="Hủy"
+        tone="danger"
+        isSubmitting={isDeleting}
+        onConfirm={() => {
+          void handleConfirmDelete();
+        }}
+        onCancel={() => {
+          setPendingDeleteSession(null);
+        }}
+      />
+    </>
   );
 };
