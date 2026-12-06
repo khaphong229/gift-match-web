@@ -29,7 +29,6 @@ import {
   requestConversionQuote,
   selectBankAccountForWithdrawal,
   setCoinAmountDraft,
-  setIncludeDisabledBanks,
   setWithdrawalHistoryFilters,
   setWithdrawalTab,
   submitWithdrawal,
@@ -147,7 +146,6 @@ const resolveModalHeaderCopy = (
     quoteSubtitle: string;
     backEditCoins: string;
     addBankTitle: string;
-    addBankSubtitle: string;
     backToQuote: string;
     backToBanks: string;
     timelineTitle: string;
@@ -165,7 +163,7 @@ const resolveModalHeaderCopy = (
   if (step.mode === 'bank-add') {
     return {
       title: labels.addBankTitle,
-      subtitle: labels.addBankSubtitle,
+      subtitle: undefined,
       backLabel: step.returnTo === 'quote-confirm' ? labels.backToQuote : labels.backToBanks,
     };
   }
@@ -282,12 +280,15 @@ export const CoinWithdrawalModal = (props: {
   }, [dispatch, includeDisabledBanks, props.isOpen]);
 
   useEffect(() => {
-    if (!props.isOpen || step.mode !== 'bank-add') {
+    if (
+      !props.isOpen ||
+      (step.mode !== 'bank-add' && !(step.mode === 'tabs' && activeTab === 'banks'))
+    ) {
       return;
     }
 
     void dispatch(fetchSupportedUserBanks());
-  }, [dispatch, props.isOpen, step.mode]);
+  }, [activeTab, dispatch, props.isOpen, step.mode]);
 
   useEffect(() => {
     if (!props.isOpen) {
@@ -314,7 +315,6 @@ export const CoinWithdrawalModal = (props: {
       'Kiểm tra số tiền thực nhận trong thời gian hiệu lực báo giá trước khi gửi yêu cầu.',
     backEditCoins: 'Sửa số xu',
     addBankTitle: 'Thêm tài khoản ngân hàng nhận tiền',
-    addBankSubtitle: 'Nhập chính xác thông tin thụ hưởng để hệ thống chuyển khoản chi trả.',
     backToQuote: 'Quay lại báo giá',
     backToBanks: 'Danh sách ngân hàng',
     timelineTitle: 'Chi tiết tiến trình đơn rút tiền',
@@ -420,7 +420,6 @@ export const CoinWithdrawalModal = (props: {
             supportedBanks={supportedBanks}
             activeCount={bankActiveCount}
             maxAllowed={bankMaxAllowed}
-            includeDisabled={includeDisabledBanks}
             isLoading={banksStatus === 'loading'}
             isMutating={bankMutationStatus === 'loading'}
             isLookingUpBank={bankLookupStatus === 'loading'}
@@ -430,9 +429,6 @@ export const CoinWithdrawalModal = (props: {
             listError={banksError}
             mutationError={bankMutationError}
             mutationErrorCode={bankMutationErrorCode}
-            onToggleIncludeDisabled={(next) => {
-              dispatch(setIncludeDisabledBanks(next));
-            }}
             onOpenAddForm={() => {
               dispatch(openAddBankStep('banks'));
             }}
@@ -498,9 +494,9 @@ export const CoinWithdrawalModal = (props: {
           <WithdrawalBankAccountsStep
             mode="list"
             items={bankAccounts}
+            supportedBanks={supportedBanks}
             activeCount={bankActiveCount}
             maxAllowed={bankMaxAllowed}
-            includeDisabled={includeDisabledBanks}
             isLoading={banksStatus === 'loading'}
             isMutating={bankMutationStatus === 'loading'}
             deletingBankAccountId={deletingBankAccountId}
@@ -509,9 +505,6 @@ export const CoinWithdrawalModal = (props: {
             listError={banksError}
             mutationError={bankMutationError}
             mutationErrorCode={bankMutationErrorCode}
-            onToggleIncludeDisabled={(next) => {
-              dispatch(setIncludeDisabledBanks(next));
-            }}
             onOpenAddForm={() => {
               dispatch(openAddBankStep('banks'));
             }}

@@ -154,7 +154,10 @@ export type BankAccountItemDto = {
   bankBIN: string;
   bankBin: string;
   bankName: string;
+  shortName?: string | null;
+  logoUrl?: string | null;
   accountName: string;
+  accountNumber?: string;
   maskedAccount: string;
   last4: string;
   accountLast4: string;

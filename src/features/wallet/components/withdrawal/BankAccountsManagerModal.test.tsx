@@ -8,13 +8,19 @@ import type { BankAccountItemDto } from '@/features/wallet/types/withdrawal.type
 import { makeStore } from '@/stores/store';
 import { BankAccountsManagerModal } from './BankAccountsManagerModal';
 
+const sampleLogoDataPng =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 const sampleBankAccount: BankAccountItemDto = {
   id: 'ba-1',
   userId: 7,
   bankBin: '970422',
   bankBIN: '970422',
-  bankName: 'MB Bank',
+  bankName: 'Ngân hàng TMCP Quân Đội',
+  shortName: 'MBBank',
+  logoUrl: sampleLogoDataPng,
   accountName: 'NGUYEN VAN A',
+  accountNumber: '001234561234',
   maskedAccount: '****1234',
   last4: '1234',
   accountLast4: '1234',
@@ -64,7 +70,17 @@ describe(BankAccountsManagerModal, () => {
     await expect
       .element(page.getByRole('heading', { name: 'Quản lý tài khoản ngân hàng' }))
       .toBeInTheDocument();
-    await expect.element(page.getByText('****1234')).toBeInTheDocument();
+    const activeBadge = page.getByText('Đang hoạt động: 1/3 tài khoản');
+    await expect.element(activeBadge).toBeVisible();
+    await expect.element(activeBadge).toHaveClass(/text-gm-success/u);
+    await expect.element(page.getByText('Ngân hàng TMCP Quân Đội')).toBeVisible();
+    await expect.element(page.getByText('MBBank', { exact: true })).toBeVisible();
+    await expect.element(page.getByText('001234561234')).toBeVisible();
+    await expect.element(page.getByText('****1234')).not.toBeInTheDocument();
+    await expect.element(page.getByText(/BIN 970422/u)).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole('img', { name: 'Logo MBBank' }))
+      .toHaveAttribute('src', sampleLogoDataPng);
     expect(supportedSpy).toHaveBeenCalledOnce();
     expect(listSpy).toHaveBeenCalledWith({ includeDisabled: false });
   });
@@ -173,6 +189,7 @@ describe(BankAccountsManagerModal, () => {
     const disabledAccount: BankAccountItemDto = {
       ...sampleBankAccount,
       id: 'ba-disabled',
+      accountNumber: '0099887777',
       maskedAccount: '****7777',
       last4: '7777',
       accountLast4: '7777',
@@ -200,14 +217,99 @@ describe(BankAccountsManagerModal, () => {
 
     await renderBankAccountsModal();
 
-    await expect.element(page.getByText('****7777')).toBeInTheDocument();
+    await expect.element(page.getByText('0099887777')).toBeInTheDocument();
     await page.getByRole('button', { name: 'Xóa vĩnh viễn' }).click();
     await page.getByRole('button', { name: 'Xóa vĩnh viễn' }).click();
 
     expect(deleteSpy).toHaveBeenCalledWith({ id: 'ba-disabled', permanent: true });
-    await expect.element(page.getByText('****7777')).not.toBeInTheDocument();
+    await expect.element(page.getByText('0099887777')).not.toBeInTheDocument();
     await expect
       .element(page.getByText('Đã xóa vĩnh viễn tài khoản ngân hàng'))
       .toBeInTheDocument();
+  });
+
+  it('hides BIN and custom bank inputs, renders all supported bank logos, and filters banks by name', async () => {
+    const dataPng =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const twentyTwoBanks = Array.from({ length: 22 }, (_, index) => {
+      const seq = index + 1;
+      return {
+        bankBin: `9704${String(seq).padStart(2, '0')}`,
+        bankCode: `BK${seq}`,
+        bankName: `Ngân hàng TMCP Số ${seq}`,
+        shortName: `Bank ${seq}`,
+        logoUrl: dataPng,
+      };
+    });
+
+    vi.spyOn(withdrawalService, 'getSupportedBanks').mockResolvedValue(twentyTwoBanks);
+    vi.spyOn(withdrawalService, 'getBankAccounts').mockResolvedValue({
+      userId: 7,
+      activeCount: 0,
+      maxAllowedActiveAccounts: 5,
+      items: [],
+    });
+    const createSpy = vi.spyOn(withdrawalService, 'createBankAccount').mockResolvedValue({
+      ...sampleBankAccount,
+      id: 'ba-20',
+      bankBin: '970420',
+      bankBIN: '970420',
+      bankName: 'Ngân hàng TMCP Số 20',
+      maskedAccount: '****9900',
+    });
+
+    await renderBankAccountsModal();
+    await page.getByRole('button', { name: 'Thêm ngân hàng' }).first().click();
+
+    // Removed UI elements must not be present
+    await expect.element(page.getByText('Ngân hàng khác')).not.toBeInTheDocument();
+    await expect
+      .element(
+        page.getByText(
+          'Hệ thống tự chuẩn hóa chữ in hoa không dấu khớp với tên đăng ký tại ngân hàng.',
+        ),
+      )
+      .not.toBeInTheDocument();
+    await expect.element(page.getByText(/Đang hiển thị/u)).not.toBeInTheDocument();
+    await expect.element(page.getByLabelText(/Mã BIN ngân hàng/u)).not.toBeInTheDocument();
+    await expect.element(page.getByLabelText(/^Tên ngân hàng/u)).not.toBeInTheDocument();
+
+    // Displays all 22 supported banks as logo-only tiles without capping
+    const bank1Button = page.getByRole('button', { name: 'Bank 1', exact: true });
+    await expect.element(bank1Button).toBeVisible();
+    await expect.element(bank1Button).toHaveTextContent(/^$/u);
+    await expect
+      .element(page.getByRole('button', { name: 'Bank 22', exact: true }))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole('img', { name: 'Logo Bank 1' }))
+      .toHaveAttribute('src', dataPng);
+
+    // Search by bank name filters down to Bank 20, selecting it records its BIN silently
+    await page.getByPlaceholder('Tìm theo tên ngân hàng...').fill('So 20');
+    const bank20Button = page.getByRole('button', { name: 'Bank 20', exact: true });
+    await expect.element(bank20Button).toBeVisible();
+    await expect
+      .element(page.getByRole('button', { name: 'Bank 1', exact: true }))
+      .not.toBeInTheDocument();
+    await bank20Button.click();
+
+    const selectedBankCard = page.getByRole('region', { name: 'Ngân hàng đã chọn' });
+    await expect.element(selectedBankCard.getByText('Ngân hàng TMCP Số 20')).toBeVisible();
+    await expect.element(selectedBankCard.getByText('Bank 20')).toBeVisible();
+    await expect.element(page.getByText('Ngân hàng đã chọn')).not.toBeInTheDocument();
+
+    await page.getByLabelText(/Số tài khoản nhận tiền/u).fill('0012349900');
+    await page.getByLabelText(/Tên chủ tài khoản/u).fill('TRAN THI B');
+    await page.getByRole('button', { name: 'Lưu tài khoản ngân hàng' }).click();
+
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bankBin: '970420',
+        bankName: 'Ngân hàng TMCP Số 20',
+        accountNumber: '0012349900',
+        accountName: 'TRAN THI B',
+      }),
+    );
   });
 });

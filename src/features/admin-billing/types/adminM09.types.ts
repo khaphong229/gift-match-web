@@ -91,11 +91,25 @@ export type AdminBulkBankRowInput = {
   bankCode: string;
   bankName: string;
   shortName?: string | null;
+  logoUrl?: string | null;
   enabled: boolean;
   supportsWithdrawal: boolean;
   source?: string;
   displayOrder?: number;
   note?: string | null;
+};
+
+/**
+ * Response payload returned by `POST /admin/banks/upload-logo`.
+ *
+ * @public
+ */
+export type AdminBankLogoUploadResponseDto = {
+  logoUrl: string;
+  cloudinaryPublicId: string;
+  bytes: number;
+  format: string;
+  storageDriver: 'CLOUDINARY' | 'LOCAL';
 };
 
 /**

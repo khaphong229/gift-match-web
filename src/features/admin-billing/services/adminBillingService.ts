@@ -41,6 +41,7 @@ import type {
 import type {
   AdminBankItemDto,
   AdminBankListQueryParams,
+  AdminBankLogoUploadResponseDto,
   AdminBulkBanksInput,
   AdminBulkBanksResponseDto,
   AdminCreateBankInput,
@@ -86,6 +87,7 @@ import {
   extractPaginationMeta,
   isRecord,
   parseAdminBankItem,
+  parseAdminBankLogoUploadResponse,
   parseAdminManualTransferInfo,
   parseAdminPaymentItem,
   parseAdminReferralItem,
@@ -195,6 +197,27 @@ export const adminBillingService = {
     const params = cleanQueryParams(query);
     const response = await axiosClient.get<unknown>('/admin/banks', { params });
     return mapParsedItems(extractArrayItems(response.data), parseAdminBankItem);
+  },
+
+  /**
+   * Uploads a bank logo image (`POST /admin/banks/upload-logo`) to Cloudinary / local dev fallback.
+   *
+   * @param file - Browser `File` object (JPG, PNG, or WebP up to 5 MB).
+   * @returns Uploaded `logoUrl`, `cloudinaryPublicId`, `bytes`, `format`, and `storageDriver`.
+   */
+  async uploadBankLogoFile(file: File): Promise<AdminBankLogoUploadResponseDto> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const idempotent = buildIdempotentConfig(createIdempotencyKey('admin-bank-logo-upload'));
+
+    const response = await axiosClient.post<unknown>('/admin/banks/upload-logo', formData, {
+      headers: {
+        ...idempotent.headers,
+        'Content-Type': 'multipart/form-data',
+      },
+      timeout: 60_000,
+    });
+    return parseAdminBankLogoUploadResponse(response.data);
   },
 
   /**

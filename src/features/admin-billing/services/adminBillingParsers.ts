@@ -36,6 +36,7 @@ import {
 } from '@/features/admin-billing/types/adminEarnSpinVoucher.types';
 import type {
   AdminBankItemDto,
+  AdminBankLogoUploadResponseDto,
   AdminPaymentListItemDto,
   AdminPlanAuditEntryDto,
   AdminSubscriptionPlanBenefitsDto,
@@ -590,6 +591,25 @@ export const parseCloudinaryThumbnailUploadResponse = (
     cloudinaryPublicId: readString(rec, 'cloudinaryPublicId', ''),
     bytes: readNumber(rec, 'bytes', 0),
     format: readString(rec, 'format', 'jpg'),
+    storageDriver: driverRaw === 'LOCAL' ? 'LOCAL' : 'CLOUDINARY',
+  };
+};
+
+/**
+ * Parses `POST /admin/banks/upload-logo` response (`AdminBankLogoUploadResponseDto`).
+ *
+ * @param raw - Unknown upload response payload.
+ * @returns Normalized bank logo upload metadata.
+ */
+export const parseAdminBankLogoUploadResponse = (raw: unknown): AdminBankLogoUploadResponseDto => {
+  const unwrapped = unwrapDataEnvelope(raw);
+  const rec = isRecord(unwrapped) ? unwrapped : {};
+  const driverRaw = readString(rec, 'storageDriver', 'CLOUDINARY').toUpperCase();
+  return {
+    logoUrl: readString(rec, 'logoUrl', ''),
+    cloudinaryPublicId: readString(rec, 'cloudinaryPublicId', ''),
+    bytes: readNumber(rec, 'bytes', 0),
+    format: readString(rec, 'format', 'png'),
     storageDriver: driverRaw === 'LOCAL' ? 'LOCAL' : 'CLOUDINARY',
   };
 };
