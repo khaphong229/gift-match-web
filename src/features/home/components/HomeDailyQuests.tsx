@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Toast } from '@/components/ui';
+import { toast } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import { LuckySpinModal } from '@/features/wallet/components/lucky-spin/LuckySpinModal';
 import { fetchLuckySpinConfig } from '@/features/wallet/slices/luckySpinSlice';
@@ -17,6 +17,7 @@ import {
   clearWalletFeedback,
   fetchCheckinStatus,
   fetchWalletOverview,
+  isAlreadyCheckedInError,
   submitDailyCheckin,
 } from '@/features/wallet/slices/walletSlice';
 import type { LuckySpinConfigResponseDto } from '@/features/wallet/types/luckySpin.types';
@@ -311,15 +312,11 @@ export const HomeDailyQuests = (props: { className?: string }) => {
   const checkinStatus = useAppSelector((state) => state.wallet.checkinStatus);
   const checkinFetchStatus = useAppSelector((state) => state.wallet.checkinFetchStatus);
   const checkinSubmitStatus = useAppSelector((state) => state.wallet.checkinSubmitStatus);
-  const checkinSubmitError = useAppSelector((state) => state.wallet.checkinSubmitError);
-  const lastCheckinCoinsEarned = useAppSelector((state) => state.wallet.lastCheckinCoinsEarned);
-  const alreadyCheckedInNotice = useAppSelector((state) => state.wallet.alreadyCheckedInNotice);
 
   const luckySpinConfig = useAppSelector((state) => state.luckySpin.config);
   const luckySpinTodayQuota = useAppSelector((state) => state.luckySpin.todayQuota);
 
   const [isSpinModalOpen, setIsSpinModalOpen] = useState(false);
-  const [hasTriggeredCheckinHere, setHasTriggeredCheckinHere] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchWalletOverview());
@@ -328,15 +325,22 @@ export const HomeDailyQuests = (props: { className?: string }) => {
   }, [dispatch]);
 
   const handleDailyCheckin = async () => {
-    setHasTriggeredCheckinHere(true);
-    await dispatch(submitDailyCheckin());
+    const result = await dispatch(submitDailyCheckin());
+    // oxlint-disable-next-line unicorn/prefer-regexp-test
+    if (submitDailyCheckin.fulfilled.match(result)) {
+      toast.reward('Điểm danh thành công', {
+        message: `Bạn vừa nhận +${formatCoinAmount(result.payload.coinsEarned)} xu vào số dư khả dụng.`,
+      });
+    } else if (isAlreadyCheckedInError(result.payload)) {
+      toast.info('Bạn đã điểm danh hôm nay', {
+        message: 'Quay lại vào ngày mai để nối dài chuỗi nhận thưởng.',
+      });
+    } else {
+      toast.error('Chưa thể điểm danh', { message: result.payload?.message });
+    }
+    dispatch(clearWalletFeedback());
     void dispatch(fetchWalletOverview());
     void dispatch(fetchCheckinStatus());
-  };
-
-  const handleDismissFeedback = () => {
-    setHasTriggeredCheckinHere(false);
-    dispatch(clearWalletFeedback());
   };
 
   const checkinModel = resolveCheckinCardModel(wallet, checkinStatus);
@@ -371,34 +375,6 @@ export const HomeDailyQuests = (props: { className?: string }) => {
           }}
         />
       </section>
-
-      <Toast
-        isOpen={hasTriggeredCheckinHere && lastCheckinCoinsEarned !== null}
-        variant="success"
-        title="Điểm danh thành công!"
-        message={
-          lastCheckinCoinsEarned === null
-            ? ''
-            : `Bạn vừa nhận +${formatCoinAmount(lastCheckinCoinsEarned)} Xu vào số dư khả dụng.`
-        }
-        onClose={handleDismissFeedback}
-      />
-
-      <Toast
-        isOpen={hasTriggeredCheckinHere && alreadyCheckedInNotice}
-        variant="info"
-        title="Bạn đã điểm danh hôm nay"
-        message="Quay lại vào ngày mai để tiếp tục nối dài chuỗi ngày nhận thưởng nhé!"
-        onClose={handleDismissFeedback}
-      />
-
-      <Toast
-        isOpen={hasTriggeredCheckinHere && Boolean(checkinSubmitError)}
-        variant="error"
-        title="Chưa thể điểm danh"
-        message={checkinSubmitError ?? ''}
-        onClose={handleDismissFeedback}
-      />
 
       <LuckySpinModal
         isOpen={isSpinModalOpen}

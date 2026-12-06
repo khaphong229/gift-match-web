@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon, GigiMascot, SparkleIcon } from '@/components/icons';
-import { InlineAlert, ProductCard } from '@/components/ui';
+import { InlineAlert, ProductCard, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
@@ -121,7 +121,6 @@ export const DiscoveryFeedView = () => {
   const errorMessage = useAppSelector((state) => state.catalog.errorMessage);
 
   const [activeCollectionTab, setActiveCollectionTab] = useState<string>('under100k');
-  const [toastText, setToastText] = useState<string | null>(null);
 
   const userId = user?.id ? Number(user.id) : 1;
 
@@ -129,19 +128,6 @@ export const DiscoveryFeedView = () => {
     void dispatch(fetchDiscoveryHome());
     void dispatch(fetchUserCatalogContext(userId));
   }, [dispatch, userId]);
-
-  useEffect(() => {
-    const timer = toastText
-      ? setTimeout(() => {
-          setToastText(null);
-        }, 3000)
-      : undefined;
-    return () => {
-      if (timer !== undefined) {
-        clearTimeout(timer);
-      }
-    };
-  }, [toastText]);
 
   const handleToggleWishlist = async (product: CatalogProductItem) => {
     const result = await dispatch(
@@ -154,7 +140,7 @@ export const DiscoveryFeedView = () => {
     );
     // oxlint-disable-next-line unicorn/prefer-regexp-test
     if (saveCatalogWishlistItem.fulfilled.match(result)) {
-      setToastText(
+      toast.success(
         result.payload.alreadySaved ? t('wishlist_already_saved') : t('wishlist_saved_success'),
       );
     }
@@ -236,12 +222,6 @@ export const DiscoveryFeedView = () => {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-6 sm:px-8 lg:px-12">
-      {toastText && (
-        <output className="fixed right-5 bottom-22 z-50 rounded-2xl border border-[#ECE6DA] bg-[#23272D] px-4 py-3 text-xs font-bold text-white shadow-xl lg:bottom-6">
-          {toastText}
-        </output>
-      )}
-
       {/* 1. HERO: Ý nghĩa Quà tặng Hôm nay (Today's Meaning) */}
       <section className="relative overflow-hidden rounded-[28px] border border-[#EF6B5B]/25 bg-gradient-to-br from-[#FDE8E1] via-[#FCF9F2] to-[#FDF3D8] p-6 shadow-xs sm:p-8 lg:p-10">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">

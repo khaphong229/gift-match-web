@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { GigiMark, GigiMascot } from '@/components/icons';
-import { Toast } from '@/components/ui/Toast';
+import { toast } from '@/components/ui';
 import { authApi } from '@/features/auth/services/authApi';
 import { ApiError, normalizeApiError } from '@/libs/AxiosClient';
 import { PasswordChangeValidation } from '@/validations/AuthValidation';
@@ -346,6 +346,7 @@ export const PasswordChangeCard = (props: {
 
       const successText = 'Đặt lại mật khẩu thành công!';
       setSuccessMessage(successText);
+      toast.success('Thành công', { message: successText });
 
       // Chuyển hướng về trang /dang-nhap sau 2 giây theo yêu cầu
       setTimeout(() => {
@@ -362,120 +363,107 @@ export const PasswordChangeCard = (props: {
   const activeErrorMessage = validationError ?? serverError;
 
   return (
-    <>
-      {/* Toast thông báo thành công */}
-      <Toast
-        isOpen={Boolean(successMessage)}
-        variant="success"
-        title="Thành công"
-        message={successMessage ?? ''}
-        onClose={() => {
-          setSuccessMessage(null);
-        }}
+    <div className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden bg-gradient-to-b from-[#eef2f1] via-[#f3f1ec] to-[#f7f5f0] font-sans text-[#1c1f26]">
+      {/* Hình nền họa tiết lễ hội */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full bg-[url('/assets/auth-bg.svg')] bg-cover bg-bottom bg-no-repeat"
       />
 
-      <div className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden bg-gradient-to-b from-[#eef2f1] via-[#f3f1ec] to-[#f7f5f0] font-sans text-[#1c1f26]">
-        {/* Hình nền họa tiết lễ hội */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full bg-[url('/assets/auth-bg.svg')] bg-cover bg-bottom bg-no-repeat"
-        />
+      {/* Thanh Header đầu trang */}
+      <header className="absolute top-0 right-0 left-0 z-20 mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3 sm:px-8 sm:py-4 lg:px-12">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-[#1c1f26] no-underline transition-opacity hover:opacity-90 sm:gap-2.5 sm:text-2xl"
+        >
+          <GigiMark size={32} />
+          <span>
+            Gift
+            <span className="text-[#0b6b5d]">Match</span>
+          </span>
+        </Link>
 
-        {/* Thanh Header đầu trang */}
-        <header className="absolute top-0 right-0 left-0 z-20 mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3 sm:px-8 sm:py-4 lg:px-12">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-[#1c1f26] no-underline transition-opacity hover:opacity-90 sm:gap-2.5 sm:text-2xl"
+        <Link
+          href="/dang-nhap"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#dad6ce] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1c1f26] shadow-2xs transition-all hover:border-[#1c1f26] hover:bg-neutral-50 sm:px-4 sm:py-2 sm:text-sm"
+        >
+          <svg
+            className="h-3.5 w-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
           >
-            <GigiMark size={32} />
-            <span>
-              Gift
-              <span className="text-[#0b6b5d]">Match</span>
-            </span>
-          </Link>
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          <span>Quay lại</span>
+        </Link>
+      </header>
 
-          <Link
-            href="/dang-nhap"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#dad6ce] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1c1f26] shadow-2xs transition-all hover:border-[#1c1f26] hover:bg-neutral-50 sm:px-4 sm:py-2 sm:text-sm"
-          >
-            <svg
-              className="h-3.5 w-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+      {/* Khu vực nội dung trung tâm */}
+      <section className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 pt-14 pb-4 sm:pt-16 sm:pb-6 md:py-6">
+        <div className="relative flex w-full flex-col items-center gap-3 sm:gap-4 md:gap-4.5">
+          {/* Tiêu đề & Huy hiệu Ting ting! */}
+          <div className="relative flex flex-col items-center gap-1 text-center sm:gap-1.5">
+            <div
               aria-hidden="true"
+              className="absolute -top-1 -left-20 hidden rounded-[18px_18px_18px_4px] border border-[#dad6ce] bg-[#f2b544] px-3 py-1 text-xs font-bold text-[#1c1f26] shadow-xs md:block lg:-left-24 lg:text-sm"
             >
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 19 5 12 12 5" />
-            </svg>
-            <span>Quay lại</span>
-          </Link>
-        </header>
-
-        {/* Khu vực nội dung trung tâm */}
-        <section className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 pt-14 pb-4 sm:pt-16 sm:pb-6 md:py-6">
-          <div className="relative flex w-full flex-col items-center gap-3 sm:gap-4 md:gap-4.5">
-            {/* Tiêu đề & Huy hiệu Ting ting! */}
-            <div className="relative flex flex-col items-center gap-1 text-center sm:gap-1.5">
-              <div
-                aria-hidden="true"
-                className="absolute -top-1 -left-20 hidden rounded-[18px_18px_18px_4px] border border-[#dad6ce] bg-[#f2b544] px-3 py-1 text-xs font-bold text-[#1c1f26] shadow-xs md:block lg:-left-24 lg:text-sm"
-              >
-                Ting ting!
-              </div>
-
-              <div className="text-[10px] font-bold tracking-[0.08em] text-[#0b6b5d] uppercase sm:text-xs sm:tracking-[0.1em]">
-                GIFTMATCH · BẢO MẬT TÀI KHOẢN
-              </div>
-
-              <h1 className="text-xl font-bold tracking-tight whitespace-pre-line text-[#1c1f26] sm:text-2xl sm:leading-snug md:text-3xl">
-                GiGi tạo mật khẩu mới
-              </h1>
-
-              <div className="max-w-[480px] text-[11px] font-medium text-[#5b6170] sm:text-xs">
-                Hãy nhập mật khẩu mới cho tài khoản của bạn
-              </div>
+              Ting ting!
             </div>
 
-            {/* Thẻ Card Form đổi mật khẩu chính */}
-            <div className="relative flex w-full max-w-[420px] flex-col rounded-2xl border border-[#dad6ce] bg-white px-5 py-5 shadow-[0_8px_30px_rgba(28,31,38,0.06)] sm:rounded-3xl sm:px-7 sm:py-6">
-              <h2 className="mb-4 text-center text-lg font-bold text-[#1c1f26] sm:text-xl">
-                Tạo mật khẩu mới
-              </h2>
+            <div className="text-[10px] font-bold tracking-[0.08em] text-[#0b6b5d] uppercase sm:text-xs sm:tracking-[0.1em]">
+              GIFTMATCH · BẢO MẬT TÀI KHOẢN
+            </div>
 
-              {urlError ? (
-                <InvalidLinkNotice errorMessage={urlError} backLabel="Quay lại" />
-              ) : (
-                <PasswordResetForm
-                  isSubmitting={isSubmitting}
-                  activeErrorMessage={activeErrorMessage}
-                  successMessage={successMessage}
-                  onSubmit={handleFormSubmit}
-                  onClearError={() => {
-                    if (validationError) {
-                      setValidationError(null);
-                    }
-                    if (serverError) {
-                      setServerError(null);
-                    }
-                  }}
-                />
-              )}
+            <h1 className="text-xl font-bold tracking-tight whitespace-pre-line text-[#1c1f26] sm:text-2xl sm:leading-snug md:text-3xl">
+              GiGi tạo mật khẩu mới
+            </h1>
+
+            <div className="max-w-[480px] text-[11px] font-medium text-[#5b6170] sm:text-xs">
+              Hãy nhập mật khẩu mới cho tài khoản của bạn
             </div>
           </div>
 
-          {/* Linh vật GiGi góc dưới bên trái */}
-          <aside
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-3 left-4 z-10 hidden md:block lg:bottom-4 lg:left-8 xl:bottom-6 xl:left-12"
-          >
-            <GigiMascot variant="default" className="h-auto w-24 drop-shadow-md sm:w-28 lg:w-36" />
-          </aside>
-        </section>
-      </div>
-    </>
+          {/* Thẻ Card Form đổi mật khẩu chính */}
+          <div className="relative flex w-full max-w-[420px] flex-col rounded-2xl border border-[#dad6ce] bg-white px-5 py-5 shadow-[0_8px_30px_rgba(28,31,38,0.06)] sm:rounded-3xl sm:px-7 sm:py-6">
+            <h2 className="mb-4 text-center text-lg font-bold text-[#1c1f26] sm:text-xl">
+              Tạo mật khẩu mới
+            </h2>
+
+            {urlError ? (
+              <InvalidLinkNotice errorMessage={urlError} backLabel="Quay lại" />
+            ) : (
+              <PasswordResetForm
+                isSubmitting={isSubmitting}
+                activeErrorMessage={activeErrorMessage}
+                successMessage={successMessage}
+                onSubmit={handleFormSubmit}
+                onClearError={() => {
+                  if (validationError) {
+                    setValidationError(null);
+                  }
+                  if (serverError) {
+                    setServerError(null);
+                  }
+                }}
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Linh vật GiGi góc dưới bên trái */}
+        <aside
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-3 left-4 z-10 hidden md:block lg:bottom-4 lg:left-8 xl:bottom-6 xl:left-12"
+        >
+          <GigiMascot variant="default" className="h-auto w-24 drop-shadow-md sm:w-28 lg:w-36" />
+        </aside>
+      </section>
+    </div>
   );
 };
