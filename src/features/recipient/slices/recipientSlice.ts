@@ -4,6 +4,7 @@
  * Quản lý toàn bộ trạng thái client-side của danh sách người nhận:
  * - Tải danh sách (fetchRecipients)
  * - Tạo mới (createRecipient)
+ * - Cập nhật (updateRecipient)
  * - Xóa (deleteRecipient)
  * - Chọn/bỏ chọn người nhận (selectRecipient / clearSelection)
  */
@@ -81,6 +82,23 @@ export const createRecipient = createAsyncThunk<Recipient, CreateRecipientPayloa
     }
   },
 );
+
+/**
+ * Cập nhật hồ sơ người nhận và thay bản ghi trong danh sách.
+ *
+ * @param input - ID người nhận và dữ liệu form sau khi sửa.
+ */
+export const updateRecipient = createAsyncThunk<
+  Recipient,
+  { id: string; payload: CreateRecipientPayload },
+  RejectConfig
+>('recipient/updateRecipient', async (input, { rejectWithValue }) => {
+  try {
+    return await recipientApi.update(input.id, input.payload);
+  } catch (error) {
+    return rejectWithValue(toRequestError(error, 'Không thể cập nhật người nhận'));
+  }
+});
 
 /**
  * Xóa người nhận theo ID khỏi server và local state.
@@ -162,26 +180,23 @@ const recipientSlice = createSlice({
           action.payload?.message ?? action.error.message ?? 'Lỗi không xác định';
       });
 
+    // ── updateRecipient ────────────────────
+    // Sửa và xoá báo lỗi bằng toast tại chỗ, không đổi `status` của danh sách
+    builder.addCase(updateRecipient.fulfilled, (state, action) => {
+      state.items = state.items.map((item) =>
+        item.id === action.payload.id ? action.payload : item,
+      );
+    });
+
     // ── deleteRecipient ────────────────────
-    builder
-      .addCase(deleteRecipient.pending, (state) => {
-        state.status = 'loading';
-        state.errorMessage = null;
-      })
-      .addCase(deleteRecipient.fulfilled, (state, action) => {
-        state.status = 'idle';
-        // Lọc bỏ item có id vừa xóa
-        state.items = (state.items ?? []).filter((item) => item.id !== action.payload);
-        // Bỏ chọn nếu item bị xóa đang được chọn
-        if (String(state.selectedId) === action.payload) {
-          state.selectedId = null;
-        }
-      })
-      .addCase(deleteRecipient.rejected, (state, action) => {
-        state.status = 'failed';
-        state.errorMessage =
-          action.payload?.message ?? action.error.message ?? 'Lỗi không xác định';
-      });
+    builder.addCase(deleteRecipient.fulfilled, (state, action) => {
+      // Lọc bỏ item có id vừa xóa
+      state.items = (state.items ?? []).filter((item) => item.id !== action.payload);
+      // Bỏ chọn nếu item bị xóa đang được chọn
+      if (String(state.selectedId) === action.payload) {
+        state.selectedId = null;
+      }
+    });
   },
 });
 

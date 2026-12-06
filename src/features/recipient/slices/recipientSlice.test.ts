@@ -18,6 +18,7 @@ import {
   fetchRecipients,
   recipientReducer,
   selectRecipient,
+  updateRecipient,
 } from './recipientSlice';
 
 vi.mock(import('../services/recipientApi'), async (importOriginal) => {
@@ -125,6 +126,19 @@ describe('recipientSlice', () => {
       const state = recipientReducer({ ...initialIdleState, items: [existingRecipient] }, action);
       expect(state.items).toHaveLength(2);
       expect(state.items[0]).toStrictEqual(mockRecipient);
+    });
+  });
+
+  describe('extraReducers updateRecipient', () => {
+    it('replaces the edited item on updateRecipient.fulfilled', () => {
+      const action = {
+        type: updateRecipient.fulfilled.type,
+        payload: { ...mockRecipient, name: 'Tên mới' },
+      };
+      const state = recipientReducer({ ...initialIdleState, items: [mockRecipient] }, action);
+
+      expect(state.items).toStrictEqual([{ ...mockRecipient, name: 'Tên mới' }]);
+      expect(state.status).toBe('idle');
     });
   });
 

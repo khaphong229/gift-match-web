@@ -1,10 +1,11 @@
 'use client';
 
 /**
- * RecipientForm — Trang thêm người nhận quà (Figma: U05 · Thêm người nhận).
+ * RecipientForm — Trang thêm / sửa người nhận quà (Figma: U05 · Thêm người nhận).
  *
- * Validate bằng `validateRecipientForm` khi submit, tạo hồ sơ qua thunk `createRecipient`,
- * sau đó nếu có ngày sinh thì tạo thêm sự kiện sinh nhật trong lịch nhắc.
+ * Validate bằng `validateRecipientForm` khi submit.
+ * - Thêm mới: tạo hồ sơ qua thunk `createRecipient`, có ngày sinh thì tạo thêm sự kiện sinh nhật.
+ * - Sửa: điền sẵn dữ liệu hồ sơ và cập nhật qua thunk `updateRecipient`.
  */
 
 import { useRouter } from 'next/navigation';
@@ -16,13 +17,14 @@ import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { validateRecipientForm } from '@/validations/RecipientValidation';
 import type { RecipientFormValues } from '@/validations/RecipientValidation';
 import { useRecipientQuota } from '../hooks/useRecipientQuota';
-import { createRecipient, fetchRecipients } from '../slices/recipientSlice';
-import type { RecipientPlanLimitDetails, RecipientRequestError } from '../types';
+import { createRecipient, fetchRecipients, updateRecipient } from '../slices/recipientSlice';
+import type { Recipient, RecipientPlanLimitDetails, RecipientRequestError } from '../types';
 import {
   BIRTHDAY_REMIND_DAYS,
   buildBirthdayEventPayload,
   buildCreateRecipientPayload,
   EMPTY_RECIPIENT_FORM,
+  recipientToFormState,
 } from '../utils/recipientForm';
 import type { RecipientFormState } from '../utils/recipientForm';
 import { RecipientChoiceFields } from './RecipientChoiceFields';
@@ -74,22 +76,30 @@ const CALENDAR_OPTIONS: { value: CalendarType; label: string }[] = [
 ];
 
 /**
- * Form thêm người nhận kèm tiêu đề trang và cột mẹo/hạn mức.
+ * Form thêm hoặc sửa người nhận kèm tiêu đề trang và cột mẹo/hạn mức.
  *
- * @returns Nội dung trang thêm người nhận.
+ * @param props - Người nhận cần sửa; bỏ trống khi thêm mới.
+ * @returns Nội dung trang thêm / sửa người nhận.
  */
-export const RecipientForm = () => {
+export const RecipientForm = (props: { recipient?: Recipient }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const userId = useAppSelector((state) => state.auth.user?.id);
-  const [values, setValues] = useState<RecipientFormState>(EMPTY_RECIPIENT_FORM);
-  const [isCustomRelationship, setIsCustomRelationship] = useState(false);
+  const isEditing = props.recipient !== undefined;
+  const [values, setValues] = useState<RecipientFormState>(() =>
+    props.recipient ? recipientToFormState(props.recipient) : EMPTY_RECIPIENT_FORM,
+  );
+  // Hồ sơ đang dùng quan hệ tự nhập thì mở sẵn ô nhập quan hệ khác
+  const [isCustomRelationship, setIsCustomRelationship] = useState(
+    Boolean(props.recipient?.customRelationship && !props.recipient.relationshipCode),
+  );
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [planLimit, setPlanLimit] = useState<RecipientPlanLimitDetails | null>(null);
   const quota = useRecipientQuota();
-  const quotaWarning = resolveQuotaWarning(planLimit, quota);
+  // Sửa hồ sơ không tạo thêm hồ sơ mới nên không cần cảnh báo hạn mức
+  const quotaWarning = resolveQuotaWarning(planLimit, isEditing ? null : quota);
 
   // Tải danh sách để cột hạn mức biết đã dùng bao nhiêu hồ sơ
   useEffect(() => {
@@ -136,7 +146,10 @@ export const RecipientForm = () => {
     setIsSaving(true);
     setSubmitError(null);
     setPlanLimit(null);
-    const result = await dispatch(createRecipient(buildCreateRecipientPayload(validation.data)));
+    const payload = buildCreateRecipientPayload(validation.data);
+    const result = props.recipient
+      ? await dispatch(updateRecipient({ id: props.recipient.id, payload }))
+      : await dispatch(createRecipient(payload));
     if ('error' in result) {
       setIsSaving(false);
       setPlanLimit(getPlanLimit(result.payload));
@@ -144,8 +157,11 @@ export const RecipientForm = () => {
       return;
     }
 
-    await createBirthdayEvent(validation.data, result.payload.id);
-    toast.success('Đã lưu người nhận');
+    // Lịch nhắc sinh nhật chỉ tạo khi thêm mới, tránh tạo trùng sự kiện khi sửa
+    if (!isEditing) {
+      await createBirthdayEvent(validation.data, result.payload.id);
+    }
+    toast.success(isEditing ? 'Đã cập nhật người nhận' : 'Đã lưu người nhận');
     router.push(RECIPIENTS_PATH);
   };
 
@@ -153,7 +169,7 @@ export const RecipientForm = () => {
     <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-6 sm:px-6 lg:gap-8 lg:px-8 lg:pt-9">
       <header className="flex flex-col gap-1.5">
         <h1 className="text-[28px] leading-[1.2] font-bold text-gm-ink sm:text-[32px]">
-          Thêm người nhận
+          {isEditing ? 'Sửa người nhận' : 'Thêm người nhận'}
         </h1>
         <p className="text-base text-gm-ink-muted">
           Càng nhiều sở thích, gợi ý càng đúng ý người nhận.
@@ -195,24 +211,27 @@ export const RecipientForm = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-gm-ink-secondary">Loại lịch</span>
-              {CALENDAR_OPTIONS.map((option) => (
-                <Chip
-                  key={option.value}
-                  isSelected={values.calendarType === option.value}
-                  selectedTone="coral"
-                  onClick={() => {
-                    updateValues({ calendarType: option.value });
-                  }}
-                >
-                  {option.label}
-                </Chip>
-              ))}
-              <span className="w-full text-xs font-semibold text-gm-ink-muted sm:ml-auto sm:w-auto">
-                {`Tự tạo dịp sinh nhật và nhắc trước ${BIRTHDAY_REMIND_DAYS.join(' · ')} ngày`}
-              </span>
-            </div>
+            {/* Loại lịch chỉ dùng để tạo lịch nhắc sinh nhật khi thêm mới */}
+            {!isEditing && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-gm-ink-secondary">Loại lịch</span>
+                {CALENDAR_OPTIONS.map((option) => (
+                  <Chip
+                    key={option.value}
+                    isSelected={values.calendarType === option.value}
+                    selectedTone="coral"
+                    onClick={() => {
+                      updateValues({ calendarType: option.value });
+                    }}
+                  >
+                    {option.label}
+                  </Chip>
+                ))}
+                <span className="w-full text-xs font-semibold text-gm-ink-muted sm:ml-auto sm:w-auto">
+                  {`Tự tạo dịp sinh nhật và nhắc trước ${BIRTHDAY_REMIND_DAYS.join(' · ')} ngày`}
+                </span>
+              </div>
+            )}
 
             <RecipientChoiceFields
               values={values}
@@ -262,7 +281,7 @@ export const RecipientForm = () => {
                 isLoading={isSaving}
                 loadingText="Đang lưu..."
               >
-                Lưu người nhận
+                {isEditing ? 'Lưu thay đổi' : 'Lưu người nhận'}
               </Button>
             </div>
           </form>
