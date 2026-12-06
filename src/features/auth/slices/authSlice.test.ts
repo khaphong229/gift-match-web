@@ -199,7 +199,7 @@ describe('Auth slice', () => {
           new Error('Network error'),
           'req_1',
           { email: 'test@example.com', password: 'password123' },
-          'Email hoặc mật khẩu không chính xác',
+          { message: 'Email hoặc mật khẩu không chính xác' },
         ),
       );
 

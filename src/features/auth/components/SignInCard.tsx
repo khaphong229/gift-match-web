@@ -1,12 +1,10 @@
 /**
  * Component SignInCard: Thẻ đăng nhập tài khoản GiftMatch chuyên biệt.
+ * Tài khoản chưa xác thực email sẽ được chuyển sang bước nhập OTP ngay trong thẻ.
  */
 
 'use client';
 
-import { googleLogo } from '@assets';
-import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from '@/components/ui';
@@ -17,6 +15,8 @@ import { isAdminUser } from '@/features/auth/utils/roleUtils';
 import type { AuthEmailFormData } from './AuthEmailForm';
 import { AuthEmailForm } from './AuthEmailForm';
 import { AuthLayoutWrapper } from './AuthLayoutWrapper';
+import { AuthOtpForm } from './AuthOtpForm';
+import { AuthGoogleSection, AuthSwitchLink } from './AuthSocialSection';
 
 const resolveWelcomeName = (user?: ApiUserEntity): string => {
   const trimmed = user?.fullName?.trim();
@@ -29,6 +29,9 @@ const resolveWelcomeName = (user?: ApiUserEntity): string => {
   }
   return user?.email ?? '';
 };
+
+/** Mã lỗi backend trả về khi đăng nhập bằng tài khoản chưa xác thực OTP. */
+const EMAIL_NOT_VERIFIED_CODE = 'EMAIL_NOT_VERIFIED';
 
 const resolveHomePath = (user?: ApiUserEntity) => (isAdminUser(user) ? '/admin' : '/trang-chu');
 
@@ -49,6 +52,8 @@ export const SignInCard = () => {
   const {
     loginWithEmail,
     loginWithGoogle,
+    verifyRegisterOtp,
+    resendRegisterOtp,
     status,
     errorMessage: authErrorMessage,
     clearError,
@@ -56,6 +61,8 @@ export const SignInCard = () => {
 
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
+  // Thông tin đăng nhập của tài khoản chưa xác thực: có giá trị thì hiển thị bước nhập OTP
+  const [unverifiedLogin, setUnverifiedLogin] = useState<AuthEmailFormData | null>(null);
 
   const isLoading = status === 'loading' || googleLoading;
 
@@ -76,7 +83,56 @@ export const SignInCard = () => {
         message: resolveWelcomeMessage(result.user),
       });
       router.push(resolveHomePath(result.user));
+      return;
     }
+
+    if (result.errorCode === EMAIL_NOT_VERIFIED_CODE) {
+      clearError();
+      setUnverifiedLogin(data);
+      toast.info('Tài khoản chưa xác thực email', {
+        message: 'Nhập mã OTP đã gửi tới email hoặc bấm gửi lại mã mới',
+      });
+    }
+  };
+
+  const handleVerifyOtp = async (otp: string) => {
+    if (!unverifiedLogin) {
+      return;
+    }
+    const verifyResult = await verifyRegisterOtp({ email: unverifiedLogin.email, otp });
+    if (!verifyResult.success) {
+      toast.error(verifyResult.message ?? 'Mã OTP không hợp lệ hoặc đã hết hạn');
+      return;
+    }
+
+    // Xác thực xong thì đăng nhập lại bằng thông tin người dùng vừa nhập
+    const loginRes = await loginWithEmail({
+      email: unverifiedLogin.email,
+      password: unverifiedLogin.password,
+    });
+    if (loginRes.success) {
+      setUnverifiedLogin(null);
+      toast.success('Xác thực email thành công', {
+        message: resolveWelcomeMessage(loginRes.user),
+      });
+      router.push(resolveHomePath(loginRes.user));
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (!unverifiedLogin) {
+      return false;
+    }
+    const resendResult = await resendRegisterOtp({ email: unverifiedLogin.email });
+    if (!resendResult.success) {
+      toast.error(resendResult.message ?? 'Không thể gửi lại mã OTP');
+    }
+    return resendResult.success;
+  };
+
+  const handleBackToLogin = () => {
+    setUnverifiedLogin(null);
+    clearError();
   };
 
   const handleGoogleSignIn = async () => {
@@ -84,7 +140,10 @@ export const SignInCard = () => {
     setGoogleLoading(true);
     try {
       const code = await requestGoogleAuthCode();
-      const result = await loginWithGoogle({ code, redirectUri: 'postmessage' });
+      const result = await loginWithGoogle({
+        code,
+        redirectUri: 'postmessage',
+      });
 
       if (result.success) {
         toast.success(result.message ?? 'Đăng nhập Google thành công', {
@@ -103,74 +162,67 @@ export const SignInCard = () => {
 
   const effectiveError = googleError ?? authErrorMessage;
 
+  if (unverifiedLogin) {
+    return (
+      <AuthLayoutWrapper
+        eyebrow="GiftMatch · Xác thực email"
+        title="Nhập mã GiGi vừa gửi"
+        subtitle={
+          <>
+            Tài khoản <strong className="font-semibold text-gm-ink">{unverifiedLogin.email}</strong>{' '}
+            chưa xác thực email. Nhập mã OTP đã gửi hoặc bấm gửi lại mã mới.{' '}
+            <button
+              type="button"
+              onClick={handleBackToLogin}
+              className="cursor-pointer font-semibold text-gm-primary-ink underline underline-offset-2 hover:text-gm-primary"
+            >
+              Quay lại đăng nhập
+            </button>
+          </>
+        }
+        bubbleLeft="Xin chào!"
+        bubbleRight="Happy birthday!"
+        mascotVariant="reminder"
+        cardClassName="max-w-[500px]"
+      >
+        <AuthOtpForm
+          email={unverifiedLogin.email}
+          isLoading={isLoading}
+          activeError={authErrorMessage}
+          initialCountdown={0}
+          onVerify={handleVerifyOtp}
+          onResend={handleResendOtp}
+          onBack={handleBackToLogin}
+        />
+      </AuthLayoutWrapper>
+    );
+  }
+
   return (
     <AuthLayoutWrapper
-      eyebrow="GIFTMATCH · ĐĂNG NHẬP MỘT CHẠM"
+      eyebrow="GiftMatch · Đăng nhập một chạm"
       title={'Mở hộp quà của bạn\ntrong 5 giây'}
-      subtitle="Không cần mật khẩu. Chưa có tài khoản? GiGi tạo tự động khi bạn đăng nhập lần đầu."
+      cardTitle="Đăng nhập"
+      bubbleLeft="Xin chào!"
+      bubbleRight="Happy birthday!"
     >
-      <h2 className="mb-3 text-center text-lg font-bold tracking-tight text-[#23272D] sm:mb-4 sm:text-xl">
-        Đăng nhập
-      </h2>
-
       <AuthEmailForm
         isSignUp={false}
         isLoading={isLoading}
         activeError={effectiveError}
-        successMessage={null}
         onSubmit={handleEmailFormSubmit}
         onClearError={handleClearAllErrors}
       />
 
-      {/* Đường kẻ phân cách */}
-      <div className="relative my-3 flex items-center justify-center sm:my-3.5">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[#ECE6DA]" />
-        </div>
-        <span className="relative bg-white px-3 text-[11px] font-medium text-[#7D828A] sm:px-3.5 sm:text-xs">
-          hoặc đăng nhập nhanh
-        </span>
-      </div>
+      <AuthGoogleSection
+        isDisabled={isLoading}
+        isGoogleLoading={googleLoading}
+        onClick={() => {
+          void handleGoogleSignIn();
+        }}
+      />
 
-      {/* Nút đăng nhập nhanh bằng Google */}
-      <button
-        type="button"
-        onClick={handleGoogleSignIn}
-        disabled={isLoading}
-        className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-3 text-xs font-bold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2] disabled:cursor-not-allowed disabled:opacity-60 sm:h-11 sm:gap-2.5 sm:text-sm"
-      >
-        {googleLoading ? (
-          <span className="flex items-center gap-2">
-            <svg className="h-4 w-4 animate-spin text-[#EF6B5B]" viewBox="0 0 24 24" fill="none">
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-            </svg>
-            <span>Đang đăng nhập...</span>
-          </span>
-        ) : (
-          <>
-            <Image src={googleLogo} alt="Google" width={18} height={18} className="shrink-0" />
-            <span>Google</span>
-          </>
-        )}
-      </button>
-
-      <div className="mt-3.5 text-center text-xs font-medium text-[#23272D] sm:mt-4 sm:text-sm">
-        <span className="text-[#7D828A]">Bạn chưa có tài khoản? </span>
-        <Link
-          href="/dang-ky"
-          className="font-bold text-[#D95D4C] underline underline-offset-2 transition-colors hover:text-[#EF6B5B]"
-        >
-          Đăng ký ngay
-        </Link>
-      </div>
+      <AuthSwitchLink prompt="Bạn chưa có tài khoản?" label="Đăng ký ngay" href="/dang-ky" />
     </AuthLayoutWrapper>
   );
 };
