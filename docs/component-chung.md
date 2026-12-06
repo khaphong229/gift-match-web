@@ -475,7 +475,8 @@ Nhãn trạng thái nhỏ trong bảng (Hoạt động, Lỗi…) vẫn dùng `B
 | `helperText` | Gợi ý dưới ô, bị thay bằng `error` khi có lỗi |
 | `error` | Viền đỏ, chữ đỏ, tự gắn `aria-invalid` |
 | `type` | `text` · `email` · `password` · `tel` · `url` · `number` · `search` |
-| `leftIcon` | Icon trong ô, ví dụ `<AppIcon name="mail" size={18} />` |
+| `leftIcon`, `rightSlot` | Icon trong ô, ví dụ `<AppIcon name="mail" size={18} />`; nút ở cuối ô, ví dụ nút ẩn/hiện mật khẩu |
+| `hideLabel` | Ẩn nhãn khỏi giao diện nhưng vẫn giữ cho trình đọc màn hình (form chỉ dùng placeholder như màn đăng nhập) |
 | `value`, `onChange`, `onBlur`, `name`, `placeholder`, `autoComplete`, `disabled`, `required` | Như `input` thường |
 
 Form trong Admin vẫn dùng `AdminFormField` + `ADMIN_INPUT_CLASS` (mục 4.5).
