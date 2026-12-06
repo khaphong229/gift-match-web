@@ -4,8 +4,14 @@
 
 import type { CalendarType, CreateEventPayload } from '@/features/calendar/types';
 import type { RecipientFormValues } from '@/validations/RecipientValidation';
-import type { CreateRecipientPayload, RecipientAgeGroup, RecipientGender } from '../types';
+import type {
+  CreateRecipientPayload,
+  Recipient,
+  RecipientAgeGroup,
+  RecipientGender,
+} from '../types';
 import {
+  AGE_GROUP_OPTIONS,
   getRelationshipLabel,
   isRelationshipCode,
   RELATIONSHIP_CODE_CATEGORY,
@@ -35,6 +41,24 @@ export const EMPTY_RECIPIENT_FORM: RecipientFormState = {
   avoidSlugs: [],
   notes: '',
 };
+
+/**
+ * Điền sẵn form sửa từ hồ sơ người nhận đã lưu.
+ *
+ * @param recipient - Người nhận cần sửa.
+ * @returns Giá trị ban đầu của form.
+ */
+export const recipientToFormState = (recipient: Recipient): RecipientFormState => ({
+  name: recipient.name,
+  birthday: recipient.birthday?.slice(0, 10) ?? '',
+  calendarType: 'SOLAR',
+  relationship: recipient.relationshipCode ?? recipient.customRelationship ?? '',
+  gender: recipient.gender ?? '',
+  ageGroup: AGE_GROUP_OPTIONS.find((option) => option.value === recipient.ageGroup)?.value ?? '',
+  interestSlugs: recipient.interestSlugs ?? [],
+  avoidSlugs: recipient.avoidSlugs ?? [],
+  notes: recipient.notes ?? '',
+});
 
 /** Các mốc nhắc trước sinh nhật, tính bằng ngày */
 export const BIRTHDAY_REMIND_DAYS = [7, 3, 1];

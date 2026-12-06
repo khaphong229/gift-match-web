@@ -103,7 +103,7 @@ export const toTagSlug = (label: string) =>
  * @param slug - Slug dạng `tra-thao-moc` hoặc `46_60`.
  * @returns Chuỗi viết hoa chữ đầu, vd `Tra thao moc`.
  */
-const humanizeSlug = (slug: string) => {
+export const humanizeSlug = (slug: string) => {
   const text = slug.replaceAll(/[-_]+/gu, ' ').trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
@@ -155,6 +155,14 @@ export const getAgeGroupLabel = (ageGroup: string) => {
  */
 export const getInterestLabel = (slug: string) =>
   findLabel(INTEREST_OPTIONS, slug) ?? humanizeSlug(slug);
+
+/**
+ * Lấy nhãn điều cần tránh theo slug.
+ *
+ * @param slug - Slug điều cần tránh.
+ * @returns Nhãn hiển thị.
+ */
+export const getAvoidLabel = (slug: string) => findLabel(AVOID_OPTIONS, slug) ?? humanizeSlug(slug);
 
 /**
  * Lấy chữ cái đầu của tên người nhận để hiện trên avatar.
