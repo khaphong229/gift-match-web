@@ -81,13 +81,15 @@ export const Button = (props: {
     </>
   );
 
-  const buttonClasses = `inline-flex cursor-pointer items-center justify-center rounded-full whitespace-nowrap transition-all duration-150 select-none ${
-    variantClasses[variant]
-  } ${sizeClasses[size]} ${props.fullWidth ? 'w-full' : ''} ${
-    isDisabled
-      ? 'cursor-not-allowed border-[#ECE6DA] bg-[#F3EFE6] text-[#7D828A] opacity-60 shadow-none active:scale-100'
-      : ''
-  } ${props.className ?? ''}`;
+  // Khóa (không phải đang tải) thì thay hẳn màu biến thể để không bị chồng màu
+  const colorClasses =
+    props.disabled && !props.isLoading
+      ? 'cursor-not-allowed border border-gm-outline bg-gm-disabled text-gm-disabled-ink shadow-none active:scale-100'
+      : variantClasses[variant];
+
+  const buttonClasses = `inline-flex cursor-pointer items-center justify-center rounded-full whitespace-nowrap transition-all duration-150 select-none ${colorClasses} ${
+    sizeClasses[size]
+  } ${props.fullWidth ? 'w-full' : ''} ${props.isLoading ? 'cursor-wait' : ''} ${props.className ?? ''}`;
 
   if (props.href && !isDisabled) {
     return (
