@@ -9,12 +9,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Button, Chip, DatePicker, InlineAlert, TextField, toast } from '@/components/ui';
+import { Button, Card, Chip, DatePicker, InlineAlert, TextField, toast } from '@/components/ui';
 import { createEventThunk } from '@/features/calendar/slices/calendarSlice';
 import type { CalendarType } from '@/features/calendar/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { validateRecipientForm } from '@/validations/RecipientValidation';
 import type { RecipientFormValues } from '@/validations/RecipientValidation';
+import { useRecipientQuota } from '../hooks/useRecipientQuota';
 import { createRecipient, fetchRecipients } from '../slices/recipientSlice';
 import type { RecipientPlanLimitDetails, RecipientRequestError } from '../types';
 import {
@@ -26,6 +27,7 @@ import {
 import type { RecipientFormState } from '../utils/recipientForm';
 import { RecipientChoiceFields } from './RecipientChoiceFields';
 import { RecipientFormAside } from './RecipientFormAside';
+import { RecipientQuotaAlert } from './RecipientQuotaAlert';
 
 const RECIPIENTS_PATH = '/nguoi-nhan';
 const UPGRADE_PATH = '/goi-cao-cap';
@@ -49,6 +51,23 @@ const getPlanLimit = (error?: RecipientRequestError) =>
     ? error.details
     : null;
 
+/**
+ * Hạn mức cần cảnh báo: lỗi hết hạn mức từ backend, hoặc gói Miễn phí đã dùng hết hồ sơ.
+ *
+ * @param planLimit - Chi tiết hạn mức backend trả về khi lưu thất bại.
+ * @param quota - Hạn mức đọc từ gói hiện tại.
+ * @returns Số hồ sơ đã dùng và hạn mức, hoặc `null` khi chưa cần cảnh báo.
+ */
+const resolveQuotaWarning = (
+  planLimit: RecipientPlanLimitDetails | null,
+  quota: ReturnType<typeof useRecipientQuota>,
+) => {
+  if (planLimit) {
+    return { used: planLimit.currentCount, max: planLimit.maxAllowed };
+  }
+  return quota?.isFree && quota.used >= quota.max ? { used: quota.used, max: quota.max } : null;
+};
+
 const CALENDAR_OPTIONS: { value: CalendarType; label: string }[] = [
   { value: 'SOLAR', label: 'Dương lịch' },
   { value: 'LUNAR', label: 'Âm lịch' },
@@ -69,6 +88,8 @@ export const RecipientForm = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [planLimit, setPlanLimit] = useState<RecipientPlanLimitDetails | null>(null);
+  const quota = useRecipientQuota();
+  const quotaWarning = resolveQuotaWarning(planLimit, quota);
 
   // Tải danh sách để cột hạn mức biết đã dùng bao nhiêu hồ sơ
   useEffect(() => {
@@ -77,6 +98,10 @@ export const RecipientForm = () => {
 
   const validation = validateRecipientForm(values);
   const errors = isSubmitted && !validation.success ? validation.errors : {};
+
+  const goToUpgrade = () => {
+    router.push(UPGRADE_PATH);
+  };
 
   const updateValues = (patch: Partial<RecipientFormState>) => {
     setValues((current) => ({ ...current, ...patch }));
@@ -136,118 +161,114 @@ export const RecipientForm = () => {
       </header>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <form
-          noValidate
-          onSubmit={handleSubmit}
-          className="flex flex-col gap-5.5 rounded-[28px] border border-gm-outline bg-white p-5 sm:p-8"
-        >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField
-              id="recipient-name"
-              label="Tên gọi"
-              required
-              value={values.name}
-              placeholder="Ví dụ: Chị Lan"
-              error={errors.name}
-              onChange={(event) => {
-                updateValues({ name: event.target.value });
-              }}
-            />
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="recipient-birthday" className="text-[13px] font-medium text-gm-ink">
-                Ngày sinh
-              </label>
-              <DatePicker
-                id="recipient-birthday"
-                variant="pill"
-                value={values.birthday}
-                disableFuture
-                isInvalid={Boolean(errors.birthday)}
-                onChange={(value) => {
-                  updateValues({ birthday: value });
+        <Card padding="lg" radius="lg">
+          <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5.5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TextField
+                id="recipient-name"
+                label="Tên gọi"
+                required
+                value={values.name}
+                placeholder="Ví dụ: Chị Lan"
+                error={errors.name}
+                onChange={(event) => {
+                  updateValues({ name: event.target.value });
                 }}
               />
-              {errors.birthday && (
-                <p className="text-[13px] font-medium text-gm-error">{errors.birthday}</p>
-              )}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="recipient-birthday" className="text-[13px] font-medium text-gm-ink">
+                  Ngày sinh
+                </label>
+                <DatePicker
+                  id="recipient-birthday"
+                  variant="pill"
+                  value={values.birthday}
+                  disableFuture
+                  isInvalid={Boolean(errors.birthday)}
+                  onChange={(value) => {
+                    updateValues({ birthday: value });
+                  }}
+                />
+                {errors.birthday && (
+                  <p className="text-[13px] font-medium text-gm-error">{errors.birthday}</p>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-gm-ink-secondary">Loại lịch</span>
-            {CALENDAR_OPTIONS.map((option) => (
-              <Chip
-                key={option.value}
-                isSelected={values.calendarType === option.value}
-                onClick={() => {
-                  updateValues({ calendarType: option.value });
-                }}
-              >
-                {option.label}
-              </Chip>
-            ))}
-            <span className="w-full text-xs font-semibold text-gm-ink-muted sm:ml-auto sm:w-auto">
-              {`Tự tạo dịp sinh nhật và nhắc trước ${BIRTHDAY_REMIND_DAYS.join(' · ')} ngày`}
-            </span>
-          </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-gm-ink-secondary">Loại lịch</span>
+              {CALENDAR_OPTIONS.map((option) => (
+                <Chip
+                  key={option.value}
+                  isSelected={values.calendarType === option.value}
+                  selectedTone="coral"
+                  onClick={() => {
+                    updateValues({ calendarType: option.value });
+                  }}
+                >
+                  {option.label}
+                </Chip>
+              ))}
+              <span className="w-full text-xs font-semibold text-gm-ink-muted sm:ml-auto sm:w-auto">
+                {`Tự tạo dịp sinh nhật và nhắc trước ${BIRTHDAY_REMIND_DAYS.join(' · ')} ngày`}
+              </span>
+            </div>
 
-          <RecipientChoiceFields
-            values={values}
-            errors={errors}
-            isCustomRelationship={isCustomRelationship}
-            onCustomRelationshipChange={setIsCustomRelationship}
-            onChange={updateValues}
-          />
+            <RecipientChoiceFields
+              values={values}
+              errors={errors}
+              isCustomRelationship={isCustomRelationship}
+              onCustomRelationshipChange={setIsCustomRelationship}
+              onChange={updateValues}
+            />
 
-          <TextField
-            id="recipient-notes"
-            label="Ghi chú"
-            value={values.notes}
-            placeholder="Ví dụ: Thích màu xanh ngọc, hay uống trà buổi chiều"
-            error={errors.notes}
-            onChange={(event) => {
-              updateValues({ notes: event.target.value });
-            }}
-          />
-
-          {planLimit ? (
-            <InlineAlert
-              variant="warning"
-              title={`Đã dùng ${planLimit.currentCount}/${planLimit.maxAllowed} hồ sơ người nhận`}
-              message={submitError ?? ''}
-              actionLabel="Nâng cấp"
-              onActionClick={() => {
-                router.push(UPGRADE_PATH);
+            <TextField
+              id="recipient-notes"
+              label="Ghi chú"
+              value={values.notes}
+              placeholder="Ví dụ: Thích màu xanh ngọc, hay uống trà buổi chiều"
+              error={errors.notes}
+              onChange={(event) => {
+                updateValues({ notes: event.target.value });
               }}
             />
-          ) : (
-            submitError && <InlineAlert variant="error" message={submitError} />
-          )}
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button
-              variant="secondary"
-              size="lg"
-              disabled={isSaving}
-              onClick={() => {
-                router.push(RECIPIENTS_PATH);
-              }}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              isLoading={isSaving}
-              loadingText="Đang lưu..."
-            >
-              Lưu người nhận
-            </Button>
-          </div>
-        </form>
+            {quotaWarning ? (
+              <RecipientQuotaAlert
+                planLabel={quota?.planLabel ?? 'Miễn phí'}
+                used={quotaWarning.used}
+                max={quotaWarning.max}
+                onUpgrade={goToUpgrade}
+              />
+            ) : (
+              submitError && <InlineAlert variant="error" message={submitError} />
+            )}
 
-        <RecipientFormAside />
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <Button
+                variant="secondary"
+                size="lg"
+                disabled={isSaving}
+                onClick={() => {
+                  router.push(RECIPIENTS_PATH);
+                }}
+              >
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                isLoading={isSaving}
+                loadingText="Đang lưu..."
+              >
+                Lưu người nhận
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        <RecipientFormAside onUpgrade={goToUpgrade} />
       </div>
     </div>
   );
