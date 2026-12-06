@@ -3,10 +3,9 @@ import type { Recipient } from '../types';
 import {
   getAgeGroupLabel,
   getInterestLabel,
-  getRecipientAvatarColors,
-  getRecipientInitials,
-  getRecipientSummary,
+  getRecipientInitial,
   getRelationshipLabel,
+  matchesRecipientFilter,
   toTagSlug,
 } from './recipientOptions';
 
@@ -44,17 +43,6 @@ describe('recipientOptions', () => {
     });
   });
 
-  it('builds the summary line from relationship, gender and age group', () => {
-    expect(
-      getRecipientSummary({
-        ...baseRecipient,
-        relationshipCode: 'mother',
-        gender: 'female',
-        ageGroup: '41_60',
-      }),
-    ).toBe('Mẹ · Nữ · 41–60 tuổi');
-  });
-
   it('turns typed labels into catalog style tag slugs', () => {
     expect(toTagSlug('  Trà thảo mộc ')).toBe('tra-thao-moc');
     expect(toTagSlug('Đồ ăn & bánh!')).toBe('do-an-banh');
@@ -66,13 +54,30 @@ describe('recipientOptions', () => {
     expect(getInterestLabel('tra-thao-moc')).toBe('Tra thao moc');
   });
 
-  it('takes initials from one word or from the first and last words', () => {
-    expect(getRecipientInitials('Minh')).toBe('MI');
-    expect(getRecipientInitials('Nguyễn Văn An')).toBe('NA');
+  it('takes the first letter of the name as initial', () => {
+    expect(getRecipientInitial('  nguyễn Thị Lan')).toBe('N');
+    expect(getRecipientInitial('Mẹ yêu')).toBe('M');
   });
 
-  it('cycles avatar colors by position', () => {
-    expect(getRecipientAvatarColors(3)).toStrictEqual(getRecipientAvatarColors(0));
-    expect(getRecipientAvatarColors(1).background).toBe('#23272D');
+  describe(matchesRecipientFilter, () => {
+    it('keeps every recipient for the all filter', () => {
+      expect(matchesRecipientFilter(baseRecipient, 'all')).toBeTruthy();
+    });
+
+    it('matches relationship groups', () => {
+      expect(matchesRecipientFilter(baseRecipient, 'family')).toBeTruthy();
+      expect(matchesRecipientFilter(baseRecipient, 'friend')).toBeFalsy();
+    });
+
+    it('matches lovers by relationship code', () => {
+      const lover = {
+        ...baseRecipient,
+        relationship: 'other' as const,
+        relationshipCode: 'lover' as const,
+      };
+
+      expect(matchesRecipientFilter(lover, 'lover')).toBeTruthy();
+      expect(matchesRecipientFilter(baseRecipient, 'lover')).toBeFalsy();
+    });
   });
 });

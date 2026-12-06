@@ -46,7 +46,7 @@ describe(getNextRecipientOccasion, () => {
       today,
     });
 
-    expect(occasion).toStrictEqual({ label: 'Sinh nhật 07/12', daysLeft: 3 });
+    expect(occasion).toStrictEqual({ label: 'Sinh nhật 07/12', date: '07/12', daysLeft: 3 });
   });
 
   it('marks lunar events in the label', () => {
@@ -62,6 +62,7 @@ describe(getNextRecipientOccasion, () => {
   it('falls back to the profile birthday when the recipient has no event', () => {
     expect(getNextRecipientOccasion({ recipient, events: [], today })).toStrictEqual({
       label: 'Sinh nhật 25/12',
+      date: '25/12',
       daysLeft: 21,
     });
   });
@@ -79,7 +80,7 @@ describe(getNextRecipientOccasion, () => {
 
 describe(formatOccasion, () => {
   it('appends the remaining days and flags occasions within a week', () => {
-    const occasion = { label: 'Sinh nhật 07/12', daysLeft: 3 };
+    const occasion = { label: 'Sinh nhật 07/12', date: '07/12', daysLeft: 3 };
 
     expect(formatOccasion(occasion)).toBe('Sinh nhật 07/12 · còn 3 ngày');
     expect(formatOccasion({ ...occasion, daysLeft: 0 })).toBe('Sinh nhật 07/12 · hôm nay');

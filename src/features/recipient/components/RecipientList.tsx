@@ -1,22 +1,26 @@
 'use client';
 
 /**
- * RecipientList — Trang danh sách người nhận quà (Figma: U04 · Người nhận).
+ * RecipientList — Trang danh sách người nhận quà (Figma: U04 · Hồ sơ người nhận).
  *
  * - Tải danh sách người nhận và sự kiện lịch nhắc để tính dịp sắp tới của từng người
+ * - Lọc theo nhóm quan hệ bằng hàng chip
  * - Hiện băng hạn mức khi người dùng đang ở gói Miễn phí
  * - Xử lý các trạng thái: đang tải / lỗi / trống / có dữ liệu
  */
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { EmptyState, InlineAlert } from '@/components/ui';
+import { useEffect, useState } from 'react';
+import { AppIcon } from '@/components/icons';
+import { Chip, EmptyState, InlineAlert } from '@/components/ui';
 import { fetchUpcomingEvents } from '@/features/calendar/slices/calendarSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { useRecipientQuota } from '../hooks/useRecipientQuota';
 import { fetchRecipients } from '../slices/recipientSlice';
 import { getNextRecipientOccasion } from '../utils/recipientOccasion';
+import { matchesRecipientFilter, RECIPIENT_FILTER_OPTIONS } from '../utils/recipientOptions';
+import type { RecipientFilter } from '../utils/recipientOptions';
 import { RecipientCard } from './RecipientCard';
 import { RecipientPlanBanner } from './RecipientPlanBanner';
 
@@ -25,7 +29,7 @@ const ADD_RECIPIENT_PATH = '/nguoi-nhan/them';
 const RecipientSkeleton = () => (
   <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
     {[1, 2, 3].map((key) => (
-      <div key={key} className="h-83 animate-pulse rounded-[28px] bg-gm-surface-muted" />
+      <div key={key} className="h-48 animate-pulse rounded-gm-card bg-gm-surface-muted" />
     ))}
   </div>
 );
@@ -44,6 +48,7 @@ export const RecipientList = () => {
   const errorMessage = useAppSelector((state) => state.recipient.errorMessage);
   const events = useAppSelector((state) => state.calendar.upcomingEvents);
   const quota = useRecipientQuota();
+  const [filter, setFilter] = useState<RecipientFilter>('all');
 
   useEffect(() => {
     void dispatch(fetchRecipients());
@@ -58,23 +63,25 @@ export const RecipientList = () => {
 
   const isInitialLoading = status === 'loading' && items.length === 0;
   const isEmpty = status === 'idle' && items.length === 0;
+  const visibleItems = items.filter((recipient) => matchesRecipientFilter(recipient, filter));
+  // Chỉ hiện chip của nhóm đang có người nhận; luôn giữ "Tất cả" và chip đang chọn
+  const filterOptions = RECIPIENT_FILTER_OPTIONS.filter(
+    (option) =>
+      option.value === 'all' ||
+      option.value === filter ||
+      items.some((recipient) => matchesRecipientFilter(recipient, option.value)),
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-6 sm:px-6 lg:gap-8 lg:px-8 lg:pt-9">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] leading-[1.2] font-bold text-gm-ink sm:text-[32px]">
-            Người nhận của bạn
-          </h1>
-          <p className="text-base text-gm-ink-muted">
-            Lưu sở thích một lần, lần sau GiGi gợi ý quà nhanh hơn.
-          </p>
-        </div>
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold text-gm-ink sm:text-3xl">Hồ sơ người nhận</h1>
         <Link
           href={ADD_RECIPIENT_PATH}
-          className="inline-flex h-13 shrink-0 items-center justify-center self-start rounded-full bg-gm-primary px-6 text-[15px] font-semibold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-colors hover:bg-gm-primary-ink active:scale-[0.98] sm:self-auto"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-gm-primary px-5 text-sm font-semibold text-white shadow-gm-card-sm transition-colors hover:bg-gm-primary-hover active:scale-[0.98]"
         >
-          + Thêm người nhận
+          <AppIcon name="plus" size={18} />
+          Thêm người nhận
         </Link>
       </header>
 
@@ -108,13 +115,39 @@ export const RecipientList = () => {
       )}
 
       {items.length > 0 && (
+        <nav className="flex flex-wrap gap-2" aria-label="Lọc theo quan hệ">
+          {filterOptions.map((option) => (
+            <Chip
+              key={option.value}
+              isSelected={filter === option.value}
+              selectedTone="coral"
+              onClick={() => {
+                setFilter(option.value);
+              }}
+            >
+              {option.value === 'all' ? `${option.label} (${items.length})` : option.label}
+            </Chip>
+          ))}
+        </nav>
+      )}
+
+      {items.length > 0 && visibleItems.length === 0 && (
+        <EmptyState
+          title="Chưa có người nhận trong nhóm này"
+          actionLabel="Xem tất cả"
+          onActionClick={() => {
+            setFilter('all');
+          }}
+        />
+      )}
+
+      {visibleItems.length > 0 && (
         <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {items.map((recipient, index) => (
+          {visibleItems.map((recipient) => (
             <li key={recipient.id} className="flex">
               <RecipientCard
                 recipient={recipient}
                 occasion={getNextRecipientOccasion({ recipient, events })}
-                index={index}
               />
             </li>
           ))}
