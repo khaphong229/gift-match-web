@@ -1,8 +1,7 @@
 /**
- * Màn hình Chi tiết Sản phẩm & Click Affiliate (/products/[id] & /kho-qua/[id] — M03).
+ * Màn hình Chi tiết Sản phẩm & Click Affiliate (/kho-qua/[id] & /products/[id] — M03, Figma 10:3100).
  *
- * Hỗ trợ đầy đủ cả trạng thái ACTIVE (2 cột + hộp chốt đơn dính + chọn Người nhận từ SVC-1 + thanh CTA mobile)
- * và trạng thái OUT_OF_STOCK (tương thích Wishlist SVC-1 kèm 4 sản phẩm thay thế còn hàng).
+ * Bố cục 2 cột trong thẻ trắng thống nhất: Cột trái ảnh & thumbnail, cột phải thông tin giá, ý nghĩa, mô tả & 2 nút CTA ngang.
  */
 
 'use client';
@@ -17,7 +16,6 @@ import {
   GigiMascot,
   HeartIcon,
   SparkleIcon,
-  StarIcon,
 } from '@/components/icons';
 import { BackButton, Badge, InlineAlert, ProductCard } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -42,127 +40,75 @@ const t = createCatalogTranslator('Catalog');
 const ProductNotFoundState = (props: { title: string; description: string; backLabel: string }) => (
   <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-4 px-4 py-16 text-center">
     <GigiMascot variant="empty" size={120} />
-    <h1 className="text-2xl font-black text-[#23272D]">{props.title}</h1>
-    <p className="text-sm font-medium text-[#7D828A]">{props.description}</p>
+    <h1 className="text-2xl font-extrabold text-gm-ink">{props.title}</h1>
+    <p className="text-sm font-medium text-gm-ink-muted">{props.description}</p>
     <Link
-      href="/products"
-      className="rounded-full bg-[#EF6B5B] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#D95D4C]"
+      href="/kho-qua"
+      className="rounded-full bg-gm-primary px-6 py-2.5 text-sm font-bold text-white hover:bg-gm-primary-hover"
     >
       {props.backLabel}
     </Link>
   </div>
 );
 
-const ProductGalleryColumn = (props: {
+const ProductGalleryBox = (props: {
   product: CatalogProductItem;
   activeImage: string;
   gallery: string[];
-  merchantLabel: string;
-  discountPercent?: number;
   isOutOfStock: boolean;
   onSelectImage: (url: string) => void;
 }) => (
-  <div className="flex flex-col gap-6 lg:col-span-7">
-    <div className="overflow-hidden rounded-[28px] border border-[#ECE6DA] bg-white p-3 shadow-xs">
-      <div className="relative h-[320px] w-full overflow-hidden rounded-[20px] bg-[#FCF9F2] sm:h-[420px]">
-        {props.activeImage ? (
-          <Image
-            src={props.activeImage}
-            alt={props.product.name}
-            fill
-            sizes="(max-width: 1024px) 100vw, 640px"
-            className={`object-cover object-center ${props.isOutOfStock ? 'opacity-70 grayscale-[35%]' : ''}`}
-            unoptimized
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-[#7D828A]">
-            <GiftIcon size={64} />
-          </div>
-        )}
-
-        <div className="absolute top-4 left-4 flex flex-wrap gap-2">
-          {props.discountPercent ? (
-            <Badge variant="discount">-{props.discountPercent}%</Badge>
-          ) : null}
-          <Badge variant="tag">{props.merchantLabel}</Badge>
-        </div>
-      </div>
-
-      {props.gallery.length > 1 && (
-        <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1">
-          {props.gallery.map((imgUrl, idx) => (
-            <button
-              key={`${imgUrl}-${idx}`}
-              type="button"
-              onClick={() => {
-                props.onSelectImage(imgUrl);
-              }}
-              className={`relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
-                props.activeImage === imgUrl
-                  ? 'border-[#EF6B5B] shadow-xs'
-                  : 'border-[#ECE6DA] opacity-75 hover:opacity-100'
-              }`}
-            >
-              <Image
-                src={imgUrl}
-                alt={`${props.product.name} ${idx + 1}`}
-                fill
-                className="object-cover"
-                unoptimized
-              />
-            </button>
-          ))}
+  <div className="flex flex-col gap-3 lg:col-span-5">
+    <div className="relative h-[320px] w-full overflow-hidden rounded-[16px] bg-gm-canvas sm:h-[420px]">
+      {props.activeImage ? (
+        <Image
+          src={props.activeImage}
+          alt={props.product.name}
+          fill
+          sizes="(max-width: 1024px) 100vw, 480px"
+          className={`object-cover object-center ${props.isOutOfStock ? 'opacity-70 grayscale-[35%]' : ''}`}
+          unoptimized
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center text-gm-ink-muted">
+          <GiftIcon size={64} />
         </div>
       )}
     </div>
 
-    <section className="flex flex-col gap-3 rounded-[24px] border border-[#EF6B5B]/25 bg-[#FDE8E1]/65 p-5 sm:p-6">
-      <div className="flex items-center gap-2 text-xs font-extrabold tracking-wide text-[#D95D4C] uppercase">
-        <SparkleIcon size={15} />
-        <span>{t('detail_meaning_heading')}</span>
+    {props.gallery.length > 1 && (
+      <div className="flex gap-2.5 overflow-x-auto pb-1">
+        {props.gallery.map((imgUrl, idx) => (
+          <button
+            key={`${imgUrl}-${idx}`}
+            type="button"
+            onClick={() => {
+              props.onSelectImage(imgUrl);
+            }}
+            className={`relative h-[84px] w-[84px] shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
+              props.activeImage === imgUrl
+                ? 'border-gm-primary shadow-xs'
+                : 'border-gm-outline opacity-75 hover:opacity-100'
+            }`}
+          >
+            <Image
+              src={imgUrl}
+              alt={`${props.product.name} ${idx + 1}`}
+              fill
+              className="object-cover"
+              unoptimized
+            />
+          </button>
+        ))}
       </div>
-      <blockquote className="text-base leading-relaxed font-bold text-[#23272D] italic sm:text-lg">
-        “{props.product.customMeaningText}”
-      </blockquote>
-      {props.product.meanings.length > 0 && (
-        <div className="flex flex-wrap gap-2 pt-1">
-          {props.product.meanings.map((meaning) => (
-            <Link
-              key={meaning.id}
-              href={`/products?meaning=${encodeURIComponent(meaning.slug)}`}
-              className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#D95D4C] shadow-2xs transition-colors hover:bg-[#EF6B5B] hover:text-white"
-            >
-              {meaning.name}
-            </Link>
-          ))}
-        </div>
-      )}
-    </section>
-
-    <section className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5 shadow-xs sm:p-6">
-      <h2 className="text-lg font-extrabold text-[#23272D]">{t('detail_description_title')}</h2>
-      <p className="text-sm leading-relaxed text-[#4B5058]">
-        {props.product.description ?? t('detail_description_fallback')}
-      </p>
-      {props.product.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 border-t border-[#ECE6DA] pt-4">
-          {props.product.tags.map((tag) => (
-            <Link
-              key={tag.id}
-              href={`/products?tag=${encodeURIComponent(tag.slug)}`}
-              className="rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1 text-xs font-semibold text-[#4B5058] transition-colors hover:border-[#EF6B5B] hover:text-[#D95D4C]"
-            >
-              #{tag.name}
-            </Link>
-          ))}
-        </div>
-      )}
-    </section>
+    )}
   </div>
 );
 
-const ProductDecisionCard = (props: {
+const ProductInfoColumn = (props: {
   product: CatalogProductItem;
+  merchantLabel: string;
+  discountPercent?: number;
   recipients: WishlistRecipientOption[];
   selectedRecipientId?: number;
   isWishlisted: boolean;
@@ -172,46 +118,79 @@ const ProductDecisionCard = (props: {
   feedbackNotice: { variant: 'success' | 'error'; text: string } | null;
   onSaveWishlist: (recipientId?: number) => void;
   onOpenAffiliateBuy: () => void;
-}) => (
-  <aside className="lg:col-span-5">
-    <div className="flex flex-col gap-5 rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-sm lg:sticky lg:top-24">
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#7D828A]">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF3D8] px-2.5 py-0.5 text-[#7A5300]">
-            <StarIcon size={12} className="fill-current" />
-            {props.product.rating.toFixed(1)} ({props.product.reviewCount})
-          </span>
-          <span>·</span>
-          <span>{t('detail_click_count', { count: props.product.clickCount })}</span>
-        </div>
+}) => {
+  const descriptionLines = (props.product.description ?? t('detail_description_fallback'))
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
 
-        <h1 className="text-2xl leading-snug font-black text-[#23272D]">{props.product.name}</h1>
+  return (
+    <div className="flex flex-col gap-3.5 lg:col-span-7">
+      <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-gm-ink sm:text-[28px] sm:leading-[36px]">
+        {props.product.name}
+      </h1>
 
-        <div className="flex items-baseline gap-3 pt-1">
-          <span className="text-3xl font-black text-[#EF6B5B]">
-            {formatCurrencyVnd(props.product.price)}
+      {/* Hàng giá + badge giảm giá */}
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-3xl font-extrabold text-gm-ink tabular-nums">
+          {formatCurrencyVnd(props.product.price)}
+        </span>
+        {props.product.originalPrice && props.product.originalPrice > props.product.price ? (
+          <span className="text-base font-medium text-gm-ink-muted tabular-nums line-through">
+            {formatCurrencyVnd(props.product.originalPrice)}
           </span>
-          {props.product.originalPrice && props.product.originalPrice > props.product.price && (
-            <span className="text-sm font-semibold text-[#7D828A] line-through">
-              {formatCurrencyVnd(props.product.originalPrice)}
-            </span>
-          )}
-        </div>
+        ) : null}
+        {props.discountPercent && props.discountPercent > 0 ? (
+          <Badge variant="discount">-{props.discountPercent}%</Badge>
+        ) : null}
       </div>
 
-      {props.feedbackNotice && (
-        <InlineAlert
-          variant={props.feedbackNotice.variant === 'error' ? 'error' : 'success'}
-          message={props.feedbackNotice.text}
-        />
+      {/* Dòng thông tin sàn TMĐT, đánh giá & lượt click */}
+      <p className="text-sm font-medium text-gm-ink-secondary">
+        {props.merchantLabel} • {props.product.rating.toFixed(1)} ★ ({props.product.reviewCount}{' '}
+        đánh giá) • {props.product.clickCount.toLocaleString('vi-VN')} lượt mở mua
+      </p>
+
+      {/* Hộp Ý nghĩa món quà nền hồng nhạt chuẩn Figma 10:3160 */}
+      <div className="flex flex-col gap-1.5 rounded-[16px] border border-gm-primary/40 bg-gm-primary-soft px-[18px] py-4">
+        <div className="flex items-center gap-1.5 text-xs font-bold text-gm-primary-ink">
+          <SparkleIcon size={14} />
+          <span>Ý nghĩa món quà</span>
+        </div>
+        <p className="font-serif text-sm leading-relaxed text-gm-ink italic">
+          “{props.product.customMeaningText}”
+        </p>
+      </div>
+
+      {/* Điểm nổi bật / mô tả sản phẩm */}
+      <div className="space-y-1.5 text-sm leading-relaxed text-gm-ink-secondary">
+        {descriptionLines.map((line, index) => (
+          <p key={`${index}-${line.slice(0, 16)}`}>
+            {line.startsWith('•') || line.startsWith('-') ? line : `• ${line}`}
+          </p>
+        ))}
+      </div>
+
+      {/* Thẻ tag liên quan */}
+      {props.product.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-0.5">
+          {props.product.tags.slice(0, 6).map((tag) => (
+            <Link
+              key={tag.id}
+              href={`/kho-qua?tag=${encodeURIComponent(tag.slug)}`}
+              className="rounded-full border border-gm-outline bg-gm-canvas px-3 py-1 text-xs font-semibold text-gm-ink-secondary transition-colors hover:border-gm-primary hover:text-gm-primary-ink"
+            >
+              #{tag.name}
+            </Link>
+          ))}
+        </div>
       )}
 
-      <div className="flex flex-col gap-2.5 rounded-[20px] border border-[#ECE6DA] bg-[#FCF9F2] p-4">
-        <span className="text-xs font-extrabold text-[#23272D]">
-          {t('detail_wishlist_recipient_label')}
-        </span>
-        <div className="flex flex-wrap gap-2">
-          {props.recipients.map((recipient) => {
+      {/* Chọn nhanh người nhận (nếu đã có hồ sơ người nhận từ SVC-1) */}
+      {props.recipients.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <span className="text-xs font-semibold text-gm-ink-muted">Lưu nhanh cho:</span>
+          {props.recipients.slice(0, 4).map((recipient) => {
             const isPicked = props.selectedRecipientId === recipient.id;
             return (
               <button
@@ -220,62 +199,57 @@ const ProductDecisionCard = (props: {
                 onClick={() => {
                   props.onSaveWishlist(recipient.id);
                 }}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
                   isPicked
-                    ? 'border-[#EF6B5B] bg-[#EF6B5B] text-white'
-                    : 'border-[#ECE6DA] bg-white text-[#23272D] hover:border-[#EF6B5B] hover:bg-[#FDE8E1]'
+                    ? 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink'
+                    : 'border-gm-outline bg-white text-gm-ink-secondary hover:border-gm-primary'
                 }`}
               >
-                <HeartIcon size={13} className={isPicked ? 'fill-current' : ''} />
+                <HeartIcon size={12} className={isPicked ? 'fill-current' : ''} />
                 <span>{recipient.name}</span>
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => {
-              props.onSaveWishlist();
-            }}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
-              props.isWishlisted && !props.selectedRecipientId
-                ? 'border-[#15803D] bg-[#ECFDF5] text-[#15803D]'
-                : 'border-[#ECE6DA] bg-white text-[#4B5058] hover:border-[#EF6B5B]'
-            }`}
-          >
-            {props.isWishlisted ? <CheckIcon size={13} /> : <HeartIcon size={13} />}
-            <span>
-              {props.isWishlisted ? t('detail_wishlist_saved_btn') : t('detail_wishlist_btn')}
-            </span>
-          </button>
         </div>
-      </div>
+      )}
 
-      <div className="flex flex-col gap-2.5">
+      {/* Hàng 2 nút CTA ngang chuẩn Figma */}
+      <div className="flex flex-wrap items-center gap-3 pt-2">
         <button
           type="button"
           disabled={props.isOutOfStock || props.clickingBuy}
           onClick={props.onOpenAffiliateBuy}
-          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-6 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[#D95D4C] disabled:cursor-not-allowed disabled:bg-[#F3EFE6] disabled:text-[#7D828A]"
+          className="inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-full bg-gm-primary px-7 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink"
         >
           <span>{props.buyButtonLabel}</span>
           {!props.isOutOfStock && <ArrowRightIcon size={16} />}
         </button>
 
-        <Link
-          href={`/goi-y-qua?q=${encodeURIComponent(props.product.name)}`}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-5 text-xs font-bold text-[#23272D] transition-colors hover:border-[#EF6B5B] hover:bg-[#FCF9F2]"
+        <button
+          type="button"
+          onClick={() => {
+            props.onSaveWishlist();
+          }}
+          className={`inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-full border px-6 text-sm font-bold transition-colors ${
+            props.isWishlisted
+              ? 'border-gm-success bg-gm-success-soft text-gm-success'
+              : 'border-gm-outline bg-white text-gm-ink hover:border-gm-primary hover:bg-gm-primary-soft hover:text-gm-primary-ink'
+          }`}
         >
-          <SparkleIcon size={14} className="text-[#EF6B5B]" />
-          <span>{t('detail_ask_gigi_cta')}</span>
-        </Link>
+          {props.isWishlisted ? <CheckIcon size={16} /> : <HeartIcon size={16} />}
+          <span>{props.isWishlisted ? 'Đã lưu danh sách ước' : 'Lưu danh sách ước'}</span>
+        </button>
       </div>
 
-      <p className="text-center text-[11px] font-medium text-[#7D828A]">
-        {t('detail_affiliate_disclaimer')}
-      </p>
+      {props.feedbackNotice && (
+        <InlineAlert
+          variant={props.feedbackNotice.variant === 'error' ? 'error' : 'success'}
+          message={props.feedbackNotice.text}
+        />
+      )}
     </div>
-  </aside>
-);
+  );
+};
 
 const ProductRelatedSection = (props: {
   isOutOfStock: boolean;
@@ -290,31 +264,27 @@ const ProductRelatedSection = (props: {
   return (
     <section className="flex flex-col gap-4 pt-2">
       <div className="flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-black text-[#23272D]">
-            {props.isOutOfStock ? t('detail_alternatives_title') : t('detail_related_title')}
-          </h2>
-          <p className="text-xs font-medium text-[#7D828A]">
-            {props.isOutOfStock ? t('detail_alternatives_subtitle') : t('detail_related_subtitle')}
-          </p>
-        </div>
-        <Link href="/products" className="text-xs font-bold text-[#D95D4C] hover:underline">
-          {t('view_all_products')}
+        <h2 className="text-[22px] leading-[30px] font-bold text-gm-ink">
+          {props.isOutOfStock ? t('detail_alternatives_title') : 'Quà tặng tương tự'}
+        </h2>
+        <Link href="/kho-qua" className="text-sm font-bold text-gm-primary-ink hover:underline">
+          Xem kho quà →
         </Link>
       </div>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {props.items.map((item, idx) => (
+        {props.items.slice(0, 4).map((item, idx) => (
           <ProductCard
             key={item.id}
             id={String(item.id)}
-            href={`/products/${item.id}`}
+            href={`/kho-qua/${item.id}`}
             title={item.name}
             price={item.price}
             originalPrice={item.originalPrice ?? undefined}
             imageUrl={item.thumbnailUrl}
             discountPercent={computeDiscountPercent(item.price, item.originalPrice)}
-            meaningQuote={item.customMeaningText ? `“${item.customMeaningText}”` : undefined}
+            meaningQuote={item.customMeaningText}
             merchantName={formatMerchantDisplayName(item.merchantSource)}
+            deliveryBadge={`${item.rating.toFixed(1)} ★`}
             isWishlisted={props.wishedProductIds.includes(item.id)}
             onToggleWishlist={() => {
               props.onToggleWishlist(item);
@@ -332,7 +302,7 @@ const resolveBuyCtaText = (options: {
   clickingBuy: boolean;
   outOfStockLabel: string;
   openingLabel: string;
-  buyLabel: string;
+  merchantLabel: string;
 }): string => {
   if (options.isOutOfStock) {
     return options.outOfStockLabel;
@@ -340,11 +310,11 @@ const resolveBuyCtaText = (options: {
   if (options.clickingBuy) {
     return options.openingLabel;
   }
-  return options.buyLabel;
+  return `Mua ngay trên ${options.merchantLabel}`;
 };
 
 /**
- * Hiển thị chi tiết sản phẩm, thông điệp ý nghĩa món quà, lưu Wishlist theo Người nhận và mở link mua Affiliate.
+ * Hiển thị chi tiết sản phẩm theo bố cục Figma 10:3100, hỗ trợ lưu Wishlist và mở link Affiliate.
  *
  * @param props - Mã định danh sản phẩm từ URL params.
  * @returns Màn hình chi tiết sản phẩm chuẩn Warm-Cream & Coral.
@@ -393,12 +363,9 @@ export const ProductDetailView = (props: { productId: string }) => {
 
   if (detailStatus === 'loading') {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-8">
-        <div className="h-6 w-40 animate-pulse rounded bg-[#F3EFE6]" />
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="h-[420px] animate-pulse rounded-[28px] bg-white lg:col-span-7" />
-          <div className="h-[420px] animate-pulse rounded-[28px] bg-white lg:col-span-5" />
-        </div>
+      <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-6 px-4 pt-7 pb-12 sm:px-6">
+        <div className="h-9 w-64 animate-pulse rounded-full bg-gm-surface-muted" />
+        <div className="h-[520px] animate-pulse rounded-[24px] border border-gm-outline bg-white" />
       </div>
     );
   }
@@ -424,7 +391,7 @@ export const ProductDetailView = (props: { productId: string }) => {
     clickingBuy,
     outOfStockLabel: t('detail_out_of_stock_btn'),
     openingLabel: t('detail_opening_affiliate'),
-    buyLabel: t('detail_buy_cta', { merchant: merchantLabel }),
+    merchantLabel,
   });
 
   const handleOpenAffiliateBuy = async () => {
@@ -487,58 +454,53 @@ export const ProductDetailView = (props: { productId: string }) => {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 pb-28 sm:px-8 lg:pb-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <BackButton fallbackHref="/products" label={t('back_to_catalog')} />
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-2 text-xs font-semibold text-[#7D828A]"
-          >
-            <Link href="/products" className="hover:text-[#EF6B5B]">
-              {t('breadcrumb_catalog')}
-            </Link>
-            <span>/</span>
-            {product.meanings[0] && (
-              <>
-                <Link
-                  href={`/products?meaning=${encodeURIComponent(product.meanings[0].slug)}`}
-                  className="hover:text-[#EF6B5B]"
-                >
-                  {product.meanings[0].name}
-                </Link>
-                <span>/</span>
-              </>
-            )}
-            <span className="max-w-[200px] truncate text-[#23272D] sm:max-w-xs">
-              {product.name}
-            </span>
-          </nav>
-        </div>
-        <span className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1 text-xs font-bold text-[#7D828A]">
-          SKU: {product.sku}
-        </span>
+    <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-6 px-4 pt-7 pb-24 sm:px-6 lg:pb-12">
+      {/* Thanh đầu trang: Nút Quay lại + Breadcrumb (Figma 10:3138) */}
+      <div className="flex flex-wrap items-center gap-4">
+        <BackButton fallbackHref="/kho-qua" label="Quay lại" />
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-2 text-xs font-semibold text-gm-ink-muted"
+        >
+          <Link href="/kho-qua" className="hover:text-gm-primary-ink">
+            Kho quà
+          </Link>
+          <span>/</span>
+          {product.meanings[0] && (
+            <>
+              <Link
+                href={`/kho-qua?meaning=${encodeURIComponent(product.meanings[0].slug)}`}
+                className="hover:text-gm-primary-ink"
+              >
+                {product.meanings[0].name}
+              </Link>
+              <span>/</span>
+            </>
+          )}
+          <span className="max-w-[260px] truncate text-gm-ink sm:max-w-md">{product.name}</span>
+        </nav>
       </div>
 
+      {/* Banner cảnh báo nếu sản phẩm tạm hết hàng */}
       {isOutOfStock && (
-        <div className="flex flex-col gap-4 rounded-[24px] border border-[#F2B544]/60 bg-[#FDF3D8] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 rounded-[24px] border border-gm-coin/60 bg-gm-coin-soft p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3.5">
             <GigiMascot variant="empty" size={64} className="shrink-0" />
             <div className="space-y-1">
-              <span className="inline-block rounded-full bg-[#D97706] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+              <span className="inline-block rounded-full bg-gm-warning px-2.5 py-0.5 text-[11px] font-extrabold text-white">
                 {t('detail_out_of_stock_badge')}
               </span>
-              <h2 className="text-lg font-extrabold text-[#23272D]">
+              <h2 className="text-lg font-extrabold text-gm-ink">
                 {t('detail_out_of_stock_title')}
               </h2>
-              <p className="text-xs font-medium text-[#7A5300] sm:text-sm">
+              <p className="text-xs font-medium text-gm-coin-ink sm:text-sm">
                 {t('detail_out_of_stock_desc')}
               </p>
             </div>
           </div>
           <Link
             href="/goi-y-qua"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#EF6B5B] px-5 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#D95D4C]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gm-primary px-5 py-2.5 text-xs font-bold text-white hover:bg-gm-primary-hover"
           >
             <SparkleIcon size={14} />
             <span>{t('cta_ai_matching')}</span>
@@ -546,36 +508,41 @@ export const ProductDetailView = (props: { productId: string }) => {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <ProductGalleryColumn
-          product={product}
-          activeImage={activeImage}
-          gallery={gallery}
-          merchantLabel={merchantLabel}
-          discountPercent={computeDiscountPercent(product.price, product.originalPrice)}
-          isOutOfStock={isOutOfStock}
-          onSelectImage={(url) => {
-            setPickedImageState({ productId: product.id, url });
-          }}
-        />
-        <ProductDecisionCard
-          product={product}
-          recipients={recipients}
-          selectedRecipientId={selectedRecipientId}
-          isWishlisted={wishedProductIds.includes(product.id)}
-          isOutOfStock={isOutOfStock}
-          clickingBuy={clickingBuy}
-          buyButtonLabel={buyButtonLabel}
-          feedbackNotice={feedbackNotice}
-          onSaveWishlist={(recipientId) => {
-            void handleSaveWishlist(recipientId);
-          }}
-          onOpenAffiliateBuy={() => {
-            void handleOpenAffiliateBuy();
-          }}
-        />
-      </div>
+      {/* Khối thẻ chính 2 cột (Figma 10:3145) */}
+      <section className="rounded-[24px] border border-gm-outline bg-white p-5 sm:p-7">
+        <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-9">
+          <ProductGalleryBox
+            product={product}
+            activeImage={activeImage}
+            gallery={gallery}
+            isOutOfStock={isOutOfStock}
+            onSelectImage={(url) => {
+              setPickedImageState({ productId: product.id, url });
+            }}
+          />
 
+          <ProductInfoColumn
+            product={product}
+            merchantLabel={merchantLabel}
+            discountPercent={computeDiscountPercent(product.price, product.originalPrice)}
+            recipients={recipients}
+            selectedRecipientId={selectedRecipientId}
+            isWishlisted={wishedProductIds.includes(product.id)}
+            isOutOfStock={isOutOfStock}
+            clickingBuy={clickingBuy}
+            buyButtonLabel={buyButtonLabel}
+            feedbackNotice={feedbackNotice}
+            onSaveWishlist={(recipientId) => {
+              void handleSaveWishlist(recipientId);
+            }}
+            onOpenAffiliateBuy={() => {
+              void handleOpenAffiliateBuy();
+            }}
+          />
+        </div>
+      </section>
+
+      {/* Quà tặng tương tự (Figma 10:3177) */}
       <ProductRelatedSection
         isOutOfStock={isOutOfStock}
         items={relatedProducts}
@@ -592,10 +559,13 @@ export const ProductDetailView = (props: { productId: string }) => {
         }}
       />
 
-      <div className="fixed right-0 bottom-16 left-0 z-30 flex items-center justify-between gap-3 border-t border-[#ECE6DA] bg-white/95 px-4 py-3 shadow-lg backdrop-blur-md lg:hidden">
+      {/* Thanh CTA cố định trên mobile */}
+      <div className="fixed right-0 bottom-16 left-0 z-30 flex items-center justify-between gap-3 border-t border-gm-outline bg-white/95 px-4 py-3 shadow-lg backdrop-blur-md lg:hidden">
         <div>
-          <p className="text-[11px] font-semibold text-[#7D828A]">{merchantLabel}</p>
-          <p className="text-lg font-black text-[#EF6B5B]">{formatCurrencyVnd(product.price)}</p>
+          <p className="text-[11px] font-semibold text-gm-ink-muted">{merchantLabel}</p>
+          <p className="text-lg font-extrabold text-gm-ink tabular-nums">
+            {formatCurrencyVnd(product.price)}
+          </p>
         </div>
         <button
           type="button"
@@ -603,7 +573,7 @@ export const ProductDetailView = (props: { productId: string }) => {
           onClick={() => {
             void handleOpenAffiliateBuy();
           }}
-          className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 text-xs font-extrabold text-white disabled:bg-[#F3EFE6] disabled:text-[#7D828A]"
+          className="flex h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gm-primary px-4 text-xs font-bold text-white disabled:bg-gm-disabled disabled:text-gm-disabled-ink"
         >
           <span>{buyButtonLabel}</span>
         </button>

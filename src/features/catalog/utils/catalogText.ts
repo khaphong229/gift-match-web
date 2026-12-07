@@ -13,11 +13,6 @@ export const CATALOG_TEXT = {
     meta_description:
       'Xem thông điệp ý nghĩa, giá bán và liên kết mua quà chính hãng trên các sàn thương mại điện tử.',
   },
-  DiscoveryPage: {
-    meta_title: 'Khám phá quà tặng hằng ngày | GiftMatch',
-    meta_description:
-      'Ý nghĩa quà tặng hôm nay, deal giá tốt, xu hướng đang hot và bộ sưu tập quà theo ngân sách.',
-  },
   Catalog: {
     hero_badge: 'Kho quà chuẩn văn hoá Việt',
     hero_title: 'Kho quà tặng đầy ý nghĩa',
@@ -90,33 +85,6 @@ export const CATALOG_TEXT = {
     detail_related_title: 'Gợi ý tương tự bạn có thể thích',
     detail_related_subtitle: 'Những món quà mang cùng thông điệp đang được yêu thích.',
     view_all_products: 'Xem tất cả kho quà',
-  },
-  Discovery: {
-    todays_meaning_badge: 'Ý nghĩa Quà tặng Hôm nay',
-    explore_meaning_cta: 'Xem toàn bộ quà cùng ý nghĩa',
-    ask_gigi_cta: 'Gợi ý riêng cùng GiGi',
-    collections_title: 'Bộ sưu tập theo mức giá & chủ đề',
-    collections_subtitle: 'Chọn nhanh món quà tinh tế đúng tầm ngân sách bạn mong muốn.',
-    tab_under_100k: 'Dưới 100.000đ',
-    tab_under_100k_desc: 'Những món quà nhỏ xinh, dễ thương nhưng giàu thành ý dưới 100K.',
-    tab_under_500k: 'Dưới 500.000đ',
-    tab_under_500k_desc: 'Khoảng giá đẹp nhất cho sinh nhật, kỷ niệm và các dịp lễ trong năm.',
-    view_collection_all: 'Xem tất cả mức giá này',
-    view_catalog_all: 'Xem toàn bộ kho quà',
-    collection_empty: 'Bộ sưu tập này đang được cập nhật thêm sản phẩm mới.',
-    deals_badge: 'Ưu đãi nổi bật',
-    deals_title: 'Săn Deal Quà Tặng Giá Tốt',
-    trending_badge: 'Xu hướng nổi bật',
-    trending_title: 'Quà Tặng Đang Được Chọn Nhiều Nhất',
-    trending_clicks_badge: '{count} lượt mua',
-    daily_ideas_title: 'Gợi Ý Quà Tặng Mỗi Ngày',
-    daily_ideas_subtitle:
-      'Tuyển chọn đa dạng mỗi ngày giúp bạn luôn sẵn ý tưởng tặng quà đúng lúc.',
-    load_error_title: 'Không thể tải bảng tin Khám phá',
-    load_error_desc: 'Dữ liệu Khám phá hằng ngày hiện chưa sẵn sàng.',
-    reload_button: 'Tải lại trang',
-    wishlist_saved_success: 'Đã lưu món quà vào Danh sách ước.',
-    wishlist_already_saved: 'Món quà này đã có trong Danh sách ước.',
   },
   AdminCatalog: {
     workspace_title: 'Quản trị Kho Sản phẩm, Discovery & Affiliate',

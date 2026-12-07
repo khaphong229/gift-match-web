@@ -66,7 +66,8 @@ describe(ProductCatalogView, () => {
       </Provider>,
     );
 
-    await expect.element(page.getByText('Kho quà tặng đầy ý nghĩa')).toBeVisible();
+    await expect.element(page.getByText('Kho quà GiftMatch')).toBeVisible();
+    await expect.element(page.getByText('Bộ lọc')).toBeVisible();
     await expect.element(page.getByText('Bộ quà Trà Thảo Mộc Đông Trùng Hạ Thảo')).toBeVisible();
     await expect.element(page.getByText('Dưới 100K')).toBeVisible();
   });

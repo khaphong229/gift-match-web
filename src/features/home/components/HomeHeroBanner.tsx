@@ -1,19 +1,24 @@
 /**
- * Component HomeHeroBanner: Banner mở đầu trang chủ người dùng sau khi đăng nhập.
+ * Component HomeHeroBanner: Banner mở đầu trang chủ người dùng (/trang-chu).
  *
- * Khớp giao diện V1-Home.html với nền xanh ngọc emerald, thanh tìm kiếm nhanh
- * "Tặng ai, dịp gì?", các huy hiệu sự kiện gần nhất và linh vật GiGi.
+ * Khớp bố cục Figma `Home / Trang chủ & Khám phá` (10:2536):
+ * Lời chào cá nhân hóa, thanh tìm kiếm nhanh nối sang GiGi AI và linh vật GiGi.
  */
 
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowRightIcon, SearchIcon } from '@/components/icons';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
+/**
+ * Hiển thị banner chào mừng và thanh tìm quà nhanh trên Trang chủ.
+ *
+ * @param props - Class tuỳ chỉnh bổ sung cho khung section.
+ * @returns Banner mở đầu trang chủ khớp thiết kế Figma.
+ */
 export const HomeHeroBanner = (props: { className?: string }) => {
   const router = useRouter();
   const { user } = useAuth();
@@ -31,102 +36,50 @@ export const HomeHeroBanner = (props: { className?: string }) => {
     }
   };
 
-  const quickPills = [
-    {
-      id: 'pill-1',
-      avatar: 'LN',
-      avatarBg: '#FDE8E1',
-      textColor: '#D95D4C',
-      label: 'Chị Lan · còn 3 ngày',
-      href: '/goi-y-qua?q=Chị+Lan+sinh+nhật',
-    },
-    {
-      id: 'pill-2',
-      avatar: 'MI',
-      avatarBg: '#FDE8E1',
-      textColor: '#D95D4C',
-      label: 'Minh · kỷ niệm 25/10',
-      href: '/goi-y-qua?q=Minh+kỷ+niệm',
-    },
-    {
-      id: 'pill-3',
-      avatar: 'MẸ',
-      avatarBg: '#FDF3D8',
-      textColor: '#7A5300',
-      label: 'Mẹ · 20/10',
-      href: '/goi-y-qua?q=Mẹ+20/10',
-    },
-  ];
-
   return (
     <section
-      className={`relative overflow-hidden rounded-[28px] border border-[#ECE6DA] bg-white px-6 py-8 text-[#23272D] shadow-xs sm:px-10 sm:py-10 lg:px-12 ${
+      className={`relative overflow-hidden rounded-[24px] border border-gm-outline bg-white px-6 py-7 text-gm-ink sm:px-11 sm:py-9 ${
         props.className ?? ''
       }`}
     >
       <div className="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
-        {/* Cột trái: Lời chào, Tìm kiếm và Phím tắt sự kiện */}
-        <div className="flex max-w-2xl flex-1 flex-col gap-4 sm:gap-5">
-          <span className="inline-flex w-fit rounded-full bg-[#FDE8E1] px-3 py-1 text-xs font-bold text-[#D95D4C]">
-            Gợi ý quà tặng chuẩn ý
-          </span>
-
-          <h1 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-4xl lg:text-5xl lg:leading-[1.12]">
+        <div className="flex max-w-[640px] flex-1 flex-col gap-[18px]">
+          <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-gm-ink sm:text-[36px] sm:leading-[44px]">
             Chào {displayName}! Hôm nay tặng quà cho ai?
           </h1>
 
-          {/* Thanh tìm kiếm trực quan kết nối trực tiếp với GiGi AI Matching */}
           <form
             onSubmit={handleSearchSubmit}
-            className="relative flex h-14 w-full max-w-[560px] items-center rounded-full border border-[#ECE6DA] bg-[#FCF9F2] pr-1.5 pl-4 transition-colors focus-within:border-[#EF6B5B] focus-within:bg-white"
+            className="relative flex h-14 w-full max-w-[560px] items-center rounded-full border border-gm-outline bg-gm-canvas pr-1.5 pl-[18px] transition-colors focus-within:border-gm-primary focus-within:bg-white"
           >
-            <SearchIcon size={20} className="shrink-0 text-[#7D828A]" />
+            <SearchIcon size={18} className="shrink-0 text-gm-ink-muted" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
               }}
-              placeholder="Tặng ai, dịp gì? VD: “Người yêu, 20/11, 500K”"
-              className="w-full bg-transparent px-3 text-sm font-medium text-[#23272D] placeholder-[#7D828A] outline-none"
+              placeholder="Người yêu là nữ, dịp sinh nhật, 200k"
+              aria-label="Mô tả người nhận và dịp tặng quà"
+              className="w-full bg-transparent px-3 text-sm font-medium text-gm-ink placeholder-gm-ink-muted outline-none"
             />
             <button
               type="submit"
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#EF6B5B] px-5 text-sm font-medium text-white transition-colors hover:bg-[#D95D4C]"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
             >
               <span>Tìm quà</span>
               <ArrowRightIcon size={16} />
             </button>
           </form>
-
-          {/* Các huy hiệu sự kiện gần kề của người thân */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {quickPills.map((pill) => (
-              <Link
-                key={pill.id}
-                href={pill.href}
-                className="inline-flex items-center gap-2 rounded-full border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-1.5 text-xs font-semibold text-[#23272D] transition-colors hover:border-[#EF6B5B] hover:bg-[#FDE8E1] sm:text-sm"
-              >
-                <span
-                  style={{ backgroundColor: pill.avatarBg, color: pill.textColor }}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
-                >
-                  {pill.avatar}
-                </span>
-                <span>{pill.label}</span>
-              </Link>
-            ))}
-          </div>
         </div>
 
-        {/* Cột phải: Linh vật GiGi Default Mascot */}
         <div className="relative hidden shrink-0 justify-center md:flex lg:justify-end">
           <Image
             src="/assets/gigi-default.svg"
             alt="GiGi Mascot"
-            width={210}
-            height={210}
-            className="w-[170px] drop-shadow-xl sm:w-[190px] lg:w-[220px]"
+            width={190}
+            height={190}
+            className="h-[170px] w-[170px] sm:h-[190px] sm:w-[190px]"
             priority
           />
         </div>
