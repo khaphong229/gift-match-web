@@ -8,7 +8,7 @@ export type ProductStatus = 'ACTIVE' | 'HIDDEN' | 'OUT_OF_STOCK';
 
 export type ProductSortOption = 'popular' | 'price_asc' | 'price_desc' | 'rating' | 'newest';
 
-export type MerchantSource = 'SHOPEE' | 'TIKTOK' | 'LAZADA';
+export type MerchantSource = 'SHOPEE' | 'TIKTOK' | 'LAZADA' | 'TIKI';
 
 export type CatalogTagSummary = {
   id: number;
@@ -222,7 +222,7 @@ export type UpdateCollectionPayload = {
 };
 
 export type AffiliateSyncPayload = {
-  merchantSource: 'SHOPEE' | 'TIKTOK' | 'LAZADA';
+  merchantSource: MerchantSource;
   feedUrl?: string;
   dryRun?: boolean;
 };
@@ -230,7 +230,7 @@ export type AffiliateSyncPayload = {
 export type AffiliateSyncResponse = {
   valid: boolean;
   dryRun: boolean;
-  merchantSource: 'SHOPEE' | 'TIKTOK' | 'LAZADA';
+  merchantSource: MerchantSource;
   sourceMode: 'INLINE_ITEMS' | 'REMOTE_FEED' | 'PARTNER_ADAPTER';
   createdCount: number;
   updatedCount: number;
