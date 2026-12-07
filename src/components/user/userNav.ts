@@ -19,7 +19,7 @@ export type UserNavItem = {
 
 export const USER_NAV_ITEMS: UserNavItem[] = [
   { id: 'gift', label: 'Gợi ý quà', href: '/goi-y-qua' },
-  { id: 'products', label: 'Kho quà', href: '/products' },
+  { id: 'products', label: 'Kho quà', href: '/kho-qua' },
   { id: 'recipients', label: 'Người nhận', href: '/nguoi-nhan' },
   { id: 'calendar', label: 'Lịch', href: '/lich' },
   { id: 'wishlist', label: 'Ước muốn', href: '/danh-sach-uoc' },
@@ -28,7 +28,7 @@ export const USER_NAV_ITEMS: UserNavItem[] = [
 
 /** Các đường dẫn khác cùng thuộc một mục menu */
 const NAV_ALIASES: Partial<Record<UserNavSection, string[]>> = {
-  products: ['/kho-qua'],
+  products: ['/products'],
   calendar: ['/calendar'],
 };
 

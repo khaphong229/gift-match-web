@@ -1,10 +1,10 @@
 /**
- * Thanh bộ lọc đa chiều dính (Sticky Filter Bar) cho trang Kho quà tặng (M03).
+ * Sidebar bộ lọc dọc bên trái (300px) cho trang Kho quà tặng (/kho-qua — Figma 10:2875).
  */
 
 'use client';
 
-import { CloseIcon, FilterIcon, SearchIcon } from '@/components/icons';
+import { CloseIcon, SearchIcon } from '@/components/icons';
 import type {
   CatalogFilterParams,
   CatalogMeaningSummary,
@@ -23,10 +23,10 @@ const parseSortOption = (raw: string): ProductSortOption => {
 };
 
 /**
- * Hiển thị thanh tìm kiếm và các bộ lọc Ngân sách, Ý nghĩa, Tag, Sàn và Sắp xếp.
+ * Hiển thị cột bộ lọc dọc bên trái chuẩn Figma 10:2875 gồm tìm kiếm, sắp xếp, ngân sách, sàn TMĐT và ý nghĩa món quà.
  *
- * @param props - Bộ lọc hiện tại, danh sách Tag/Ý nghĩa và hàm cập nhật bộ lọc.
- * @returns Thanh lọc đa chiều chuẩn Warm-Cream & Coral.
+ * @param props - Bộ lọc hiện tại, danh sách Tag/Ý nghĩa, tổng số sản phẩm và các callback lọc.
+ * @returns Sidebar bộ lọc Kho quà tặng chuẩn Warm-Cream & Coral.
  */
 export const CatalogFilterBar = (props: {
   filters: CatalogFilterParams;
@@ -71,28 +71,47 @@ export const CatalogFilterBar = (props: {
   ].filter(Boolean).length;
 
   return (
-    <section
+    <aside
       aria-label={t('filter_section_aria')}
-      className="sticky top-[84px] z-20 flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white/95 p-4 shadow-xs backdrop-blur-md sm:p-5"
+      className="flex w-full shrink-0 flex-col gap-4 rounded-[24px] border border-gm-outline bg-white p-5 lg:sticky lg:top-24 lg:w-[300px]"
     >
-      {/* Hàng 1: Tìm kiếm tức thì + Sắp xếp + Bộ đếm */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            props.onSearchSubmit();
-          }}
-          className="relative flex flex-1 items-center rounded-full border border-[#ECE6DA] bg-[#FCF9F2] pr-1.5 pl-4 transition-colors focus-within:border-[#EF6B5B] focus-within:bg-white"
-        >
-          <SearchIcon size={18} className="shrink-0 text-[#7D828A]" />
+      {/* Header cột lọc */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-base font-extrabold text-gm-ink">Bộ lọc</h2>
+          <span className="text-xs font-medium text-gm-ink-muted">
+            {props.totalCount} sản phẩm phù hợp
+          </span>
+        </div>
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={props.onReset}
+            className="cursor-pointer text-xs font-bold text-gm-primary-ink hover:underline"
+          >
+            {t('reset_filters', { count: activeFilterCount })}
+          </button>
+        )}
+      </div>
+
+      {/* Form tìm kiếm dọc chuẩn Figma */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          props.onSearchSubmit();
+        }}
+        className="flex flex-col gap-2.5"
+      >
+        <div className="flex h-[42px] items-center gap-2 rounded-full border border-gm-outline bg-gm-canvas px-3.5 transition-colors focus-within:border-gm-primary focus-within:bg-white">
+          <SearchIcon size={16} className="shrink-0 text-gm-ink-muted" />
           <input
             type="text"
             value={props.searchText}
             onChange={(e) => {
               props.onSearchTextChange(e.target.value);
             }}
-            placeholder={t('search_placeholder')}
-            className="h-11 w-full bg-transparent px-3 text-sm font-medium text-[#23272D] placeholder-[#7D828A] outline-none"
+            placeholder="Tìm quà theo tên, sở thích..."
+            className="w-full bg-transparent text-xs font-medium text-gm-ink placeholder-gm-ink-muted outline-none"
           />
           {props.searchText.length > 0 && (
             <button
@@ -102,71 +121,46 @@ export const CatalogFilterBar = (props: {
                 props.onFilterChange({ q: undefined });
               }}
               aria-label={t('clear_search_aria')}
-              className="mr-1 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#7D828A] hover:bg-[#F3EFE6] hover:text-[#23272D]"
+              className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
             >
-              <CloseIcon size={14} />
-            </button>
-          )}
-          <button
-            type="submit"
-            className="h-9 shrink-0 cursor-pointer rounded-full bg-[#EF6B5B] px-4 text-xs font-bold text-white transition-colors hover:bg-[#D95D4C]"
-          >
-            {t('search_button')}
-          </button>
-        </form>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label={t('tag_filter_aria')}
-            value={props.filters.tag ?? ''}
-            onChange={(e) => {
-              props.onFilterChange({ tag: e.target.value || undefined });
-            }}
-            className="h-10 cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 text-xs font-bold text-[#23272D] outline-none focus:border-[#EF6B5B]"
-          >
-            <option value="">{t('tag_all')}</option>
-            {props.tags.map((tag) => (
-              <option key={tag.id} value={tag.slug}>
-                {tag.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label={t('sort_aria')}
-            value={props.filters.sort ?? 'popular'}
-            onChange={(e) => {
-              props.onFilterChange({ sort: parseSortOption(e.target.value) });
-            }}
-            className="h-10 cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3.5 text-xs font-bold text-[#23272D] outline-none focus:border-[#EF6B5B]"
-          >
-            {sortOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              onClick={props.onReset}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#EF6B5B]/30 bg-[#FDE8E1] px-3.5 text-xs font-bold text-[#D95D4C] transition-colors hover:bg-[#EF6B5B] hover:text-white"
-            >
-              <CloseIcon size={13} />
-              <span>{t('reset_filters', { count: activeFilterCount })}</span>
+              <CloseIcon size={12} />
             </button>
           )}
         </div>
+        <button
+          type="submit"
+          className="h-9 w-full cursor-pointer rounded-full bg-gm-primary px-3.5 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
+        >
+          {t('search_button')}
+        </button>
+      </form>
+
+      {/* Sắp xếp */}
+      <div className="flex flex-col gap-1.5 border-t border-gm-outline pt-3.5">
+        <label htmlFor="catalog-sort-select" className="text-xs font-bold text-gm-ink-secondary">
+          Sắp xếp
+        </label>
+        <select
+          id="catalog-sort-select"
+          aria-label={t('sort_aria')}
+          value={props.filters.sort ?? 'popular'}
+          onChange={(e) => {
+            props.onFilterChange({ sort: parseSortOption(e.target.value) });
+          }}
+          className="h-10 w-full cursor-pointer rounded-xl border border-gm-outline bg-gm-canvas px-3 text-xs font-bold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
+        >
+          {sortOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
       </div>
 
-      {/* Hàng 2: Ngân sách + Sàn TMĐT */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE6DA]/80 pt-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 inline-flex items-center gap-1 text-xs font-bold text-[#7D828A]">
-            <FilterIcon size={13} />
-            {t('budget_label')}
-          </span>
+      {/* Ngân sách */}
+      <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
+        <span className="text-xs font-bold text-gm-ink-secondary">Ngân sách</span>
+        <div className="flex flex-wrap gap-1.5">
           {budgetPresets.map((preset) => {
             const isActive = (props.filters.maxPrice ?? undefined) === preset.maxPrice;
             return (
@@ -176,10 +170,10 @@ export const CatalogFilterBar = (props: {
                 onClick={() => {
                   props.onFilterChange({ maxPrice: preset.maxPrice });
                 }}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
                   isActive
-                    ? 'bg-[#EF6B5B] text-white shadow-xs'
-                    : 'bg-[#FCF9F2] text-[#4B5058] hover:bg-[#F3EFE6] hover:text-[#23272D]'
+                    ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+                    : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
                 }`}
               >
                 {preset.label}
@@ -187,8 +181,12 @@ export const CatalogFilterBar = (props: {
             );
           })}
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Sàn TMĐT */}
+      <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
+        <span className="text-xs font-bold text-gm-ink-secondary">Sàn TMĐT</span>
+        <div className="flex flex-wrap gap-1.5">
           {merchantOptions.map((merchant) => {
             const isActive = (props.filters.merchantSource ?? '') === merchant.value;
             return (
@@ -198,10 +196,10 @@ export const CatalogFilterBar = (props: {
                 onClick={() => {
                   props.onFilterChange({ merchantSource: merchant.value || undefined });
                 }}
-                className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-bold transition-colors ${
+                className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
                   isActive
-                    ? 'border-[#23272D] bg-[#23272D] text-white'
-                    : 'border-[#ECE6DA] bg-white text-[#4B5058] hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]'
+                    ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+                    : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
                 }`}
               >
                 {merchant.label}
@@ -211,23 +209,11 @@ export const CatalogFilterBar = (props: {
         </div>
       </div>
 
-      {/* Hàng 3: Ý nghĩa món quà + Tổng số kết quả */}
+      {/* Ý nghĩa món quà */}
       {props.meanings.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ECE6DA]/80 pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                props.onFilterChange({ meaning: undefined });
-              }}
-              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
-                props.filters.meaning
-                  ? 'bg-[#F3EFE6]/70 text-[#4B5058] hover:bg-[#F3EFE6]'
-                  : 'bg-[#FDE8E1] text-[#D95D4C]'
-              }`}
-            >
-              {t('meaning_all')}
-            </button>
+        <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
+          <span className="text-xs font-bold text-gm-ink-secondary">Ý nghĩa món quà</span>
+          <div className="flex flex-wrap gap-1.5">
             {props.meanings.map((meaning) => {
               const isActive = props.filters.meaning === meaning.slug;
               return (
@@ -237,10 +223,10 @@ export const CatalogFilterBar = (props: {
                   onClick={() => {
                     props.onFilterChange({ meaning: isActive ? undefined : meaning.slug });
                   }}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                  className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
                     isActive
-                      ? 'bg-[#EF6B5B] text-white'
-                      : 'bg-[#FDE8E1]/55 text-[#D95D4C] hover:bg-[#FDE8E1]'
+                      ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+                      : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
                   }`}
                 >
                   {meaning.name}
@@ -248,12 +234,33 @@ export const CatalogFilterBar = (props: {
               );
             })}
           </div>
-
-          <span className="text-xs font-bold text-[#7D828A]">
-            {t('result_count', { count: props.totalCount })}
-          </span>
         </div>
       )}
-    </section>
+
+      {/* Chủ đề / Dịp tặng (tương thích URL query từ Quà theo dịp lễ) */}
+      {props.tags.length > 0 && (
+        <div className="flex flex-col gap-1.5 border-t border-gm-outline pt-3.5">
+          <label htmlFor="catalog-tag-select" className="text-xs font-bold text-gm-ink-secondary">
+            Chủ đề &amp; Dịp tặng
+          </label>
+          <select
+            id="catalog-tag-select"
+            aria-label={t('tag_filter_aria')}
+            value={props.filters.tag ?? ''}
+            onChange={(e) => {
+              props.onFilterChange({ tag: e.target.value || undefined });
+            }}
+            className="h-10 w-full cursor-pointer rounded-xl border border-gm-outline bg-gm-canvas px-3 text-xs font-bold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
+          >
+            <option value="">{t('tag_all')}</option>
+            {props.tags.map((tag) => (
+              <option key={tag.id} value={tag.slug}>
+                {tag.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+    </aside>
   );
 };

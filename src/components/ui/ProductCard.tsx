@@ -216,7 +216,7 @@ export const ProductCard = (props: {
   className?: string;
 }) => {
   const bgClass = pastelBgList[(props.bgIndex ?? 0) % pastelBgList.length] ?? 'bg-[#FDF3D8]';
-  const targetHref = props.href ?? `/products/${props.id}`;
+  const targetHref = props.href ?? `/kho-qua/${props.id}`;
 
   const shellClasses = props.embedded
     ? 'border-0 bg-transparent shadow-none'

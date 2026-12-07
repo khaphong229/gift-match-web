@@ -28,7 +28,7 @@ type IconComponentProps = {
   strokeWidth?: number;
 };
 
-type NavGroupId = 'payments' | 'campaigns';
+type NavGroupId = 'catalog' | 'payments' | 'campaigns';
 
 type SubNavItem = {
   label: string;
@@ -234,6 +234,19 @@ const SidebarExpandableGroup = (props: {
 export const AdminSidebar = (props: AdminSidebarProps) => {
   const pathname = usePathname();
 
+  const catalogGroup: GroupNavItem = {
+    kind: 'group',
+    groupId: 'catalog',
+    label: 'Quản lý sản phẩm & Quà',
+    icon: GiftIcon,
+    children: [
+      { label: 'Sản phẩm & Quà', href: '/admin/products', iconName: 'gift' },
+      { label: 'Tag & Ý nghĩa quà', href: '/admin/tags-meanings', iconName: 'tag' },
+      { label: 'Feed Trang chủ', href: '/admin/discovery', iconName: 'sparkle' },
+      { label: 'Thống kê Affiliate', href: '/admin/affiliate-stats', iconName: 'chart' },
+    ],
+  };
+
   const paymentsGroup: GroupNavItem = {
     kind: 'group',
     groupId: 'payments',
@@ -316,12 +329,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       href: '/admin/matching',
       icon: SparkleIcon,
     },
-    {
-      kind: 'link',
-      label: 'Quản lý sản phẩm & Quà',
-      href: '/admin/products',
-      icon: GiftIcon,
-    },
+    catalogGroup,
     {
       kind: 'link',
       label: 'Quản lý người dùng',
@@ -333,15 +341,19 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
     {
       kind: 'link',
       label: 'Cấu hình hệ thống',
-      href: '/admin/settings',
+      href: '/admin/notification-logs',
       icon: SettingsIcon,
     },
   ];
 
-  const activeGroupId = resolveActiveGroupId([paymentsGroup, campaignsGroup], pathname);
+  const activeGroupId = resolveActiveGroupId(
+    [catalogGroup, paymentsGroup, campaignsGroup],
+    pathname,
+  );
 
   const [manualOpen, setManualOpen] = useState<{
     basePath: string;
+    catalog?: boolean;
     payments?: boolean;
     campaigns?: boolean;
   }>({ basePath: '' });
@@ -359,6 +371,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       const sameRoute = prev.basePath === pathname;
       return {
         basePath: pathname,
+        catalog: sameRoute ? prev.catalog : activeGroupId === 'catalog',
         payments: sameRoute ? prev.payments : activeGroupId === 'payments',
         campaigns: sameRoute ? prev.campaigns : activeGroupId === 'campaigns',
         [groupId]: !currentlyExpanded,
