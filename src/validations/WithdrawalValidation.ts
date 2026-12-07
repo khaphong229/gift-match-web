@@ -16,6 +16,8 @@ export type PopularVietnamBankOption = {
   shortName: string;
   bankName: string;
   bankBin: string;
+  bankCode?: string;
+  logoUrl?: string | null;
 };
 
 /**

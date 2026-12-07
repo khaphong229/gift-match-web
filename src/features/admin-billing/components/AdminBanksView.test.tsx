@@ -82,4 +82,107 @@ describe('Billing table UI modernization', () => {
     const tableWrapper = screen.container.querySelector('table')?.parentElement;
     expect(tableWrapper?.className).toContain('overflow-x-auto');
   });
+
+  it('displays bank logo in table, uploads logo with preview in add modal, and sends logoUrl in bulk import', async () => {
+    vi.spyOn(adminBillingService, 'getBanks').mockResolvedValue([
+      {
+        id: 1,
+        bankBin: '970436',
+        bankCode: 'VCB',
+        bankName: 'Ngân hàng TMCP Ngoại thương Việt Nam',
+        shortName: 'Vietcombank',
+        logoUrl: 'https://api.vietqr.io/img/VCB.png',
+        enabled: true,
+        supportsWithdrawal: true,
+        provider: 'VIETQR',
+        source: 'MANUAL_ADMIN_ENTRY',
+        displayOrder: 7,
+        note: 'Ngân hàng ưu tiên',
+        version: 2,
+        updatedAt: '2026-11-28T02:00:00.000Z',
+        deletedAt: null,
+      },
+    ]);
+
+    const uploadLogoSpy = vi.spyOn(adminBillingService, 'uploadBankLogoFile').mockResolvedValue({
+      logoUrl: 'https://res.cloudinary.com/demo/image/upload/v1/bank-logos/mb.png',
+      cloudinaryPublicId: 'giftmatch/reward-videos/bank-logos/mb',
+      bytes: 128,
+      format: 'png',
+      storageDriver: 'CLOUDINARY',
+    });
+
+    const bulkUpsertSpy = vi.spyOn(adminBillingService, 'bulkUpsertBanks').mockResolvedValue({
+      items: [],
+      upsertedCount: 1,
+    });
+
+    const store = buildStore();
+    await render(
+      <Provider store={store}>
+        <AdminBanksView />
+      </Provider>,
+    );
+
+    // 1. Table displays bank.logoUrl image and all bank form fields (code, shortName, displayOrder, note)
+    const tableLogo = page.getByRole('img', { name: 'Ngân hàng TMCP Ngoại thương Việt Nam' });
+    await expect.element(tableLogo).toBeVisible();
+    await expect.element(tableLogo).toHaveAttribute('src', 'https://api.vietqr.io/img/VCB.png');
+    await expect.element(page.getByText('VCB', { exact: true })).toBeVisible();
+    await expect.element(page.getByText('Vietcombank', { exact: true })).toBeVisible();
+    await expect.element(page.getByText('7', { exact: true })).toBeVisible();
+    await expect.element(page.getByText('Ngân hàng ưu tiên', { exact: true })).toBeVisible();
+
+    // 2. Single add modal uploads logo file and renders preview + fills logoUrl
+    await page.getByRole('button', { name: 'Thêm ngân hàng' }).click();
+    const logoFileInput = page.getByLabelText('Tải ảnh logo ngân hàng');
+    const mockFile = new File([new Uint8Array([137, 80, 78, 71])], 'mb.png', {
+      type: 'image/png',
+    });
+    await logoFileInput.upload(mockFile);
+
+    expect(uploadLogoSpy).toHaveBeenCalledOnce();
+    await expect
+      .element(page.getByLabelText('Đường dẫn biểu trưng'))
+      .toHaveValue('https://res.cloudinary.com/demo/image/upload/v1/bank-logos/mb.png');
+    await expect
+      .element(page.getByRole('img', { name: 'Xem trước logo ngân hàng' }))
+      .toHaveAttribute('src', 'https://res.cloudinary.com/demo/image/upload/v1/bank-logos/mb.png');
+
+    await page.getByRole('button', { name: 'Hủy' }).click();
+
+    // 3. Bulk modal parses all single-form fields (including shortName, displayOrder, enabled, logoUrl, note) and submits them
+    await page.getByRole('button', { name: 'Nhập hàng loạt' }).click();
+    await page
+      .getByLabelText('Dán dữ liệu CSV hoặc mảng JSON')
+      .fill(
+        '970422,MB,Ngân hàng TMCP Quân đội,MB Bank,5,true,true,https://api.vietqr.io/img/MB.png,Ghi chú MB',
+      );
+    await page.getByRole('button', { name: 'Tách dữ liệu' }).click();
+    await expect.element(page.getByLabelText('Tên viết tắt')).toHaveValue('MB Bank');
+    await expect.element(page.getByLabelText('Thứ tự hiển thị')).toHaveValue(5);
+    await expect
+      .element(page.getByLabelText('Đường dẫn biểu trưng'))
+      .toHaveValue('https://api.vietqr.io/img/MB.png');
+    await expect.element(page.getByLabelText('Ghi chú quản trị')).toHaveValue('Ghi chú MB');
+
+    await page.getByRole('button', { name: 'Lưu 1 ngân hàng' }).click();
+    expect(bulkUpsertSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        banks: [
+          expect.objectContaining({
+            bankBin: '970422',
+            bankCode: 'MB',
+            bankName: 'Ngân hàng TMCP Quân đội',
+            shortName: 'MB Bank',
+            displayOrder: 5,
+            enabled: true,
+            supportsWithdrawal: true,
+            logoUrl: 'https://api.vietqr.io/img/MB.png',
+            note: 'Ghi chú MB',
+          }),
+        ],
+      }),
+    );
+  });
 });
