@@ -33,6 +33,29 @@ describe(DatePicker, () => {
     await expect.element(page.getByRole('button', { name: '01/06/1999' })).toBeVisible();
   });
 
+  it('uses scrollable five-row option menus for months and years', async () => {
+    await render(
+      <DatePicker id="dob" value="1999-05-23" onChange={vi.fn<(value: string) => void>()} />,
+    );
+
+    await page.getByText('23/05/1999').click();
+
+    const monthPicker = page.getByRole('button', { name: 'Chọn tháng' });
+    await monthPicker.click();
+    await expect.element(monthPicker).toHaveAttribute('aria-expanded', 'true');
+    await expect
+      .element(page.getByRole('button', { name: 'Tháng 5', exact: true }))
+      .toHaveClass(/snap-center/u);
+    await monthPicker.click();
+
+    const yearPicker = page.getByRole('button', { name: 'Chọn năm' });
+    await yearPicker.click();
+    await expect.element(yearPicker).toHaveAttribute('aria-expanded', 'true');
+    await expect
+      .element(page.getByRole('button', { name: '1999', exact: true }))
+      .toHaveClass(/snap-center/u);
+  });
+
   it('clears the value', async () => {
     const onChange = vi.fn<(value: string) => void>();
     await render(<DatePicker id="dob" value="1999-05-23" onChange={onChange} />);

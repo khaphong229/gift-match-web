@@ -1,14 +1,15 @@
 'use client';
 
-import type { AppIconName } from '@/components/icons';
-import { AppIcon } from '@/components/icons';
-import { Badge, Button, IconButton } from '@/components/ui';
+import Image from 'next/image';
+import Link from 'next/link';
+import type { FC } from 'react';
 import { useNow } from '@/features/calendar/hooks/useNow';
-import type { NotificationItem } from '../types';
+import type { NotificationIconType, NotificationItem } from '../types';
 
-type NotificationCardProps = {
+export type NotificationCardProps = {
   notification: NotificationItem;
   onMarkAsRead: (id: number) => void;
+  onOpenDetails: (notification: NotificationItem) => void;
   onDelete?: (id: number) => void;
 };
 
@@ -50,113 +51,153 @@ const formatRelativeTime = (isoString: string | undefined, nowMs: number): strin
   });
 };
 
-const resolveCategoryBadge = (
-  category: NotificationItem['category'],
-  isUnread: boolean,
-): { icon: AppIconName; boxClass: string } => {
-  if (category === 'REMINDER') {
-    return {
-      icon: 'calendar',
-      boxClass: isUnread ? 'bg-white text-gm-primary' : 'bg-gm-primary-soft text-gm-primary',
-    };
+const resolveMascotSrc = (iconType?: NotificationIconType, category?: string): string => {
+  if (iconType) {
+    switch (iconType) {
+      case 'GIGI_REMINDER': {
+        return '/assets/gigi-reminder.svg';
+      }
+      case 'GIGI_COIN': {
+        return '/assets/gigi-coin.svg';
+      }
+      case 'GIGI_HAPPY': {
+        return '/assets/gigi-happy.svg';
+      }
+      case 'GIGI_THINKING': {
+        return '/assets/gigi-thinking.svg';
+      }
+      case 'GIGI_EMPTY': {
+        return '/assets/gigi-empty.svg';
+      }
+      default: {
+        break;
+      }
+    }
   }
+
   if (category === 'COIN') {
-    return {
-      icon: 'coin',
-      boxClass: 'bg-gm-coin-soft text-gm-coin-ink',
-    };
+    return '/assets/gigi-coin.svg';
   }
-  return {
-    icon: 'sparkle',
-    boxClass: isUnread
-      ? 'bg-white text-gm-ink-secondary'
-      : 'bg-gm-surface-muted text-gm-ink-secondary',
-  };
+  if (category === 'REMINDER') {
+    return '/assets/gigi-reminder.svg';
+  }
+  return '/assets/gigi-happy.svg';
 };
 
-/**
- * Thẻ hiển thị một dòng thông báo trong Trung tâm thông báo.
- *
- * @param props - Dữ liệu thông báo cùng các thao tác đánh dấu đã đọc và xóa.
- * @returns Dòng thông báo phân biệt rõ trạng thái chưa đọc và đã đọc.
- */
-export const NotificationCard = (props: NotificationCardProps) => {
-  const { notification } = props;
+export const NotificationCard: FC<NotificationCardProps> = ({
+  notification,
+  onMarkAsRead,
+  onOpenDetails,
+  onDelete,
+}) => {
   const isUnread = !notification.isRead;
-  const badge = resolveCategoryBadge(notification.category, isUnread);
+  const iconSrc = resolveMascotSrc(notification.iconType, notification.category);
   // Tự cập nhật "x phút trước" mà không cần reload
   const now = useNow(60_000);
   const timeText = formatRelativeTime(notification.createdAt, now.getTime());
+  // Nhãn rỗng cũng dùng nhãn mặc định
   const actionLabel = notification.actionLabel === '' ? null : notification.actionLabel;
 
-  const handleMarkRead = () => {
-    if (isUnread) {
-      props.onMarkAsRead(notification.id);
-    }
+  const handleCardClick = () => {
+    onOpenDetails(notification);
   };
 
-  const rowClass = isUnread
-    ? 'rounded-2xl border border-gm-primary bg-gm-primary-soft px-4 py-3.5'
-    : 'rounded-2xl border border-gm-outline bg-gm-canvas px-4 py-3.5';
-
-  const timestampClass = isUnread
-    ? 'text-xs font-semibold text-gm-primary-ink'
-    : 'text-xs font-semibold text-gm-ink-muted';
-
   return (
+    // Card click is a mouse shortcut for mark-as-read; making <article> focusable/keyboard-operable would change UX
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <article
-      className={`group flex flex-col gap-3 transition-colors sm:flex-row sm:items-center sm:justify-between ${rowClass}`}
+      onClick={handleCardClick}
+      className={`group relative flex cursor-pointer items-center gap-4 rounded-[20px] p-4 transition-all sm:p-5 ${
+        isUnread
+          ? 'border border-[#ECE6DA] bg-[#FDE8E1] shadow-xs'
+          : 'border-2 border-[#ECE6DA] bg-white hover:border-[#ECE6DA]'
+      }`}
     >
-      <button
-        type="button"
-        onClick={handleMarkRead}
-        className="flex min-w-0 flex-1 cursor-pointer items-start gap-3.5 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-gm-primary/40"
-      >
-        <span
-          aria-hidden="true"
-          className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${badge.boxClass}`}
-        >
-          <AppIcon name={badge.icon} size={18} />
-        </span>
+      {/* GiGi Mascot Icon */}
+      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-white/60 p-1 shadow-2xs">
+        <Image
+          src={iconSrc}
+          alt="GiGi notification"
+          width={56}
+          height={56}
+          className="h-full w-full object-contain"
+        />
+      </div>
 
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-sans text-[15px] leading-snug font-bold text-gm-ink">
-              {notification.title}
+      {/* Content */}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <h3 className="truncate font-sans text-[15px] leading-snug font-bold text-[#23272D]">
+            {notification.title}
+          </h3>
+          {notification.isMandatory && (
+            <span
+              title="Thông báo quan trọng từ hệ thống"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[10px] font-bold text-[#7A5300]"
+            >
+              Bắt buộc
             </span>
-            {notification.isMandatory && <Badge variant="warning">Bắt buộc</Badge>}
-          </span>
-          <span className="line-clamp-2 text-sm leading-relaxed font-medium text-gm-ink-secondary">
-            {notification.body}
-          </span>
-          <span className={timestampClass}>{timeText}</span>
-        </span>
-      </button>
+          )}
+        </div>
+        <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed font-semibold text-[#7D828A]">
+          {notification.body}
+        </p>
+        <span className="mt-1 block text-xs font-bold text-[#7D828A]">{timeText}</span>
+      </div>
 
-      <div className="flex shrink-0 items-center justify-end gap-2 sm:justify-start">
+      {/* Right Actions */}
+      <div className="flex shrink-0 items-center gap-2.5">
         {notification.actionUrl && (
-          <Button href={notification.actionUrl} variant="secondary" size="sm">
+          <Link
+            href={notification.actionUrl}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (isUnread) {
+                onMarkAsRead(notification.id);
+              }
+            }}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-white px-4 text-sm font-bold whitespace-nowrap text-[#23272D] shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#FCF9F2] hover:text-[#D95D4C] active:scale-98"
+          >
             {actionLabel ?? 'Xem ngay'}
-          </Button>
+          </Link>
         )}
 
+        {/* Unread dot */}
         {isUnread && (
           <span
             aria-label="Chưa đọc"
             title="Chưa đọc"
-            className="h-2.5 w-2.5 shrink-0 rounded-full bg-gm-primary"
+            className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#EF6B5B]"
           />
         )}
 
-        {!notification.isMandatory && props.onDelete && (
-          <IconButton
-            icon="trash"
-            size="sm"
-            label="Xóa thông báo"
-            onClick={() => {
-              props.onDelete?.(notification.id);
+        {/* Delete button (only for non-mandatory) */}
+        {!notification.isMandatory && onDelete && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(notification.id);
             }}
-          />
+            aria-label="Xóa thông báo"
+            title="Xóa thông báo"
+            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#7D828A] transition-opacity hover:bg-white hover:text-[#C83E3B] focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            </svg>
+          </button>
         )}
       </div>
     </article>

@@ -288,6 +288,7 @@ const AVAILABLE_REMIND_HOURS = [
   '18:00',
   '19:00',
   '20:00',
+  '20:35',
   '21:00',
   '22:00',
 ];
@@ -1220,13 +1221,10 @@ const YearField = (props: {
   inputId: string;
   yearStr: string;
   yearError: string | null;
-  isBirthday: boolean;
   onYearChange: (value: string) => void;
 }) => (
   <>
-    <span className="text-[13px] font-semibold text-[#23272D]">
-      {props.isBirthday ? 'Năm sinh (tuỳ chọn)' : 'Năm (tuỳ chọn)'}
-    </span>
+    <span className="text-[13px] font-semibold text-[#23272D]">Năm</span>
     <div
       className={`flex h-[44px] items-center rounded-[12px] border-[1.5px] bg-white px-3.5 focus-within:border-[#EF6B5B] ${
         props.yearError ? 'border-[#EF6B5B]' : 'border-[#ECE6DA]'
@@ -2399,7 +2397,6 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   inputId={`${fieldIdPrefix}-year`}
                   yearStr={yearStr}
                   yearError={yearError}
-                  isBirthday={selectedEventType === 'BIRTHDAY'}
                   onYearChange={(value) => {
                     setYearStr(value.replaceAll(/\D/gu, '').slice(0, 4));
                     clearValidationError();

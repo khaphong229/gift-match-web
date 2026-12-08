@@ -40,6 +40,7 @@ export type AppIconName =
   | 'menu'
   | 'minus'
   | 'moon'
+  | 'more-vertical'
   | 'package'
   | 'phone'
   | 'play'
@@ -230,6 +231,13 @@ const lineIconMap: Record<AppIconName, React.ReactNode> = {
   ),
   minus: <path d="M5 12h14" />,
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />,
+  'more-vertical': (
+    <>
+      <circle cx="12" cy="5" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="12" cy="19" r="1" />
+    </>
+  ),
   package: (
     <>
       <path d="M21 8 12 3 3 8v8l9 5 9-5Z" />
