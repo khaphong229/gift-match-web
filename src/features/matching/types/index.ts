@@ -52,6 +52,7 @@ export type MatchingCriteria = {
   recipientName: string;
   relationship: MatchingRelationship;
   occasion: string;
+  occasionSlug?: string;
   occasionDate?: string;
   understandingLevel: UnderstandingLevel;
   jobTitle?: string;
@@ -63,6 +64,12 @@ export type MatchingCriteria = {
   budgetMin: number;
   budgetMax: number;
   recipientId?: number;
+  ageGroup?: string;
+  notes?: string;
+  closeness?: 'formal' | 'casual' | 'close';
+  giftStyle?: 'practical' | 'sentimental' | 'self_care' | 'luxury';
+  conversationSummary?: string;
+  daysUntilEvent?: number;
   tone?: string;
   gender?: 'male' | 'female' | 'unknown';
   relationshipStage?: 'new_dating' | 'dating' | 'committed' | 'married' | 'unknown';
@@ -95,6 +102,9 @@ export type GiftProduct = {
   colorTag?: string;
   matchReasons?: string[];
   scoreBreakdown?: Record<string, number>;
+  psychologicalRole?: 'safe' | 'unique' | 'premium';
+  aiReason?: string;
+  rerankSource?: 'gemini' | 'groq' | 'deterministic_stratified';
 };
 
 /** Bộ lọc nâng cao kết quả gợi ý quà tặng */
@@ -112,9 +122,24 @@ export type MatchingFilter = {
 /** Các bước trong trải nghiệm Matching */
 export type MatchingStep = 'wizard' | 'waiting' | 'results' | 'no-results';
 
+/** Các bước hội thoại trong Wizard GiGi */
+export type WizardStep = 'recipient' | 'occasion' | 'budget' | 'interests' | 'results';
+
+/** Tin nhắn trong khung chat GiGi Wizard */
+export type WizardChatMessage = {
+  id: string;
+  sender: 'gigi' | 'user';
+  text: string;
+  step?: WizardStep;
+  products?: GiftProduct[];
+  advice?: string;
+};
+
 /** Trạng thái Redux của Feature Matching */
 export type MatchingState = {
   activeStep: MatchingStep;
+  chatMessages: WizardChatMessage[];
+  wizardStep: WizardStep;
   criteria: MatchingCriteria;
   understandingScore: number; // Thang điểm 0 - 10, vd: 5.8
   understandingPercent: number; // 0 - 100%
@@ -146,7 +171,11 @@ export type MatchingApiResponse = {
 export type GigiAiIntentResult = {
   isGiftRelated: boolean;
   refusalMessage?: string;
+  replyMessage?: string;
+  nextStep?: 'recipient' | 'occasion' | 'budget' | 'interests' | 'results';
+  readyToRecommend?: boolean;
   extractedCriteria: {
+    recipientId?: number;
     relationship?: MatchingRelationship;
     recipientName?: string;
     occasion?: string;
@@ -155,12 +184,19 @@ export type GigiAiIntentResult = {
     budgetMax?: number;
     interestSlugs?: string[];
     interests?: string[];
+    removeInterestSlugs?: string[];
+    removeInterests?: string[];
     meaningSlugs?: string[];
     meanings?: string[];
+    contextSummary?: string;
+    avoidSlugs?: string[];
+    avoidNotes?: string;
+    closeness?: 'formal' | 'casual' | 'close';
+    giftStyle?: 'practical' | 'sentimental' | 'self_care' | 'luxury';
     emotionalTone?: string;
     greetingAdvice?: string;
     gender?: 'male' | 'female' | 'unknown';
     relationshipStage?: 'new_dating' | 'dating' | 'committed' | 'married' | 'unknown';
   };
-  source: 'gemini' | 'rule_based_fallback' | 'cache';
+  source: 'gemini' | 'groq' | 'rule_based_fallback' | 'cache';
 };

@@ -175,9 +175,7 @@ describe(RecipientList, () => {
     await expect.element(screen.getByText('Tránh: Nước hoa')).not.toBeInTheDocument();
 
     const suggestLinks = screen.getByRole('link', { name: 'Gợi ý quà →' });
-    await expect
-      .element(suggestLinks.first())
-      .toHaveAttribute('href', expect.stringContaining('/goi-y-qua?recipientId=1&q='));
+    await expect.element(suggestLinks.first()).toHaveAttribute('href', '/goi-y-qua?recipientId=1');
   });
 
   it('filters recipients by relationship chip including teachers under other', async () => {
