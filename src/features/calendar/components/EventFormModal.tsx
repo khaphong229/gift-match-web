@@ -2,15 +2,8 @@
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import {
-  BellIcon,
-  CalendarIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  CloseIcon,
-  PlusIcon,
-} from '@/components/icons';
-import { Select } from '@/components/ui';
+import { BellIcon, CheckIcon, ChevronDownIcon, CloseIcon, PlusIcon } from '@/components/icons';
+import { DatePicker, Select } from '@/components/ui';
 import type { AuthUser } from '@/features/auth/types';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
@@ -1156,59 +1149,38 @@ const DateField = (props: {
   datePickerValue: string;
   onDateChange: (value: string) => void;
   onDatePicked: (value: string) => void;
-}) => {
-  const datePickerRef = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <span className="text-[13px] font-semibold text-[#23272D]">
-        Ngày <span className="text-[#C83E3B]">*</span>
-      </span>
-      <div
-        className={`flex h-[44px] items-center gap-2 rounded-[12px] border-[1.5px] bg-white px-3 focus-within:border-[#EF6B5B] ${
-          props.dateError ? 'border-[#EF6B5B]' : 'border-[#ECE6DA]'
-        }`}
-      >
-        <input
-          type="text"
-          id={props.inputId}
-          placeholder="dd/mm"
-          value={props.dateStr}
-          maxLength={5}
-          inputMode="numeric"
-          onChange={(e) => {
-            props.onDateChange(e.target.value);
-          }}
-          className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
-        />
-        <input
-          ref={datePickerRef}
-          type="date"
-          value={props.datePickerValue}
-          aria-label="Chọn ngày"
-          onChange={(e) => {
-            props.onDatePicked(e.target.value);
-          }}
-          className="sr-only"
-        />
-        <button
-          type="button"
-          aria-label="Mở lịch chọn ngày"
-          onClick={() => {
-            if (datePickerRef.current?.showPicker) {
-              datePickerRef.current.showPicker();
-            } else {
-              datePickerRef.current?.click();
-            }
-          }}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#7D828A] transition-colors hover:bg-[#FCF9F2] hover:text-[#EF6B5B]"
-        >
-          <CalendarIcon size={16} strokeWidth={2} />
-        </button>
-      </div>
-      {props.dateError && <ErrorText message={props.dateError} />}
-    </>
-  );
-};
+}) => (
+  <>
+    <span className="text-[13px] font-semibold text-[#23272D]">
+      Ngày <span className="text-[#C83E3B]">*</span>
+    </span>
+    <div
+      className={`flex h-[44px] items-center gap-2 rounded-[12px] border-[1.5px] bg-white px-3 focus-within:border-[#EF6B5B] ${
+        props.dateError ? 'border-[#EF6B5B]' : 'border-[#ECE6DA]'
+      }`}
+    >
+      <input
+        type="text"
+        id={props.inputId}
+        placeholder="dd/mm"
+        value={props.dateStr}
+        maxLength={5}
+        inputMode="numeric"
+        onChange={(e) => {
+          props.onDateChange(e.target.value);
+        }}
+        className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
+      />
+      <DatePicker
+        trigger="icon"
+        ariaLabel="Mở lịch chọn ngày"
+        value={props.datePickerValue}
+        onChange={props.onDatePicked}
+      />
+    </div>
+    {props.dateError && <ErrorText message={props.dateError} />}
+  </>
+);
 
 const YearField = (props: {
   inputId: string;
