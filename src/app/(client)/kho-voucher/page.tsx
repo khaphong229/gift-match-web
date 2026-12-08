@@ -1,10 +1,11 @@
 import { redirect } from 'next/navigation';
 
 /**
- * Redirects legacy `/kho-voucher` requests to the Personal Voucher Vault modal on `/vi-xu`,
+ * Redirects legacy `/kho-voucher` requests to `/doi-voucher?tab=vault`,
  * preserving an optional `source` query filter when present.
  *
  * @param props - Route props with async URL search parameters.
+ * @returns Never returns; triggers a Next.js redirect.
  */
 export default async function VoucherVaultRedirectPage(props: {
   searchParams: Promise<{ source?: string | string[] }>;
@@ -14,8 +15,8 @@ export default async function VoucherVaultRedirectPage(props: {
   const trimmedSource = rawSource?.trim();
 
   if (trimmedSource) {
-    redirect(`/vi-xu?modal=voucher-vault&source=${encodeURIComponent(trimmedSource)}`);
+    redirect(`/doi-voucher?tab=vault&source=${encodeURIComponent(trimmedSource)}`);
   }
 
-  redirect('/vi-xu?modal=voucher-vault');
+  redirect('/doi-voucher?tab=vault');
 }

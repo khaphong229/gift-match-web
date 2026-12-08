@@ -44,6 +44,7 @@ export const TextField = (props: {
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }) => {
+  const isRounded = props.shape === 'rounded';
   const message = props.error ?? props.helperText;
   const messageId = `${props.id}-message`;
   const isRect = props.variant === 'rect';
@@ -94,7 +95,7 @@ export const TextField = (props: {
           aria-describedby={message ? messageId : undefined}
           onChange={props.onChange}
           onBlur={props.onBlur}
-          className={`h-full min-w-0 flex-1 bg-transparent text-[15px] text-gm-ink outline-none placeholder:text-gm-ink-muted disabled:cursor-not-allowed disabled:text-gm-disabled-ink ${props.inputClassName ?? ''}`}
+          className={`h-full min-w-0 flex-1 bg-transparent text-gm-ink outline-none placeholder:text-gm-ink-muted disabled:cursor-not-allowed disabled:text-gm-disabled-ink ${inputTextSizeClass} ${props.inputClassName ?? ''}`}
         />
         {props.rightSlot && (
           <div className="inline-flex shrink-0 items-center">{props.rightSlot}</div>

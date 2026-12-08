@@ -49,9 +49,10 @@ describe('recipientOptions', () => {
     expect(toTagSlug('!!!')).toBe('');
   });
 
-  it('humanizes interest slugs missing from the preset list', () => {
+  it('humanizes interest slugs missing from the preset and catalog lists', () => {
     expect(getInterestLabel('gom-su')).toBe('Gốm sứ');
-    expect(getInterestLabel('tra-thao-moc')).toBe('Tra thao moc');
+    expect(getInterestLabel('tra-thao-moc')).toBe('Trà thảo mộc');
+    expect(getInterestLabel('banh-ngot-thu-cong')).toBe('Banh ngot thu cong');
   });
 
   it('takes the first letter of the name as initial', () => {
@@ -70,14 +71,33 @@ describe('recipientOptions', () => {
     });
 
     it('matches lovers by relationship code', () => {
-      const lover = {
+      const lover: Recipient = {
         ...baseRecipient,
-        relationship: 'other' as const,
-        relationshipCode: 'lover' as const,
+        relationship: 'other',
+        relationshipCode: 'lover',
       };
 
       expect(matchesRecipientFilter(lover, 'lover')).toBeTruthy();
       expect(matchesRecipientFilter(baseRecipient, 'lover')).toBeFalsy();
+    });
+
+    it('matches teacher and custom other recipients under the other filter without lovers', () => {
+      const teacher: Recipient = { ...baseRecipient, relationship: 'teacher' };
+      const customOther: Recipient = {
+        ...baseRecipient,
+        relationship: 'other',
+        customRelationship: 'Hàng xóm',
+      };
+      const lover: Recipient = {
+        ...baseRecipient,
+        relationship: 'other',
+        relationshipCode: 'lover',
+      };
+
+      expect(matchesRecipientFilter(teacher, 'other')).toBeTruthy();
+      expect(matchesRecipientFilter(customOther, 'other')).toBeTruthy();
+      expect(matchesRecipientFilter(lover, 'other')).toBeFalsy();
+      expect(matchesRecipientFilter(baseRecipient, 'other')).toBeFalsy();
     });
   });
 });

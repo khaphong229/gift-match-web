@@ -3,6 +3,7 @@
  */
 
 import type { Metadata } from 'next';
+import { UserHeader, UserPageContainer } from '@/components/user';
 import { PublicWishlistView } from '@/features/wishlist/components/PublicWishlistView';
 
 /**
@@ -22,15 +23,18 @@ export function generateMetadata(): Metadata {
  * Trang wishlist công khai nhận token từ URL.
  *
  * @param props - Tham số tuyến đường chứa token chia sẻ.
- * @returns Trang wishlist công khai.
+ * @returns Trang wishlist công khai kèm thanh thương hiệu GiftMatch.
  */
 export default async function PublicWishlistPage(props: { params: Promise<{ token: string }> }) {
   const { token } = await props.params;
   return (
-    <main className="min-h-screen bg-[#FCF9F2]">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-        <PublicWishlistView token={token} />
-      </div>
-    </main>
+    <div className="flex min-h-screen flex-col bg-gm-canvas font-sans text-gm-ink antialiased">
+      <UserHeader />
+      <main className="flex-1 pb-12">
+        <UserPageContainer>
+          <PublicWishlistView token={token} />
+        </UserPageContainer>
+      </main>
+    </div>
   );
 }

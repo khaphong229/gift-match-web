@@ -191,4 +191,60 @@ describe('matchingApi service', () => {
     expect(result.isGiftRelated).toBeTruthy();
     expect(result.source).toBe('rule_based_fallback');
   });
+
+  it('should map custom romantic anniversary occasion to ky-niem occasionSlug in session payload', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValue({
+      data: {
+        id: 'session-anniv-1',
+        userId: 1,
+        recipientId: 1,
+        relationship: 'LOVER',
+        occasionSlug: 'ky-niem',
+        budgetMin: 200_000,
+        budgetMax: 600_000,
+        status: 'COMPLETED',
+        recommendations: [],
+        createdAt: '2026-12-08T12:00:00Z',
+      },
+    });
+
+    await matchingApi.getRecommendations({
+      recipientName: 'Kỳ',
+      relationship: 'lover',
+      occasion: 'Kỷ niệm ngày 2 đứa quen nhau',
+      understandingLevel: 'moderate',
+      interests: [],
+      meanings: ['Yêu thương & Gắn kết'],
+      budgetMin: 200_000,
+      budgetMax: 600_000,
+    });
+
+    expect(postSpy).toHaveBeenCalledWith(
+      '/matching/sessions',
+      expect.objectContaining({
+        relationship: 'LOVER',
+        occasionSlug: 'ky-niem',
+      }),
+    );
+
+    await matchingApi.getRecommendations({
+      recipientName: 'Minh',
+      relationship: 'friend',
+      occasion: 'Mừng bạn bảo vệ khóa luận',
+      occasionSlug: 'tot-nghiep',
+      understandingLevel: 'moderate',
+      interests: [],
+      meanings: [],
+      budgetMin: 200_000,
+      budgetMax: 600_000,
+    });
+
+    expect(postSpy).toHaveBeenLastCalledWith(
+      '/matching/sessions',
+      expect.objectContaining({
+        relationship: 'FRIEND',
+        occasionSlug: 'tot-nghiep',
+      }),
+    );
+  });
 });

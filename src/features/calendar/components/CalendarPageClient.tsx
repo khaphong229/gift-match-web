@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { PlusIcon } from '@/components/icons';
-import { toast } from '@/components/ui';
+import { Button, InlineAlert, toast } from '@/components/ui';
+import { UserPageHeader } from '@/components/user';
 import { fetchRecipients } from '@/features/recipient/slices/recipientSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
@@ -19,6 +20,12 @@ const showSuccess = (message: string) => {
   toast.success('Thành công', { message });
 };
 
+/**
+ * Trang Lịch nhắc dịp đặc biệt (`/lich`, Figma `11:2411`) kết hợp bảng lịch tháng Âm/Dương
+ * và cột Sự kiện tháng kèm nút nối thẳng sang luồng gợi ý quà GiGi.
+ *
+ * @returns Giao diện 2 cột cân đối không cuộn lồng nhau.
+ */
 export const CalendarPageClient = () => {
   const dispatch = useAppDispatch();
   const calendarError = useAppSelector((state) => state.calendar.errorMessage);
@@ -27,6 +34,8 @@ export const CalendarPageClient = () => {
   const user = useAppSelector((state) => state.auth.user);
   const currentUserId = user?.id ? Number(user.id) : 5;
   const errors = [calendarError, recipientError].filter((error): error is string => Boolean(error));
+
+  const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null);
 
   useEffect(() => {
     void dispatch(fetchEvents({ userId: currentUserId }));
@@ -49,54 +58,47 @@ export const CalendarPageClient = () => {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-100px)] w-full max-w-[1600px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100dvh-100px)] lg:min-h-0 lg:px-[30px]">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em] text-[#23272D] sm:text-[28px]">
-            Lịch nhắc ngày đặc biệt
-          </h1>
-          <p className="mt-0.5 text-xs font-medium text-[#7D828A] sm:text-sm">
-            Theo dõi sinh nhật, ngày kỷ niệm và dịp đặc biệt.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          className="inline-flex h-[42px] items-center justify-center gap-2 rounded-full border border-[#ECE6DA] bg-[#EF6B5B] px-5 text-[14px] font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all hover:bg-[#D95D4C]"
-        >
-          <PlusIcon size={16} strokeWidth={2.4} />
-          <span>Thêm ngày quan trọng</span>
-        </button>
-      </div>
+    <div className="flex w-full flex-col gap-6">
+      {/* Header 1 hàng gọn theo Figma 11:2449 */}
+      <UserPageHeader
+        title="Lịch nhắc dịp đặc biệt"
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<PlusIcon size={16} strokeWidth={2.4} />}
+            onClick={handleOpenCreate}
+          >
+            Thêm dịp mới
+          </Button>
+        }
+      />
 
       {errors.length > 0 && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D95D4C] bg-[#FDE8E1] px-4 py-2.5 text-sm font-semibold text-[#D95D4C]"
-        >
-          <span>{errors.join(' · ')}</span>
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="shrink-0 underline underline-offset-2"
-          >
-            Thử tải lại
-          </button>
-        </div>
+        <InlineAlert
+          variant="error"
+          message={errors.join(' · ')}
+          actionLabel="Thử tải lại"
+          onActionClick={handleRetry}
+        />
       )}
 
-      {/* Main Content Area */}
-      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_360px]">
-        {/* Left Column: Month Calendar View */}
-        <CalendarView />
+      {/* Bố cục 2 cột cân đối không cuộn lồng nhau (Figma 11:2453) */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <CalendarView selectedItemKey={selectedItemKey} onSelectItem={setSelectedItemKey} />
+        </div>
 
-        {/* Right Column: Upcoming Events List */}
-        <UpcomingEventsSidebar onSuccess={showSuccess} />
+        <div className="lg:col-span-5">
+          <UpcomingEventsSidebar
+            selectedItemKey={selectedItemKey}
+            onSelectItem={setSelectedItemKey}
+            onSuccess={showSuccess}
+          />
+        </div>
       </div>
 
-      {/* Event Create / Edit Modal */}
+      {/* Modal tạo / chỉnh sửa sự kiện SVC-4 */}
       <EventFormModal onSuccess={showSuccess} />
     </div>
   );

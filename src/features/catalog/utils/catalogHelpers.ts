@@ -91,6 +91,9 @@ export const formatMerchantDisplayName = (merchantSource?: string | null): strin
   if (normalized === 'LAZADA') {
     return 'Lazada Mall';
   }
+  if (normalized === 'TIKI') {
+    return 'Tiki Trading';
+  }
   return normalized || 'Đối tác';
 };
 
@@ -239,6 +242,6 @@ export const resolveCatalogErrorMessage = (
 export const buildSampleImportCsv = (batchSuffix: string): string =>
   [
     'sku,name,price,originalPrice,thumbnailUrl,affiliateUrl,merchantSource,customMeaningText,tagSlugs,meaningSlugs',
-    `GM-CSV-${batchSuffix}-A,Hộp Quà Trà Sen Hồ Tây Thượng Hạng,290000,360000,https://images.unsplash.com/photo-1544787219-7f47ccb76574,https://shopee.vn/giftmatch-tra-sen-${batchSuffix.toLowerCase()},SHOPEE,Chúc người thân luôn bình an và thư thái bên chén trà thơm,tra-thao-moc|mother,suc-khoe|biet-on`,
-    `GM-CSV-${batchSuffix}-B,Nến Thơm Tinh Dầu Oải Hương Hũ Gốm Thủ Công,215000,260000,https://images.unsplash.com/photo-1602607688652-41a647a91cc0,https://shop.tiktok.com/giftmatch-nen-thom-${batchSuffix.toLowerCase()},TIKTOK,Ánh nến ấm áp mang lại giấc ngủ ngon và bình yên mỗi tối,nen-thom|partner,yeu-thuong|binh-an`,
+    `GM-CSV-${batchSuffix}-A,Set dầu gió ông già Sianpure Thái Lan làm quà tặng,99000,120000,https://cf.shopee.vn/file/vn-11134207-7ra0g-m9phquc8xli2a7,https://shopee.vn/product/13560045/41900708696,SHOPEE,Món quà thay lời quan tâm chân thành chúc người thân dồi dào sức khỏe,cham-soc-suc-khoe|me,suc-khoe|biet-on`,
+    `GM-CSV-${batchSuffix}-B,Mô hình Godzilla 2024 có đèn LED điều khiển làm quà tặng,1999000,2190000,https://cf.shopee.vn/file/vn-11134207-7r98o-lwbfpkkr80yj85,https://shopee.vn/product/89965307/29002244380,SHOPEE,Món quà vui nhộn mang theo tiếng cười và khơi dậy trí tưởng tượng,tre-em|sinh-nhat,chuc-mung|yeu-thuong`,
   ].join('\n');

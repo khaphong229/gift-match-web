@@ -5,7 +5,12 @@ import { ArrowLeftIcon, ArrowRightIcon, SparkleIcon } from '@/components/icons';
 import { Button, ProductCard, toast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { matchingApi } from '../services/matchingApi';
-import { setActiveStep, setSelectedProduct, toggleWishlistProduct } from '../slices/matchingSlice';
+import {
+  setActiveStep,
+  setSelectedProduct,
+  setWizardStep,
+  toggleWishlistProduct,
+} from '../slices/matchingSlice';
 import type { GiftProduct, MatchingFilter } from '../types';
 import { MatchingProductDetailModal } from './MatchingProductDetailModal';
 
@@ -23,6 +28,32 @@ const RELATIONSHIP_LABEL_MAP: Record<string, string> = {
   other: 'Khác',
 };
 
+const resolveStratifiedTrio = (
+  firstProduct: GiftProduct,
+  orderedProducts: GiftProduct[],
+  sortBy: MatchingFilter['sortBy'],
+): { left: GiftProduct; center: GiftProduct; right: GiftProduct } => {
+  const [, secondProduct, thirdProduct] = orderedProducts;
+  if (sortBy === 'match') {
+    const taggedUnique = orderedProducts.find((p) => p.psychologicalRole === 'unique');
+    const taggedSafe = orderedProducts.find((p) => p.psychologicalRole === 'safe');
+    const taggedPremium = orderedProducts.find((p) => p.psychologicalRole === 'premium');
+    if (taggedUnique && taggedSafe && taggedPremium) {
+      return { left: taggedSafe, center: taggedUnique, right: taggedPremium };
+    }
+    if (secondProduct && thirdProduct) {
+      return secondProduct.price <= thirdProduct.price
+        ? { left: secondProduct, center: firstProduct, right: thirdProduct }
+        : { left: thirdProduct, center: firstProduct, right: secondProduct };
+    }
+  }
+  return {
+    left: firstProduct,
+    center: secondProduct ?? firstProduct,
+    right: thirdProduct ?? secondProduct ?? firstProduct,
+  };
+};
+
 const buildPsychologicalChoices = (
   orderedProducts: GiftProduct[],
   sortBy: MatchingFilter['sortBy'],
@@ -33,31 +64,39 @@ const buildPsychologicalChoices = (
     return [];
   }
   const isDefaultMatchSort = sortBy === 'match';
-  const leftProduct = isDefaultMatchSort ? (orderedProducts[1] ?? firstProduct) : firstProduct;
-  const centerProduct = isDefaultMatchSort ? firstProduct : (orderedProducts[1] ?? firstProduct);
-  const rightProduct = orderedProducts[2] ?? orderedProducts[1] ?? firstProduct;
+  const {
+    left: leftProduct,
+    center: centerProduct,
+    right: rightProduct,
+  } = resolveStratifiedTrio(firstProduct, orderedProducts, sortBy);
   const isFormalRecipient = /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay);
 
   return [
     {
       role: 'safe' as const,
-      psychologyReason: isFormalRecipient
-        ? `Thiết kế thanh lịch, dễ sử dụng và giữ sự chỉn chu để ${recipientDisplay} luôn thấy thoải mái khi đón nhận.`
-        : `Thiết thực, dễ dùng trong đời sống hằng ngày và vừa vặn ngân sách để ${recipientDisplay} dùng được ngay.`,
+      psychologyReason:
+        leftProduct.aiReason ??
+        (isFormalRecipient
+          ? `Thiết kế thanh lịch, dễ sử dụng và giữ sự chỉn chu để ${recipientDisplay} luôn thấy thoải mái khi đón nhận.`
+          : `Thiết thực, dễ dùng trong đời sống hằng ngày và vừa vặn ngân sách để ${recipientDisplay} dùng được ngay.`),
       product: leftProduct,
       isHero: !isDefaultMatchSort,
     },
     {
       role: 'unique' as const,
-      psychologyReason: isFormalRecipient
-        ? `Món quà mang nét riêng, trang trọng và sâu sắc — đủ tinh tế để lưu lại kỷ niệm đáng nhớ với ${recipientDisplay}.`
-        : `Món quà giàu dấu ấn cá nhân và tạo cảm giác bất ngờ nhẹ nhàng để ${recipientDisplay} nhớ mãi khoảnh khắc mở quà.`,
+      psychologyReason:
+        centerProduct.aiReason ??
+        (isFormalRecipient
+          ? `Món quà mang nét riêng, trang trọng và sâu sắc — đủ tinh tế để lưu lại kỷ niệm đáng nhớ với ${recipientDisplay}.`
+          : `Món quà giàu dấu ấn cá nhân và tạo cảm giác bất ngờ nhẹ nhàng để ${recipientDisplay} nhớ mãi khoảnh khắc mở quà.`),
       product: centerProduct,
       isHero: isDefaultMatchSort,
     },
     {
       role: 'premium' as const,
-      psychologyReason: `Hoàn thiện sắc sảo và chỉn chu hơn về hình thức lẫn chất liệu, thể hiện trọn vẹn sự trân trọng dành cho ${recipientDisplay}.`,
+      psychologyReason:
+        rightProduct.aiReason ??
+        `Hoàn thiện sắc sảo và chỉn chu hơn về hình thức lẫn chất liệu, thể hiện trọn vẹn sự trân trọng dành cho ${recipientDisplay}.`,
       product: rightProduct,
       isHero: false,
     },
@@ -109,7 +148,12 @@ export const MatchingResults = () => {
     dispatch(setSelectedProduct(product));
   };
 
+  const wizardStep = useAppSelector((state) => state.matching.wizardStep);
+
   const handleEditInfo = () => {
+    if (wizardStep === 'results') {
+      dispatch(setWizardStep('interests'));
+    }
     dispatch(setActiveStep('wizard'));
   };
 
@@ -121,7 +165,7 @@ export const MatchingResults = () => {
 
   if (orderedProducts.length === 0) {
     return (
-      <div className="mx-auto flex w-full max-w-[1240px] flex-col items-center justify-center gap-4 py-20 text-center">
+      <div className="flex w-full flex-col items-center justify-center gap-4 py-16 text-center">
         <p className="text-base font-bold text-gm-ink">
           Chưa tìm thấy món quà phù hợp với bộ lọc hiện tại.
         </p>
@@ -145,7 +189,7 @@ export const MatchingResults = () => {
     'inline-flex h-[34px] items-center rounded-full border border-gm-primary bg-gm-primary-soft px-3.5 text-xs font-bold text-gm-primary-ink';
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="flex w-full flex-col gap-5">
       {/* Top Back Button giống Figma 11:2165 */}
       <div>
         <Button

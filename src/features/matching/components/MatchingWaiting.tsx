@@ -140,17 +140,17 @@ const WaitingStepsList = (props: {
           </span>
           <div>
             <div className={`font-bold ${progress >= 70 ? 'text-gm-ink' : 'text-gm-ink-muted'}`}>
-              Chấm điểm & sắp xếp rule-based /10
+              Tầng 2 · Chấm điểm ngữ nghĩa & đa dạng danh mục
             </div>
             <div className="text-xs text-gm-ink-muted">
-              Sở thích · dịp · ngân sách · ý nghĩa · đánh giá thật
+              Sở thích · kiêng kỵ · độ tuổi · ngữ nghĩa · đánh giá thật
             </div>
           </div>
         </div>
         {progress >= 70 && <span className="text-xs font-bold text-gm-primary-ink">Xong</span>}
       </div>
 
-      {/* Bước 6: So giá 3 sàn */}
+      {/* Bước 6: Tầng 3 AI Re-ranker */}
       <div className="flex items-center justify-between py-3">
         <div className="flex items-center gap-3">
           <span
@@ -164,9 +164,9 @@ const WaitingStepsList = (props: {
           </span>
           <div>
             <div className={`font-bold ${progress >= 90 ? 'text-gm-ink' : 'text-gm-ink-muted'}`}>
-              So giá sàn & kiểm tra độ sẵn sàng
+              Tầng 3 · GiGi AI chọn Top 3 & viết lý do cá nhân hóa
             </div>
-            <div className="text-xs text-gm-ink-muted">Shopee · TikTok Shop · Lazada</div>
+            <div className="text-xs text-gm-ink-muted">An toàn · Độc đáo · Cao cấp</div>
           </div>
         </div>
         {progress >= 90 && <span className="text-xs font-bold text-gm-primary-ink">Xong</span>}
@@ -230,6 +230,7 @@ export const MatchingWaiting = () => {
   const dispatch = useAppDispatch();
   const criteria = useAppSelector((state) => state.matching.criteria);
   const astrology = useAppSelector((state) => state.matching.astrologyInsight);
+  const status = useAppSelector((state) => state.matching.status);
   const [progress, setProgress] = useState(30);
 
   useEffect(() => {
@@ -250,10 +251,10 @@ export const MatchingWaiting = () => {
 
   useEffect(() => {
     dispatch(setWaitingProgress(progress));
-    if (progress >= 100) {
+    if (progress >= 100 && status !== 'loading') {
       dispatch(setActiveStep('results'));
     }
-  }, [progress, dispatch]);
+  }, [progress, status, dispatch]);
 
   const handleFinishWaiting = () => {
     dispatch(setWaitingProgress(100));
@@ -265,7 +266,7 @@ export const MatchingWaiting = () => {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-4 sm:px-6 lg:px-8">
+    <div className="flex w-full flex-col gap-6">
       {/* Nút quay lại GiGi hỏi & Tiến trình */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Button

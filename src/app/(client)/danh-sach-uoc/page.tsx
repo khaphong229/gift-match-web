@@ -12,9 +12,7 @@ export function generateMetadata(): Metadata {
 export default function WishlistPage() {
   return (
     <UserLayout activeNav="wishlist">
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 pb-20 sm:px-6">
-        <MyWishlistView />
-      </div>
+      <MyWishlistView />
     </UserLayout>
   );
 }

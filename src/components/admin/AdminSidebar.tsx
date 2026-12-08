@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -20,6 +21,12 @@ type AdminSidebarProps = {
   isOpen?: boolean;
   onClose?: () => void;
   onLogout?: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
+  adminName?: string;
+  adminInitials?: string;
+  adminRoleLabel?: string;
+  adminAvatarUrl?: string | null;
 };
 
 type IconComponentProps = {
@@ -113,15 +120,24 @@ const resolveActiveGroupId = (groups: GroupNavItem[], pathname: string): NavGrou
  * @param props - Leaf navigation item descriptor, active state, and optional mobile close handler.
  * @returns Styled sidebar link element.
  */
-const SidebarLeafLink = (props: { item: LeafNavItem; active: boolean; onClose?: () => void }) => {
+const SidebarLeafLink = (props: {
+  item: LeafNavItem;
+  active: boolean;
+  collapsed?: boolean;
+  onClose?: () => void;
+}) => {
   const Icon = props.item.icon;
 
   return (
     <Link
       href={props.item.href}
       onClick={props.onClose}
+      title={props.collapsed ? props.item.label : undefined}
+      aria-label={props.collapsed ? props.item.label : undefined}
       aria-current={props.active ? 'page' : undefined}
-      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm leading-snug transition-colors ${
+      className={`group flex items-center rounded-xl py-2.5 text-sm leading-snug transition-colors ${
+        props.collapsed ? 'justify-center px-0' : 'gap-3 px-3'
+      } ${
         props.active
           ? 'bg-gm-surface-muted font-semibold text-gm-ink'
           : 'font-medium text-gm-ink-secondary hover:bg-[#F7F5F0] hover:text-gm-ink'
@@ -134,7 +150,7 @@ const SidebarLeafLink = (props: { item: LeafNavItem; active: boolean; onClose?: 
           props.active ? 'text-gm-primary' : 'text-gm-ink-muted group-hover:text-gm-ink'
         }`}
       />
-      <span className="min-w-0">{props.item.label}</span>
+      {!props.collapsed && <span className="min-w-0">{props.item.label}</span>}
     </Link>
   );
 };
@@ -150,10 +166,34 @@ const SidebarExpandableGroup = (props: {
   pathname: string;
   expanded: boolean;
   hasActiveChild: boolean;
+  collapsed?: boolean;
   onToggle: () => void;
+  onExpandFromCollapsed?: () => void;
   onClose?: () => void;
 }) => {
   const Icon = props.group.icon;
+
+  if (props.collapsed) {
+    return (
+      <button
+        type="button"
+        title={props.group.label}
+        aria-label={props.group.label}
+        onClick={props.onExpandFromCollapsed}
+        className={`group flex w-full cursor-pointer items-center justify-center rounded-xl py-2.5 transition-colors hover:bg-[#F7F5F0] ${
+          props.hasActiveChild ? 'bg-gm-surface-muted text-gm-ink' : 'text-gm-ink-secondary'
+        }`}
+      >
+        <Icon
+          size={19}
+          strokeWidth={props.hasActiveChild ? 2.3 : 2}
+          className={`shrink-0 transition-colors ${
+            props.hasActiveChild ? 'text-gm-primary' : 'text-gm-ink-muted group-hover:text-gm-ink'
+          }`}
+        />
+      </button>
+    );
+  }
 
   return (
     <div>
@@ -225,6 +265,129 @@ const SidebarExpandableGroup = (props: {
   );
 };
 
+const SidebarBrandHeader = (props: { collapsed: boolean; onClose?: () => void }) => {
+  if (props.collapsed) {
+    return (
+      <div className="flex items-center justify-center border-b border-gm-outline pb-4">
+        <Link href="/admin" title="GiftMatch Admin" aria-label="GiftMatch Admin">
+          <GigiMark size={36} />
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center justify-between border-b border-gm-outline pb-5">
+      <Link href="/admin" className="flex items-center gap-3">
+        <GigiMark size={38} />
+        <div className="flex flex-col">
+          <span className="text-lg font-black tracking-tight text-gm-ink">GiftMatch</span>
+          <span className="text-[10px] font-extrabold tracking-widest text-gm-primary uppercase">
+            Admin Portal
+          </span>
+        </div>
+      </Link>
+
+      {props.onClose && (
+        <button
+          type="button"
+          onClick={props.onClose}
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-canvas hover:text-gm-ink lg:hidden"
+          aria-label="Đóng thanh điều hướng"
+        >
+          <CloseIcon size={18} />
+        </button>
+      )}
+    </div>
+  );
+};
+
+const SidebarProfileFooter = (props: {
+  collapsed: boolean;
+  adminName: string;
+  adminInitials: string;
+  adminRoleLabel: string;
+  avatarUrl: string | null;
+  onAvatarError: (url: string) => void;
+  onLogout?: () => void;
+}) => {
+  const avatarNode = (
+    <div
+      title={props.collapsed ? `${props.adminName} · ${props.adminRoleLabel}` : undefined}
+      className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gm-primary bg-gm-primary-soft text-xs leading-[18px] font-bold text-gm-primary-ink"
+    >
+      {props.avatarUrl ? (
+        <Image
+          src={props.avatarUrl}
+          alt={props.adminName}
+          width={32}
+          height={32}
+          referrerPolicy="no-referrer"
+          onError={() => {
+            if (props.avatarUrl) {
+              props.onAvatarError(props.avatarUrl);
+            }
+          }}
+          className="size-full object-cover"
+        />
+      ) : (
+        <span>{props.adminInitials}</span>
+      )}
+    </div>
+  );
+
+  if (props.collapsed) {
+    return (
+      <div className="shrink-0 pt-3">
+        <div className="mb-3 h-px w-full bg-gm-outline" />
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-gm-outline bg-gm-canvas p-2">
+          {avatarNode}
+          {props.onLogout && (
+            <button
+              type="button"
+              onClick={props.onLogout}
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted transition-colors hover:bg-gm-error-soft hover:text-gm-error"
+            >
+              <AppIcon name="logout" size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="shrink-0 pt-3">
+      <div className="mb-3 h-px w-full bg-gm-outline" />
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-gm-outline bg-gm-canvas p-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {avatarNode}
+          <div className="min-w-0 leading-[18px]">
+            <p className="truncate text-xs font-bold text-gm-ink">{props.adminName}</p>
+            <p className="truncate text-xs font-semibold text-gm-ink-muted">
+              {props.adminRoleLabel}
+            </p>
+          </div>
+        </div>
+
+        {props.onLogout && (
+          <button
+            type="button"
+            onClick={props.onLogout}
+            title="Đăng xuất"
+            aria-label="Đăng xuất"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted transition-colors hover:bg-gm-error-soft hover:text-gm-error"
+          >
+            <AppIcon name="logout" size={16} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
 /**
  * Shared sidebar navigation component for Admin portal.
  *
@@ -233,6 +396,13 @@ const SidebarExpandableGroup = (props: {
  */
 export const AdminSidebar = (props: AdminSidebarProps) => {
   const pathname = usePathname();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+
+  const adminName = props.adminName ?? 'Admin Master';
+  const adminInitials = (props.adminInitials ?? 'AD').toUpperCase().slice(0, 3);
+  const adminRoleLabel = props.adminRoleLabel ?? 'Quản trị viên';
+  const avatarUrl =
+    props.adminAvatarUrl && props.adminAvatarUrl !== failedAvatarUrl ? props.adminAvatarUrl : null;
 
   const catalogGroup: GroupNavItem = {
     kind: 'group',
@@ -379,47 +549,42 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
     });
   };
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-5 text-[#23272D]">
+  const handleExpandGroupFromCollapsed = (groupId: NavGroupId) => {
+    setManualOpen({
+      basePath: pathname,
+      catalog: groupId === 'catalog',
+      payments: groupId === 'payments',
+      campaigns: groupId === 'campaigns',
+    });
+    props.onToggleCollapse?.();
+  };
+
+  const renderSidebarContent = (collapsed: boolean) => (
+    <div
+      className={`flex h-full flex-col justify-between text-gm-ink ${
+        collapsed ? 'px-3 py-5' : 'p-5'
+      }`}
+    >
       <div
-        className="min-h-0 flex-1 overflow-y-auto pr-1"
+        className={`min-h-0 flex-1 overflow-y-auto ${collapsed ? '' : 'pr-1'}`}
         style={{
           scrollbarWidth: 'thin',
           scrollbarColor: '#ECE6DA transparent',
         }}
       >
-        {/* Brand Header */}
-        <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-5">
-          <Link href="/admin" className="flex items-center gap-3">
-            <GigiMark size={38} />
-            <div className="flex flex-col">
-              <span className="text-lg font-black tracking-tight text-[#23272D]">GiftMatch</span>
-              <span className="text-[10px] font-extrabold tracking-widest text-[#EF6B5B] uppercase">
-                Admin Portal
-              </span>
-            </div>
-          </Link>
+        <SidebarBrandHeader collapsed={collapsed} onClose={props.onClose} />
 
-          {/* Close button for mobile */}
-          {props.onClose && (
-            <button
-              type="button"
-              onClick={props.onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D] lg:hidden"
-              aria-label="Đóng thanh điều hướng"
-            >
-              <CloseIcon size={18} />
-            </button>
-          )}
-        </div>
-
-        {/* Section Label */}
-        <div className="mt-5 px-3 text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-          Quản lý chính
-        </div>
+        {!collapsed && (
+          <div className="mt-5 px-3 text-[11px] font-bold tracking-wider text-gm-ink-muted uppercase">
+            Quản lý chính
+          </div>
+        )}
 
         {/* Synchronized Navigation items */}
-        <nav aria-label="Admin Navigation" className="mt-2.5 flex flex-col gap-0.5 pb-3">
+        <nav
+          aria-label="Admin Navigation"
+          className={`flex flex-col gap-0.5 pb-3 ${collapsed ? 'mt-3' : 'mt-2.5'}`}
+        >
           {navEntries.map((entry) => {
             if (entry.kind === 'group') {
               return (
@@ -429,8 +594,12 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
                   pathname={pathname}
                   expanded={isGroupExpanded(entry.groupId)}
                   hasActiveChild={activeGroupId === entry.groupId}
+                  collapsed={collapsed}
                   onToggle={() => {
                     handleToggleGroup(entry.groupId);
+                  }}
+                  onExpandFromCollapsed={() => {
+                    handleExpandGroupFromCollapsed(entry.groupId);
                   }}
                   onClose={props.onClose}
                 />
@@ -442,20 +611,63 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
                 key={entry.href}
                 item={entry}
                 active={isNavHrefActive(pathname, entry.href)}
+                collapsed={collapsed}
                 onClose={props.onClose}
               />
             );
           })}
         </nav>
       </div>
+
+      <SidebarProfileFooter
+        collapsed={collapsed}
+        adminName={adminName}
+        adminInitials={adminInitials}
+        adminRoleLabel={adminRoleLabel}
+        avatarUrl={avatarUrl}
+        onAvatarError={setFailedAvatarUrl}
+        onLogout={props.onLogout}
+      />
     </div>
   );
 
   return (
     <>
-      {/* Desktop Sidebar (Fixed width) */}
-      <aside className="hidden w-68 shrink-0 border-r border-[#ECE6DA] bg-white lg:block">
-        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+      {/* Desktop Sidebar (Icon-rail collapsible width) */}
+      <aside
+        className={`hidden shrink-0 border-r border-gm-outline bg-gm-surface transition-[width] duration-200 ease-out motion-reduce:transition-none lg:block ${
+          props.isCollapsed ? 'w-20' : 'w-68'
+        }`}
+      >
+        <div className="sticky top-0 h-screen">
+          {renderSidebarContent(Boolean(props.isCollapsed))}
+          {props.onToggleCollapse && (
+            <button
+              type="button"
+              onClick={props.onToggleCollapse}
+              aria-label={
+                props.isCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'
+              }
+              title={props.isCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+              className="absolute top-1/2 -right-3.5 z-30 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-gm-outline bg-gm-surface text-gm-ink-muted shadow-gm-card-sm transition-colors hover:border-gm-primary hover:bg-gm-primary-soft hover:text-gm-primary-ink"
+            >
+              <AppIcon name={props.isCollapsed ? 'chevron-right' : 'chevron-left'} size={15} />
+            </button>
+          )}
+          {props.onToggleCollapse && (
+            <button
+              type="button"
+              onClick={props.onToggleCollapse}
+              aria-label={
+                props.isCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'
+              }
+              title={props.isCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+              className="absolute top-1/2 -right-3.5 z-30 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-gm-outline bg-gm-surface text-gm-ink-muted shadow-gm-card-sm transition-colors hover:border-gm-primary hover:bg-gm-primary-soft hover:text-gm-primary-ink"
+            >
+              <AppIcon name={props.isCollapsed ? 'chevron-right' : 'chevron-left'} size={15} />
+            </button>
+          )}
+        </div>
       </aside>
 
       {/* Mobile Drawer Backdrop */}
@@ -470,11 +682,11 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
 
       {/* Mobile Drawer Panel */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 transform border-r border-[#ECE6DA] bg-white shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 transform border-r border-gm-outline bg-gm-surface shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
           props.isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {sidebarContent}
+        {renderSidebarContent(false)}
       </aside>
     </>
   );

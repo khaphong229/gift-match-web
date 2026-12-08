@@ -1,7 +1,7 @@
 'use client';
 
 import type { SelectOption } from '@/components/ui';
-import { Button, Chip, EmptyState, InlineAlert, Modal, Select } from '@/components/ui';
+import { Chip, EmptyState, InlineAlert, Modal, Pagination, Select } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   WalletLedgerFiltersState,
@@ -328,39 +328,20 @@ export const WalletLedgerModal = (props: {
     isCredit: item.type === 'CREDIT',
   }));
 
-  const canGoPrev = props.page > 1 && !props.isLoading;
-  const canGoNext = (props.hasNextPage || props.page < props.totalPages) && !props.isLoading;
-
   const modalFooter = (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-xs font-semibold text-gm-ink-muted tabular-nums">
-        {`Trang ${props.page}/${props.totalPages} · Tổng ${props.total} giao dịch`}
-      </span>
-
-      <div className="flex items-center gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!canGoPrev}
-          onClick={() => {
-            props.onUpdateFilters({ page: Math.max(1, props.page - 1) });
-          }}
-        >
-          Trang trước
-        </Button>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!canGoNext}
-          onClick={() => {
-            props.onUpdateFilters({ page: props.page + 1 });
-          }}
-        >
-          Trang sau
-        </Button>
-      </div>
-    </div>
+    <Pagination
+      variant="inline"
+      page={props.page}
+      total={props.total}
+      totalPages={Math.max(1, props.totalPages)}
+      pageSize={props.filters.pageSize}
+      itemCount={rows.length}
+      hasNext={props.hasNextPage || props.page < props.totalPages}
+      isLoading={props.isLoading}
+      onPageChange={(nextPage) => {
+        props.onUpdateFilters({ page: nextPage });
+      }}
+    />
   );
 
   return (

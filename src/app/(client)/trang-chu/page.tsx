@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 export default function TrangChuPage() {
   return (
     <UserLayout>
-      <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-8 px-4 pt-7 pb-12 sm:px-6">
+      <div className="flex w-full flex-col gap-7 lg:gap-8">
         <HomeHeroBanner />
 
         <HomeDailyQuests />

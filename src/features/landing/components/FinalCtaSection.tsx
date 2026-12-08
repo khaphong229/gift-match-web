@@ -1,50 +1,54 @@
-import Image from 'next/image';
+/**
+ * Section 6 — Final CTA Banner trên Landing Page (Figma 121:3283).
+ */
+
 import Link from 'next/link';
-import { ArrowRightIcon } from '@/components/icons';
+import { ArrowRightIcon, GigiMascot } from '@/components/icons';
+import { ScrollReveal } from './ScrollReveal';
 
-// Final Call To Action banner.
-// Replicates Main-xepf.html's emerald finale with GiGi happy mascot and quick signup triggers.
+/**
+ * Hiển thị khối kêu gọi hành động cuối Landing Page với mascot GiGi và 2 nút CTA.
+ *
+ * @param props - Class tuỳ chỉnh bổ sung cho section.
+ * @returns Banner Final CTA nền hồng ấm chuẩn Figma.
+ */
 export const FinalCtaSection = (props: { className?: string }) => (
-  <div className={`relative bg-[#FCF9F2] text-[#23272D] ${props.className ?? ''}`}>
-    <section className="mx-auto max-w-[1440px] px-6 py-14 sm:px-12 lg:px-20 lg:py-20">
-      <div className="flex flex-col items-center justify-between gap-10 rounded-[32px] border border-[#ECE6DA] bg-white p-8 shadow-[0_14px_34px_rgba(35,39,45,0.06)] sm:p-12 lg:flex-row lg:gap-14 lg:p-14">
-        {/* Left: Headline & Actions */}
-        <div className="flex flex-1 flex-col gap-5 text-center lg:text-left">
-          <h2 className="text-3xl font-extrabold tracking-tight text-[#23272D] sm:text-5xl sm:leading-tight lg:text-[54px] lg:leading-[60px]">
-            Để GiGi lo phần khó, bạn lo phần trao tay.
-          </h2>
-          <p className="text-base font-medium text-[#7D828A] sm:text-lg">
-            Miễn phí · Đăng nhập một chạm bằng Google hoặc Zalo.
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2 lg:justify-start">
-            <Link
-              href="/dang-ky"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-8 text-base font-bold text-white no-underline shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-colors hover:bg-[#D95D4C]"
-            >
-              <span>Bắt đầu miễn phí</span>
-              <ArrowRightIcon size={16} />
-            </Link>
-            <Link
-              href="#features"
-              className="inline-flex h-14 items-center justify-center rounded-full border border-[#ECE6DA] bg-[#FDE8E1] px-8 text-base font-bold text-[#D95D4C] no-underline transition-colors hover:bg-[#FAD6CB]"
-            >
-              <span>Xem tất cả tính năng</span>
-            </Link>
+  <section id="bat-dau" className={`px-6 pt-4 pb-14 sm:px-12 lg:px-16 ${props.className ?? ''}`}>
+    <ScrollReveal variant="scale">
+      <div className="mx-auto flex max-w-[1220px] flex-col items-start justify-between gap-6 rounded-[24px] border border-gm-primary/30 bg-gm-primary-soft px-7 py-8 sm:px-11 sm:py-9 lg:flex-row lg:items-center">
+        <div className="flex items-center gap-5">
+          <GigiMascot
+            variant="happy"
+            size={84}
+            alt="GiGi chào đón bạn"
+            className="h-20 w-20 shrink-0 sm:h-[84px] sm:w-[84px]"
+          />
+          <div className="flex flex-col gap-1.5">
+            <h2 className="text-xl leading-snug font-bold text-balance text-gm-ink sm:text-[22px]">
+              Sẵn sàng tìm món quà khiến người nhận mỉm cười?
+            </h2>
+            <p className="text-sm/6 text-pretty text-gm-ink-secondary">
+              Trải nghiệm miễn phí ngay trong 30 giây, mở khóa trọn bộ gợi ý quà và lịch nhắc dịp.
+            </p>
           </div>
         </div>
 
-        {/* Right: Big Happy GiGi Mascot */}
-        <div className="shrink-0 transition-transform duration-500 hover:scale-105">
-          <Image
-            src="/assets/gigi-happy.svg"
-            alt="GiGi vui vẻ"
-            width={260}
-            height={260}
-            className="h-48 w-48 sm:h-64 sm:w-64"
-          />
+        <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:shrink-0">
+          <Link
+            href="/dang-nhap"
+            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gm-primary px-7 text-sm font-bold text-white no-underline transition-colors hover:bg-gm-primary-hover lg:flex-initial"
+          >
+            <span>Thử GiGi AI ngay</span>
+            <ArrowRightIcon size={16} />
+          </Link>
+          <Link
+            href="/dang-ky"
+            className="inline-flex h-12 flex-1 items-center justify-center rounded-full border border-gm-outline bg-white px-7 text-sm font-bold text-gm-ink no-underline transition-colors hover:bg-gm-canvas lg:flex-initial"
+          >
+            Đăng ký miễn phí
+          </Link>
         </div>
       </div>
-    </section>
-  </div>
+    </ScrollReveal>
+  </section>
 );

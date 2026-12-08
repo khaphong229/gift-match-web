@@ -37,9 +37,9 @@ const WishlistHeader = (props: { itemCount?: number; onOpenShare: () => void }) 
 );
 
 /**
- * Trang wishlist của người dùng: danh sách món muốn được tặng (FR-13) và chia sẻ (FR-14).
+ * Trang Danh sách ước của người dùng (`/danh-sach-uoc`, Figma `10:3279` + Modal `148:3776`).
  *
- * @returns Nội dung trang `/danh-sach-uoc`.
+ * @returns Header 1 hàng gọn, thanh trạng thái công khai (khi bật) và lưới 4 cột thẻ quà.
  */
 export const MyWishlistView = () => {
   const {
@@ -71,24 +71,96 @@ export const MyWishlistView = () => {
     );
   }
 
-  if (loadError) {
-    return (
-      <div className="flex flex-col items-start gap-3">
-        <InlineAlert variant="error" title="Không tải được wishlist" message={loadError} />
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
+  const hasFallbackPrice = wishlist.items.some((item) => item.priceSource === 'SNAPSHOT_FALLBACK');
+  const itemCount = wishlist.items.length;
+
+  const renderBody = () => {
+    if (isLoading) {
+      return (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((index) => (
+            <div
+              key={index}
+              className="h-[400px] animate-pulse rounded-gm-card border border-gm-outline bg-white/80"
+            />
+          ))}
+        </div>
+      );
+    }
+
+    if (loadError) {
+      return (
+        <InlineAlert
+          variant="error"
+          title="Không tải được danh sách ước"
+          message={loadError}
+          actionLabel="Thử lại"
+          onActionClick={() => {
             void reload();
           }}
-        >
-          Thử lại
-        </Button>
+        />
+      );
+    }
+
+    if (itemCount === 0) {
+      return (
+        <EmptyState
+          title="Danh sách ước đang trống"
+          description="Bấm vào biểu tượng trái tim ở bất kỳ món quà nào để lưu lại và chia sẻ cho người thân nhé."
+          extraContent={
+            <Button href="/kho-qua" variant="primary" size="md">
+              Khám phá kho quà
+            </Button>
+          }
+        />
+      );
+    }
+
+    return (
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {wishlist.items.map((item, index) => {
+          const discount = resolveWishlistCardDiscount({
+            currentPrice: item.currentPrice,
+            savedPrice: item.savedPrice,
+            priceDrop: item.priceDrop,
+            catalogOriginalPrice: item.originalPrice,
+          });
+          const ratingBadge =
+            typeof item.rating === 'number' && item.rating > 0
+              ? `${item.rating.toFixed(1)} ★`
+              : undefined;
+
+          return (
+            <div
+              key={item.id}
+              className={
+                removingProductId === item.productId ? 'pointer-events-none opacity-50' : ''
+              }
+            >
+              <ProductCard
+                id={String(item.productId)}
+                href={`/kho-qua/${item.productId}`}
+                title={item.productName}
+                price={item.currentPrice}
+                originalPrice={discount.originalPrice}
+                discountPercent={discount.discountPercent}
+                badgeLabel={discount.badgeLabel}
+                imageUrl={item.thumbnailUrl ?? undefined}
+                merchantName={formatMerchantName(item.merchantSource)}
+                deliveryBadge={ratingBadge}
+                meaningQuote={item.meaningQuote ?? undefined}
+                isWishlisted
+                onToggleWishlist={() => {
+                  void removeItem(item.productId);
+                }}
+                bgIndex={index}
+              />
+            </div>
+          );
+        })}
       </div>
     );
-  }
-
-  const hasFallbackPrice = wishlist.items.some((item) => item.priceSource === 'SNAPSHOT_FALLBACK');
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -104,6 +176,9 @@ export const MyWishlistView = () => {
         share={wishlist.share}
         itemCount={wishlist.items.length}
         isUpdating={isUpdatingShare}
+        onClose={() => {
+          setIsShareModalOpen(false);
+        }}
         onEnable={enableShare}
         onDisable={disableShare}
       />

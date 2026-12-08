@@ -227,6 +227,8 @@ const UserWalletsTabPanel = (props: {
             hasNext={props.meta.hasNext}
             total={props.meta.total}
             totalPages={props.meta.totalPages}
+            pageSize={props.meta.limit}
+            itemCount={props.wallets.length}
             isLoading={props.isLoading}
             onPageChange={props.onPageChange}
           />
@@ -474,6 +476,8 @@ const WalletLedgerTabPanel = (props: {
             hasNext={props.meta.hasNext}
             total={props.meta.total}
             totalPages={props.meta.totalPages}
+            pageSize={props.meta.limit}
+            itemCount={props.ledger.length}
             isLoading={props.isLoading}
             onPageChange={props.onPageChange}
           />

@@ -35,7 +35,8 @@ export const RecipientChoiceFields = (props: {
       {RELATIONSHIP_CODE_OPTIONS.map((option) => (
         <Chip
           key={option.value}
-          selectedTone="coral"
+          tone="filter"
+          selectedTone="primary"
           isSelected={!props.isCustomRelationship && props.values.relationship === option.value}
           onClick={() => {
             props.onCustomRelationshipChange(false);
@@ -46,7 +47,8 @@ export const RecipientChoiceFields = (props: {
         </Chip>
       ))}
       <Chip
-        selectedTone="coral"
+        tone="filter"
+        selectedTone="primary"
         isSelected={props.isCustomRelationship}
         onClick={() => {
           props.onCustomRelationshipChange(true);
@@ -61,6 +63,7 @@ export const RecipientChoiceFields = (props: {
       <TextField
         id="recipient-custom-relationship"
         label="Quan hệ khác"
+        shape="rounded"
         value={props.values.relationship}
         placeholder="Ví dụ: Hàng xóm"
         onChange={(event) => {
@@ -74,7 +77,8 @@ export const RecipientChoiceFields = (props: {
         {GENDER_OPTIONS.map((option) => (
           <Chip
             key={option.value}
-            selectedTone="coral"
+            tone="filter"
+            selectedTone="primary"
             isSelected={props.values.gender === option.value}
             onClick={() => {
               props.onChange({ gender: option.value });
@@ -89,7 +93,8 @@ export const RecipientChoiceFields = (props: {
         {AGE_GROUP_OPTIONS.map((option) => (
           <Chip
             key={option.value}
-            selectedTone="coral"
+            tone="filter"
+            selectedTone="primary"
             isSelected={props.values.ageGroup === option.value}
             onClick={() => {
               props.onChange({ ageGroup: option.value });
@@ -106,7 +111,7 @@ export const RecipientChoiceFields = (props: {
       addLabel="Nhập sở thích khác"
       options={INTEREST_OPTIONS}
       selected={props.values.interestSlugs}
-      selectedTone="coral"
+      selectedTone="primary"
       max={MAX_INTERESTS}
       error={props.errors.interestSlugs}
       onChange={(slugs) => {
@@ -119,7 +124,7 @@ export const RecipientChoiceFields = (props: {
       addLabel="Nhập điều cần tránh"
       options={AVOID_OPTIONS}
       selected={props.values.avoidSlugs}
-      selectedTone="coral"
+      selectedTone="primary"
       error={props.errors.avoidSlugs}
       onChange={(slugs) => {
         props.onChange({ avoidSlugs: slugs });

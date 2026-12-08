@@ -13,7 +13,7 @@ export const LandingHeader = (props: { className?: string }) => {
 
   return (
     <header
-      className={`relative z-20 flex items-center justify-between gap-4 px-6 py-6 sm:px-12 ${
+      className={`relative z-20 flex items-center justify-between gap-4 px-6 py-3.5 sm:px-12 ${
         props.className ?? ''
       }`}
     >
@@ -32,30 +32,30 @@ export const LandingHeader = (props: { className?: string }) => {
       </Link>
 
       {/* Desktop Navigation Links */}
-      <nav aria-label="Tính năng" className="hidden items-center gap-1 md:flex">
+      <nav aria-label="Điều hướng trang giới thiệu" className="hidden items-center gap-1 md:flex">
         <a
-          href="#features"
+          href="#tinh-nang"
           className="rounded-full px-3.5 py-2 text-[15px] font-bold text-[#23272D] no-underline transition-colors hover:bg-[#F3EFE6]"
         >
           Tính năng
         </a>
         <a
-          href="#fate"
+          href="#quy-trinh"
           className="rounded-full px-3.5 py-2 text-[15px] font-bold text-[#23272D] no-underline transition-colors hover:bg-[#F3EFE6]"
         >
-          Vận mệnh
+          Quy trình
         </a>
         <a
-          href="#price-scan"
+          href="#lich-nhac"
           className="rounded-full px-3.5 py-2 text-[15px] font-bold text-[#23272D] no-underline transition-colors hover:bg-[#F3EFE6]"
         >
-          Soi giá
+          Lịch nhắc
         </a>
         <a
-          href="#business"
+          href="#bang-gia"
           className="rounded-full px-3.5 py-2 text-[15px] font-bold text-[#23272D] no-underline transition-colors hover:bg-[#F3EFE6]"
         >
-          Doanh nghiệp
+          Bảng giá
         </a>
       </nav>
 
@@ -63,7 +63,7 @@ export const LandingHeader = (props: { className?: string }) => {
       <div className="hidden items-center gap-4 sm:flex">
         {isAuthenticated ? (
           <Link
-            href="/nguoi-nhan"
+            href="/trang-chu"
             className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-4 text-sm font-bold text-white no-underline shadow-sm transition-colors hover:bg-[#D95D4C]"
           >
             <span>Vào ứng dụng ({user?.name ?? 'Nguyễn An'})</span>
@@ -119,7 +119,7 @@ export const LandingHeader = (props: { className?: string }) => {
       {mobileMenuOpen && (
         <div className="absolute top-full right-6 left-6 z-30 mt-2 flex flex-col gap-2 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-2xl md:hidden">
           <a
-            href="#features"
+            href="#tinh-nang"
             onClick={() => {
               setMobileMenuOpen(false);
             }}
@@ -128,31 +128,31 @@ export const LandingHeader = (props: { className?: string }) => {
             Tính năng
           </a>
           <a
-            href="#fate"
+            href="#quy-trinh"
             onClick={() => {
               setMobileMenuOpen(false);
             }}
             className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
           >
-            Vận mệnh
+            Quy trình
           </a>
           <a
-            href="#price-scan"
+            href="#lich-nhac"
             onClick={() => {
               setMobileMenuOpen(false);
             }}
             className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
           >
-            Soi giá
+            Lịch nhắc
           </a>
           <a
-            href="#business"
+            href="#bang-gia"
             onClick={() => {
               setMobileMenuOpen(false);
             }}
             className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
           >
-            Doanh nghiệp
+            Bảng giá
           </a>
           <div className="my-1 border-t border-[#ECE6DA]" />
           <div className="flex flex-col gap-2 pt-1">

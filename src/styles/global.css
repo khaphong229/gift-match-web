@@ -63,6 +63,7 @@
     background-color: var(--color-gm-canvas);
     color: var(--color-gm-ink);
     font-family: var(--font-sans);
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
