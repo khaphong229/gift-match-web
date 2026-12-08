@@ -9,7 +9,7 @@
  */
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BackButton,
   Button,
@@ -38,6 +38,7 @@ import {
   recipientToFormState,
 } from '../utils/recipientForm';
 import type { RecipientFormState } from '../utils/recipientForm';
+import { getCustomRelationshipOptions } from '../utils/recipientOptions';
 import { RecipientChoiceFields } from './RecipientChoiceFields';
 import { RecipientFormAside } from './RecipientFormAside';
 import { RecipientQuotaAlert } from './RecipientQuotaAlert';
@@ -97,6 +98,11 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
   const dispatch = useAppDispatch();
   const userId = useAppSelector((state) => state.auth.user?.id);
   const hasSubscription = useAppSelector((state) => state.billing.mySubscription !== null);
+  const recipientItems = useAppSelector((state) => state.recipient.items);
+  const customRelationshipOptions = useMemo(
+    () => getCustomRelationshipOptions(recipientItems),
+    [recipientItems],
+  );
   const isEditing = props.recipient !== undefined;
   const [values, setValues] = useState<RecipientFormState>(() =>
     props.recipient ? recipientToFormState(props.recipient) : EMPTY_RECIPIENT_FORM,
@@ -254,6 +260,7 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
             <RecipientChoiceFields
               values={values}
               errors={errors}
+              customRelationshipOptions={customRelationshipOptions}
               isCustomRelationship={isCustomRelationship}
               onCustomRelationshipChange={setIsCustomRelationship}
               onChange={updateValues}
