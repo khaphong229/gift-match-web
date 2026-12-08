@@ -52,6 +52,7 @@ export type MatchingCriteria = {
   recipientName: string;
   relationship: MatchingRelationship;
   occasion: string;
+  occasionSlug?: string;
   occasionDate?: string;
   understandingLevel: UnderstandingLevel;
   jobTitle?: string;
@@ -103,7 +104,7 @@ export type GiftProduct = {
   scoreBreakdown?: Record<string, number>;
   psychologicalRole?: 'safe' | 'unique' | 'premium';
   aiReason?: string;
-  rerankSource?: 'gemini' | 'deterministic_stratified';
+  rerankSource?: 'gemini' | 'groq' | 'deterministic_stratified';
 };
 
 /** Bộ lọc nâng cao kết quả gợi ý quà tặng */
@@ -183,8 +184,11 @@ export type GigiAiIntentResult = {
     budgetMax?: number;
     interestSlugs?: string[];
     interests?: string[];
+    removeInterestSlugs?: string[];
+    removeInterests?: string[];
     meaningSlugs?: string[];
     meanings?: string[];
+    contextSummary?: string;
     avoidSlugs?: string[];
     avoidNotes?: string;
     closeness?: 'formal' | 'casual' | 'close';
@@ -194,5 +198,5 @@ export type GigiAiIntentResult = {
     gender?: 'male' | 'female' | 'unknown';
     relationshipStage?: 'new_dating' | 'dating' | 'committed' | 'married' | 'unknown';
   };
-  source: 'gemini' | 'rule_based_fallback' | 'cache';
+  source: 'gemini' | 'groq' | 'rule_based_fallback' | 'cache';
 };
