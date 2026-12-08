@@ -369,6 +369,8 @@ export const AdminPaymentsReadOnlyView = () => {
             hasNext={paymentsState.meta.hasNext}
             total={paymentsState.meta.total}
             totalPages={paymentsState.meta.totalPages}
+            pageSize={paymentsState.meta.limit}
+            itemCount={paymentsState.items.length}
             isLoading={paymentsState.status === 'loading'}
             onPageChange={setPage}
           />

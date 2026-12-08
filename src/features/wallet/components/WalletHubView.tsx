@@ -6,7 +6,6 @@ import { InlineAlert, toast } from '@/components/ui';
 import { UserLayout } from '@/components/user';
 import {
   CLIENT_BILLING_CONTAINER_CLASS,
-  CLIENT_BILLING_EYEBROW_CLASS,
   CLIENT_BILLING_PAGE_TITLE_CLASS,
 } from '@/features/billing/constants/clientLayout';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
@@ -365,7 +364,6 @@ export const WalletHubView = () => {
     <UserLayout activeNav="coin" coinBalance={balances.availableCoin}>
       <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
         <div>
-          <span className={CLIENT_BILLING_EYEBROW_CLASS}>Trung tâm Gift Coin</span>
           <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Ví Gift Coin của bạn</h1>
         </div>
 

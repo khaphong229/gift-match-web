@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Card } from './Card';
 
-export type QuestRewardTone = 'neutral' | 'primary' | 'coin' | 'success' | 'navy';
+type QuestRewardTone = 'neutral' | 'primary' | 'coin' | 'success' | 'navy';
 
 const REWARD_TONE_CLASSES: Record<QuestRewardTone, string> = {
   neutral: 'bg-gm-surface-muted text-gm-ink-secondary',

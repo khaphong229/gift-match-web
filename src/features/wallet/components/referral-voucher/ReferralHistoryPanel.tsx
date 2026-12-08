@@ -8,12 +8,12 @@
 
 import {
   Badge,
-  Button,
   Chip,
   CoinBadge,
   EmptyState,
   InitialsAvatar,
   InlineAlert,
+  Pagination,
 } from '@/components/ui';
 import { formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
@@ -277,37 +277,15 @@ export const ReferralHistoryFooter = (props: {
   meta: ReferralVoucherPaginationMetaDto;
   isLoading: boolean;
   onChangePage: (nextPage: number) => void;
-}) => {
-  const safeTotalPages = Math.max(1, props.meta.totalPages);
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-semibold text-gm-ink-muted">
-        {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} lượt`}
-      </span>
-
-      <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!props.meta.hasPrev || props.isLoading}
-          onClick={() => {
-            props.onChangePage(Math.max(1, props.meta.page - 1));
-          }}
-        >
-          Trang trước
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!props.meta.hasNext || props.isLoading}
-          onClick={() => {
-            props.onChangePage(props.meta.page + 1);
-          }}
-        >
-          Trang sau
-        </Button>
-      </div>
-    </div>
-  );
-};
+}) => (
+  <Pagination
+    variant="inline"
+    page={props.meta.page}
+    total={props.meta.total}
+    totalPages={Math.max(1, props.meta.totalPages)}
+    pageSize={props.meta.limit}
+    hasNext={props.meta.hasNext}
+    isLoading={props.isLoading}
+    onPageChange={props.onChangePage}
+  />
+);

@@ -262,6 +262,8 @@ const VoucherRedemptionsTabPanel = () => {
             hasNext={vouchersState.redemptionsMeta.hasNext}
             total={vouchersState.redemptionsMeta.total}
             totalPages={vouchersState.redemptionsMeta.totalPages}
+            pageSize={vouchersState.redemptionsMeta.limit}
+            itemCount={vouchersState.redemptions.length}
             isLoading={vouchersState.redemptionsStatus === 'loading'}
             onPageChange={(nextPage) => {
               setRedPage(nextPage);
@@ -572,6 +574,8 @@ export const AdminVouchersView = () => {
               hasNext={vouchersState.meta.hasNext}
               total={vouchersState.meta.total}
               totalPages={vouchersState.meta.totalPages}
+              pageSize={vouchersState.meta.limit}
+              itemCount={vouchersState.items.length}
               isLoading={vouchersState.status === 'loading'}
               onPageChange={(nextPage) => {
                 setPage(nextPage);
