@@ -226,3 +226,18 @@ export const matchesRecipientFilter = (
   }
   return recipient.relationship === filter;
 };
+
+/**
+ * Đường dẫn sang màn gợi ý quà, điền sẵn người nhận và câu hỏi cho GiGi.
+ *
+ * @param recipient - Người nhận cần gợi ý quà.
+ * @returns Đường dẫn `/goi-y-qua` kèm query.
+ */
+export const getGiftSuggestionHref = (recipient: Recipient) => {
+  const relationshipLabel = getRelationshipLabel(recipient);
+  const query =
+    relationshipLabel && relationshipLabel !== recipient.name
+      ? `Gợi ý quà cho ${recipient.name} (${relationshipLabel})`
+      : `Gợi ý quà cho ${recipient.name}`;
+  return `/goi-y-qua?recipientId=${encodeURIComponent(recipient.id)}&q=${encodeURIComponent(query)}`;
+};

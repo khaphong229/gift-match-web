@@ -17,7 +17,7 @@ export const AuthRememberForgotRow = (props: {
   forgotLabel: string;
   onToggleRemember: (checked: boolean) => void;
 }) => (
-  <div className="flex items-center justify-between text-sm">
+  <div className="flex items-center justify-between text-xs">
     <label className="inline-flex cursor-pointer items-center gap-2 select-none">
       <input
         id="auth-remember-me"
@@ -30,13 +30,13 @@ export const AuthRememberForgotRow = (props: {
         }}
         className="peer sr-only"
       />
-      <span className="flex size-5 items-center justify-center rounded-md border border-gm-outline bg-gm-surface text-transparent transition-colors peer-checked:border-gm-primary peer-checked:bg-gm-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-gm-primary/40">
-        <AppIcon name="check" size={14} strokeWidth={3} />
+      <span className="flex size-4.5 items-center justify-center rounded-md border border-gm-outline bg-gm-surface text-transparent transition-colors peer-checked:border-gm-primary peer-checked:bg-gm-primary peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-gm-primary/40">
+        <AppIcon name="check" size={12} strokeWidth={3} />
       </span>
       <span className="text-gm-ink-secondary">{props.rememberLabel}</span>
     </label>
 
-    <Link href="/quen-mat-khau" className="font-medium text-gm-primary-ink hover:underline">
+    <Link href="/quen-mat-khau" className="font-semibold text-gm-primary-ink hover:underline">
       {props.forgotLabel}
     </Link>
   </div>

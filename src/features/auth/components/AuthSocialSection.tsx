@@ -1,10 +1,12 @@
 /**
- * Khối đăng nhập nhanh bằng Google và dòng chuyển giữa đăng nhập/đăng ký ở chân card xác thực.
+ * Khối đăng nhập nhanh bằng Google, dòng chuyển giữa đăng nhập/đăng ký và liên kết quay lại
+ * ở chân card xác thực.
  */
 
 import { googleLogo } from '@assets';
 import Image from 'next/image';
 import Link from 'next/link';
+import { AppIcon } from '@/components/icons';
 import { Button } from '@/components/ui';
 
 /**
@@ -19,13 +21,14 @@ export const AuthGoogleSection = (props: {
   onClick: () => void;
 }) => (
   <>
-    <div className="my-4 flex items-center gap-3 text-xs text-gm-ink-muted">
+    <div className="flex items-center gap-3 text-xs text-gm-ink-muted">
       <span className="h-px flex-1 bg-gm-outline" />
       hoặc đăng nhập nhanh
       <span className="h-px flex-1 bg-gm-outline" />
     </div>
     <Button
       variant="secondary"
+      size="md"
       fullWidth
       disabled={props.isDisabled}
       isLoading={props.isGoogleLoading}
@@ -45,7 +48,7 @@ export const AuthGoogleSection = (props: {
  * @returns Dòng chuyển màn.
  */
 export const AuthSwitchLink = (props: { prompt: string; label: string; href: string }) => (
-  <p className="mt-4 text-center text-sm text-gm-ink-muted">
+  <p className="text-center text-sm text-gm-ink-muted">
     {`${props.prompt} `}
     <Link
       href={props.href}
@@ -54,4 +57,20 @@ export const AuthSwitchLink = (props: { prompt: string; label: string; href: str
       {props.label}
     </Link>
   </p>
+);
+
+/**
+ * Liên kết quay lại đặt ở chân card, vd `← Quay lại đăng nhập`.
+ *
+ * @param props - Nhãn và đích đến.
+ * @returns Liên kết quay lại căn giữa.
+ */
+export const AuthBackLink = (props: { label: string; href: string }) => (
+  <Link
+    href={props.href}
+    className="inline-flex items-center justify-center gap-1.5 self-center text-sm font-semibold text-gm-ink-secondary transition-colors hover:text-gm-primary-ink"
+  >
+    <AppIcon name="arrow-left" size={15} />
+    {props.label}
+  </Link>
 );
