@@ -107,7 +107,7 @@ export const AdminTaxonomyTab = () => {
         const [tagList, meaningList, prodList] = await Promise.all([
           catalogApi.listAdminTags(),
           catalogApi.listAdminMeanings(),
-          catalogApi.listAdminProducts({ limit: 200 }),
+          catalogApi.listAdminProducts({ limit: 100 }).catch((): CatalogProductItem[] => []),
         ]);
         if (!active) {
           return;

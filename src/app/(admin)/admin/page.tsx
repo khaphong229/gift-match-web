@@ -3,7 +3,7 @@ import { AdminOverviewDashboardClient } from '@/features/admin/components/AdminO
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'Quản trị hệ thống — GiftMatch Admin',
+    title: 'Quản trị hệ thống',
     description: 'Bảng điều khiển quản trị GiftMatch',
   };
 }

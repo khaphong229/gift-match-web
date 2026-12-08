@@ -98,6 +98,23 @@ const buildInitialDraft = (editing: CatalogProductItem | null): ProductDraftStat
   };
 };
 
+const toUpdateProductPayload = (
+  data: CreateProductPayload,
+  status: ProductStatus,
+): UpdateProductPayload => ({
+  name: data.name,
+  price: data.price,
+  originalPrice: data.originalPrice,
+  thumbnailUrl: data.thumbnailUrl,
+  affiliateUrl: data.affiliateUrl,
+  merchantSource: data.merchantSource,
+  customMeaningText: data.customMeaningText,
+  description: data.description,
+  tagSlugs: data.tagSlugs,
+  meaningSlugs: data.meaningSlugs,
+  status,
+});
+
 const resolveSubmitLabel = (options: {
   submitting: boolean;
   isEditing: boolean;
@@ -463,7 +480,7 @@ export const AdminProductDrawer = (props: {
     setSubmitting(true);
     try {
       await (editing
-        ? props.onUpdate(editing.id, { ...parsed.data, status: draft.status })
+        ? props.onUpdate(editing.id, toUpdateProductPayload(parsed.data, draft.status))
         : props.onCreate(parsed.data));
       props.onClose();
     } catch (error) {

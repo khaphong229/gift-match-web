@@ -4,7 +4,7 @@ import { MyWishlistView } from '@/features/wishlist/components/MyWishlistView';
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'Danh sách ước — GiftMatch',
+    title: 'Danh sách ước',
     description: 'Lưu lại những món quà bạn muốn được tặng và chia sẻ link cho bạn bè, người thân.',
   };
 }

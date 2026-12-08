@@ -118,4 +118,29 @@ describe(CalendarPageClient, () => {
       .element(page.getByRole('link', { name: 'Gợi ý quà dịp Giáng sinh →' }))
       .toBeVisible();
   });
+
+  it('switches month and year via select dropdowns and updates monthly events', async () => {
+    vi.spyOn(calendarApi, 'getEvents').mockResolvedValue([]);
+    vi.spyOn(calendarApi, 'getUpcomingEvents').mockResolvedValue([]);
+    vi.spyOn(recipientApi, 'getAll').mockResolvedValue([]);
+
+    await render(
+      <Provider store={buildCalendarStore()}>
+        <CalendarPageClient />
+      </Provider>,
+    );
+
+    await page.getByRole('button', { name: 'Chọn tháng' }).click();
+    await page.getByRole('button', { name: 'Tháng 2', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Chọn năm' }).click();
+    await page.getByRole('button', { name: 'Năm 2027', exact: true }).click();
+
+    await expect
+      .element(page.getByRole('heading', { level: 2, name: 'Sự kiện tháng 2' }))
+      .toBeVisible();
+    await expect.element(page.getByText('(2027)')).toBeVisible();
+    await expect.element(page.getByText(/Tết Nguyên Đán/u).first()).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Hôm nay' })).toBeVisible();
+  });
 });

@@ -90,12 +90,16 @@ const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-gm-ink-muted">
           <span>{product.merchantName}</span>
           <span>•</span>
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 font-semibold text-gm-ink tabular-nums">
             <span>{product.rating ?? 4.9}</span>
-            <StarIcon size={12} className="fill-gm-ink-muted text-gm-ink-muted" />
+            <StarIcon size={13} className="shrink-0 fill-current text-gm-coin" />
           </span>
-          <span>•</span>
-          <span>{product.deliveryBadge ?? 'Giao nhanh 24h'}</span>
+          {!product.deliveryBadge?.includes('★') && (
+            <>
+              <span>•</span>
+              <span>{product.deliveryBadge ?? 'Giao nhanh 24h'}</span>
+            </>
+          )}
         </div>
 
         {/* Ý nghĩa món quà Lora italic blush box giống Figma 11:2370 */}

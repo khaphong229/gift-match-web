@@ -9,7 +9,7 @@ import { SubscriptionManageView } from '@/features/billing/components';
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'Quản lý gói & gia hạn — GiftMatch',
+    title: 'Quản lý gói & gia hạn',
     description:
       'Theo dõi gói thành viên hiện tại, gia hạn chủ động qua QR payOS và lịch sử giao dịch trên GiftMatch.',
   };

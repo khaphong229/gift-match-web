@@ -16,6 +16,7 @@ import {
   GigiMascot,
   HeartIcon,
   SparkleIcon,
+  StarIcon,
 } from '@/components/icons';
 import { BackButton, Badge, InlineAlert, ProductCard } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -146,10 +147,17 @@ const ProductInfoColumn = (props: {
       </div>
 
       {/* Dòng thông tin sàn TMĐT, đánh giá & lượt click */}
-      <p className="text-sm font-medium text-gm-ink-secondary">
-        {props.merchantLabel} • {props.product.rating.toFixed(1)} ★ ({props.product.reviewCount}{' '}
-        đánh giá) • {props.product.clickCount.toLocaleString('vi-VN')} lượt mở mua
-      </p>
+      <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-gm-ink-secondary">
+        <span>{props.merchantLabel}</span>
+        <span>•</span>
+        <span className="inline-flex items-center gap-1 font-semibold text-gm-ink tabular-nums">
+          <span>{props.product.rating.toFixed(1)}</span>
+          <StarIcon size={14} className="shrink-0 fill-current text-gm-coin" />
+        </span>
+        <span>({props.product.reviewCount} đánh giá)</span>
+        <span>•</span>
+        <span>{props.product.clickCount.toLocaleString('vi-VN')} lượt mở mua</span>
+      </div>
 
       {/* Hộp Ý nghĩa món quà nền hồng nhạt chuẩn Figma 10:3160 */}
       <div className="flex flex-col gap-1.5 rounded-[16px] border border-gm-primary/40 bg-gm-primary-soft px-[18px] py-4">

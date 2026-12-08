@@ -403,7 +403,8 @@ export const AdminHeader = (props: AdminHeaderProps) => {
 
       <LogoutConfirmDialog
         isOpen={isLogoutConfirmOpen}
-        description="Bạn có chắc muốn đăng xuất khỏi trang quản trị?"
+        title="Đăng xuất khỏi trang quản trị?"
+        description="Phiên làm việc quản trị hiện tại sẽ kết thúc. Bạn cần đăng nhập lại để tiếp tục thao tác."
         onConfirm={handleLogout}
         onCancel={() => {
           setIsLogoutConfirmOpen(false);

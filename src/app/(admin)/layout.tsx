@@ -8,7 +8,7 @@ import { AdminLayout } from '@/components/admin';
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'Quản trị hệ thống — GiftMatch Admin',
+    title: 'Quản trị hệ thống',
     description: 'Bảng điều khiển quản trị GiftMatch',
   };
 }

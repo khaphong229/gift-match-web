@@ -8,17 +8,22 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon } from '@/components/icons';
+import type { DateTileTone } from '@/components/ui';
 import { OccasionCard } from '@/components/ui';
 import { catalogApi } from '@/features/catalog/services/catalogApi';
+import type { OccasionSlug } from './OccasionIllustration';
+import { OccasionIllustration } from './OccasionIllustration';
 
 type OccasionDefinition = {
-  slug: string;
+  slug: OccasionSlug;
   title: string;
   day: string;
   month: string;
   solarDay: number;
   solarMonth: number;
   subtitle: string;
+  dateTileTone: DateTileTone;
+  illustrationBgClass: string;
 };
 
 const OCCASION_DEFINITIONS: readonly OccasionDefinition[] = [
@@ -30,6 +35,8 @@ const OCCASION_DEFINITIONS: readonly OccasionDefinition[] = [
     solarDay: 24,
     solarMonth: 12,
     subtitle: 'Nến thơm, khăn len & hộp quà ấm áp',
+    dateTileTone: 'pine',
+    illustrationBgClass: 'bg-[#ECF8F1]',
   },
   {
     slug: 'tet',
@@ -39,6 +46,8 @@ const OCCASION_DEFINITIONS: readonly OccasionDefinition[] = [
     solarDay: 6,
     solarMonth: 2,
     subtitle: 'Trà thượng hạng, bánh mứt & giỏ quà biếu',
+    dateTileTone: 'gold',
+    illustrationBgClass: 'bg-[#FDF4D7]',
   },
   {
     slug: 'valentine',
@@ -48,6 +57,8 @@ const OCCASION_DEFINITIONS: readonly OccasionDefinition[] = [
     solarDay: 14,
     solarMonth: 2,
     subtitle: 'Trang sức tinh tế, nước hoa & thiệp viết tay',
+    dateTileTone: 'rose',
+    illustrationBgClass: 'bg-[#FCEEF1]',
   },
   {
     slug: '8-3',
@@ -57,6 +68,8 @@ const OCCASION_DEFINITIONS: readonly OccasionDefinition[] = [
     solarDay: 8,
     solarMonth: 3,
     subtitle: 'Hoa tươi, mỹ phẩm & phụ kiện thanh lịch',
+    dateTileTone: 'orchid',
+    illustrationBgClass: 'bg-[#F3EFFD]',
   },
   {
     slug: '20-10',
@@ -66,6 +79,8 @@ const OCCASION_DEFINITIONS: readonly OccasionDefinition[] = [
     solarDay: 20,
     solarMonth: 10,
     subtitle: 'Trà thảo mộc, yến sào & quà sức khỏe',
+    dateTileTone: 'peach',
+    illustrationBgClass: 'bg-[#FDF0E7]',
   },
   {
     slug: '20-11',
@@ -75,6 +90,8 @@ const OCCASION_DEFINITIONS: readonly OccasionDefinition[] = [
     solarDay: 20,
     solarMonth: 11,
     subtitle: 'Bút ký, sổ khắc tên & trà tri ân',
+    dateTileTone: 'sky',
+    illustrationBgClass: 'bg-[#EDF4FB]',
   },
 ];
 
@@ -189,6 +206,9 @@ export const HomeOccasionGifts = (props: { className?: string }) => {
               meta={metaLabel}
               isUpcoming={isClosest}
               countdownLabel={countdownLabel}
+              dateTileTone={item.dateTileTone}
+              illustration={<OccasionIllustration slug={item.slug} className="h-10 w-10" />}
+              illustrationBgClass={item.illustrationBgClass}
               href={`/kho-qua?tag=${encodeURIComponent(item.slug)}`}
             />
           );

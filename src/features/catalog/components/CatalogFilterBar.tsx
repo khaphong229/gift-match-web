@@ -5,6 +5,8 @@
 'use client';
 
 import { CloseIcon, SearchIcon } from '@/components/icons';
+import type { SelectOption } from '@/components/ui';
+import { Select } from '@/components/ui';
 import type {
   CatalogFilterParams,
   CatalogMeaningSummary,
@@ -15,11 +17,16 @@ import { createCatalogTranslator } from '../utils/catalogText';
 
 const t = createCatalogTranslator('Catalog');
 
-const parseSortOption = (raw: string): ProductSortOption => {
-  if (raw === 'price_asc' || raw === 'price_desc' || raw === 'rating' || raw === 'newest') {
-    return raw;
-  }
-  return 'popular';
+/**
+ * Rút gọn tên ý nghĩa ghép ("Sức khỏe & Dồi dào" -> "Sức khỏe") để các chip lọc xếp gọn nhiều mục trên một hàng trong sidebar 300px.
+ *
+ * @param rawName - Tên đầy đủ của ý nghĩa món quà từ catalog API.
+ * @returns Nhãn ngắn gọn hiển thị trên chip lọc.
+ */
+const formatCompactMeaningLabel = (rawName: string): string => {
+  const trimmed = rawName.trim();
+  const [primarySegment] = trimmed.split(/\s*[&/]\s*/u);
+  return primarySegment && primarySegment.length > 0 ? primarySegment : trimmed;
 };
 
 /**
@@ -54,12 +61,17 @@ export const CatalogFilterBar = (props: {
     { value: 'LAZADA', label: t('merchant_lazada') },
   ];
 
-  const sortOptions: { value: ProductSortOption; label: string }[] = [
+  const sortOptions: SelectOption<ProductSortOption>[] = [
     { value: 'popular', label: t('sort_popular') },
     { value: 'price_asc', label: t('sort_price_asc') },
     { value: 'price_desc', label: t('sort_price_desc') },
     { value: 'rating', label: t('sort_rating') },
     { value: 'newest', label: t('sort_newest') },
+  ];
+
+  const tagOptions: SelectOption<string>[] = [
+    { value: '', label: t('tag_all') },
+    ...props.tags.map((tag) => ({ value: tag.slug, label: tag.name })),
   ];
 
   const activeFilterCount = [
@@ -140,21 +152,18 @@ export const CatalogFilterBar = (props: {
         <label htmlFor="catalog-sort-select" className="text-xs font-bold text-gm-ink-secondary">
           Sắp xếp
         </label>
-        <select
+        <Select
           id="catalog-sort-select"
-          aria-label={t('sort_aria')}
+          ariaLabel={t('sort_aria')}
+          fullWidth
+          tone="canvas"
           value={props.filters.sort ?? 'popular'}
-          onChange={(e) => {
-            props.onFilterChange({ sort: parseSortOption(e.target.value) });
+          options={sortOptions}
+          className="[&>button]:h-10 [&>button]:text-xs"
+          onChange={(nextSort) => {
+            props.onFilterChange({ sort: nextSort });
           }}
-          className="h-10 w-full cursor-pointer rounded-xl border border-gm-outline bg-gm-canvas px-3 text-xs font-bold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-        >
-          {sortOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       {/* Ngân sách */}
@@ -167,6 +176,7 @@ export const CatalogFilterBar = (props: {
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   props.onFilterChange({ maxPrice: preset.maxPrice });
                 }}
@@ -193,6 +203,7 @@ export const CatalogFilterBar = (props: {
               <button
                 key={merchant.value || 'all'}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   props.onFilterChange({ merchantSource: merchant.value || undefined });
                 }}
@@ -213,27 +224,44 @@ export const CatalogFilterBar = (props: {
       {props.meanings.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
           <span className="text-xs font-bold text-gm-ink-secondary">Ý nghĩa món quà</span>
-          <div className="flex flex-wrap gap-1.5">
+          <fieldset aria-label="Ý nghĩa món quà" className="flex flex-wrap gap-1.5 border-0 p-0">
+            <button
+              type="button"
+              aria-pressed={!props.filters.meaning}
+              onClick={() => {
+                props.onFilterChange({ meaning: undefined });
+              }}
+              className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
+                props.filters.meaning
+                  ? 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
+                  : 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+              }`}
+            >
+              Tất cả
+            </button>
             {props.meanings.map((meaning) => {
               const isActive = props.filters.meaning === meaning.slug;
+              const compactLabel = formatCompactMeaningLabel(meaning.name);
               return (
                 <button
                   key={meaning.id}
                   type="button"
+                  aria-pressed={isActive}
+                  title={meaning.name}
                   onClick={() => {
                     props.onFilterChange({ meaning: isActive ? undefined : meaning.slug });
                   }}
-                  className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
+                  className={`inline-flex h-[34px] max-w-full cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
                     isActive
                       ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
                       : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
                   }`}
                 >
-                  {meaning.name}
+                  <span className="truncate">{compactLabel}</span>
                 </button>
               );
             })}
-          </div>
+          </fieldset>
         </div>
       )}
 
@@ -243,22 +271,18 @@ export const CatalogFilterBar = (props: {
           <label htmlFor="catalog-tag-select" className="text-xs font-bold text-gm-ink-secondary">
             Chủ đề &amp; Dịp tặng
           </label>
-          <select
+          <Select
             id="catalog-tag-select"
-            aria-label={t('tag_filter_aria')}
+            ariaLabel={t('tag_filter_aria')}
+            fullWidth
+            tone="canvas"
             value={props.filters.tag ?? ''}
-            onChange={(e) => {
-              props.onFilterChange({ tag: e.target.value || undefined });
+            options={tagOptions}
+            className="[&>button]:h-10 [&>button]:text-xs"
+            onChange={(nextTag) => {
+              props.onFilterChange({ tag: nextTag || undefined });
             }}
-            className="h-10 w-full cursor-pointer rounded-xl border border-gm-outline bg-gm-canvas px-3 text-xs font-bold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-          >
-            <option value="">{t('tag_all')}</option>
-            {props.tags.map((tag) => (
-              <option key={tag.id} value={tag.slug}>
-                {tag.name}
-              </option>
-            ))}
-          </select>
+          />
         </div>
       )}
     </aside>

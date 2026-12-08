@@ -1,6 +1,8 @@
 'use client';
 
 import { ArrowLeftIcon, ArrowRightIcon } from '@/components/icons';
+import type { SelectOption } from '@/components/ui';
+import { Select } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { useNow } from '../hooks/useNow';
 import {
@@ -28,6 +30,20 @@ type CalendarCell = {
 };
 
 const DAYS_OF_WEEK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] as const;
+
+const MONTH_OPTIONS: SelectOption<string>[] = Array.from({ length: 12 }, (_, index) => {
+  const month = index + 1;
+  return { value: String(month), label: `Tháng ${month}` };
+});
+
+const buildYearOptions = (todayYear: number, selectedYear: number): SelectOption<string>[] => {
+  const minYear = Math.min(todayYear - 5, selectedYear - 1);
+  const maxYear = Math.max(todayYear + 10, selectedYear + 1);
+  return Array.from({ length: maxYear - minYear + 1 }, (_, index) => {
+    const year = minYear + index;
+    return { value: String(year), label: `Năm ${year}` };
+  });
+};
 
 const getCompactEventLabel = (event: ReminderEvent): string => {
   const recipient = event.recipientNameSnapshot?.trim();
@@ -213,12 +229,9 @@ export const CalendarView = (props: {
 
   const profileBirthdays = getRecipientBirthdayEvents(recipients, selectedYear, events);
   const combinedEvents = [...events, ...profileBirthdays];
-  const eventsInSelectedMonth = getCalendarMonthEvents(
-    combinedEvents,
-    selectedMonth,
-    selectedYear,
-  ).map(({ event }) => event);
+  const monthEvents = getCalendarMonthEvents(combinedEvents, selectedMonth, selectedYear);
   const specialDates = getSpecialDates(selectedYear, recipients);
+  const yearOptions = buildYearOptions(todayYear, selectedYear);
 
   const handlePrevMonth = () => {
     if (selectedMonth === 1) {
@@ -266,7 +279,9 @@ export const CalendarView = (props: {
   }
 
   for (let day = 1; day <= daysInCurrentMonth; day += 1) {
-    const dayEvents = dedupeEventsById(eventsInSelectedMonth.filter((ev) => ev.eventDay === day));
+    const dayEvents = dedupeEventsById(
+      monthEvents.filter((item) => item.solarDay === day).map((item) => item.event),
+    );
     const specialDate = specialDates.find(
       (item) => item.day === day && item.month === selectedMonth,
     );
@@ -304,18 +319,43 @@ export const CalendarView = (props: {
       data-slot="calendar-month-card"
       className="flex flex-col gap-3.5 rounded-[24px] border border-gm-outline bg-white p-5 shadow-gm-card-sm sm:p-6"
     >
-      {/* Thanh tiêu đề tháng & nút chuyển tháng */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl leading-7 font-bold tracking-tight text-gm-ink sm:text-[22px]">
+      {/* Thanh chọn tháng / năm & nút điều hướng */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <h2 className="sr-only">
           Tháng {selectedMonth}, {selectedYear}
         </h2>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            size="lg"
+            tone="canvas"
+            align="left"
+            ariaLabel="Chọn tháng"
+            value={String(selectedMonth)}
+            options={MONTH_OPTIONS}
+            onChange={(value) => {
+              dispatch(setSelectedMonth(Number(value)));
+            }}
+          />
+          <Select
+            size="lg"
+            tone="canvas"
+            align="left"
+            ariaLabel="Chọn năm"
+            value={String(selectedYear)}
+            options={yearOptions}
+            onChange={(value) => {
+              dispatch(setSelectedYear(Number(value)));
+            }}
+          />
+        </div>
 
         <div className="flex items-center gap-2">
           {!isViewingCurrentMonth && (
             <button
               type="button"
               onClick={handleJumpToToday}
-              className="inline-flex h-9 cursor-pointer items-center rounded-full border border-gm-outline bg-gm-canvas px-3.5 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:text-gm-primary-ink"
+              className="inline-flex h-10 cursor-pointer items-center rounded-full border border-gm-outline bg-gm-canvas px-3.5 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:text-gm-primary-ink"
             >
               Hôm nay
             </button>
@@ -324,7 +364,7 @@ export const CalendarView = (props: {
             type="button"
             aria-label="Tháng trước"
             onClick={handlePrevMonth}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-gm-outline bg-white text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gm-outline bg-white text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
           >
             <ArrowLeftIcon size={16} strokeWidth={1.8} />
           </button>
@@ -332,7 +372,7 @@ export const CalendarView = (props: {
             type="button"
             aria-label="Tháng sau"
             onClick={handleNextMonth}
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-gm-outline bg-white text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-gm-outline bg-white text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
           >
             <ArrowRightIcon size={16} strokeWidth={1.8} />
           </button>

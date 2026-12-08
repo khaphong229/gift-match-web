@@ -57,7 +57,7 @@ export const AdminCatalogWorkspace = (props: { initialModal?: 'import' | 'sync' 
     const fetchCatalog = async () => {
       try {
         const [prodList, tagList, meaningList] = await Promise.all([
-          catalogApi.listAdminProducts({ limit: 200 }),
+          catalogApi.listAdminProducts({ limit: 100 }),
           catalogApi.listAdminTags(),
           catalogApi.listAdminMeanings(),
         ]);

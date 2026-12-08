@@ -20,25 +20,49 @@ export type SelectProps<T extends string> = {
   isInvalid?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
   surface?: 'light' | 'navy';
+  tone?: 'surface' | 'canvas';
   placement?: 'bottom' | 'top';
+  align?: 'left' | 'right';
   className?: string;
 };
 
 const TRIGGER_SIZE_CLASSES = {
   sm: 'h-8 rounded-full px-3 text-xs',
   md: 'h-10.5 rounded-xl px-3.5 text-sm',
+  lg: 'h-10 rounded-xl px-3.5 text-[15px] sm:text-base',
+};
+
+const resolveSelectPanelPositionClass = (options: {
+  fullWidth?: boolean;
+  align?: 'left' | 'right';
+}): string => {
+  if (options.fullWidth) {
+    return 'inset-x-0';
+  }
+  if (options.align === 'left') {
+    return 'left-0 min-w-full';
+  }
+  return 'right-0 min-w-full';
 };
 
 const resolveSelectTriggerStyle = (options: {
   isInvalid?: boolean;
   isNavy: boolean;
   isOpen: boolean;
+  isCanvas: boolean;
 }) => {
-  const triggerBaseClass = options.isNavy
-    ? 'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] font-semibold text-white transition-all outline-none focus-visible:border-gm-coin focus-visible:ring-4 focus-visible:ring-gm-coin/15 disabled:cursor-not-allowed disabled:opacity-50'
-    : 'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] bg-gm-surface font-semibold text-gm-ink transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink';
+  let triggerBaseClass =
+    'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] bg-gm-surface font-semibold text-gm-ink transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink';
+
+  if (options.isNavy) {
+    triggerBaseClass =
+      'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] font-semibold text-white transition-all outline-none focus-visible:border-gm-coin focus-visible:ring-4 focus-visible:ring-gm-coin/15 disabled:cursor-not-allowed disabled:opacity-50';
+  } else if (options.isCanvas) {
+    triggerBaseClass =
+      'inline-flex cursor-pointer items-center gap-1.5 border bg-gm-canvas font-bold text-gm-ink transition-all outline-none focus-visible:border-gm-primary focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink';
+  }
 
   if (options.isInvalid) {
     return { triggerBaseClass, borderClass: 'border-gm-error bg-gm-error-soft' };
@@ -47,6 +71,12 @@ const resolveSelectTriggerStyle = (options: {
     return {
       triggerBaseClass,
       borderClass: `border-white/20 bg-white/10 text-white hover:border-white/35 ${options.isOpen ? 'border-gm-coin! ring-4 ring-gm-coin/15' : ''}`,
+    };
+  }
+  if (options.isCanvas) {
+    return {
+      triggerBaseClass,
+      borderClass: `border-gm-outline hover:border-gm-primary/50 hover:bg-white ${options.isOpen ? 'border-gm-primary! bg-white ring-4 ring-gm-primary/10' : ''}`,
     };
   }
   return {
@@ -62,9 +92,9 @@ const resolveSelectOptionClass = (isNavy: boolean, isSelected: boolean) => {
       : 'text-white/90 hover:bg-white/10 focus-visible:bg-white/10';
   }
   if (isSelected) {
-    return 'font-semibold text-gm-primary-ink hover:bg-gm-surface-muted focus-visible:bg-gm-surface-muted';
+    return 'bg-gm-primary-soft/75 font-semibold text-gm-primary-ink hover:bg-gm-primary-soft focus-visible:bg-gm-primary-soft';
   }
-  return 'text-gm-ink hover:bg-gm-surface-muted focus-visible:bg-gm-surface-muted';
+  return 'font-medium text-gm-ink hover:bg-gm-canvas focus-visible:bg-gm-canvas';
 };
 
 /**
@@ -132,7 +162,18 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
     isInvalid: props.isInvalid,
     isNavy,
     isOpen,
+    isCanvas: props.tone === 'canvas',
   });
+
+  const panelPositionClass = resolveSelectPanelPositionClass({
+    fullWidth: props.fullWidth,
+    align: props.align,
+  });
+  const panelSurfaceClass = isNavy
+    ? 'rounded-xl border-white/15 bg-gm-ink p-1 text-white'
+    : 'rounded-2xl border-gm-outline bg-gm-surface p-1.5';
+  const panelPlacementClass =
+    props.placement === 'top' ? 'bottom-full mb-1.5 origin-bottom' : 'top-full mt-1.5 origin-top';
 
   return (
     <div
@@ -179,13 +220,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
       {isOpen && !isDisabled && (
         <div
           id={panelId}
-          className={`absolute right-0 z-40 flex max-h-64 min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-xl border p-1 shadow-gm-modal motion-reduce:animate-none ${
-            isNavy ? 'border-white/15 bg-gm-ink text-white' : 'border-gm-outline bg-gm-surface'
-          } ${
-            props.placement === 'top'
-              ? 'bottom-full mb-1.5 origin-bottom'
-              : 'top-full mt-1.5 origin-top'
-          }`}
+          className={`absolute z-40 flex max-h-64 animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto border shadow-gm-modal motion-reduce:animate-none ${panelPositionClass} ${panelSurfaceClass} ${panelPlacementClass}`}
         >
           {props.options.map((option, index) => {
             const isSelected = index === selectedIndex;
@@ -206,9 +241,9 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 onKeyDown={(event) => {
                   handleOptionKeyDown(event, index);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors outline-none ${optionClass}`}
+                className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] leading-5 whitespace-nowrap transition-colors outline-none ${optionClass}`}
               >
-                <span>{option.label}</span>
+                <span className={props.fullWidth ? 'truncate' : ''}>{option.label}</span>
                 <CheckIcon
                   size={15}
                   className={`shrink-0 ${isNavy ? 'text-gm-coin' : 'text-gm-primary'} ${isSelected ? 'opacity-100' : 'opacity-0'}`}

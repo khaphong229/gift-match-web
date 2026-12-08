@@ -3,7 +3,7 @@ import { UserLayout } from '@/components/user';
 import { ProfileEditView } from '@/features/profile/components';
 
 export const metadata: Metadata = {
-  title: 'Chỉnh sửa thông tin cá nhân | GiftMatch',
+  title: 'Chỉnh sửa thông tin cá nhân',
   description: 'Cập nhật tên và họ tên đầy đủ cho tài khoản GiftMatch',
 };
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { AdminUsersView } from '@/features/admin-users/components';
 
 export const metadata: Metadata = {
-  title: 'Người dùng — GiftMatch Admin',
+  title: 'Quản lý người dùng',
   description: 'Danh sách, tìm kiếm, khoá / mở khoá tài khoản người dùng GiftMatch',
 };
 

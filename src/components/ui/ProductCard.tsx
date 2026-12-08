@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { GiftIcon, HeartIcon, SparkleIcon } from '@/components/icons';
+import { GiftIcon, HeartIcon, SparkleIcon, StarIcon } from '@/components/icons';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { Badge } from './Badge';
 
@@ -155,6 +155,19 @@ const formatMeaningQuoteText = (quote: string): string => {
   return `“${trimmed}”`;
 };
 
+const renderDeliveryBadgeContent = (badge: string): ReactNode => {
+  if (!badge.includes('★')) {
+    return <span>{badge}</span>;
+  }
+  const ratingValue = badge.replaceAll('★', '').trim();
+  return (
+    <span className="inline-flex items-center gap-1 font-semibold text-gm-ink tabular-nums">
+      <span>{ratingValue}</span>
+      <StarIcon size={13} className="shrink-0 fill-current text-gm-coin" />
+    </span>
+  );
+};
+
 const ProductDetails = (props: {
   title: string;
   targetHref: string;
@@ -228,7 +241,7 @@ const ProductDetails = (props: {
           {props.merchantName && props.deliveryBadge && (
             <span className="h-1 w-1 rounded-full bg-gm-ink-muted" />
           )}
-          {props.deliveryBadge && <span>{props.deliveryBadge}</span>}
+          {props.deliveryBadge && renderDeliveryBadgeContent(props.deliveryBadge)}
         </div>
       )}
 

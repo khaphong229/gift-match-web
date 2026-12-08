@@ -3,7 +3,7 @@ import { UserLayout } from '@/components/user';
 import { RecipientForm } from '@/features/recipient/components/RecipientForm';
 
 export const metadata: Metadata = {
-  title: 'Thêm người nhận | GiftMatch',
+  title: 'Thêm người nhận',
   description: 'Lưu sở thích và điều cần tránh của người nhận để GiGi gợi ý quà đúng ý hơn.',
 };
 

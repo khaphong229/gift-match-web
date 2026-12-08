@@ -9,7 +9,7 @@ import { BillingPlansView } from '@/features/billing/components';
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'GiftMatch Premium — Gói thành viên',
+    title: 'Gói thành viên Premium',
     description:
       'Nâng cấp GiftMatch Premium để tắt quảng cáo, mở khóa gợi ý quà AI chuyên sâu và nhận thêm Gift Coin thưởng mỗi chu kỳ.',
   };

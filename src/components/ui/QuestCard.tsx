@@ -35,15 +35,15 @@ export const QuestCard = (props: QuestCardProps) => {
     <Card
       variant="default"
       padding="none"
-      className={`flex flex-col justify-between gap-3.5 px-5.5 py-5 ${props.className ?? ''}`}
+      className={`flex flex-col justify-between gap-3 px-5 py-4.5 ${props.className ?? ''}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-gm-primary-soft text-gm-primary-ink">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-gm-primary-soft text-gm-primary-ink">
             {props.icon}
           </div>
           <div className="min-w-0">
-            <h3 className="text-[15px] leading-[22px] font-bold text-gm-ink">{props.title}</h3>
+            <h3 className="text-[15px] leading-[21px] font-bold text-gm-ink">{props.title}</h3>
             <p className="text-xs leading-[18px] text-gm-ink-secondary">{props.description}</p>
           </div>
         </div>

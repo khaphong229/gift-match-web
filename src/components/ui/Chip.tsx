@@ -34,6 +34,7 @@ export const Chip = (props: {
   tone?: ChipTone;
   isSelected?: boolean;
   selectedTone?: ChipTone;
+  disabled?: boolean;
   icon?: React.ReactNode;
   onClick?: () => void;
   className?: string;
@@ -53,17 +54,22 @@ export const Chip = (props: {
     return <span className={classes}>{content}</span>;
   }
 
+  const isDisabled = Boolean(props.disabled);
   const idleHoverClass =
     props.tone === 'filter'
       ? 'hover:border-gm-primary/50 hover:bg-gm-canvas'
       : 'hover:border-gm-primary/50';
+  const interactiveClasses = isDisabled
+    ? 'disabled:cursor-not-allowed disabled:opacity-45'
+    : `cursor-pointer active:scale-[0.98] ${props.isSelected ? '' : idleHoverClass}`;
 
   return (
     <button
       type="button"
+      disabled={isDisabled}
       aria-pressed={props.isSelected}
       onClick={props.onClick}
-      className={`cursor-pointer active:scale-[0.98] ${props.isSelected ? '' : idleHoverClass} ${classes}`}
+      className={`${interactiveClasses} ${classes}`}
     >
       {content}
     </button>

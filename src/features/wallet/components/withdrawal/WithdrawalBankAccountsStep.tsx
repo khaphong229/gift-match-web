@@ -838,6 +838,7 @@ const BankAccountsListContent = (props: {
   isLoading: boolean;
   items: BankAccountItemDto[];
   supportedBanks: readonly PopularVietnamBankOption[];
+  maxAllowed: number;
   quotaReached: boolean;
   confirmDeleteId: string | null;
   deletingBankAccountId: string | null;
@@ -862,12 +863,17 @@ const BankAccountsListContent = (props: {
   }
 
   if (props.items.length === 0) {
+    const emptyDescription =
+      props.maxAllowed > 0
+        ? `Liên kết tối đa ${props.maxAllowed} tài khoản ngân hàng chính chủ để nhận tiền chi trả nhanh chóng khi rút xu.`
+        : 'Lưu sẵn tài khoản ngân hàng chính chủ để nhận tiền chi trả nhanh chóng khi rút xu.';
+
     return (
       <EmptyState
         mascotVariant="coin"
         mascotSize={84}
         title="Chưa liên kết ngân hàng thụ hưởng"
-        description="Lưu sẵn tài khoản ngân hàng để nhận tiền chi trả nhanh chóng khi rút xu."
+        description={emptyDescription}
         actionLabel={props.quotaReached ? undefined : 'Thêm ngân hàng'}
         onActionClick={props.quotaReached ? undefined : props.onOpenAddForm}
       />
@@ -1007,24 +1013,27 @@ export const WithdrawalBankAccountsStep = (props: {
   }
 
   const quotaReached = props.activeCount >= props.maxAllowed && props.maxAllowed > 0;
+  const showQuotaHeader = props.isLoading || props.items.length > 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-gm-tile border border-gm-outline bg-gm-canvas px-4 py-3">
-        <Badge variant="success">
-          {`Đang hoạt động: ${props.activeCount}/${props.maxAllowed} tài khoản`}
-        </Badge>
+      {showQuotaHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-gm-tile border border-gm-outline bg-gm-canvas px-4 py-3">
+          <Badge variant="success">
+            {`Đang hoạt động: ${props.activeCount}/${props.maxAllowed} tài khoản`}
+          </Badge>
 
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={quotaReached}
-          leftIcon={<AppIcon name="plus" size={15} />}
-          onClick={props.onOpenAddForm}
-        >
-          Thêm ngân hàng
-        </Button>
-      </div>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={quotaReached}
+            leftIcon={<AppIcon name="plus" size={15} />}
+            onClick={props.onOpenAddForm}
+          >
+            Thêm ngân hàng
+          </Button>
+        </div>
+      )}
 
       {quotaReached && (
         <p className="text-xs font-semibold text-gm-coin-ink">
@@ -1047,6 +1056,7 @@ export const WithdrawalBankAccountsStep = (props: {
         isLoading={props.isLoading}
         items={props.items}
         supportedBanks={resolvedBanks}
+        maxAllowed={props.maxAllowed}
         quotaReached={quotaReached}
         confirmDeleteId={confirmDeleteId}
         deletingBankAccountId={props.deletingBankAccountId}

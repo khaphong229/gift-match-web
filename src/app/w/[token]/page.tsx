@@ -13,7 +13,7 @@ import { PublicWishlistView } from '@/features/wishlist/components/PublicWishlis
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'Wishlist được chia sẻ — GiftMatch',
+    title: 'Wishlist được chia sẻ',
     description: 'Xem những món quà bạn bè của bạn đang mong muốn trên GiftMatch.',
     robots: { index: false, follow: false },
   };
