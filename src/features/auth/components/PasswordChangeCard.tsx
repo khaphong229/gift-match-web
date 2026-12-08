@@ -8,7 +8,6 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { AppIcon } from '@/components/icons';
 import { Button, InlineAlert, toast } from '@/components/ui';
 import { authApi } from '@/features/auth/services/authApi';
 import { PasswordChangeValidation } from '@/validations/AuthValidation';
@@ -17,18 +16,7 @@ import { resolveConfirmFeedback } from '../utils/passwordFeedback';
 import { AuthFormMessage } from './AuthFormMessage';
 import { AuthLayoutWrapper } from './AuthLayoutWrapper';
 import { AuthPasswordField } from './AuthPasswordField';
-
-/** Nút quay lại trang đăng nhập ở góc phải header */
-const BACK_TO_SIGN_IN = (
-  <Button
-    variant="secondary"
-    size="sm"
-    href="/dang-nhap"
-    leftIcon={<AppIcon name="arrow-left" size={14} />}
-  >
-    Quay lại
-  </Button>
-);
+import { AuthBackLink } from './AuthSocialSection';
 
 /** Độ dài tối thiểu của mật khẩu mới */
 const MIN_PASSWORD_LENGTH = 6;
@@ -81,7 +69,7 @@ const PasswordResetForm = (props: {
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
       <AuthPasswordField
         id="new-password"
         name="password"
@@ -120,6 +108,7 @@ const PasswordResetForm = (props: {
         variant="primary"
         size="lg"
         fullWidth
+        className="h-13"
         disabled={Boolean(props.successMessage)}
         isLoading={props.isSubmitting}
         loadingText="Đang xử lý..."
@@ -208,18 +197,14 @@ export const PasswordChangeCard = (props: {
 
   return (
     <AuthLayoutWrapper
-      eyebrow="GiftMatch · Bảo mật tài khoản"
-      title="GiGi tạo mật khẩu mới"
-      subtitle="Hãy nhập mật khẩu mới cho tài khoản của bạn"
-      cardTitle="Tạo mật khẩu mới"
-      bubbleLeft="Ting ting!"
-      headerAction={BACK_TO_SIGN_IN}
+      title="Tạo mật khẩu mới"
+      description="Hãy nhập mật khẩu mới cho tài khoản của bạn"
     >
       {urlError ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3.5">
           <InlineAlert variant="error" message={urlError} />
-          <Button variant="primary" fullWidth href="/dang-nhap">
-            Quay lại
+          <Button variant="primary" size="lg" fullWidth className="h-13" href="/quen-mat-khau">
+            Gửi lại email khôi phục
           </Button>
         </div>
       ) : (
@@ -234,6 +219,7 @@ export const PasswordChangeCard = (props: {
           }}
         />
       )}
+      <AuthBackLink label="Quay lại đăng nhập" href="/dang-nhap" />
     </AuthLayoutWrapper>
   );
 };

@@ -7,6 +7,188 @@ type MascotDefinition = {
   node: React.ReactNode;
 };
 
+type GigiMotionState = 'idle' | 'walk' | 'wave';
+
+const STROKE = {
+  stroke: '#23272D',
+  strokeWidth: 4,
+} as const;
+
+/**
+ * Vẽ GiGi mặc định với các khớp tách riêng để gắn chuyển động bước đi hoặc vẫy tay.
+ *
+ * @param motionState - Trạng thái chuyển động: đứng yên, bước đi hoặc vẫy tay.
+ * @returns Nội dung SVG trong hệ toạ độ `0 0 200 200`.
+ */
+const renderDefaultMascot = (motionState: GigiMotionState) => {
+  const isWalking = motionState === 'walk';
+  const isWaving = motionState === 'wave';
+  const bodyClass = isWalking ? 'gm-gigi-walk-body' : undefined;
+
+  return (
+    <>
+      <defs>
+        <clipPath id="b">
+          <rect x="40" y="88" width="120" height="92" rx="26" />
+        </clipPath>
+      </defs>
+      <ellipse
+        cx="100"
+        cy="190"
+        rx="50"
+        ry="6"
+        fill="#23272D"
+        opacity=".12"
+        className={isWalking ? 'gm-gigi-walk-shadow' : undefined}
+      />
+      {/* Chân nằm ngoài nhóm thân để nhấc bước độc lập trên mặt đất */}
+      <g className={isWalking ? 'gm-gigi-leg-left' : undefined}>
+        <rect
+          x="70"
+          y="174"
+          width="20"
+          height="14"
+          rx="7"
+          fill="#D95D4C"
+          {...STROKE}
+          strokeLinejoin="round"
+        />
+      </g>
+      <g className={isWalking ? 'gm-gigi-leg-right' : undefined}>
+        <rect
+          x="110"
+          y="174"
+          width="20"
+          height="14"
+          rx="7"
+          fill="#D95D4C"
+          {...STROKE}
+          strokeLinejoin="round"
+        />
+      </g>
+      <g className={bodyClass ?? (isWaving ? 'gm-gigi-body-bob' : undefined)}>
+        <g className={isWalking ? 'gm-gigi-walk-arm-left' : undefined}>
+          <rect
+            x="29"
+            y="116"
+            width="18"
+            height="32"
+            rx="9"
+            fill="#EF6B5B"
+            {...STROKE}
+            transform="rotate(25 38 132)"
+          />
+        </g>
+        {isWalking ? (
+          <g className="gm-gigi-walk-arm-right">
+            <rect
+              x="153"
+              y="116"
+              width="18"
+              height="32"
+              rx="9"
+              fill="#EF6B5B"
+              {...STROKE}
+              transform="rotate(-25 162 132)"
+            />
+          </g>
+        ) : (
+          <g className={isWaving ? 'gm-gigi-wave-arm' : undefined}>
+            <rect
+              x="157"
+              y="92"
+              width="18"
+              height="32"
+              rx="9"
+              fill="#EF6B5B"
+              {...STROKE}
+              transform="rotate(-140 166 108)"
+            />
+          </g>
+        )}
+        <rect x="40" y="88" width="120" height="92" rx="26" fill="#EF6B5B" />
+        <g clipPath="url(#b)">
+          <rect x="40" y="160" width="120" height="30" fill="#D95D4C" opacity=".35" />
+          <rect x="40" y="150" width="120" height="13" fill="#F2B544" />
+          <rect x="40" y="163" width="120" height="3" fill="#23272D" opacity=".25" />
+        </g>
+        <rect
+          x="40"
+          y="88"
+          width="120"
+          height="92"
+          rx="26"
+          fill="none"
+          {...STROKE}
+          strokeLinejoin="round"
+        />
+        <rect x="32" y="72" width="136" height="30" rx="14" fill="#F7B9B2" />
+        <rect x="88" y="72" width="24" height="30" fill="#F2B544" />
+        <rect
+          x="32"
+          y="72"
+          width="136"
+          height="30"
+          rx="14"
+          fill="none"
+          {...STROKE}
+          strokeLinejoin="round"
+        />
+        <rect x="44" y="78" width="30" height="5" rx="2.5" fill="#fff" opacity=".4" />
+        <g className={isWalking ? 'gm-gigi-walk-bow' : undefined}>
+          <g transform="translate(0 -4)">
+            <path
+              d="M100 70 C 84 40 50 40 56 60 C 60 74 86 76 100 70Z"
+              fill="#F2B544"
+              {...STROKE}
+              strokeLinejoin="round"
+            />
+            <path
+              d="M100 70 C 116 40 150 40 144 60 C 140 74 114 76 100 70Z"
+              fill="#F2B544"
+              {...STROKE}
+              strokeLinejoin="round"
+            />
+            <path
+              d="M70 58 C 76 52 86 56 92 64"
+              fill="none"
+              stroke="#fff"
+              strokeOpacity=".7"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <circle cx="100" cy="68" r="10" fill="#F2B544" {...STROKE} />
+          </g>
+        </g>
+        <g className={motionState === 'idle' ? undefined : 'gm-gigi-blink'}>
+          <ellipse cx="76" cy="122" rx="7" ry="9" fill="#23272D" />
+          <circle cx="78.5" cy="118.5" r="2.6" fill="#fff" />
+          <ellipse cx="124" cy="122" rx="7" ry="9" fill="#23272D" />
+          <circle cx="126.5" cy="118.5" r="2.6" fill="#fff" />
+        </g>
+        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <path
+          d="M91 134 Q100 143 109 134"
+          fill="none"
+          stroke="#23272D"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+      </g>
+      {!isWalking && (
+        <g className={isWaving ? 'gm-auth-star-twinkle' : undefined}>
+          <path
+            d="M172 62 Q172 70 180 70 Q172 70 172 78 Q172 70 164 70 Q172 70 172 62Z"
+            fill="#F2B544"
+          />
+          <path d="M26 86 Q26 92 32 92 Q26 92 26 98 Q26 92 20 92 Q26 92 26 86Z" fill="#EF6B5B" />
+        </g>
+      )}
+    </>
+  );
+};
+
 const mascotMap: Record<GigiVariant, MascotDefinition> = {
   mark: {
     viewBox: '0 0 64 64',
@@ -49,134 +231,7 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
   },
   default: {
     viewBox: '0 0 200 200',
-    node: (
-      <>
-        <defs>
-          <clipPath id="b">
-            <rect x="40" y="88" width="120" height="92" rx="26" />
-          </clipPath>
-        </defs>
-        <ellipse cx="100" cy="190" rx="50" ry="6" fill="#23272D" opacity=".12" />
-        <rect
-          x="70"
-          y="174"
-          width="20"
-          height="14"
-          rx="7"
-          fill="#D95D4C"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
-        <rect
-          x="110"
-          y="174"
-          width="20"
-          height="14"
-          rx="7"
-          fill="#D95D4C"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
-        <rect
-          x="29"
-          y="116"
-          width="18"
-          height="32"
-          rx="9"
-          fill="#EF6B5B"
-          stroke="#23272D"
-          strokeWidth="4"
-          transform="rotate(25 38 132)"
-        />
-        <rect
-          x="157"
-          y="92"
-          width="18"
-          height="32"
-          rx="9"
-          fill="#EF6B5B"
-          stroke="#23272D"
-          strokeWidth="4"
-          transform="rotate(-140 166 108)"
-        />
-        <rect x="40" y="88" width="120" height="92" rx="26" fill="#EF6B5B" />
-        <g clipPath="url(#b)">
-          <rect x="40" y="160" width="120" height="30" fill="#D95D4C" opacity=".35" />
-          <rect x="40" y="150" width="120" height="13" fill="#F2B544" />
-          <rect x="40" y="163" width="120" height="3" fill="#23272D" opacity=".25" />
-        </g>
-        <rect
-          x="40"
-          y="88"
-          width="120"
-          height="92"
-          rx="26"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
-        <rect x="32" y="72" width="136" height="30" rx="14" fill="#F7B9B2" />
-        <rect x="88" y="72" width="24" height="30" fill="#F2B544" />
-        <rect
-          x="32"
-          y="72"
-          width="136"
-          height="30"
-          rx="14"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
-        <rect x="44" y="78" width="30" height="5" rx="2.5" fill="#fff" opacity=".4" />
-        <g transform="translate(0 -4)">
-          <path
-            d="M100 70 C 84 40 50 40 56 60 C 60 74 86 76 100 70Z"
-            fill="#F2B544"
-            stroke="#23272D"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M100 70 C 116 40 150 40 144 60 C 140 74 114 76 100 70Z"
-            fill="#F2B544"
-            stroke="#23272D"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M70 58 C 76 52 86 56 92 64"
-            fill="none"
-            stroke="#fff"
-            strokeOpacity=".7"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <circle cx="100" cy="68" r="10" fill="#F2B544" stroke="#23272D" strokeWidth="4" />
-        </g>
-        <ellipse cx="76" cy="122" rx="7" ry="9" fill="#23272D" />
-        <circle cx="78.5" cy="118.5" r="2.6" fill="#fff" />
-        <ellipse cx="124" cy="122" rx="7" ry="9" fill="#23272D" />
-        <circle cx="126.5" cy="118.5" r="2.6" fill="#fff" />
-        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
-        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
-        <path
-          d="M91 134 Q100 143 109 134"
-          fill="none"
-          stroke="#23272D"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M172 62 Q172 70 180 70 Q172 70 172 78 Q172 70 164 70 Q172 70 172 62Z"
-          fill="#F2B544"
-        />
-        <path d="M26 86 Q26 92 32 92 Q26 92 26 98 Q26 92 20 92 Q26 92 26 86Z" fill="#EF6B5B" />
-      </>
-    ),
+    node: renderDefaultMascot('idle'),
   },
   happy: {
     viewBox: '0 0 200 200',
@@ -901,6 +956,10 @@ const mascotMap: Record<GigiVariant, MascotDefinition> = {
 
 export type GigiMascotProps = {
   variant?: GigiVariant;
+  /** Chỉ áp dụng cho `default`: `walk` bước đi, `wave` vẫy tay chào; mặc định đứng yên */
+  motionState?: GigiMotionState;
+  /** Tương thích ngược: tương đương `motionState="wave"` khi không truyền `motionState` */
+  animateWave?: boolean;
   size?: number | string;
   className?: string;
   alt?: string;
@@ -910,6 +969,7 @@ export type GigiMascotProps = {
 export const GigiMascot = (props: GigiMascotProps) => {
   const variant = props.variant ?? 'default';
   const def = mascotMap[variant] ?? mascotMap.default;
+  const motion = props.motionState ?? (props.animateWave ? 'wave' : 'idle');
 
   return (
     <svg
@@ -921,7 +981,7 @@ export const GigiMascot = (props: GigiMascotProps) => {
 
       aria-label={props.alt ?? 'GiGi Mascot'}
     >
-      {def.node}
+      {variant === 'default' ? renderDefaultMascot(motion) : def.node}
     </svg>
   );
 };

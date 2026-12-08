@@ -13,18 +13,7 @@ import { authApi } from '@/features/auth/services/authApi';
 import { ForgotPasswordValidation } from '@/validations/AuthValidation';
 import { getAuthErrorMessage } from '../utils/authErrors';
 import { AuthLayoutWrapper } from './AuthLayoutWrapper';
-
-/** Nút quay lại trang đăng nhập ở góc phải header */
-const BACK_TO_SIGN_IN = (
-  <Button
-    variant="secondary"
-    size="sm"
-    href="/dang-nhap"
-    leftIcon={<AppIcon name="arrow-left" size={14} />}
-  >
-    Quay lại
-  </Button>
-);
+import { AuthBackLink } from './AuthSocialSection';
 
 /** Số giây phải chờ trước khi gửi lại yêu cầu, tránh spam email */
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -90,27 +79,21 @@ export const ForgotPasswordCard = (props: { defaultEmail?: string }) => {
 
   return (
     <AuthLayoutWrapper
-      eyebrow="GiftMatch · Xác nhận tài khoản"
-      title="GiGi xác nhận"
-      subtitle="Nhập email của bạn để chúng tôi thiết lập mật khẩu mới cho bạn"
-      cardTitle="Quên mật khẩu"
-      bubbleLeft="Ting ting!"
-      headerAction={BACK_TO_SIGN_IN}
-      mascotVariant="reminder"
+      title="Quên mật khẩu"
+      description="Nhập email đăng ký để nhận liên kết đặt lại mật khẩu."
     >
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
         <TextField
           id="forgot-email"
           name="email"
           type="email"
-          label="Email của bạn"
-          hideLabel
+          label="Email"
+          variant="rect"
           autoComplete="email"
           value={email}
           placeholder="Nhập email của bạn"
           disabled={isSubmitting}
           error={errorMessage ?? undefined}
-          leftIcon={<AppIcon name="mail" size={18} />}
           onChange={(event) => {
             setEmail(event.target.value);
             setErrorMessage(null);
@@ -122,15 +105,16 @@ export const ForgotPasswordCard = (props: { defaultEmail?: string }) => {
           variant="primary"
           size="lg"
           fullWidth
+          className="h-13"
           disabled={isCoolingDown}
           isLoading={isSubmitting}
           loadingText="Đang xử lý..."
           leftIcon={isCoolingDown ? <AppIcon name="clock" size={16} /> : undefined}
-          rightIcon={isCoolingDown ? undefined : <AppIcon name="arrow-right" size={16} />}
         >
-          {isCoolingDown ? `Gửi lại sau ${cooldown}s` : 'Xác nhận'}
+          {isCoolingDown ? `Gửi lại sau ${cooldown}s` : 'Gửi liên kết khôi phục'}
         </Button>
       </form>
+      <AuthBackLink label="Quay lại đăng nhập" href="/dang-nhap" />
     </AuthLayoutWrapper>
   );
 };
