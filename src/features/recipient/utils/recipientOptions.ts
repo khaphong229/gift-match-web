@@ -147,6 +147,23 @@ export const getAgeGroupLabel = (ageGroup: string) => {
   return range ? `${range[1]}–${range[2]} tuổi` : humanizeSlug(ageGroup);
 };
 
+const CATALOG_INTEREST_LABELS: Record<string, string> = {
+  'my-pham': 'Mỹ phẩm & Làm đẹp',
+  'nen-thom': 'Nến thơm thư giãn',
+  'trang-suc': 'Trang sức tinh tế',
+  'tra-thao-moc': 'Trà thảo mộc',
+  'cham-soc-suc-khoe': 'Chăm sóc sức khỏe',
+  'khan-lua': 'Khăn lụa & Phụ kiện',
+  'do-cong-so': 'Đồ công sở & Bút ký',
+  'do-da': 'Đồ da cao cấp',
+  'do-gia-dung': 'Đồ gia dụng',
+  'do-an-vat': 'Đồ ăn vặt & Đặc sản',
+  'me-va-be': 'Mẹ và bé',
+  'thu-cong': 'Thủ công mỹ nghệ',
+  'phu-kien': 'Phụ kiện thời trang',
+  'but-ky': 'Bút ký cao cấp',
+};
+
 /**
  * Lấy nhãn sở thích theo slug.
  *
@@ -154,7 +171,7 @@ export const getAgeGroupLabel = (ageGroup: string) => {
  * @returns Nhãn hiển thị.
  */
 export const getInterestLabel = (slug: string) =>
-  findLabel(INTEREST_OPTIONS, slug) ?? humanizeSlug(slug);
+  findLabel(INTEREST_OPTIONS, slug) ?? CATALOG_INTEREST_LABELS[slug] ?? humanizeSlug(slug);
 
 /**
  * Lấy nhãn điều cần tránh theo slug.

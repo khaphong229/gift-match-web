@@ -19,7 +19,18 @@ import type {
   MatchingFilter,
   MatchingState,
   MatchingStep,
+  WizardChatMessage,
+  WizardStep,
 } from '../types';
+
+const defaultChatMessages: WizardChatMessage[] = [
+  {
+    id: 'msg-init',
+    sender: 'gigi',
+    text: 'Chào bạn! 👋 Hôm nay GiGi có thể giúp bạn tìm món quà ý nghĩa cho ai nè?',
+    step: 'recipient',
+  },
+];
 
 export const defaultCriteria: MatchingCriteria = {
   recipientName: '',
@@ -50,6 +61,8 @@ export const defaultFilter: MatchingFilter = {
 
 const initialState: MatchingState = {
   activeStep: 'wizard',
+  chatMessages: defaultChatMessages,
+  wizardStep: 'recipient',
   criteria: defaultCriteria,
   understandingScore: 0,
   understandingPercent: 0,
@@ -171,6 +184,22 @@ const matchingSlice = createSlice({
   reducers: {
     setActiveStep: (state, action: PayloadAction<MatchingStep>) => {
       state.activeStep = action.payload;
+    },
+
+    setChatMessages: (state, action: PayloadAction<WizardChatMessage[]>) => {
+      state.chatMessages = action.payload;
+    },
+
+    setWizardStep: (state, action: PayloadAction<WizardStep>) => {
+      state.wizardStep = action.payload;
+    },
+
+    resetChatSession: (state) => {
+      state.criteria = defaultCriteria;
+      state.understandingScore = 0;
+      state.understandingPercent = 0;
+      state.chatMessages = defaultChatMessages;
+      state.wizardStep = 'recipient';
     },
 
     setCriteria: (state, action: PayloadAction<Partial<MatchingCriteria>>) => {
@@ -300,8 +329,10 @@ const matchingSlice = createSlice({
 
 export const {
   setActiveStep,
+  setChatMessages,
+  setWizardStep,
+  resetChatSession,
   setCriteria,
-  resetCriteria,
   toggleInterest,
   toggleMeaning,
   setBudgetRange,
