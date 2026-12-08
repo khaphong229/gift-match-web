@@ -317,6 +317,271 @@
   }
 }
 
+/* ─── Màn xác thực: nền lễ hội (AuthSceneBackground) ─── */
+@keyframes gm-auth-balloon-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-2.5deg);
+  }
+  50% {
+    transform: translate3d(var(--gm-drift-x, 10px), -22px, 0) rotate(2.5deg);
+  }
+}
+
+.gm-auth-balloon-float {
+  animation: gm-auth-balloon-float var(--gm-duration, 6s) ease-in-out var(--gm-delay, 0s) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+}
+
+@keyframes gm-auth-balloon-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--gm-rise-x, 120px), 980px, 0) rotate(-3deg);
+  }
+  10% {
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(calc(var(--gm-rise-x, 120px) + var(--gm-sway-x, 18px)), 430px, 0)
+      rotate(3deg);
+  }
+  88% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--gm-rise-x, 120px) - var(--gm-sway-x, 14px)), -140px, 0)
+      rotate(-2.5deg);
+  }
+}
+
+.gm-auth-balloon-rise {
+  animation: gm-auth-balloon-rise var(--gm-duration, 20s) linear var(--gm-delay, 0s) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@keyframes gm-auth-cloud-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, 0, 0);
+  }
+}
+
+.gm-auth-cloud-drift {
+  animation: gm-auth-cloud-drift var(--gm-duration, 26s) ease-in-out var(--gm-delay, 0s) infinite;
+}
+
+@keyframes gm-auth-lantern-sway {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.gm-auth-lantern-sway {
+  animation: gm-auth-lantern-sway var(--gm-duration, 4.2s) ease-in-out var(--gm-delay, 0s) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+@keyframes gm-auth-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+
+.gm-auth-star-twinkle {
+  animation: gm-auth-star-twinkle var(--gm-duration, 3.2s) ease-in-out var(--gm-delay, 0s) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@keyframes gm-auth-confetti-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.gm-auth-confetti-float {
+  animation: gm-auth-confetti-float var(--gm-duration, 5s) ease-in-out var(--gm-delay, 0s) infinite;
+}
+
+/* ─── GiGi bước đi / vẫy tay — toạ độ theo viewBox 0 0 200 200, chu kỳ 0.48s = 2 bước ─── */
+@keyframes gm-gigi-leg-left {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  22% {
+    transform: translate(7px, -11px) rotate(-14deg);
+  }
+  50% {
+    transform: translate(8px, 0) rotate(4deg);
+  }
+  75% {
+    transform: translate(-6px, 0) rotate(10deg);
+  }
+}
+
+.gm-gigi-leg-left {
+  transform-box: view-box;
+  transform-origin: 80px 176px;
+  animation: gm-gigi-leg-left 0.48s ease-in-out infinite;
+}
+
+/* Lệch pha 180° so với chân trái */
+@keyframes gm-gigi-leg-right {
+  0%,
+  100% {
+    transform: translate(8px, 0) rotate(4deg);
+  }
+  25% {
+    transform: translate(-6px, 0) rotate(10deg);
+  }
+  50% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  72% {
+    transform: translate(7px, -11px) rotate(-14deg);
+  }
+}
+
+.gm-gigi-leg-right {
+  transform-box: view-box;
+  transform-origin: 120px 176px;
+  animation: gm-gigi-leg-right 0.48s ease-in-out infinite;
+}
+
+/* Hai nhịp nhún, lắc thân và co giãn (squash/stretch) mỗi chu kỳ */
+@keyframes gm-gigi-walk-body {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg) scaleX(1.02) scaleY(0.98);
+  }
+  25% {
+    transform: translateY(-7px) rotate(0.5deg) scaleX(0.98) scaleY(1.02);
+  }
+  50% {
+    transform: translateY(0) rotate(2deg) scaleX(1.02) scaleY(0.98);
+  }
+  75% {
+    transform: translateY(-7px) rotate(-0.5deg) scaleX(0.98) scaleY(1.02);
+  }
+}
+
+.gm-gigi-walk-body {
+  transform-box: view-box;
+  transform-origin: 100px 160px;
+  animation: gm-gigi-walk-body 0.48s ease-in-out infinite;
+}
+
+/* Nơ trễ nhẹ sau nhịp thân để có quán tính */
+@keyframes gm-gigi-walk-bow {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-4deg);
+  }
+  30% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+  55% {
+    transform: translateY(1px) rotate(4deg);
+  }
+  80% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+
+.gm-gigi-walk-bow {
+  transform-box: view-box;
+  transform-origin: 100px 68px;
+  animation: gm-gigi-walk-bow 0.48s ease-in-out infinite;
+}
+
+@keyframes gm-gigi-walk-arm-left {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+.gm-gigi-walk-arm-left {
+  transform-box: view-box;
+  transform-origin: 42px 120px;
+  animation: gm-gigi-walk-arm-left 0.48s ease-in-out infinite;
+}
+
+@keyframes gm-gigi-walk-arm-right {
+  0%,
+  100% {
+    transform: rotate(18deg);
+  }
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+
+.gm-gigi-walk-arm-right {
+  transform-box: view-box;
+  transform-origin: 158px 120px;
+  animation: gm-gigi-walk-arm-right 0.48s ease-in-out infinite;
+}
+
+@keyframes gm-gigi-walk-shadow {
+  0%,
+  50%,
+  100% {
+    opacity: 0.14;
+    transform: scaleX(1.06);
+  }
+  25%,
+  75% {
+    opacity: 0.09;
+    transform: scaleX(0.84);
+  }
+}
+
+.gm-gigi-walk-shadow {
+  transform-box: view-box;
+  transform-origin: 100px 190px;
+  animation: gm-gigi-walk-shadow 0.48s ease-in-out infinite;
+}
+
+@keyframes gm-auth-bubble-float {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+.gm-auth-bubble-float {
+  animation: gm-auth-bubble-float 3.2s ease-in-out infinite;
+}
+
 @keyframes gm-gigi-body-bob {
   0%,
   100% {

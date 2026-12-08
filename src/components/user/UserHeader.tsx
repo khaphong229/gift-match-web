@@ -15,6 +15,7 @@ import { Button, CoinBadge, IconButton } from '@/components/ui';
 import { LogoutConfirmDialog } from '@/features/auth/components/LogoutConfirmDialog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
+import { NotificationDetailModal } from '@/features/notification/components/NotificationDetailModal';
 import { NotificationSettingsModal } from '@/features/notification/components/NotificationSettingsModal';
 import {
   closeSettingsModal,
@@ -133,6 +134,7 @@ export const UserHeader = (props: {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [isBankAccountsOpen, setIsBankAccountsOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
 
   const userId = user?.id ? Number(user.id) : undefined;
   const { account, coinBalance } = useHeaderAccount({
@@ -156,9 +158,7 @@ export const UserHeader = (props: {
       void dispatch(markAsReadThunk({ id: item.id, userId }));
     }
     closeMenu();
-    if (item.actionUrl) {
-      router.push(item.actionUrl);
-    }
+    setSelectedNotification(item);
   };
 
   const handleOpenNotificationSettings = () => {
@@ -309,10 +309,18 @@ export const UserHeader = (props: {
         isOpen={isSettingsModalOpen}
         settings={notificationSettings}
         isLoading={settingsStatus === 'loading'}
+        userId={userId}
+        userEmail={user?.email}
         onClose={() => {
           dispatch(closeSettingsModal());
         }}
         onSave={handleSaveNotificationSettings}
+      />
+      <NotificationDetailModal
+        notification={selectedNotification}
+        onClose={() => {
+          setSelectedNotification(null);
+        }}
       />
     </>
   );

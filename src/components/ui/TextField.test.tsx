@@ -20,6 +20,13 @@ describe(TextField, () => {
     await expect.element(page.getByText('Email', { exact: true })).toHaveClass('sr-only');
   });
 
+  it('shows a visible label above a rectangular field', async () => {
+    await render(<TextField id="email" label="Email" shape="rounded" placeholder="Nhập email" />);
+
+    await expect.element(page.getByText('Email', { exact: true })).toBeVisible();
+    await expect.element(page.getByLabelText('Email')).toBeVisible();
+  });
+
   it('shows the error in place of the helper text', async () => {
     await render(
       <TextField

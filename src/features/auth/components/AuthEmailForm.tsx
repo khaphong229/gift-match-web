@@ -5,7 +5,6 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { AppIcon } from '@/components/icons';
 import { Button, TextField } from '@/components/ui';
 import {
   evaluatePasswordStrength,
@@ -187,17 +186,16 @@ export const AuthEmailForm = (props: {
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
       {props.isSignUp && (
         <TextField
           id="auth-full-name"
           name="fullName"
           label="Họ và tên"
-          hideLabel
+          shape="rounded"
           autoComplete="name"
           value={fullName}
-          placeholder="Họ và tên"
-          leftIcon={<AppIcon name="user" size={18} />}
+          placeholder="Nhập họ và tên"
           onChange={(e) => {
             setFullName(e.target.value);
             clearErrors();
@@ -211,12 +209,11 @@ export const AuthEmailForm = (props: {
         name="email"
         type="email"
         label="Email"
-        hideLabel
+        shape="rounded"
         autoComplete="email"
         value={email}
-        placeholder="Email"
+        placeholder="Nhập email của bạn"
         error={emailTouched && emailError ? emailError : undefined}
-        leftIcon={<AppIcon name="mail" size={18} />}
         onChange={handleEmailChange}
         onBlur={handleEmailBlur}
       />
@@ -225,10 +222,9 @@ export const AuthEmailForm = (props: {
         id="auth-password"
         name="password"
         label="Mật khẩu"
-        hideLabel
         autoComplete={props.isSignUp ? 'new-password' : 'current-password'}
         value={password}
-        placeholder="Mật khẩu"
+        placeholder="Nhập mật khẩu"
         error={resolvePasswordError(props.isSignUp, password)}
         onChange={(value) => {
           setPassword(value);
@@ -241,10 +237,9 @@ export const AuthEmailForm = (props: {
           id="auth-confirm-password"
           name="confirmPassword"
           label="Xác nhận mật khẩu"
-          hideLabel
           autoComplete="new-password"
           value={confirmPassword}
-          placeholder="Xác nhận mật khẩu"
+          placeholder="Nhập lại mật khẩu"
           {...resolveConfirmFeedback(confirmPassword, password)}
           onChange={(value) => {
             setConfirmPassword(value);
@@ -258,19 +253,18 @@ export const AuthEmailForm = (props: {
         <TextField
           id="auth-referral-code"
           name="referralCode"
-          label="Mã giới thiệu"
-          hideLabel
+          label="Mã giới thiệu (không bắt buộc)"
+          shape="rounded"
           autoComplete="off"
           maxLength={32}
           value={referralCode}
-          placeholder="Mã giới thiệu (không bắt buộc)"
+          placeholder="Nhập mã giới thiệu"
           helperText={
             props.initialReferralCode &&
             referralCode.trim().toUpperCase() === props.initialReferralCode
               ? 'Đã tự động nhận mã giới thiệu từ liên kết mời'
               : undefined
           }
-          leftIcon={<AppIcon name="gift" size={18} />}
           onChange={(e) => {
             setReferralCode(e.target.value.toUpperCase());
             clearErrors();
@@ -292,7 +286,9 @@ export const AuthEmailForm = (props: {
       <Button
         type="submit"
         variant="primary"
+        size="lg"
         fullWidth
+        className="h-13"
         isLoading={props.isLoading}
         loadingText={props.isSignUp ? 'Đang tạo tài khoản...' : 'Đang đăng nhập...'}
       >

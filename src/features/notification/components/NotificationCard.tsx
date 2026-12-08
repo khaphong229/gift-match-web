@@ -9,6 +9,7 @@ import type { NotificationItem } from '../types';
 type NotificationCardProps = {
   notification: NotificationItem;
   onMarkAsRead: (id: number) => void;
+  onOpenDetails?: (notification: NotificationItem) => void;
   onDelete?: (id: number) => void;
 };
 
@@ -89,10 +90,11 @@ export const NotificationCard = (props: NotificationCardProps) => {
   const timeText = formatRelativeTime(notification.createdAt, now.getTime());
   const actionLabel = notification.actionLabel === '' ? null : notification.actionLabel;
 
-  const handleMarkRead = () => {
+  const handleCardClick = () => {
     if (isUnread) {
       props.onMarkAsRead(notification.id);
     }
+    props.onOpenDetails?.(notification);
   };
 
   const rowClass = isUnread
@@ -109,7 +111,7 @@ export const NotificationCard = (props: NotificationCardProps) => {
     >
       <button
         type="button"
-        onClick={handleMarkRead}
+        onClick={handleCardClick}
         className="flex min-w-0 flex-1 cursor-pointer items-start gap-3.5 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-gm-primary/40"
       >
         <span

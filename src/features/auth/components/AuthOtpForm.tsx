@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Button, Chip, toast } from '@/components/ui';
+import { Button, toast } from '@/components/ui';
 import { OtpValidation } from '@/validations/AuthValidation';
 
 const formatCountdown = (seconds: number): string => {
@@ -16,10 +16,10 @@ const formatCountdown = (seconds: number): string => {
 };
 
 /**
- * Biểu mẫu xác thực mã OTP gồm 6 ô nhập, đếm ngược gửi lại, nút xác nhận và ghi chú hướng dẫn.
+ * Biểu mẫu xác thực mã OTP gồm 6 ô nhập, nút xác nhận, đếm ngược gửi lại và nút quay lại.
  *
- * @param props - Thuộc tính component gồm email, loading, error, các hàm callback verify/resend/back
- * và `initialCountdown` (số giây chờ trước khi được gửi lại mã, mặc định 60).
+ * @param props - Thuộc tính component gồm email, loading, error, các hàm callback verify/resend/back,
+ * nhãn nút quay lại và `initialCountdown` (số giây chờ trước khi được gửi lại mã, mặc định 60).
  * @returns Component React hiển thị form OTP 6 chữ số.
  */
 export const AuthOtpForm = (props: {
@@ -29,6 +29,7 @@ export const AuthOtpForm = (props: {
   onVerify: (otp: string) => Promise<void>;
   onResend: () => Promise<boolean>;
   onBack: () => void;
+  backLabel?: string;
   initialCountdown?: number;
 }) => {
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -129,7 +130,7 @@ export const AuthOtpForm = (props: {
   const isComplete = digits.every((d) => d.length === 1);
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
       {/* 6 ô nhập mã OTP */}
       <div className="flex items-center justify-center gap-2 sm:gap-2.5">
         {digits.map((digit, idx) => (
@@ -152,22 +153,36 @@ export const AuthOtpForm = (props: {
               handleKeyDown(idx, e);
             }}
             onPaste={handlePaste}
-            className={`h-12 w-11 rounded-xl border-2 bg-gm-canvas text-center text-xl font-bold text-gm-ink transition-colors outline-none focus:border-gm-primary sm:h-15 sm:w-13 sm:rounded-gm-tile sm:text-2xl ${
+            placeholder="•"
+            className={`h-13 w-11 rounded-xl border-2 bg-gm-canvas text-center text-xl font-bold text-gm-ink transition-colors outline-none placeholder:text-gm-ink-muted focus:border-gm-primary sm:h-15.5 sm:w-13.5 sm:text-2xl ${
               digit ? 'border-gm-primary' : 'border-gm-outline'
             } ${displayError ? 'border-gm-error!' : ''}`}
           />
         ))}
       </div>
 
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+        className="h-13"
+        disabled={!isComplete}
+        isLoading={props.isLoading}
+        loadingText="Đang xác nhận..."
+      >
+        Xác nhận mã OTP
+      </Button>
+
       {/* Đếm ngược hoặc nút gửi lại mã */}
       <div className="flex justify-center">
         {countdown > 0 ? (
-          <Chip icon={<AppIcon name="clock" size={15} />}>
-            <span className="tabular-nums">{`Gửi lại sau ${formatCountdown(countdown)}`}</span>
-          </Chip>
+          <p className="text-xs font-medium text-gm-ink-muted tabular-nums">
+            {`Gửi lại mã sau ${formatCountdown(countdown)}`}
+          </p>
         ) : (
           <Button
-            variant="accent"
+            variant="ghost"
             size="sm"
             leftIcon={<AppIcon name="refresh" size={15} />}
             onClick={() => {
@@ -180,22 +195,14 @@ export const AuthOtpForm = (props: {
       </div>
 
       <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        fullWidth
-        disabled={!isComplete}
-        isLoading={props.isLoading}
-        loadingText="Đang xác nhận..."
+        variant="ghost"
+        size="sm"
+        className="self-center text-gm-ink-secondary!"
+        leftIcon={<AppIcon name="arrow-left" size={15} />}
+        onClick={props.onBack}
       >
-        Xác nhận
+        {props.backLabel ?? 'Quay lại đổi email'}
       </Button>
-
-      {/* Ghi chú hướng dẫn */}
-      <ul className="list-disc rounded-gm-tile bg-gm-surface-muted py-3 pr-3 pl-7 text-xs leading-relaxed text-gm-ink-secondary">
-        <li>Không thấy mã? Kiểm tra hộp thư rác hoặc chờ hết thời gian để gửi lại.</li>
-        <li>Sai quá 5 lần, bạn cần đợi 15 phút để nhập lại.</li>
-      </ul>
     </form>
   );
 };

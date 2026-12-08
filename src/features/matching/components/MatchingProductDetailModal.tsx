@@ -1,15 +1,11 @@
 'use client';
 
 import Image from 'next/image';
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  GiftIcon,
-  HeartIcon,
-  SparkleIcon,
-  StarIcon,
-} from '@/components/icons';
-import { Badge, Button, Modal } from '@/components/ui';
+import { useState } from 'react';
+import { ArrowRightIcon, CheckIcon, GiftIcon, SparkleIcon, StarIcon } from '@/components/icons';
+import { Badge, Button, Modal, SaveActionButton } from '@/components/ui';
+import { SaveForRecipientModal } from '@/features/recipient/components/SaveForRecipientModal';
+import { useProductRecipientGifts } from '@/features/recipient/hooks/useProductRecipientGifts';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import type { GiftProduct } from '../types';
 
@@ -159,38 +155,67 @@ const ProductMatchReasonsSection = ({ product }: { product: GiftProduct }) => {
   );
 };
 
-export const MatchingProductDetailModal = ({
-  product,
-  onClose,
-  onToggleWishlist,
-}: MatchingProductDetailModalProps) => {
-  if (!product) {
-    return null;
-  }
+const MatchingProductDetailContent = (props: {
+  product: GiftProduct;
+  onClose: () => void;
+  onToggleWishlist: MatchingProductDetailModalProps['onToggleWishlist'];
+}) => {
+  const [isSaveForRecipientOpen, setIsSaveForRecipientOpen] = useState(false);
+  const productId = Number(props.product.id);
+  const recipientGifts = useProductRecipientGifts(productId);
+  const canSaveForRecipient = Number.isInteger(productId) && productId > 0;
 
   const buyUrl =
-    product.affiliateUrl ??
-    (product.merchantName === 'TikTok Shop' ? 'https://shop.tiktok.com' : 'https://shopee.vn');
+    props.product.affiliateUrl ??
+    (props.product.merchantName === 'TikTok Shop'
+      ? 'https://shop.tiktok.com'
+      : 'https://shopee.vn');
+
+  if (isSaveForRecipientOpen) {
+    return (
+      <SaveForRecipientModal
+        isOpen
+        product={{
+          productId,
+          productName: props.product.title,
+          price: props.product.price,
+        }}
+        recipients={recipientGifts.recipients}
+        status={recipientGifts.status}
+        onClose={() => {
+          setIsSaveForRecipientOpen(false);
+        }}
+        onSaved={() => {
+          recipientGifts.reload();
+        }}
+      />
+    );
+  }
 
   return (
     <Modal
-      isOpen={Boolean(product)}
-      onClose={onClose}
+      isOpen
+      onClose={props.onClose}
       size="lg"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <Button
-            variant={product.isWishlisted ? 'accent' : 'secondary'}
-            size="md"
-            leftIcon={
-              <HeartIcon size={16} className={product.isWishlisted ? 'fill-current' : ''} />
-            }
+          {canSaveForRecipient && (
+            <SaveActionButton
+              kind="recipient"
+              isSaved={recipientGifts.savedRecipients.length > 0}
+              onClick={() => {
+                setIsSaveForRecipientOpen(true);
+              }}
+            />
+          )}
+
+          <SaveActionButton
+            kind="wishlist"
+            isSaved={Boolean(props.product.isWishlisted)}
             onClick={() => {
-              onToggleWishlist(product.id, product.isWishlisted);
+              props.onToggleWishlist(props.product.id, props.product.isWishlisted);
             }}
-          >
-            {product.isWishlisted ? 'Đã lưu danh sách ước' : 'Lưu danh sách ước'}
-          </Button>
+          />
 
           <Button
             variant="primary"
@@ -200,15 +225,30 @@ export const MatchingProductDetailModal = ({
               window.open(buyUrl, '_blank', 'noopener,noreferrer');
             }}
           >
-            Xem trên {product.merchantName}
+            Xem trên {props.product.merchantName}
           </Button>
         </div>
       }
     >
       <div className="space-y-5">
-        <ProductDetailSummary product={product} />
-        <ProductMatchReasonsSection product={product} />
+        <ProductDetailSummary product={props.product} />
+        <ProductMatchReasonsSection product={props.product} />
       </div>
     </Modal>
+  );
+};
+
+export const MatchingProductDetailModal = (props: MatchingProductDetailModalProps) => {
+  if (!props.product) {
+    return null;
+  }
+
+  return (
+    <MatchingProductDetailContent
+      key={props.product.id}
+      product={props.product}
+      onClose={props.onClose}
+      onToggleWishlist={props.onToggleWishlist}
+    />
   );
 };

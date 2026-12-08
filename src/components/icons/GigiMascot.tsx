@@ -3,12 +3,16 @@ import { useId } from 'react';
 
 export type GigiVariant = 'mark' | 'default' | 'happy' | 'thinking' | 'reminder' | 'empty' | 'coin';
 
+type GigiMotionState = 'idle' | 'walk' | 'wave';
+
 export type GigiMascotProps = {
   variant?: GigiVariant;
   size?: number | string;
   className?: string;
   alt?: string;
   animated?: boolean;
+  /** Chỉ áp dụng cho `default`: `walk` bước đi, `wave` vẫy tay chào, `idle` đứng yên */
+  motionState?: GigiMotionState;
 } & Omit<SVGProps<SVGSVGElement>, 'ref'>;
 
 const animClass = (enabled: boolean, name: string): string | undefined =>
@@ -144,99 +148,170 @@ const renderMarkMascot = () => (
   </>
 );
 
-const renderDefaultMascot = (clipId: string, animated: boolean) => (
+const renderWalkingFeet = () => (
   <>
-    <defs>
-      <clipPath id={clipId}>
-        <rect x="40" y="88" width="120" height="92" rx="26" />
-      </clipPath>
-    </defs>
-    <ellipse
-      cx="100"
-      cy="190"
-      rx="50"
-      ry="6"
-      fill="#23272D"
-      opacity=".12"
-      className={animClass(animated, 'gm-gigi-shadow')}
-    />
-    <g className={animClass(animated, 'gm-gigi-body')}>
-      {renderFeet()}
-      <g className={animClass(animated, 'gm-gigi-left-arm')}>
-        <rect
-          x="29"
-          y="116"
-          width="18"
-          height="32"
-          rx="9"
-          fill="#EF6B5B"
-          stroke="#23272D"
-          strokeWidth="4"
-          transform="rotate(25 38 132)"
-        />
-      </g>
-      <g className={animClass(animated, 'gm-gigi-wave-arm')}>
-        <rect
-          x="157"
-          y="92"
-          width="18"
-          height="32"
-          rx="9"
-          fill="#EF6B5B"
-          stroke="#23272D"
-          strokeWidth="4"
-          transform="rotate(-140 166 108)"
-        />
-      </g>
-      {animated && (
-        <g className="gm-gigi-wave-lines" aria-hidden="true">
-          <path
-            d="M185 83 Q193 90 190 100"
-            fill="none"
-            stroke="#F2B544"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <path
-            d="M193 77 Q203 87 199 101"
-            fill="none"
-            stroke="#EF6B5B"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            opacity="0.7"
-          />
-        </g>
-      )}
-      {renderBoxBody(clipId)}
-      {renderLidAndBow('translate(0 -4)', animated)}
-      <g className={animClass(animated, 'gm-gigi-eyes')}>
-        <ellipse cx="76" cy="122" rx="7" ry="9" fill="#23272D" />
-        <circle cx="78.5" cy="118.5" r="2.6" fill="#fff" />
-        <ellipse cx="124" cy="122" rx="7" ry="9" fill="#23272D" />
-        <circle cx="126.5" cy="118.5" r="2.6" fill="#fff" />
-      </g>
-      <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
-      <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
-      <path
-        d="M91 134 Q100 143 109 134"
-        fill="none"
+    <g className="gm-gigi-leg-left">
+      <rect
+        x="70"
+        y="174"
+        width="20"
+        height="14"
+        rx="7"
+        fill="#D95D4C"
         stroke="#23272D"
-        strokeWidth="3.5"
-        strokeLinecap="round"
+        strokeWidth="4"
+        strokeLinejoin="round"
       />
     </g>
-    <path
-      d="M172 62 Q172 70 180 70 Q172 70 172 78 Q172 70 164 70 Q172 70 172 62Z"
-      fill="#F2B544"
-      className={animClass(animated, 'gm-gigi-twinkle')}
-    />
-    <path
-      d="M26 86 Q26 92 32 92 Q26 92 26 98 Q26 92 20 92 Q26 92 26 86Z"
-      fill="#EF6B5B"
-      className={animClass(animated, 'gm-gigi-twinkle-delay')}
-    />
+    <g className="gm-gigi-leg-right">
+      <rect
+        x="110"
+        y="174"
+        width="20"
+        height="14"
+        rx="7"
+        fill="#D95D4C"
+        stroke="#23272D"
+        strokeWidth="4"
+        strokeLinejoin="round"
+      />
+    </g>
   </>
 );
+
+const renderDefaultRightArm = (isWalking: boolean, isWaving: boolean) =>
+  isWalking ? (
+    <g className="gm-gigi-walk-arm-right">
+      <rect
+        x="153"
+        y="116"
+        width="18"
+        height="32"
+        rx="9"
+        fill="#EF6B5B"
+        stroke="#23272D"
+        strokeWidth="4"
+        transform="rotate(-25 162 132)"
+      />
+    </g>
+  ) : (
+    <g className={animClass(isWaving, 'gm-gigi-wave-arm')}>
+      <rect
+        x="157"
+        y="92"
+        width="18"
+        height="32"
+        rx="9"
+        fill="#EF6B5B"
+        stroke="#23272D"
+        strokeWidth="4"
+        transform="rotate(-140 166 108)"
+      />
+    </g>
+  );
+
+/**
+ * Vẽ GiGi mặc định; chân tách khỏi thân khi bước đi để nhấc bước độc lập trên mặt đất.
+ *
+ * @param clipId - ID clipPath riêng cho thân hộp quà.
+ * @param motionState - Trạng thái chuyển động: đứng yên, bước đi hoặc vẫy tay.
+ * @returns Nội dung SVG của GiGi mặc định.
+ */
+const renderDefaultMascot = (clipId: string, motionState: GigiMotionState) => {
+  const isWalking = motionState === 'walk';
+  const isWaving = motionState === 'wave';
+
+  return (
+    <>
+      <defs>
+        <clipPath id={clipId}>
+          <rect x="40" y="88" width="120" height="92" rx="26" />
+        </clipPath>
+      </defs>
+      <ellipse
+        cx="100"
+        cy="190"
+        rx="50"
+        ry="6"
+        fill="#23272D"
+        opacity=".12"
+        className={isWalking ? 'gm-gigi-walk-shadow' : animClass(isWaving, 'gm-gigi-shadow')}
+      />
+      {isWalking && renderWalkingFeet()}
+      <g className={isWalking ? 'gm-gigi-walk-body' : animClass(isWaving, 'gm-gigi-body')}>
+        {!isWalking && renderFeet()}
+        <g
+          className={isWalking ? 'gm-gigi-walk-arm-left' : animClass(isWaving, 'gm-gigi-left-arm')}
+        >
+          <rect
+            x="29"
+            y="116"
+            width="18"
+            height="32"
+            rx="9"
+            fill="#EF6B5B"
+            stroke="#23272D"
+            strokeWidth="4"
+            transform="rotate(25 38 132)"
+          />
+        </g>
+        {renderDefaultRightArm(isWalking, isWaving)}
+        {isWaving && (
+          <g className="gm-gigi-wave-lines" aria-hidden="true">
+            <path
+              d="M185 83 Q193 90 190 100"
+              fill="none"
+              stroke="#F2B544"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+            <path
+              d="M193 77 Q203 87 199 101"
+              fill="none"
+              stroke="#EF6B5B"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              opacity="0.7"
+            />
+          </g>
+        )}
+        {renderBoxBody(clipId)}
+        <g className={isWalking ? 'gm-gigi-walk-bow' : undefined}>
+          {renderLidAndBow('translate(0 -4)', isWaving)}
+        </g>
+        <g className={motionState === 'idle' ? undefined : 'gm-gigi-eyes'}>
+          <ellipse cx="76" cy="122" rx="7" ry="9" fill="#23272D" />
+          <circle cx="78.5" cy="118.5" r="2.6" fill="#fff" />
+          <ellipse cx="124" cy="122" rx="7" ry="9" fill="#23272D" />
+          <circle cx="126.5" cy="118.5" r="2.6" fill="#fff" />
+        </g>
+        <ellipse cx="62" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <ellipse cx="138" cy="138" rx="9" ry="5.5" fill="#FDE8E1" opacity=".85" />
+        <path
+          d="M91 134 Q100 143 109 134"
+          fill="none"
+          stroke="#23272D"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+      </g>
+      {!isWalking && (
+        <>
+          <path
+            d="M172 62 Q172 70 180 70 Q172 70 172 78 Q172 70 164 70 Q172 70 172 62Z"
+            fill="#F2B544"
+            className={animClass(isWaving, 'gm-gigi-twinkle')}
+          />
+          <path
+            d="M26 86 Q26 92 32 92 Q26 92 26 98 Q26 92 20 92 Q26 92 26 86Z"
+            fill="#EF6B5B"
+            className={animClass(isWaving, 'gm-gigi-twinkle-delay')}
+          />
+        </>
+      )}
+    </>
+  );
+};
 
 const renderHappyMascot = (clipId: string, animated: boolean) => (
   <>
@@ -668,7 +743,7 @@ const VARIANT_RENDERERS: Record<
   (clipId: string, animated: boolean) => React.ReactNode
 > = {
   mark: () => renderMarkMascot(),
-  default: renderDefaultMascot,
+  default: (clipId, animated) => renderDefaultMascot(clipId, animated ? 'wave' : 'idle'),
   happy: renderHappyMascot,
   thinking: renderThinkingMascot,
   reminder: renderReminderMascot,
@@ -697,7 +772,9 @@ export const GigiMascot = (props: GigiMascotProps) => {
       className={props.className}
       aria-label={props.alt ?? 'GiGi Mascot'}
     >
-      {VARIANT_RENDERERS[variant](clipId, isAnimated)}
+      {variant === 'default' && props.motionState
+        ? renderDefaultMascot(clipId, props.motionState)
+        : VARIANT_RENDERERS[variant](clipId, isAnimated)}
     </svg>
   );
 };

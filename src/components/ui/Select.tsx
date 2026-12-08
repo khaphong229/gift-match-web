@@ -7,6 +7,8 @@ import { CheckIcon, ChevronDownIcon } from '@/components/icons';
 export type SelectOption<T extends string> = {
   value: T;
   label: string;
+  /** Hiển thị nhưng không cho chọn. */
+  disabled?: boolean;
 };
 
 export type SelectProps<T extends string> = {
@@ -25,6 +27,7 @@ export type SelectProps<T extends string> = {
   tone?: 'surface' | 'canvas';
   placement?: 'bottom' | 'top';
   align?: 'left' | 'right';
+  maxVisibleOptions?: number;
   className?: string;
 };
 
@@ -97,6 +100,34 @@ const resolveSelectOptionClass = (isNavy: boolean, isSelected: boolean) => {
   return 'font-medium text-gm-ink hover:bg-gm-canvas focus-visible:bg-gm-canvas';
 };
 
+const resolveOptionsListStyle = (
+  maxVisibleOptions: number | undefined,
+  isNavy: boolean,
+): React.CSSProperties | undefined => {
+  if (typeof maxVisibleOptions !== 'number' || maxVisibleOptions <= 0) {
+    return undefined;
+  }
+  const panelPaddingRem = isNavy ? '0.5rem' : '0.75rem';
+  return {
+    maxHeight: `calc(${maxVisibleOptions} * 2.25rem + (${maxVisibleOptions} - 1) * 0.125rem + ${panelPaddingRem})`,
+  };
+};
+
+const findNextEnabledOptionIndex = <T extends string>(
+  options: SelectOption<T>[],
+  startIndex: number,
+  step: 1 | -1,
+): number | null => {
+  const total = options.length;
+  for (let offset = 1; offset <= total; offset += 1) {
+    const nextIndex = (startIndex + step * offset + total) % total;
+    if (!options[nextIndex]?.disabled) {
+      return nextIndex;
+    }
+  }
+  return null;
+};
+
 /**
  * Ô chọn tuỳ biến thay cho `<select>` gốc: danh sách xổ xuống có hiệu ứng,
  * hỗ trợ bàn phím (mũi tên, Enter, Esc) và tự đóng khi bấm ra ngoài.
@@ -119,6 +150,8 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
   const size = props.size ?? 'md';
   const isNavy = props.surface === 'navy';
   const isDisabled = Boolean(props.disabled);
+  const optionsListStyle = resolveOptionsListStyle(props.maxVisibleOptions, isNavy);
+  const hasVisibleLimit = optionsListStyle !== undefined;
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -153,8 +186,10 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      const nextIndex = (index + step + props.options.length) % props.options.length;
-      optionRefs.current[nextIndex]?.focus();
+      const nextIndex = findNextEnabledOptionIndex(props.options, index, step);
+      if (nextIndex !== null) {
+        optionRefs.current[nextIndex]?.focus();
+      }
     }
   };
 
@@ -220,7 +255,8 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
       {isOpen && !isDisabled && (
         <div
           id={panelId}
-          className={`absolute z-40 flex max-h-64 animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto border shadow-gm-modal motion-reduce:animate-none ${panelPositionClass} ${panelSurfaceClass} ${panelPlacementClass}`}
+          style={optionsListStyle}
+          className={`absolute z-40 flex animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto border shadow-gm-modal motion-reduce:animate-none ${panelPositionClass} ${panelSurfaceClass} ${panelPlacementClass} ${hasVisibleLimit ? 'touch-pan-y snap-y snap-mandatory overscroll-contain' : 'max-h-64'}`}
         >
           {props.options.map((option, index) => {
             const isSelected = index === selectedIndex;
@@ -234,6 +270,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 }}
                 type="button"
                 aria-pressed={isSelected}
+                disabled={option.disabled}
                 onClick={() => {
                   props.onChange(option.value);
                   closeList();
@@ -241,7 +278,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 onKeyDown={(event) => {
                   handleOptionKeyDown(event, index);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] leading-5 whitespace-nowrap transition-colors outline-none ${optionClass}`}
+                className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] leading-5 whitespace-nowrap transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-45 ${hasVisibleLimit ? 'h-9 shrink-0 snap-center' : ''} ${optionClass}`}
               >
                 <span className={props.fullWidth ? 'truncate' : ''}>{option.label}</span>
                 <CheckIcon

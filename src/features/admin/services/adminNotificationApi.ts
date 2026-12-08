@@ -1,3 +1,5 @@
+import { getAuthCookie } from '@/libs/AuthCookie';
+import { axiosClient } from '@/libs/AxiosClient';
 import { resolveReminderApiUrl } from '@/libs/ReminderApiUrl';
 import type {
   AdminNotificationLogItem,
@@ -7,6 +9,8 @@ import type {
   QueryBroadcastRecipientsParams,
   EventSendHistoryResponse,
   QueryAdminNotificationLogParams,
+  CreateAdminBroadcastPayload,
+  CreateAdminBroadcastResponse,
   TestDispatchNotificationPayload,
 } from '../types/notificationLog';
 
@@ -14,6 +18,14 @@ const REMINDER_API_URL = resolveReminderApiUrl();
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
+
+const isBroadcastSummary = (value: unknown): value is BroadcastRunsResponse['summary'] =>
+  isRecord(value) &&
+  typeof value.totalUsers === 'number' &&
+  typeof value.checkinEnabledUsers === 'number' &&
+  typeof value.holidayEnabledUsers === 'number' &&
+  typeof value.inProgressRuns === 'number' &&
+  typeof value.upcomingRuns === 'number';
 
 /**
  * Parses a JSON response body and unwraps the optional `data` envelope.
@@ -66,13 +78,29 @@ const resolveTotalCount = (rawTotal: unknown, items: AdminNotificationLogItem[])
   return items.length;
 };
 
+const fetchAdminApi = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const headers = new Headers(init?.headers);
+  if (typeof window !== 'undefined' && !headers.has('Authorization')) {
+    const token =
+      localStorage.getItem('token') ??
+      localStorage.getItem('auth_token') ??
+      sessionStorage.getItem('token') ??
+      getAuthCookie();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+  }
+  return await fetch(input, { ...init, headers });
+};
+
 export async function fetchAdminNotificationLogs(
   params?: QueryAdminNotificationLogParams,
 ): Promise<AdminNotificationLogsResponse> {
   const queryString = buildNotificationQueryString(params);
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs?${queryString}`, {
-    cache: 'no-store',
-  });
+  const res = await fetchAdminApi(
+    `${REMINDER_API_URL}/api/v1/admin/notification-logs?${queryString}`,
+    { cache: 'no-store' },
+  );
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}: Không thể tải nhật ký thông báo`);
   }
@@ -94,9 +122,10 @@ export async function fetchAdminNotificationLogs(
 }
 
 export async function fetchEventSendHistory(eventId: number): Promise<EventSendHistoryResponse> {
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/events/${eventId}/send-history`, {
-    cache: 'no-store',
-  });
+  const res = await fetchAdminApi(
+    `${REMINDER_API_URL}/api/v1/admin/events/${eventId}/send-history`,
+    { cache: 'no-store' },
+  );
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}: Không thể tải lịch sử gửi`);
   }
@@ -111,11 +140,14 @@ export async function resendNotification(
   message: string;
   log: AdminNotificationLogItem;
 }> {
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs/${id}/resend`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ customTargetEmail }),
-  });
+  const res = await fetchAdminApi(
+    `${REMINDER_API_URL}/api/v1/admin/notification-logs/${id}/resend`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ customTargetEmail }),
+    },
+  );
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, `Lỗi gửi lại thông báo (#${res.status})`));
   }
@@ -127,11 +159,14 @@ export async function testDispatchNotification(payload: TestDispatchNotification
   message: string;
   log: AdminNotificationLogItem;
 }> {
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs/test-dispatch`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const res = await fetchAdminApi(
+    `${REMINDER_API_URL}/api/v1/admin/notification-logs/test-dispatch`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  );
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, `Lỗi gửi thử nghiệm (#${res.status})`));
   }
@@ -145,49 +180,62 @@ export async function triggerCronScan(forceAll = false): Promise<{
   triggeredCount: number;
   logsCreated: number;
 }> {
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs/trigger-cron`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ forceAll }),
-  });
+  const res = await fetchAdminApi(
+    `${REMINDER_API_URL}/api/v1/admin/notification-logs/trigger-cron`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ forceAll }),
+    },
+  );
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, `Lỗi quét lịch (#${res.status})`));
   }
   return await readJsonData(res);
 }
 
-export async function deleteNotificationLog(id: number): Promise<{ deleted: boolean; id: number }> {
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/notification-logs/${id}`, {
-    method: 'DELETE',
-  });
-  if (res.status === 404) {
-    throw new Error(`Nhật ký #${id} không còn tồn tại`);
+export async function fetchBroadcastRuns(): Promise<BroadcastRunsResponse> {
+  let responseData: unknown;
+  try {
+    const response = await axiosClient.get<unknown>('/admin/broadcasts', {
+      headers: { 'Cache-Control': 'no-store' },
+    });
+    responseData = response.data;
+  } catch (error: unknown) {
+    const status = isRecord(error) && typeof error.status === 'number' ? error.status : undefined;
+    if (status !== undefined) {
+      throw new Error(`HTTP ${status}: Không thể tải danh sách gửi hàng loạt`, { cause: error });
+    }
+    throw error;
   }
-  if (!res.ok) {
-    throw new Error(await readErrorMessage(res, `Lỗi xóa nhật ký (#${res.status})`));
-  }
-  return await readJsonData(res);
+  const rawData = isRecord(responseData) && responseData.data ? responseData.data : responseData;
+  return {
+    summary:
+      isRecord(rawData) && isBroadcastSummary(rawData.summary)
+        ? rawData.summary
+        : {
+            totalUsers: 0,
+            checkinEnabledUsers: 0,
+            holidayEnabledUsers: 0,
+            inProgressRuns: 0,
+            upcomingRuns: 0,
+          },
+    items: isRecord(rawData) && Array.isArray(rawData.items) ? rawData.items : [],
+  };
 }
 
-export async function fetchBroadcastRuns(): Promise<BroadcastRunsResponse> {
-  const res = await fetch(`${REMINDER_API_URL}/api/v1/admin/broadcasts`, {
-    cache: 'no-store',
+export async function createAdminBroadcast(
+  payload: CreateAdminBroadcastPayload,
+): Promise<CreateAdminBroadcastResponse> {
+  const res = await fetchAdminApi(`${REMINDER_API_URL}/api/v1/admin/broadcasts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
-    throw new Error(`HTTP ${res.status}: Không thể tải danh sách gửi hàng loạt`);
+    throw new Error(await readErrorMessage(res, `Lỗi tạo thông báo hàng loạt (#${res.status})`));
   }
-  const json = await res.json();
-  const rawData = json?.data ?? json;
-  return {
-    summary: rawData?.summary ?? {
-      totalUsers: 0,
-      checkinEnabledUsers: 0,
-      holidayEnabledUsers: 0,
-      inProgressRuns: 0,
-      upcomingRuns: 0,
-    },
-    items: Array.isArray(rawData?.items) ? rawData.items : [],
-  };
+  return await readJsonData(res);
 }
 
 export async function fetchBroadcastRecipients(
@@ -210,7 +258,7 @@ export async function fetchBroadcastRecipients(
   if (params.daysBefore !== null) {
     query.set('daysBefore', String(params.daysBefore));
   }
-  const res = await fetch(
+  const res = await fetchAdminApi(
     `${REMINDER_API_URL}/api/v1/admin/broadcasts/${encodeURIComponent(runId)}/recipients?${query.toString()}`,
     { cache: 'no-store' },
   );
@@ -226,17 +274,4 @@ export async function fetchBroadcastRecipients(
     limit: typeof rawData?.limit === 'number' ? rawData.limit : params.limit,
     items: Array.isArray(rawData?.items) ? rawData.items : [],
   };
-}
-
-export async function deleteBroadcastRun(
-  runId: string,
-): Promise<{ deleted: boolean; runId: string; deletedCount: number }> {
-  const res = await fetch(
-    `${REMINDER_API_URL}/api/v1/admin/broadcasts/${encodeURIComponent(runId)}`,
-    { method: 'DELETE' },
-  );
-  if (!res.ok) {
-    throw new Error(await readErrorMessage(res, `Lỗi xóa đợt gửi (#${res.status})`));
-  }
-  return await readJsonData(res);
 }

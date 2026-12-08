@@ -177,34 +177,19 @@ export const SignUpCard = () => {
 
   const isOtpStep = step === 'otp';
 
-  const otpSubtitle = (
+  const otpDescription = (
     <>
       Mã 6 số đã gửi tới{' '}
-      <strong className="font-semibold text-gm-ink">{pendingEmail ?? userEmail}</strong> qua email.{' '}
-      <button
-        type="button"
-        onClick={handleBackToForm}
-        className="cursor-pointer font-semibold text-gm-primary-ink underline underline-offset-2 hover:text-gm-primary"
-      >
-        Đổi email
-      </button>
+      <strong className="font-bold text-gm-ink">{pendingEmail ?? userEmail}</strong> qua email.
     </>
   );
 
   return (
     <AuthLayoutWrapper
-      eyebrow={isOtpStep ? 'Bước 2/3 · Xác thực' : 'GiftMatch · Đăng ký tài khoản mới'}
-      title={isOtpStep ? 'Nhập mã GiGi vừa gửi' : 'Tạo tài khoản mới\nnhận quà bất ngờ'}
-      subtitle={
-        isOtpStep
-          ? otpSubtitle
-          : 'Tạo tài khoản GiftMatch nhanh chóng để lưu hồ sơ người nhận và lịch nhắc quà.'
-      }
-      cardTitle={isOtpStep ? undefined : 'Đăng ký'}
-      bubbleLeft="Xin chào!"
-      bubbleRight="Happy birthday!"
-      mascotVariant={isOtpStep ? 'reminder' : 'default'}
-      cardClassName={isOtpStep ? 'max-w-[500px]' : undefined}
+      title={isOtpStep ? undefined : 'Đăng ký'}
+      heading={isOtpStep ? 'Xác thực email' : undefined}
+      headingDescription={isOtpStep ? otpDescription : undefined}
+      wide={isOtpStep}
     >
       {isOtpStep ? (
         <AuthOtpForm

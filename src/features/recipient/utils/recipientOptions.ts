@@ -25,6 +25,30 @@ export const RELATIONSHIP_CODE_OPTIONS: Option<RecipientRelationshipCode>[] = [
   { value: 'colleague', label: 'Đồng nghiệp' },
 ];
 
+const reservedRelationshipLabels = new Set(
+  [...RELATIONSHIP_CODE_OPTIONS.map((option) => option.label), 'Khác'].map(normalizeSearchText),
+);
+
+/**
+ * Lấy các quan hệ tùy chỉnh đã lưu để dùng lại ở form người nhận và lịch nhắc.
+ *
+ * @param recipients - Danh sách hồ sơ người nhận.
+ * @returns Quan hệ tùy chỉnh duy nhất, không trùng các lựa chọn có sẵn.
+ */
+export const getCustomRelationshipOptions = (
+  recipients: Pick<Recipient, 'customRelationship'>[],
+): Option[] => {
+  const options = new Map<string, Option>();
+  for (const recipient of recipients) {
+    const label = recipient.customRelationship?.trim();
+    const normalizedLabel = label ? normalizeSearchText(label) : '';
+    if (label && normalizedLabel && !reservedRelationshipLabels.has(normalizedLabel)) {
+      options.set(normalizedLabel, { value: label, label });
+    }
+  }
+  return [...options.values()];
+};
+
 /** Nhóm quan hệ tương ứng với từng quan hệ cụ thể */
 export const RELATIONSHIP_CODE_CATEGORY: Record<RecipientRelationshipCode, RecipientRelationship> =
   {
@@ -147,6 +171,23 @@ export const getAgeGroupLabel = (ageGroup: string) => {
   return range ? `${range[1]}–${range[2]} tuổi` : humanizeSlug(ageGroup);
 };
 
+const CATALOG_INTEREST_LABELS: Record<string, string> = {
+  'my-pham': 'Mỹ phẩm & Làm đẹp',
+  'nen-thom': 'Nến thơm thư giãn',
+  'trang-suc': 'Trang sức tinh tế',
+  'tra-thao-moc': 'Trà thảo mộc',
+  'cham-soc-suc-khoe': 'Chăm sóc sức khỏe',
+  'khan-lua': 'Khăn lụa & Phụ kiện',
+  'do-cong-so': 'Đồ công sở & Bút ký',
+  'do-da': 'Đồ da cao cấp',
+  'do-gia-dung': 'Đồ gia dụng',
+  'do-an-vat': 'Đồ ăn vặt & Đặc sản',
+  'me-va-be': 'Mẹ và bé',
+  'thu-cong': 'Thủ công mỹ nghệ',
+  'phu-kien': 'Phụ kiện thời trang',
+  'but-ky': 'Bút ký cao cấp',
+};
+
 /**
  * Lấy nhãn sở thích theo slug.
  *
@@ -154,7 +195,7 @@ export const getAgeGroupLabel = (ageGroup: string) => {
  * @returns Nhãn hiển thị.
  */
 export const getInterestLabel = (slug: string) =>
-  findLabel(INTEREST_OPTIONS, slug) ?? humanizeSlug(slug);
+  findLabel(INTEREST_OPTIONS, slug) ?? CATALOG_INTEREST_LABELS[slug] ?? humanizeSlug(slug);
 
 /**
  * Lấy nhãn điều cần tránh theo slug.
@@ -209,3 +250,12 @@ export const matchesRecipientFilter = (
   }
   return recipient.relationship === filter;
 };
+
+/**
+ * Đường dẫn sang màn gợi ý quà để GiGi nạp sẵn hồ sơ người nhận.
+ *
+ * @param recipient - Người nhận cần gợi ý quà.
+ * @returns Đường dẫn `/goi-y-qua` kèm `recipientId`.
+ */
+export const getGiftSuggestionHref = (recipient: Pick<Recipient, 'id'>) =>
+  `/goi-y-qua?recipientId=${encodeURIComponent(recipient.id)}`;

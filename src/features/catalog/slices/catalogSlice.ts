@@ -4,6 +4,7 @@
 
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { wishlistApi } from '@/features/wishlist/services/wishlistApi';
 import { catalogApi } from '../services/catalogApi';
 import type {
   AffiliateClickResult,
@@ -175,6 +176,24 @@ export const saveCatalogWishlistItem = createAsyncThunk<
 });
 
 /**
+ * Bỏ một sản phẩm khỏi Danh sách ước của người dùng.
+ */
+export const removeCatalogWishlistItem = createAsyncThunk<
+  number,
+  number,
+  { rejectValue: RejectPayload }
+>('catalog/removeCatalogWishlistItem', async (productId, { rejectWithValue }) => {
+  try {
+    await wishlistApi.removeItem(productId);
+    return productId;
+  } catch (error) {
+    return rejectWithValue(
+      resolveCatalogErrorMessage(error, 'Không thể bỏ món quà khỏi Danh sách ước.'),
+    );
+  }
+});
+
+/**
  * Ghi nhận lượt click Affiliate và cập nhật clickCount ngay trên Redux state.
  */
 export const triggerAffiliateClick = createAsyncThunk<
@@ -281,6 +300,9 @@ const catalogSlice = createSlice({
         if (!state.wishedProductIds.includes(action.payload.productId)) {
           state.wishedProductIds.push(action.payload.productId);
         }
+      })
+      .addCase(removeCatalogWishlistItem.fulfilled, (state, action) => {
+        state.wishedProductIds = state.wishedProductIds.filter((id) => id !== action.payload);
       })
       .addCase(triggerAffiliateClick.fulfilled, (state, action) => {
         const { productId, clickCount } = action.payload;

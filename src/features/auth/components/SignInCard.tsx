@@ -165,25 +165,14 @@ export const SignInCard = () => {
   if (unverifiedLogin) {
     return (
       <AuthLayoutWrapper
-        eyebrow="GiftMatch · Xác thực email"
-        title="Nhập mã GiGi vừa gửi"
-        subtitle={
+        heading="Xác thực email"
+        headingDescription={
           <>
-            Tài khoản <strong className="font-semibold text-gm-ink">{unverifiedLogin.email}</strong>{' '}
-            chưa xác thực email. Nhập mã OTP đã gửi hoặc bấm gửi lại mã mới.{' '}
-            <button
-              type="button"
-              onClick={handleBackToLogin}
-              className="cursor-pointer font-semibold text-gm-primary-ink underline underline-offset-2 hover:text-gm-primary"
-            >
-              Quay lại đăng nhập
-            </button>
+            Mã 6 số đã gửi tới{' '}
+            <strong className="font-bold text-gm-ink">{unverifiedLogin.email}</strong> qua email.
           </>
         }
-        bubbleLeft="Xin chào!"
-        bubbleRight="Happy birthday!"
-        mascotVariant="reminder"
-        cardClassName="max-w-[500px]"
+        wide
       >
         <AuthOtpForm
           email={unverifiedLogin.email}
@@ -193,19 +182,14 @@ export const SignInCard = () => {
           onVerify={handleVerifyOtp}
           onResend={handleResendOtp}
           onBack={handleBackToLogin}
+          backLabel="Quay lại đăng nhập"
         />
       </AuthLayoutWrapper>
     );
   }
 
   return (
-    <AuthLayoutWrapper
-      eyebrow="GiftMatch · Đăng nhập một chạm"
-      title={'Mở hộp quà của bạn\ntrong 5 giây'}
-      cardTitle="Đăng nhập"
-      bubbleLeft="Xin chào!"
-      bubbleRight="Happy birthday!"
-    >
+    <AuthLayoutWrapper title="Đăng nhập">
       <AuthEmailForm
         isSignUp={false}
         isLoading={isLoading}
