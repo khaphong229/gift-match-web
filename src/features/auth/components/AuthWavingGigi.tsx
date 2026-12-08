@@ -221,7 +221,7 @@ export const AuthWavingGigi = (props: { greeting?: string }) => {
             isWaving ? 'translate-y-0 scale-100 opacity-100' : 'translate-y-1 scale-90 opacity-0'
           }`}
         >
-          <span className="gm-gigi-bubble-float block rounded-2xl rounded-bl-sm border border-gm-outline bg-gm-surface px-3 py-1 text-xs font-semibold whitespace-nowrap text-gm-ink shadow-gm-card-sm">
+          <span className="gm-auth-bubble-float block rounded-2xl rounded-bl-sm border border-gm-outline bg-gm-surface px-3 py-1 text-xs font-semibold whitespace-nowrap text-gm-ink shadow-gm-card-sm">
             {greetings[greetingIndex % greetings.length]}
           </span>
         </div>

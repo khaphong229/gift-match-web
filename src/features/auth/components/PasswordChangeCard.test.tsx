@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
+import { toast } from '@/components/ui';
 import { authApi } from '@/features/auth/services/authApi';
 import { ApiError } from '@/libs/AxiosClient';
 import { PasswordChangeCard } from './PasswordChangeCard';
@@ -100,8 +101,9 @@ describe('PasswordChangeCard component', () => {
     await expect.element(page.getByText('Mật khẩu xác nhận chưa khớp')).toBeVisible();
   });
 
-  it('submits successfully and displays success message', async () => {
+  it('submits successfully and shows a success toast', async () => {
     const resetSpy = vi.spyOn(authApi, 'resetPassword').mockResolvedValueOnce();
+    const toastSpy = vi.spyOn(toast, 'success');
 
     await render(<PasswordChangeCard defaultHash="valid-hash-xyz" />);
 
@@ -118,7 +120,11 @@ describe('PasswordChangeCard component', () => {
       hash: 'valid-hash-xyz',
     });
 
-    await expect.element(page.getByText('Đặt lại mật khẩu thành công!').first()).toBeVisible();
+    await vi.waitFor(() => {
+      expect(toastSpy).toHaveBeenCalledWith('Thành công', {
+        message: 'Đặt lại mật khẩu thành công!',
+      });
+    });
 
     await vi.waitFor(
       () => {

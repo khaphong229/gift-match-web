@@ -14,15 +14,14 @@ const applyInputRef = (
 /**
  * Ô nhập một dòng có nhãn, dòng gợi ý và dòng lỗi (Figma: `Input`).
  *
- * @param props - Mã input, nhãn, kiểu khung (`pill` bo tròn mặc định, `rect` bo góc 12px), giá trị,
- * gợi ý, lỗi và các thuộc tính của `input`.
+ * @param props - Mã input, nhãn, giá trị, gợi ý, lỗi và các thuộc tính của `input`.
  * @returns Trường nhập liệu.
  */
 export const TextField = (props: {
   id: string;
   label: string;
   hideLabel?: boolean;
-  variant?: 'pill' | 'rect';
+  shape?: 'pill' | 'rounded';
   inputRef?: React.Ref<HTMLInputElement>;
   name?: string;
   type?: 'text' | 'email' | 'password' | 'tel' | 'url' | 'number' | 'search';
@@ -47,17 +46,19 @@ export const TextField = (props: {
   const isRounded = props.shape === 'rounded';
   const message = props.error ?? props.helperText;
   const messageId = `${props.id}-message`;
-  const isRect = props.variant === 'rect';
-  const idleBorder = isRect ? 'border-gm-outline' : 'border-[#C9C5BD]';
+  const idleBorderClass = isRounded
+    ? 'border-gm-outline focus-within:border-gm-primary focus-within:ring-gm-primary/15'
+    : 'border-[#C9C5BD] focus-within:border-gm-primary focus-within:ring-gm-primary/15';
   const fieldClasses = props.error
     ? 'border-gm-error focus-within:ring-gm-error/15'
-    : `${idleBorder} focus-within:border-gm-primary focus-within:ring-gm-primary/15`;
-  const shapeClasses = isRect
-    ? 'h-11.5 rounded-xl border px-3.5'
-    : 'h-12 rounded-full border-[1.5px] px-4.5';
-  const labelClasses = isRect
+    : idleBorderClass;
+  const visibleLabelClass = isRounded
     ? 'text-xs font-semibold text-gm-ink'
     : 'text-[13px] font-medium text-gm-ink';
+  const wrapperShapeClass = isRounded
+    ? 'h-[46px] rounded-xl border px-3.5'
+    : 'h-12 rounded-full border-[1.5px] px-4.5';
+  const inputTextSizeClass = isRounded ? 'text-sm' : 'text-[15px]';
 
   const assignInputRef = (node: HTMLInputElement | null) => {
     applyInputRef(props.inputRef, node);
@@ -65,12 +66,12 @@ export const TextField = (props: {
 
   return (
     <div className={`flex flex-col gap-1.5 ${props.className ?? ''}`}>
-      <label htmlFor={props.id} className={props.hideLabel ? 'sr-only' : labelClasses}>
+      <label htmlFor={props.id} className={props.hideLabel ? 'sr-only' : visibleLabelClass}>
         {props.label}
         {props.required && <span className="ml-0.5 text-gm-error">*</span>}
       </label>
       <div
-        className={`flex items-center gap-2.5 transition-all focus-within:ring-3 ${shapeClasses} ${fieldClasses} ${
+        className={`flex items-center gap-2.5 transition-all focus-within:ring-3 ${wrapperShapeClass} ${fieldClasses} ${
           props.disabled ? 'cursor-not-allowed bg-gm-disabled' : 'bg-white'
         }`}
       >
