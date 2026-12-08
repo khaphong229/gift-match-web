@@ -88,7 +88,7 @@ export const CalendarPageClient = () => {
       )}
 
       {/* Main Content Area */}
-      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {/* Left Column: Month Calendar View */}
         <CalendarView />
 
