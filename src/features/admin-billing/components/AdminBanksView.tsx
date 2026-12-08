@@ -7,7 +7,13 @@
 
 import { useEffect, useState } from 'react';
 import type { AdminTableColumn } from '@/components/admin';
-import { AdminDataCard, AdminSearchInput, AdminTable, AdminToolbar } from '@/components/admin';
+import {
+  AdminDataCard,
+  AdminPagination,
+  AdminSearchInput,
+  AdminTable,
+  AdminToolbar,
+} from '@/components/admin';
 import { AppIcon } from '@/components/icons';
 import type { SelectOption } from '@/components/ui';
 import { Badge, Button, IconButton, InlineAlert, Select, toast } from '@/components/ui';
@@ -34,6 +40,8 @@ import type { BulkBankDraftRow } from './AdminBankModals';
 import { AdminBankFormModal, AdminBulkBanksModal } from './AdminBankModals';
 
 type TriStateFilter = 'ALL' | 'TRUE' | 'FALSE';
+
+const DEFAULT_BANKS_PAGE_SIZE = 10;
 
 const ENABLED_FILTER_OPTIONS: SelectOption<TriStateFilter>[] = [
   { value: 'ALL', label: 'Mọi trạng thái' },
@@ -115,6 +123,8 @@ export const AdminBanksView = () => {
   const debouncedSearch = useDebouncedValue(search, 300);
   const [enabledFilter, setEnabledFilter] = useState<TriStateFilter>('ALL');
   const [withdrawalFilter, setWithdrawalFilter] = useState<TriStateFilter>('ALL');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_BANKS_PAGE_SIZE);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBank, setEditingBank] = useState<AdminBankItemDto | null>(null);
@@ -229,6 +239,7 @@ export const AdminBanksView = () => {
       className: 'whitespace-nowrap',
       render: (bank) => {
         const shortLabel = bank.shortName?.trim() ?? '';
+
         return (
           <span
             className={shortLabel.length > 0 ? 'font-semibold text-gm-ink' : 'text-gm-ink-muted'}
@@ -268,6 +279,7 @@ export const AdminBanksView = () => {
       className: 'max-w-56',
       render: (bank) => {
         const noteText = bank.note?.trim() ?? '';
+
         return (
           <span
             title={noteText.length > 0 ? noteText : undefined}
@@ -326,6 +338,11 @@ export const AdminBanksView = () => {
     },
   ];
 
+  const totalItems = banksState.items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedBanks = banksState.items.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   return (
     <AdminBillingShell
       title="Quản lý ngân hàng hỗ trợ"
@@ -378,7 +395,10 @@ export const AdminBanksView = () => {
           <AdminToolbar>
             <AdminSearchInput
               value={search}
-              onChange={setSearch}
+              onChange={(value) => {
+                setPage(1);
+                setSearch(value);
+              }}
               placeholder="Tìm theo mã BIN, mã ngân hàng, tên hoặc ghi chú..."
               ariaLabel="Tìm kiếm ngân hàng hỗ trợ"
             />
@@ -387,21 +407,43 @@ export const AdminBanksView = () => {
               ariaLabel="Kích hoạt chung"
               value={enabledFilter}
               options={ENABLED_FILTER_OPTIONS}
-              onChange={setEnabledFilter}
+              onChange={(value) => {
+                setPage(1);
+                setEnabledFilter(value);
+              }}
             />
             <Select
               label="Rút tiền"
               ariaLabel="Hỗ trợ rút tiền"
               value={withdrawalFilter}
               options={WITHDRAWAL_FILTER_OPTIONS}
-              onChange={setWithdrawalFilter}
+              onChange={(value) => {
+                setPage(1);
+                setWithdrawalFilter(value);
+              }}
             />
           </AdminToolbar>
+        }
+        footer={
+          <AdminPagination
+            page={safePage}
+            hasNext={safePage < totalPages}
+            total={totalItems}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            itemCount={pagedBanks.length}
+            isLoading={banksState.status === 'loading'}
+            onPageChange={setPage}
+            onPageSizeChange={(nextPageSize) => {
+              setPageSize(nextPageSize);
+              setPage(1);
+            }}
+          />
         }
       >
         <AdminTable
           columns={columns}
-          rows={banksState.items}
+          rows={pagedBanks}
           getRowKey={(bank) => bank.id || bank.bankBin}
           isLoading={banksState.status === 'loading'}
           emptyTitle="Chưa có ngân hàng hỗ trợ"

@@ -2,7 +2,6 @@
 
 import type { AppIconName } from '@/components/icons';
 import { AppIcon } from '@/components/icons';
-import type { QuestRewardTone } from '@/components/ui';
 import { Button, QuestCard } from '@/components/ui';
 import type { CheckinRewardPolicyDto, WalletModalType } from '@/features/wallet/types/wallet.types';
 import { DailyCheckinQuestCard } from './DailyCheckinQuestCard';
@@ -13,7 +12,6 @@ type SecondaryQuestItem = {
   title: string;
   description: string;
   rewardLabel: string;
-  rewardTone: QuestRewardTone;
   footerHint?: string;
   actionLabel: string;
 };
@@ -44,7 +42,6 @@ export const WalletQuestCardsGrid = (props: {
       title: 'Vòng quay may mắn GiGi',
       description: 'Quay thưởng mỗi ngày để nhận xu và voucher ưu đãi.',
       rewardLabel: `Còn ${props.todaySpinsLeft} lượt hôm nay`,
-      rewardTone: 'primary',
       footerHint: props.todaySpinsLeft > 0 ? undefined : 'Làm mới lượt miễn phí mỗi ngày',
       actionLabel: 'Mở vòng quay',
     },
@@ -54,7 +51,6 @@ export const WalletQuestCardsGrid = (props: {
       title: 'Lướt quà nhận xu',
       description: 'Khám phá gợi ý quà tặng và tích lũy xu theo phiên xem.',
       rewardLabel: 'Nhiệm vụ tương tác',
-      rewardTone: 'success',
       actionLabel: 'Bắt đầu lướt quà',
     },
     {
@@ -63,7 +59,6 @@ export const WalletQuestCardsGrid = (props: {
       title: 'Xem video nhận xu',
       description: 'Xem video từ đối tác để nhận thêm xu thưởng.',
       rewardLabel: 'Tối đa 5 lượt/ngày',
-      rewardTone: 'navy',
       footerHint: 'Cộng xu sau khi xem đủ giây',
       actionLabel: 'Xem video ngay',
     },
@@ -73,7 +68,6 @@ export const WalletQuestCardsGrid = (props: {
       title: 'Mời bạn bè nhận xu',
       description: 'Mời bạn tham gia GiftMatch để cùng tích lũy xu thưởng.',
       rewardLabel: 'Thưởng đôi +50 Xu',
-      rewardTone: 'coin',
       actionLabel: 'Lấy mã giới thiệu',
     },
   ];
@@ -105,7 +99,7 @@ export const WalletQuestCardsGrid = (props: {
             title={quest.title}
             description={quest.description}
             rewardLabel={quest.rewardLabel}
-            rewardTone={quest.rewardTone}
+            rewardTone="primary"
             footerLeft={
               quest.footerHint ? (
                 <span className="text-xs font-medium text-gm-ink-muted">{quest.footerHint}</span>

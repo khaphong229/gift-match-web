@@ -82,10 +82,10 @@ export const WalletBalanceHeroCard = (props: {
 
         <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:w-auto lg:min-w-110 xl:min-w-120">
           <Button
-            variant="primary"
+            variant="secondary"
             size="md"
             fullWidth
-            leftIcon={<AppIcon name="tag" size={18} />}
+            leftIcon={<AppIcon name="tag" size={18} className="text-gm-primary" />}
             onClick={props.onNavigateExchangeVoucher}
           >
             Đổi voucher bằng xu
@@ -110,7 +110,7 @@ export const WalletBalanceHeroCard = (props: {
             variant="secondary"
             size="md"
             fullWidth
-            leftIcon={<AppIcon name="bag" size={18} />}
+            leftIcon={<AppIcon name="bag" size={18} className="text-gm-primary" />}
             onClick={() => {
               props.onOpenModal('withdrawal');
             }}
@@ -123,7 +123,7 @@ export const WalletBalanceHeroCard = (props: {
             size="md"
             fullWidth
             className="border-gm-border-gold bg-gm-surface/70 hover:bg-gm-surface"
-            leftIcon={<AppIcon name="clock" size={18} />}
+            leftIcon={<AppIcon name="clock" size={18} className="text-gm-primary" />}
             onClick={() => {
               props.onOpenModal('ledger');
             }}

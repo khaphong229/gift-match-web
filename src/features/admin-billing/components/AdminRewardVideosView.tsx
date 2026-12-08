@@ -377,12 +377,10 @@ export const AdminRewardVideosView = () => {
           <AdminStatCard
             label="Tính năng xem video nhận xu"
             value={settings.enabled ? 'Đang bật' : 'Đang tắt'}
-            tone={settings.enabled ? 'success' : 'neutral'}
           />
           <AdminStatCard
             label="Lượt nhận xu miễn phí / ngày"
             value={`${settings.maxViewsPerDay} lượt`}
-            tone="primary"
           />
           <AdminStatCard
             label="Giới hạn mỗi video"
@@ -452,6 +450,8 @@ export const AdminRewardVideosView = () => {
             hasNext={videosState.meta.hasNext}
             total={videosState.meta.total}
             totalPages={videosState.meta.totalPages}
+            pageSize={videosState.meta.limit}
+            itemCount={videosState.items.length}
             isLoading={isLoading}
             onPageChange={(nextPage) => {
               setPage(nextPage);

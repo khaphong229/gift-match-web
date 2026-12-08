@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { GigiMascot, SparkleIcon } from '@/components/icons';
-import { InlineAlert, ProductCard, toast } from '@/components/ui';
+import { InlineAlert, Pagination, ProductCard, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
@@ -40,93 +40,6 @@ const parseSortParam = (raw: string | null): ProductSortOption => {
     return raw;
   }
   return 'popular';
-};
-
-const buildPageNumbers = (currentPage: number, totalPages: number): (number | 'ellipsis')[] => {
-  if (totalPages <= 5) {
-    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
-  }
-  if (currentPage <= 3) {
-    return [1, 2, 3, 'ellipsis', totalPages];
-  }
-  if (currentPage >= totalPages - 2) {
-    return [1, 'ellipsis', totalPages - 2, totalPages - 1, totalPages];
-  }
-  return [1, 'ellipsis', currentPage, 'ellipsis', totalPages];
-};
-
-const CatalogPaginationBar = (props: {
-  page: number;
-  pageSize: number;
-  total: number;
-  onPageChange: (nextPage: number) => void;
-}) => {
-  const totalPages = Math.max(1, Math.ceil(props.total / props.pageSize));
-  const safePage = Math.min(props.page, totalPages);
-  const start = props.total === 0 ? 0 : (safePage - 1) * props.pageSize + 1;
-  const end = Math.min(props.total, safePage * props.pageSize);
-  const pageNumbers = buildPageNumbers(safePage, totalPages);
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-gm-outline bg-white px-5 py-3">
-      <span className="text-xs font-semibold text-gm-ink-muted">
-        Hiển thị {start}–{end} trong {props.total} mục
-      </span>
-
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          disabled={safePage <= 1}
-          onClick={() => {
-            props.onPageChange(Math.max(1, safePage - 1));
-          }}
-          aria-label="Trang trước"
-          className="inline-flex h-[30px] min-w-[30px] cursor-pointer items-center justify-center rounded-[12px] border border-gm-outline bg-gm-canvas px-2 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          ‹
-        </button>
-
-        {pageNumbers.map((entry, idx) =>
-          entry === 'ellipsis' ? (
-            <span
-              key={`ellipsis-${idx}`}
-              className="inline-flex h-[30px] min-w-[24px] items-center justify-center text-xs font-bold text-gm-ink-muted"
-            >
-              …
-            </span>
-          ) : (
-            <button
-              key={entry}
-              type="button"
-              onClick={() => {
-                props.onPageChange(entry);
-              }}
-              aria-current={entry === safePage ? 'page' : undefined}
-              className={`inline-flex h-[30px] min-w-[30px] cursor-pointer items-center justify-center rounded-[12px] border px-2 text-xs font-bold transition-colors ${
-                entry === safePage
-                  ? 'border-gm-primary bg-gm-primary text-white'
-                  : 'border-gm-outline bg-gm-canvas text-gm-ink hover:border-gm-primary'
-              }`}
-            >
-              {entry}
-            </button>
-          ),
-        )}
-
-        <button
-          type="button"
-          disabled={safePage >= totalPages}
-          onClick={() => {
-            props.onPageChange(Math.min(totalPages, safePage + 1));
-          }}
-          aria-label="Trang sau"
-          className="inline-flex h-[30px] min-w-[30px] cursor-pointer items-center justify-center rounded-[12px] border border-gm-outline bg-gm-canvas px-2 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          ›
-        </button>
-      </div>
-    </div>
-  );
 };
 
 /**
@@ -337,10 +250,14 @@ export const ProductCatalogView = (props: {
                 ))}
               </div>
 
-              <CatalogPaginationBar
+              <Pagination
+                variant="card"
                 page={safePage}
                 pageSize={PAGE_SIZE}
                 total={products.length}
+                totalPages={totalPages}
+                itemCount={pageProducts.length}
+                hasNext={safePage < totalPages}
                 onPageChange={(nextPage) => {
                   setCurrentPage(nextPage);
                   window.scrollTo({ top: 0, behavior: 'smooth' });

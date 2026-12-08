@@ -367,6 +367,8 @@ const VoucherPoolCodesInspector = (props: {
             hasNext={safePage < totalPages}
             total={filtered.length}
             totalPages={totalPages}
+            pageSize={POOL_CODES_PAGE_SIZE}
+            itemCount={pagedItems.length}
             onPageChange={setPage}
           />
         ) : undefined

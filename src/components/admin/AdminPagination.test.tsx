@@ -17,18 +17,29 @@ describe(AdminPagination, () => {
     await expect.element(page.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
   });
 
-  it('shows the total summary when total is provided', async () => {
+  it('shows the item range summary and page numbers with ellipsis when total is provided', async () => {
+    const onPageChange = vi.fn<(nextPage: number) => void>();
     await render(
       <AdminPagination
-        page={2}
-        totalPages={5}
-        total={48}
+        page={1}
+        pageSize={10}
+        totalPages={65}
+        total={642}
         hasNext
-        onPageChange={vi.fn<(nextPage: number) => void>()}
+        onPageChange={onPageChange}
       />,
     );
 
-    await expect.element(page.getByText('Trang 2/5 · Tổng 48 bản ghi')).toBeVisible();
+    await expect.element(page.getByText('Hiển thị 1–10 trong 642 mục')).toBeVisible();
+    await expect
+      .element(page.getByRole('button', { name: 'Trang 1' }))
+      .toHaveAttribute('aria-current', 'page');
+    await expect.element(page.getByRole('button', { name: 'Trang 2' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Trang 3' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Trang 65' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Trang 3' }).click();
+    expect(onPageChange).toHaveBeenCalledWith(3);
   });
 
   it('calls onPageChange with the next page', async () => {
