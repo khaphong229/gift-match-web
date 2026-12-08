@@ -43,7 +43,7 @@ export const ProductFormSchema = z.object({
     .positive({ message: 'Giá gốc phải lớn hơn 0.' })
     .max(MAX_PRICE_VND, { message: 'Giá gốc vượt quá giới hạn cho phép.' })
     .optional(),
-  merchantSource: z.enum(['SHOPEE', 'TIKTOK', 'LAZADA']),
+  merchantSource: z.enum(['SHOPEE', 'TIKTOK', 'LAZADA', 'TIKI']),
   affiliateUrl: z
     .string()
     .trim()

@@ -68,7 +68,7 @@ export const AdminDashboardAffiliatePanel = () => {
         <div className="flex items-center gap-2">
           <Badge variant="tag">SVC-2 Live</Badge>
           <Link
-            href="/admin/products?tab=affiliate"
+            href="/admin/affiliate-stats"
             className="inline-flex items-center gap-1 rounded-full bg-[#FDE8E1] px-3.5 py-1.5 text-xs font-extrabold text-[#D95D4C] hover:bg-[#EF6B5B] hover:text-white"
           >
             <span>{t('dashboard_open_catalog_admin')}</span>
