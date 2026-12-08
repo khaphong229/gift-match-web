@@ -120,10 +120,11 @@ export const CalendarView = () => {
     });
   }
 
-  // Các ngày của tháng sau để làm đầy lưới (bội số của 7)
+  // Các ngày của tháng sau chỉ để lấp nốt tuần cuối (không thêm hàng thừa)
   const nextMonth = selectedMonth === 12 ? 1 : selectedMonth + 1;
   const nextYear = selectedMonth === 12 ? selectedYear + 1 : selectedYear;
-  const remainingCells = 42 - calendarCells.length;
+  const weekCount = Math.ceil(calendarCells.length / 7);
+  const remainingCells = weekCount * 7 - calendarCells.length;
   for (let nextDay = 1; nextDay <= remainingCells; nextDay += 1) {
     const lunar = getLunarDate(nextDay, nextMonth, nextYear);
     calendarCells.push({
@@ -202,7 +203,7 @@ export const CalendarView = () => {
       </div>
 
       {/* Grid Calendar */}
-      <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5 lg:min-h-max lg:grid-rows-[auto_repeat(6,minmax(72px,auto))]">
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5 lg:min-h-max">
         {/* Day of Week Headers */}
         {daysOfWeek.map((dow) => (
           <div
