@@ -1,132 +1,68 @@
 import Link from 'next/link';
 import { GigiMark } from '@/components/icons';
+import { USER_SHELL_WIDTH_CLASS } from './UserPageContainer';
 
-// Standard User Footer for GiftMatch pages conforming to HTML mockups. / export const
-export const UserFooter = (props: { className?: string }) => {
-  const currentYear = new Date().getFullYear();
-
-  return (
-    <footer
-      className={`mt-auto shrink-0 border-t border-[#ECE6DA] bg-white px-6 pt-12 pb-24 text-[#23272D] sm:px-12 lg:px-28 lg:pb-12 ${
-        props.className ?? ''
-      }`}
+/**
+ * Thanh chân trang 1 hàng tinh gọn cho các trang người dùng bật `showFooter`,
+ * gióng thẳng mép với `UserHeader` và chỉ giữ các liên kết thật đang hoạt động.
+ *
+ * @param props - Class tuỳ chỉnh bổ sung cho thẻ footer.
+ * @returns Footer 1 hàng tối giản của GiftMatch.
+ */
+export const UserFooter = (props: { className?: string }) => (
+  <footer
+    className={`mt-auto shrink-0 border-t border-gm-outline bg-white text-gm-ink ${props.className ?? ''}`}
+  >
+    <div
+      className={`${USER_SHELL_WIDTH_CLASS} flex flex-col items-start justify-between gap-4 py-6 md:flex-row md:items-center`}
     >
-      <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-10 md:flex-row md:gap-16 lg:gap-20">
-        {/* Brand Information Column */}
-        <div className="flex max-w-sm flex-col gap-3.5">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2.5 text-2xl font-bold tracking-[-0.02em] text-[#23272D] no-underline"
-          >
-            <GigiMark size={32} />
-            <span>
-              Gift<span className="text-[#EF6B5B]">Match</span>
-            </span>
-          </Link>
-          <p className="m-0 text-xs leading-relaxed text-[#7D828A] sm:text-[13px]">
-            Gợi ý quà tặng phù hợp và có ý nghĩa. Gift Coin không quy đổi ra tiền mặt. Giá & tồn kho
-            lấy từ sàn đối tác.
-          </p>
-        </div>
+      <Link
+        href="/trang-chu"
+        className="flex flex-wrap items-center gap-2.5 text-gm-ink no-underline"
+      >
+        <GigiMark size={28} />
+        <span className="text-[15px] font-bold tracking-tight">
+          Gift<span className="text-gm-primary">Match</span>
+        </span>
+        <span className="text-[13px] text-gm-ink-secondary">
+          · Quà tặng có ý nghĩa cho người Việt
+        </span>
+      </Link>
 
-        {/* Links Navigation Columns */}
-        <div className="grid w-full grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-14 md:w-auto">
-          {/* Column 1: Sản phẩm */}
-          <div className="flex flex-col gap-2.5">
-            <span className="text-sm font-bold tracking-wide text-[#23272D]">Sản phẩm</span>
-            <Link
-              href="/goi-y-qua"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Gợi ý quà
-            </Link>
-            <Link
-              href="/nguoi-nhan"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Gift CRM
-            </Link>
-            <Link
-              href="/lich"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Lịch nhắc
-            </Link>
-            <Link
-              href="/products"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Soi giá
-            </Link>
-          </div>
+      <nav aria-label="Liên kết chân trang" className="flex flex-wrap items-center gap-5">
+        <Link
+          href="/goi-y-qua"
+          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+        >
+          Gợi ý quà
+        </Link>
+        <Link
+          href="/kho-qua"
+          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+        >
+          Kho quà
+        </Link>
+        <Link
+          href="/nguoi-nhan"
+          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+        >
+          Người nhận
+        </Link>
+        <Link
+          href="/lich"
+          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+        >
+          Lịch nhắc
+        </Link>
+        <Link
+          href="/vi-xu"
+          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+        >
+          Ví xu
+        </Link>
+      </nav>
 
-          {/* Column 2: Khám phá */}
-          <div className="flex flex-col gap-2.5">
-            <span className="text-sm font-bold tracking-wide text-[#23272D]">Khám phá</span>
-            <Link
-              href="/dashboard/fortune/zodiac"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Cung hoàng đạo
-            </Link>
-            <Link
-              href="/dashboard/fortune/numerology"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Thần số học
-            </Link>
-            <Link
-              href="/dashboard/fortune/tarot"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Tarot
-            </Link>
-            <Link
-              href="/discover"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Mùa 20/10
-            </Link>
-          </div>
-
-          {/* Column 3: GiftMatch */}
-          <div className="col-span-2 flex flex-col gap-2.5 sm:col-span-1">
-            <span className="text-sm font-bold tracking-wide text-[#23272D]">GiftMatch</span>
-            <Link
-              href="/dashboard/wallet"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Tất cả tính năng
-            </Link>
-            <Link
-              href="/enterprise"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Doanh nghiệp
-            </Link>
-            <Link
-              href="/terms"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Điều khoản
-            </Link>
-            <Link
-              href="/privacy"
-              className="text-sm font-medium text-[#7D828A] transition-colors hover:text-[#EF6B5B]"
-            >
-              Quyền riêng tư
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Sub-bar */}
-      <div className="mx-auto mt-10 flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-[#ECE6DA] pt-6 text-xs text-[#7D828A] sm:flex-row">
-        <div
-          suppressHydrationWarning
-        >{`© ${currentYear} GiftMatch. Nền tảng gợi ý quà thông minh cho người Việt.`}</div>
-        <div>Thiết kế dành riêng cho người Việt</div>
-      </div>
-    </footer>
-  );
-};
+      <p className="text-xs text-gm-ink-muted">© 2026 GiftMatch</p>
+    </div>
+  </footer>
+);

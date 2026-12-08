@@ -11,7 +11,7 @@ export function generateMetadata(): Metadata {
 
 export default function CalendarPage() {
   return (
-    <UserLayout activeNav="calendar" showFooter>
+    <UserLayout activeNav="calendar">
       <CalendarPageClient />
     </UserLayout>
   );

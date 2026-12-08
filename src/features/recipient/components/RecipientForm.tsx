@@ -10,7 +10,18 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Button, Card, Chip, DatePicker, InlineAlert, TextField, toast } from '@/components/ui';
+import {
+  BackButton,
+  Button,
+  Card,
+  Chip,
+  DatePicker,
+  InlineAlert,
+  TextField,
+  toast,
+} from '@/components/ui';
+import { UserPageHeader } from '@/components/user';
+import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
 import { createEventThunk } from '@/features/calendar/slices/calendarSlice';
 import type { CalendarType } from '@/features/calendar/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
@@ -85,6 +96,7 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const userId = useAppSelector((state) => state.auth.user?.id);
+  const hasSubscription = useAppSelector((state) => state.billing.mySubscription !== null);
   const isEditing = props.recipient !== undefined;
   const [values, setValues] = useState<RecipientFormState>(() =>
     props.recipient ? recipientToFormState(props.recipient) : EMPTY_RECIPIENT_FORM,
@@ -105,6 +117,13 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
   useEffect(() => {
     void dispatch(fetchRecipients());
   }, [dispatch]);
+
+  // Tải thông tin gói khi mở thẳng trang thêm / sửa để hiện đúng hạn mức
+  useEffect(() => {
+    if (!hasSubscription) {
+      void dispatch(fetchMySubscription());
+    }
+  }, [dispatch, hasSubscription]);
 
   const validation = validateRecipientForm(values);
   const errors = isSubmitted && !validation.success ? validation.errors : {};
@@ -166,15 +185,12 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-6 sm:px-6 lg:gap-8 lg:px-8 lg:pt-9">
-      <header className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] leading-[1.2] font-bold text-gm-ink sm:text-[32px]">
-          {isEditing ? 'Sửa người nhận' : 'Thêm người nhận'}
-        </h1>
-        <p className="text-base text-gm-ink-muted">
-          Càng nhiều sở thích, gợi ý càng đúng ý người nhận.
-        </p>
-      </header>
+    <div className="flex w-full flex-col gap-6 lg:gap-7">
+      <BackButton fallbackHref={RECIPIENTS_PATH} label="Quay lại · Người nhận" />
+      <UserPageHeader
+        title={isEditing ? 'Sửa người nhận' : 'Thêm người nhận'}
+        description="Càng nhiều sở thích, gợi ý càng đúng ý người nhận."
+      />
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card padding="lg" radius="lg">
@@ -183,6 +199,7 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
               <TextField
                 id="recipient-name"
                 label="Tên gọi"
+                shape="rounded"
                 required
                 value={values.name}
                 placeholder="Ví dụ: Chị Lan"
@@ -192,12 +209,12 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
                 }}
               />
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="recipient-birthday" className="text-[13px] font-medium text-gm-ink">
+                <label htmlFor="recipient-birthday" className="text-xs font-semibold text-gm-ink">
                   Ngày sinh
                 </label>
                 <DatePicker
                   id="recipient-birthday"
-                  variant="pill"
+                  variant="rounded"
                   value={values.birthday}
                   disableFuture
                   isInvalid={Boolean(errors.birthday)}
@@ -214,12 +231,13 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
             {/* Loại lịch chỉ dùng để tạo lịch nhắc sinh nhật khi thêm mới */}
             {!isEditing && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-gm-ink-secondary">Loại lịch</span>
+                <span className="text-xs font-semibold text-gm-ink">Loại lịch</span>
                 {CALENDAR_OPTIONS.map((option) => (
                   <Chip
                     key={option.value}
+                    tone="filter"
                     isSelected={values.calendarType === option.value}
-                    selectedTone="coral"
+                    selectedTone="primary"
                     onClick={() => {
                       updateValues({ calendarType: option.value });
                     }}
@@ -244,6 +262,7 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
             <TextField
               id="recipient-notes"
               label="Ghi chú"
+              shape="rounded"
               value={values.notes}
               placeholder="Ví dụ: Thích màu xanh ngọc, hay uống trà buổi chiều"
               error={errors.notes}
@@ -266,7 +285,7 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <Button
                 variant="secondary"
-                size="lg"
+                size="md"
                 disabled={isSaving}
                 onClick={() => {
                   router.push(RECIPIENTS_PATH);
@@ -277,7 +296,7 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
               <Button
                 type="submit"
                 variant="primary"
-                size="lg"
+                size="md"
                 isLoading={isSaving}
                 loadingText="Đang lưu..."
               >

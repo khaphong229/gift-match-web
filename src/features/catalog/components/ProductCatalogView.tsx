@@ -9,7 +9,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { GigiMascot, SparkleIcon } from '@/components/icons';
-import { InlineAlert, Pagination, ProductCard, toast } from '@/components/ui';
+import { Button, InlineAlert, Pagination, ProductCard, toast } from '@/components/ui';
+import { UserPageHeader } from '@/components/user';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import {
@@ -150,19 +151,16 @@ export const ProductCatalogView = (props: {
   const pageProducts = products.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1328px] flex-col gap-6 px-4 pt-7 pb-12 sm:px-6">
+    <div className="flex w-full flex-col gap-6">
       {/* Header tối giản 1 hàng chuẩn Figma 10:2870 */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold tracking-tight text-gm-ink sm:text-[28px] sm:leading-9">
-          Kho quà GiftMatch
-        </h1>
-        <Link
-          href="/goi-y-qua"
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-gm-outline bg-gm-primary-soft px-5 text-sm font-bold text-gm-primary-ink transition-colors hover:border-gm-primary hover:bg-gm-primary hover:text-white"
-        >
-          <span>Nhờ GiGi chọn quà →</span>
-        </Link>
-      </header>
+      <UserPageHeader
+        title="Kho quà GiftMatch"
+        actions={
+          <Button href="/goi-y-qua" variant="accent" size="md">
+            Nhờ GiGi chọn quà →
+          </Button>
+        }
+      />
 
       {/* Bố cục 2 cột: Sidebar bộ lọc bên trái + Lưới sản phẩm 3 cột bên phải */}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">

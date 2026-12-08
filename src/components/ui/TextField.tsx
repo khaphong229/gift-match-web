@@ -21,6 +21,7 @@ export const TextField = (props: {
   id: string;
   label: string;
   hideLabel?: boolean;
+  shape?: 'pill' | 'rounded';
   inputRef?: React.Ref<HTMLInputElement>;
   name?: string;
   type?: 'text' | 'email' | 'password' | 'tel' | 'url' | 'number' | 'search';
@@ -42,11 +43,22 @@ export const TextField = (props: {
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }) => {
+  const isRounded = props.shape === 'rounded';
   const message = props.error ?? props.helperText;
   const messageId = `${props.id}-message`;
+  const idleBorderClass = isRounded
+    ? 'border-gm-outline focus-within:border-gm-primary focus-within:ring-gm-primary/15'
+    : 'border-[#C9C5BD] focus-within:border-gm-primary focus-within:ring-gm-primary/15';
   const fieldClasses = props.error
     ? 'border-gm-error focus-within:ring-gm-error/15'
-    : 'border-[#C9C5BD] focus-within:border-gm-primary focus-within:ring-gm-primary/15';
+    : idleBorderClass;
+  const visibleLabelClass = isRounded
+    ? 'text-xs font-semibold text-gm-ink'
+    : 'text-[13px] font-medium text-gm-ink';
+  const wrapperShapeClass = isRounded
+    ? 'h-[46px] rounded-xl border px-3.5'
+    : 'h-12 rounded-full border-[1.5px] px-4.5';
+  const inputTextSizeClass = isRounded ? 'text-sm' : 'text-[15px]';
 
   const assignInputRef = (node: HTMLInputElement | null) => {
     applyInputRef(props.inputRef, node);
@@ -54,15 +66,12 @@ export const TextField = (props: {
 
   return (
     <div className={`flex flex-col gap-1.5 ${props.className ?? ''}`}>
-      <label
-        htmlFor={props.id}
-        className={props.hideLabel ? 'sr-only' : 'text-[13px] font-medium text-gm-ink'}
-      >
+      <label htmlFor={props.id} className={props.hideLabel ? 'sr-only' : visibleLabelClass}>
         {props.label}
         {props.required && <span className="ml-0.5 text-gm-error">*</span>}
       </label>
       <div
-        className={`flex h-12 items-center gap-2.5 rounded-full border-[1.5px] px-4.5 transition-all focus-within:ring-3 ${fieldClasses} ${
+        className={`flex items-center gap-2.5 transition-all focus-within:ring-3 ${wrapperShapeClass} ${fieldClasses} ${
           props.disabled ? 'cursor-not-allowed bg-gm-disabled' : 'bg-white'
         }`}
       >
@@ -87,7 +96,7 @@ export const TextField = (props: {
           aria-describedby={message ? messageId : undefined}
           onChange={props.onChange}
           onBlur={props.onBlur}
-          className={`h-full min-w-0 flex-1 bg-transparent text-[15px] text-gm-ink outline-none placeholder:text-gm-ink-muted disabled:cursor-not-allowed disabled:text-gm-disabled-ink ${props.inputClassName ?? ''}`}
+          className={`h-full min-w-0 flex-1 bg-transparent text-gm-ink outline-none placeholder:text-gm-ink-muted disabled:cursor-not-allowed disabled:text-gm-disabled-ink ${inputTextSizeClass} ${props.inputClassName ?? ''}`}
         />
         {props.rightSlot && (
           <div className="inline-flex shrink-0 items-center">{props.rightSlot}</div>

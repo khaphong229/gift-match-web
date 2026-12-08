@@ -45,7 +45,7 @@ export const RecipientFormAside = (props: { onUpgrade: () => void }) => {
               <p className="text-xs text-gm-ink-muted">
                 {`Tài khoản thường tối đa ${quota.max} hồ sơ. Nâng cấp Premium để lưu không giới hạn.`}
               </p>
-              <Button variant="amber" fullWidth onClick={props.onUpgrade}>
+              <Button variant="amber" size="md" fullWidth onClick={props.onUpgrade}>
                 Nâng cấp Premium
               </Button>
             </>

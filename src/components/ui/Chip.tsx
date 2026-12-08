@@ -1,6 +1,14 @@
 import type * as React from 'react';
 
-export type ChipTone = 'default' | 'neutral' | 'amber' | 'coral' | 'navy' | 'muted';
+export type ChipTone =
+  | 'default'
+  | 'neutral'
+  | 'amber'
+  | 'coral'
+  | 'navy'
+  | 'muted'
+  | 'filter'
+  | 'primary';
 
 const toneClasses: Record<ChipTone, string> = {
   default: 'border-[#C9C5BD] bg-white text-gm-ink',
@@ -9,6 +17,8 @@ const toneClasses: Record<ChipTone, string> = {
   coral: 'border-transparent bg-[#FBE4E2] text-gm-error',
   navy: 'border-transparent bg-gm-ink text-gm-coin',
   muted: 'border-transparent bg-[#EFECE6] text-gm-ink-muted',
+  filter: 'border-gm-outline bg-white text-gm-ink-secondary font-semibold',
+  primary: 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink font-bold',
 };
 
 const SELECTED_CLASSES = 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink';
@@ -43,12 +53,17 @@ export const Chip = (props: {
     return <span className={classes}>{content}</span>;
   }
 
+  const idleHoverClass =
+    props.tone === 'filter'
+      ? 'hover:border-gm-primary/50 hover:bg-gm-canvas'
+      : 'hover:border-gm-primary/50';
+
   return (
     <button
       type="button"
       aria-pressed={props.isSelected}
       onClick={props.onClick}
-      className={`cursor-pointer active:scale-[0.98] ${props.isSelected ? '' : 'hover:border-gm-primary/50'} ${classes}`}
+      className={`cursor-pointer active:scale-[0.98] ${props.isSelected ? '' : idleHoverClass} ${classes}`}
     >
       {content}
     </button>

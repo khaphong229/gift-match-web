@@ -10,11 +10,12 @@
  * - Xử lý các trạng thái: đang tải / lỗi / trống / có dữ liệu
  */
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Button, Chip, EmptyState, InlineAlert, Modal, toast } from '@/components/ui';
+import { UserPageHeader } from '@/components/user';
+import { fetchMySubscription } from '@/features/billing/slices/billingSlice';
 import { fetchUpcomingEvents } from '@/features/calendar/slices/calendarSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { useRecipientQuota } from '../hooks/useRecipientQuota';
@@ -31,9 +32,32 @@ const ADD_RECIPIENT_PATH = '/nguoi-nhan/them';
 const RecipientSkeleton = () => (
   <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
     {[1, 2, 3].map((key) => (
-      <div key={key} className="h-48 animate-pulse rounded-gm-card bg-gm-surface-muted" />
+      <div key={key} className="h-48 animate-pulse rounded-gm-card-lg bg-gm-surface-muted" />
     ))}
   </div>
+);
+
+/**
+ * Thẻ ô khoá hiển thị ở cuối lưới khi gói Miễn phí đã chạm giới hạn hồ sơ người nhận.
+ *
+ * @param props - Số hồ sơ đã dùng và hạn mức tối đa của gói.
+ * @returns Thẻ nhắc nâng cấp Premium dạng khung nét đứt.
+ */
+const LockedLimitSlot = (props: { used: number; max: number }) => (
+  <article className="flex w-full flex-col items-center justify-center gap-2.5 rounded-gm-card-lg border-[1.5px] border-dashed border-gm-outline bg-gm-surface-muted p-5 text-center">
+    <span className="flex size-9 items-center justify-center rounded-full bg-[#F9E5AD] text-gm-coin-ink">
+      <AppIcon name="lock" size={18} />
+    </span>
+    <h2 className="text-[15px] font-bold text-gm-ink">
+      {`Đã đạt giới hạn ${props.used}/${props.max} hồ sơ`}
+    </h2>
+    <p className="max-w-[260px] text-xs text-gm-ink-muted">
+      Nâng cấp Premium để tạo thêm hồ sơ người nhận không giới hạn.
+    </p>
+    <Button href="/goi-cao-cap" variant="secondary" size="sm">
+      Nâng cấp Premium
+    </Button>
+  </article>
 );
 
 /**
@@ -45,6 +69,7 @@ export const RecipientList = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const userId = useAppSelector((state) => state.auth.user?.id);
+  const hasSubscription = useAppSelector((state) => state.billing.mySubscription !== null);
   const items = useAppSelector((state) => state.recipient.items);
   const status = useAppSelector((state) => state.recipient.status);
   const errorMessage = useAppSelector((state) => state.recipient.errorMessage);
@@ -79,6 +104,13 @@ export const RecipientList = () => {
     void dispatch(fetchRecipients());
   }, [dispatch]);
 
+  // Tải thông tin gói khi mở thẳng trang /nguoi-nhan để hiển thị đúng hạn mức
+  useEffect(() => {
+    if (!hasSubscription) {
+      void dispatch(fetchMySubscription());
+    }
+  }, [dispatch, hasSubscription]);
+
   // Sự kiện lịch nhắc dùng để hiện dịp sắp tới trên từng thẻ
   useEffect(() => {
     if (userId) {
@@ -89,6 +121,7 @@ export const RecipientList = () => {
   const isInitialLoading = status === 'loading' && items.length === 0;
   const isEmpty = status === 'idle' && items.length === 0;
   const visibleItems = items.filter((recipient) => matchesRecipientFilter(recipient, filter));
+  const showLockedLimitSlot = Boolean(quota?.isFree && quota.used >= quota.max && filter === 'all');
   // Chỉ hiện chip của nhóm đang có người nhận; luôn giữ "Tất cả" và chip đang chọn
   const filterOptions = RECIPIENT_FILTER_OPTIONS.filter(
     (option) =>
@@ -98,17 +131,20 @@ export const RecipientList = () => {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 pt-6 sm:px-6 lg:gap-8 lg:px-8 lg:pt-9">
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold text-gm-ink sm:text-3xl">Hồ sơ người nhận</h1>
-        <Link
-          href={ADD_RECIPIENT_PATH}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-gm-primary px-5 text-sm font-semibold text-white shadow-gm-card-sm transition-colors hover:bg-gm-primary-hover active:scale-[0.98]"
-        >
-          <AppIcon name="plus" size={18} />
-          Thêm người nhận
-        </Link>
-      </header>
+    <div className="flex w-full flex-col gap-6 lg:gap-7">
+      <UserPageHeader
+        title="Hồ sơ người nhận"
+        actions={
+          <Button
+            href={ADD_RECIPIENT_PATH}
+            variant="primary"
+            size="md"
+            leftIcon={<AppIcon name="plus" size={18} />}
+          >
+            Thêm người nhận
+          </Button>
+        }
+      />
 
       {quota?.isFree && (
         <RecipientPlanBanner planLabel={quota.planLabel} used={quota.used} max={quota.max} />
@@ -144,8 +180,9 @@ export const RecipientList = () => {
           {filterOptions.map((option) => (
             <Chip
               key={option.value}
+              tone="filter"
               isSelected={filter === option.value}
-              selectedTone="coral"
+              selectedTone="primary"
               onClick={() => {
                 setFilter(option.value);
               }}
@@ -179,6 +216,11 @@ export const RecipientList = () => {
               />
             </li>
           ))}
+          {showLockedLimitSlot && quota && (
+            <li className="flex">
+              <LockedLimitSlot used={quota.used} max={quota.max} />
+            </li>
+          )}
         </ul>
       )}
 

@@ -11,9 +11,9 @@ import { WalletHubView } from '@/features/wallet/components/WalletHubView';
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'Ví Gift Coin — GiftMatch',
+    title: 'Ví xu & Vòng quay may mắn — GiftMatch',
     description:
-      'Quản lý Gift Coin, điểm danh chuỗi ngày nhận thưởng và đối soát sổ cái biến động số dư.',
+      'Quản lý Gift Coin, điểm danh chuỗi ngày nhận thưởng, quay vòng quay may mắn và đổi voucher ưu đãi.',
   };
 }
 
@@ -24,20 +24,20 @@ export function generateMetadata(): Metadata {
  */
 export default function WalletPage() {
   const fallbackView = (
-    <UserLayout activeNav="coin">
-      <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
-        <p className="text-base font-semibold text-gm-ink-muted">
-          Đang tải Trung tâm Ví Gift Coin...
-        </p>
-        <div className="h-52 animate-pulse rounded-gm-card-lg bg-gm-coin-soft/70" />
-        <div className="h-72 animate-pulse rounded-gm-card-lg bg-gm-surface" />
-      </div>
-    </UserLayout>
+    <div className={CLIENT_BILLING_CONTAINER_CLASS}>
+      <p className="text-base font-semibold text-gm-ink-muted">
+        Đang tải Trung tâm Ví Gift Coin...
+      </p>
+      <div className="h-52 animate-pulse rounded-gm-card-lg bg-gm-coin-soft/70" />
+      <div className="h-72 animate-pulse rounded-gm-card-lg bg-gm-surface" />
+    </div>
   );
 
   return (
-    <Suspense fallback={fallbackView}>
-      <WalletHubView />
-    </Suspense>
+    <UserLayout activeNav="coin">
+      <Suspense fallback={fallbackView}>
+        <WalletHubView />
+      </Suspense>
+    </UserLayout>
   );
 }
