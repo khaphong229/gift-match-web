@@ -22,6 +22,8 @@ export type DatePickerProps = {
   maxYear?: number;
   /** `pill`: ô bo tròn cao 48px giống `TextField`. Mặc định `boxed` cho form quản trị. */
   variant?: 'boxed' | 'pill';
+  /** `icon`: chỉ hiện nút lịch tròn (gắn vào ô nhập sẵn có), lịch xổ ra căn phải. */
+  trigger?: 'field' | 'icon';
 };
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -86,6 +88,33 @@ const resolveDatePickerClasses = (options: {
   }
 
   return { borderClass, shapeClass, valueTextClass };
+};
+
+/**
+ * Tính class cho nút mở lịch: ô nhập đầy đủ hoặc chỉ nút biểu tượng tròn.
+ * @param options - Kiểu nút, trạng thái mở, nền tối và class viền/khung của ô nhập.
+ * @returns Class cho khung bọc, nút, biểu tượng và vị trí bảng lịch.
+ */
+const resolveTriggerClasses = (options: {
+  isIconTrigger: boolean;
+  isOpen: boolean;
+  isNavy: boolean;
+  fieldClass: string;
+}) => {
+  if (options.isIconTrigger) {
+    return {
+      container: 'shrink-0',
+      trigger: `flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none hover:bg-gm-canvas hover:text-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:opacity-50 ${options.isOpen ? 'bg-gm-primary-soft text-gm-primary' : 'text-gm-ink-muted'}`,
+      icon: 'shrink-0',
+      panel: '-right-3',
+    };
+  }
+  return {
+    container: 'w-full',
+    trigger: `flex w-full cursor-pointer items-center justify-between gap-2 text-left transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:opacity-50 ${options.fieldClass}`,
+    icon: `shrink-0 ${options.isNavy ? 'text-white/70' : 'text-gm-ink-muted'}`,
+    panel: 'left-0',
+  };
 };
 
 /**
@@ -173,8 +202,19 @@ export const DatePicker = (props: DatePickerProps) => {
     hasValue: Boolean(displayValue),
   });
 
+  const isIconTrigger = props.trigger === 'icon';
+  const triggerClasses = resolveTriggerClasses({
+    isIconTrigger,
+    isOpen,
+    isNavy,
+    fieldClass: `${shapeClass} ${borderClass}`,
+  });
+
   return (
-    <div ref={containerRef} className={`relative w-full ${props.className ?? ''}`}>
+    <div
+      ref={containerRef}
+      className={`relative ${triggerClasses.container} ${props.className ?? ''}`}
+    >
       <button
         id={props.id}
         type="button"
@@ -191,19 +231,20 @@ export const DatePicker = (props: DatePickerProps) => {
             openCalendar();
           }
         }}
-        className={`flex w-full cursor-pointer items-center justify-between gap-2 text-left transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:opacity-50 ${shapeClass} ${borderClass}`}
+        className={triggerClasses.trigger}
       >
-        <span className={`truncate ${valueTextClass}`}>
-          {displayValue || (props.placeholder ?? 'dd/mm/yyyy')}
-        </span>
-        <CalendarIcon
-          size={16}
-          className={`shrink-0 ${isNavy ? 'text-white/70' : 'text-gm-ink-muted'}`}
-        />
+        {!isIconTrigger && (
+          <span className={`truncate ${valueTextClass}`}>
+            {displayValue || (props.placeholder ?? 'dd/mm/yyyy')}
+          </span>
+        )}
+        <CalendarIcon size={16} className={triggerClasses.icon} />
       </button>
 
       {isOpen && !isDisabled && (
-        <div className="absolute top-full left-0 z-40 mt-1.5 w-72 animate-gm-dropdown-in rounded-2xl border border-[#E2DED6] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none">
+        <div
+          className={`absolute top-full z-40 mt-1.5 w-72 ${triggerClasses.panel} animate-gm-dropdown-in rounded-2xl border border-[#E2DED6] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none`}
+        >
           <div className="flex items-center justify-between gap-1">
             <button
               type="button"
