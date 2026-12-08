@@ -12,7 +12,12 @@ import {
 } from '@/features/notification/slices/notificationSlice';
 import type { NotificationSettings } from '@/features/notification/types';
 import { createRecipient } from '@/features/recipient/slices/recipientSlice';
-import type { RecipientRelationship } from '@/features/recipient/types';
+import {
+  getCustomRelationshipOptions,
+  getRelationshipLabel,
+  RELATIONSHIP_CODE_CATEGORY,
+  RELATIONSHIP_CODE_OPTIONS,
+} from '@/features/recipient/utils/recipientOptions';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { normalizeSearchText } from '@/utils/normalizeSearchText';
 import { useNow } from '../hooks/useNow';
@@ -27,31 +32,6 @@ import { getDaysUntilEvent, isEventDateInPast } from '../utils/eventDates';
 import { builtInEventTypes, findMatchingEventType, getEventTypeOptions } from '../utils/eventTypes';
 import type { EventTypeOption } from '../utils/eventTypes';
 import { convertLunarToSolar, getLunarDate } from '../utils/lunarCalendar';
-
-const relationshipLabels: Record<RecipientRelationship, string> = {
-  friend: 'Bạn bè',
-  family: 'Gia đình',
-  colleague: 'Đồng nghiệp',
-  teacher: 'Thầy / Cô',
-  other: 'Khác',
-};
-
-const defaultRelationshipOptions = [
-  'Gia đình',
-  'Bạn bè',
-  'Người yêu / Vợ chồng',
-  'Đồng nghiệp',
-  'Thầy / Cô',
-  'Sếp',
-  'Khác',
-];
-
-const relationshipCategories: Record<string, RecipientRelationship> = {
-  'Gia đình': 'family',
-  'Bạn bè': 'friend',
-  'Đồng nghiệp': 'colleague',
-  'Thầy / Cô': 'teacher',
-};
 
 const maxCustomEventTypeLength = 40;
 const getEventTypeLabel = (id: string, options: EventTypeOption[]) =>
@@ -438,7 +418,9 @@ const getCustomRelationship = (relation: string, customRelation: string) => {
   if (relation === 'Khác') {
     return customRelation.trim();
   }
-  return relationshipCategories[relation] ? undefined : relation;
+  return RELATIONSHIP_CODE_OPTIONS.some((option) => option.label === relation)
+    ? undefined
+    : relation;
 };
 
 /**
@@ -1155,7 +1137,7 @@ const DateField = (props: {
       Ngày <span className="text-[#C83E3B]">*</span>
     </span>
     <div
-      className={`flex h-[44px] items-center gap-2 rounded-[12px] border-[1.5px] bg-white px-3 focus-within:border-[#EF6B5B] ${
+      className={`relative flex h-[44px] items-center gap-2 rounded-[12px] border-[1.5px] bg-white px-3 focus-within:border-[#EF6B5B] ${
         props.dateError ? 'border-[#EF6B5B]' : 'border-[#ECE6DA]'
       }`}
     >
@@ -1541,23 +1523,24 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       recipientItems.map((recipient) => ({
         id: Number(recipient.id),
         name: recipient.name,
-        role: recipient.customRelationship ?? relationshipLabels[recipient.relationship],
+        role: getRelationshipLabel(recipient),
       })),
     [recipientItems],
   );
   const relationshipOptions = useMemo(() => {
     const optionsByNormalizedName = new Map<string, string>();
-    for (const option of [
-      ...defaultRelationshipOptions,
-      ...recipients.map((recipient) => recipient.role),
+    for (const optionLabel of [
+      ...RELATIONSHIP_CODE_OPTIONS.map((option) => option.label),
+      ...getCustomRelationshipOptions(recipientItems).map((option) => option.label),
+      'Khác',
     ]) {
-      const normalizedOption = normalizeSearchText(option);
+      const normalizedOption = normalizeSearchText(optionLabel);
       if (normalizedOption && !optionsByNormalizedName.has(normalizedOption)) {
-        optionsByNormalizedName.set(normalizedOption, option);
+        optionsByNormalizedName.set(normalizedOption, optionLabel);
       }
     }
     return [...optionsByNormalizedName.values()];
-  }, [recipients]);
+  }, [recipientItems]);
   const eventTypeOptions = useMemo(
     () => getEventTypeOptions(events.map((event) => event.eventType)),
     [events],
@@ -1571,7 +1554,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   // New recipient addition state
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newRecipientName, setNewRecipientName] = useState('');
-  const [newRecipientRelation, setNewRecipientRelation] = useState('Gia đình');
+  const [newRecipientRelation, setNewRecipientRelation] = useState('Bố');
   const [customRecipientRelation, setCustomRecipientRelation] = useState('');
   const [isCreatingRecipient, setIsCreatingRecipient] = useState(false);
   const isCreatingRecipientRef = useRef(false);
@@ -1660,7 +1643,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setIsSearchOpen(false);
     setIsAddingNew(false);
     setNewRecipientName('');
-    setNewRecipientRelation('Gia đình');
+    setNewRecipientRelation('Bố');
     setCustomRecipientRelation('');
     setCustomEventType('');
     setEventTypeQuery('');
@@ -1845,7 +1828,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
   const handleStartAddNew = (name: string) => {
     setNewRecipientName(name);
-    setNewRecipientRelation('Gia đình');
+    setNewRecipientRelation('Bố');
     setCustomRecipientRelation('');
     setIsAddingNew(true);
     setIsSearchOpen(false);
@@ -1861,6 +1844,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     }
 
     const customRelationship = getCustomRelationship(newRecipientRelation, customRecipientRelation);
+    const relationshipCode = RELATIONSHIP_CODE_OPTIONS.find(
+      (option) => option.label === newRecipientRelation,
+    )?.value;
     if (!customRelationship && newRecipientRelation === 'Khác') {
       reportValidationError('relationship', 'Vui lòng nhập mối quan hệ');
       return;
@@ -1882,7 +1868,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       const createdRecipient = await dispatch(
         createRecipient({
           name: trimmed,
-          relationship: relationshipCategories[newRecipientRelation] ?? 'other',
+          relationship: relationshipCode ? RELATIONSHIP_CODE_CATEGORY[relationshipCode] : 'other',
+          ...(relationshipCode ? { relationshipCode } : {}),
           ...(customRelationship ? { customRelationship } : {}),
         }),
       ).unwrap();
@@ -1894,8 +1881,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       setSelectedRecipient({
         id: recipientId,
         name: createdRecipient.name,
-        role:
-          createdRecipient.customRelationship ?? relationshipLabels[createdRecipient.relationship],
+        role: getRelationshipLabel(createdRecipient),
         isNew: true,
       });
       setRecipientSearchText('');

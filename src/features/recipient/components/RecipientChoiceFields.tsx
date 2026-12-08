@@ -6,6 +6,7 @@
 import { Chip, TextField } from '@/components/ui';
 import type { RecipientFormErrors } from '@/validations/RecipientValidation';
 import type { RecipientFormState } from '../utils/recipientForm';
+import type { Option } from '../utils/recipientOptions';
 import {
   AGE_GROUP_OPTIONS,
   AVOID_OPTIONS,
@@ -26,6 +27,7 @@ import { TagChipField } from './TagChipField';
 export const RecipientChoiceFields = (props: {
   values: RecipientFormState;
   errors: RecipientFormErrors;
+  customRelationshipOptions?: Option[];
   isCustomRelationship: boolean;
   onCustomRelationshipChange: (isCustom: boolean) => void;
   onChange: (patch: Partial<RecipientFormState>) => void;
@@ -33,6 +35,19 @@ export const RecipientChoiceFields = (props: {
   <>
     <ChipField label="Quan hệ" required error={props.errors.relationship}>
       {RELATIONSHIP_CODE_OPTIONS.map((option) => (
+        <Chip
+          key={option.value}
+          selectedTone="coral"
+          isSelected={!props.isCustomRelationship && props.values.relationship === option.value}
+          onClick={() => {
+            props.onCustomRelationshipChange(false);
+            props.onChange({ relationship: option.value });
+          }}
+        >
+          {option.label}
+        </Chip>
+      ))}
+      {props.customRelationshipOptions?.map((option) => (
         <Chip
           key={option.value}
           selectedTone="coral"

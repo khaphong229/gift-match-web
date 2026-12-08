@@ -25,6 +25,30 @@ export const RELATIONSHIP_CODE_OPTIONS: Option<RecipientRelationshipCode>[] = [
   { value: 'colleague', label: 'Đồng nghiệp' },
 ];
 
+const reservedRelationshipLabels = new Set(
+  [...RELATIONSHIP_CODE_OPTIONS.map((option) => option.label), 'Khác'].map(normalizeSearchText),
+);
+
+/**
+ * Lấy các quan hệ tùy chỉnh đã lưu để dùng lại ở form người nhận và lịch nhắc.
+ *
+ * @param recipients - Danh sách hồ sơ người nhận.
+ * @returns Quan hệ tùy chỉnh duy nhất, không trùng các lựa chọn có sẵn.
+ */
+export const getCustomRelationshipOptions = (
+  recipients: Pick<Recipient, 'customRelationship'>[],
+): Option[] => {
+  const options = new Map<string, Option>();
+  for (const recipient of recipients) {
+    const label = recipient.customRelationship?.trim();
+    const normalizedLabel = label ? normalizeSearchText(label) : '';
+    if (label && normalizedLabel && !reservedRelationshipLabels.has(normalizedLabel)) {
+      options.set(normalizedLabel, { value: label, label });
+    }
+  }
+  return [...options.values()];
+};
+
 /** Nhóm quan hệ tương ứng với từng quan hệ cụ thể */
 export const RELATIONSHIP_CODE_CATEGORY: Record<RecipientRelationshipCode, RecipientRelationship> =
   {

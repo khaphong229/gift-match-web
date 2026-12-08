@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { AppIcon, CalendarIcon } from '@/components/icons';
-import { Select } from './Select';
 
 export type DatePickerProps = {
   /** Ngày dạng `YYYY-MM-DD`, hoặc chuỗi rỗng khi chưa chọn. */
@@ -22,16 +21,11 @@ export type DatePickerProps = {
   maxYear?: number;
   /** `pill`: ô bo tròn cao 48px giống `TextField`. Mặc định `boxed` cho form quản trị. */
   variant?: 'boxed' | 'pill';
-  /** `icon`: chỉ hiện nút lịch tròn (gắn vào ô nhập sẵn có), lịch xổ ra căn phải. */
+  /** `icon`: chỉ hiện nút lịch tròn trên ô nhập sẵn có, lịch xổ ra căn trái. */
   trigger?: 'field' | 'icon';
 };
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-
-const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
-  value: String(index),
-  label: `Tháng ${index + 1}`,
-}));
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -54,6 +48,17 @@ const parseDateString = (value: string) => {
 const formatDisplay = (value: string) => {
   const parsed = parseDateString(value);
   return parsed ? `${pad(parsed.day)}/${pad(parsed.month + 1)}/${parsed.year}` : '';
+};
+
+const getAdjacentMonth = (
+  year: number,
+  month: number,
+  step: number,
+  minYear: number,
+  maxYear: number,
+) => {
+  const next = new Date(year, month + step, 1);
+  return next.getFullYear() < minYear || next.getFullYear() > maxYear ? null : next;
 };
 
 const resolveDatePickerClasses = (options: {
@@ -91,7 +96,7 @@ const resolveDatePickerClasses = (options: {
 };
 
 /**
- * Tính class cho nút mở lịch: ô nhập đầy đủ hoặc chỉ nút biểu tượng tròn.
+ * Tính class cho nút mở lịch: ô nhập đầy đủ hoặc nút biểu tượng phủ trên ô ngày.
  * @param options - Kiểu nút, trạng thái mở, nền tối và class viền/khung của ô nhập.
  * @returns Class cho khung bọc, nút, biểu tượng và vị trí bảng lịch.
  */
@@ -103,10 +108,10 @@ const resolveTriggerClasses = (options: {
 }) => {
   if (options.isIconTrigger) {
     return {
-      container: 'shrink-0',
-      trigger: `flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none hover:bg-gm-canvas hover:text-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:opacity-50 ${options.isOpen ? 'bg-gm-primary-soft text-gm-primary' : 'text-gm-ink-muted'}`,
+      container: 'absolute inset-0',
+      trigger: `absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none hover:bg-gm-canvas hover:text-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:opacity-50 ${options.isOpen ? 'bg-gm-primary-soft text-gm-primary' : 'text-gm-ink-muted'}`,
       icon: 'shrink-0',
-      panel: '-right-3',
+      panel: 'left-0',
     };
   }
   return {
@@ -119,7 +124,7 @@ const resolveTriggerClasses = (options: {
 
 /**
  * Ô chọn ngày tuỳ biến thay cho `<input type="date">`: lịch theo tháng,
- * chọn nhanh tháng/năm, nút "Hôm nay" và "Xoá". Tự đóng khi bấm ra ngoài hoặc nhấn Esc.
+ * điều hướng bằng mũi tên, nút "Hôm nay" và "Xoá". Tự đóng khi bấm ra ngoài hoặc nhấn Esc.
  *
  * @param props - Giá trị `YYYY-MM-DD`, hàm đổi giá trị và các giới hạn ngày.
  * @returns Ô chọn ngày kèm lịch.
@@ -134,11 +139,6 @@ export const DatePicker = (props: DatePickerProps) => {
 
   const maxYear = props.maxYear ?? new Date().getFullYear() + (props.disableFuture ? 0 : 10);
   const minYear = props.minYear ?? 1920;
-  const yearOptions = Array.from({ length: maxYear - minYear + 1 }, (_, index) => {
-    const year = maxYear - index;
-    return { value: String(year), label: String(year) };
-  });
-
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
       if (event.target instanceof Node && !containerRef.current?.contains(event.target)) {
@@ -170,7 +170,10 @@ export const DatePicker = (props: DatePickerProps) => {
   };
 
   const shiftMonth = (step: number) => {
-    const next = new Date(viewYear, viewMonth + step, 1);
+    const next = getAdjacentMonth(viewYear, viewMonth, step, minYear, maxYear);
+    if (!next) {
+      return;
+    }
     setViewYear(next.getFullYear());
     setViewMonth(next.getMonth());
   };
@@ -182,6 +185,8 @@ export const DatePicker = (props: DatePickerProps) => {
 
   const firstWeekdayOffset = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const canShiftPrevious = getAdjacentMonth(viewYear, viewMonth, -1, minYear, maxYear) !== null;
+  const canShiftNext = getAdjacentMonth(viewYear, viewMonth, 1, minYear, maxYear) !== null;
   const dayCells = [
     ...Array.from({ length: firstWeekdayOffset }, (_, index) => ({
       key: `blank-${index}`,
@@ -213,7 +218,7 @@ export const DatePicker = (props: DatePickerProps) => {
   return (
     <div
       ref={containerRef}
-      className={`relative ${triggerClasses.container} ${props.className ?? ''}`}
+      className={`${isIconTrigger ? '' : 'relative'} ${triggerClasses.container} ${isIconTrigger ? 'pointer-events-none' : ''} ${props.className ?? ''}`}
     >
       <button
         id={props.id}
@@ -231,7 +236,7 @@ export const DatePicker = (props: DatePickerProps) => {
             openCalendar();
           }
         }}
-        className={triggerClasses.trigger}
+        className={`${triggerClasses.trigger} ${isIconTrigger ? 'pointer-events-auto' : ''}`}
       >
         {!isIconTrigger && (
           <span className={`truncate ${valueTextClass}`}>
@@ -243,48 +248,29 @@ export const DatePicker = (props: DatePickerProps) => {
 
       {isOpen && !isDisabled && (
         <div
-          className={`absolute top-full z-40 mt-1.5 w-72 ${triggerClasses.panel} animate-gm-dropdown-in rounded-2xl border border-[#E2DED6] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none`}
+          className={`absolute top-full z-40 mt-1.5 w-72 ${triggerClasses.panel} ${isIconTrigger ? 'pointer-events-auto' : ''} animate-gm-dropdown-in rounded-2xl border border-[#E2DED6] bg-white p-3 shadow-[0_12px_32px_-8px_rgba(28,31,38,0.2),0_2px_6px_rgba(28,31,38,0.06)] motion-reduce:animate-none`}
         >
           <div className="flex items-center justify-between gap-1">
             <button
               type="button"
+              disabled={!canShiftPrevious}
               aria-label="Tháng trước"
               onClick={() => {
                 shiftMonth(-1);
               }}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
               <AppIcon name="chevron-left" size={16} />
             </button>
-            <div className="flex items-center gap-1">
-              <Select
-                size="sm"
-                ariaLabel="Chọn tháng"
-                value={String(viewMonth)}
-                options={MONTH_OPTIONS}
-                maxVisibleOptions={5}
-                onChange={(value) => {
-                  setViewMonth(Number(value));
-                }}
-              />
-              <Select
-                size="sm"
-                ariaLabel="Chọn năm"
-                value={String(viewYear)}
-                options={yearOptions}
-                maxVisibleOptions={5}
-                onChange={(value) => {
-                  setViewYear(Number(value));
-                }}
-              />
-            </div>
+            <span className="text-sm font-semibold text-gm-ink">{`Tháng ${viewMonth + 1}, ${viewYear}`}</span>
             <button
               type="button"
+              disabled={!canShiftNext}
               aria-label="Tháng sau"
               onClick={() => {
                 shiftMonth(1);
               }}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink disabled:cursor-not-allowed disabled:opacity-40"
             >
               <AppIcon name="chevron-right" size={16} />
             </button>

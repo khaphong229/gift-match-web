@@ -119,6 +119,25 @@ describe(RecipientForm, () => {
     });
   });
 
+  it('shows custom relationships already saved for other recipients', async () => {
+    vi.spyOn(recipientApi, 'getAll').mockResolvedValue([
+      {
+        id: '11',
+        name: 'Cô Mai',
+        relationship: 'other',
+        customRelationship: 'Hàng xóm',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    const screen = await renderForm();
+    const customRelationship = screen.getByRole('button', { name: 'Hàng xóm', exact: true });
+
+    await expect.element(customRelationship).toBeVisible();
+    await customRelationship.click();
+    await expect.element(customRelationship).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('adds typed interests as tag slugs and reuses matching preset chips', async () => {
     const createSpy = vi.spyOn(recipientApi, 'create').mockResolvedValue({
       id: '10',
