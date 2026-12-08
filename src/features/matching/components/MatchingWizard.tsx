@@ -1575,7 +1575,7 @@ export const MatchingWizard = () => {
     criteria.relationship;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-7 px-4 py-7 sm:px-6 lg:flex-row lg:items-start lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-7 px-4 py-7 sm:px-6 lg:flex-row lg:items-start lg:px-8">
       {/* KHUNG CHAT GI-GI */}
       <section
         aria-label="Trò chuyện tương tác với GiGi"

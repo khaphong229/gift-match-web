@@ -142,7 +142,7 @@ export const ProductCatalogView = (props: {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-8 lg:px-12">
+    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
       {/* Banner đầu trang */}
       <section className="flex flex-col justify-between gap-4 rounded-[28px] border border-[#ECE6DA] bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:p-8">
         <div className="flex max-w-2xl flex-col gap-2">

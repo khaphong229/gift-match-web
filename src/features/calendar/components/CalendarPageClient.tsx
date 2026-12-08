@@ -49,7 +49,7 @@ export const CalendarPageClient = () => {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-100px)] w-full max-w-[1600px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100dvh-100px)] lg:min-h-0 lg:px-[30px]">
+    <div className="mx-auto flex min-h-[calc(100dvh-100px)] w-full max-w-[1344px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100dvh-100px)] lg:min-h-0 lg:px-8">
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

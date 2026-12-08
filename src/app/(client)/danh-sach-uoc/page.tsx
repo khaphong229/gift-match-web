@@ -12,7 +12,7 @@ export function generateMetadata(): Metadata {
 export default function WishlistPage() {
   return (
     <UserLayout activeNav="wishlist">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-6 pb-20 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-8 px-4 py-6 pb-20 sm:px-6 lg:px-8">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
             Danh sách quà mong muốn

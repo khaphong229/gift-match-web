@@ -7,7 +7,7 @@
  */
 
 export const CLIENT_BILLING_CONTAINER_CLASS =
-  'mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 lg:gap-8 lg:px-12 lg:py-10';
+  'mx-auto flex w-full max-w-[1344px] min-w-0 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:gap-8 lg:px-8 lg:py-10';
 
 export const CLIENT_BILLING_EYEBROW_CLASS = 'text-xs font-semibold text-gm-primary-ink sm:text-sm';
 

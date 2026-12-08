@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 export default function TrangChuPage() {
   return (
     <UserLayout activeNav="gift">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-9 px-4 py-7 sm:px-8 lg:px-12">
+      <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-9 px-4 py-7 sm:px-6 lg:px-8">
         {/* 1. Hero Banner: Chào mừng, Ô tìm kiếm và Phím tắt người thân */}
         <HomeHeroBanner />
 

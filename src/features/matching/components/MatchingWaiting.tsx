@@ -265,7 +265,7 @@ export const MatchingWaiting = () => {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-4 sm:px-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 py-4 sm:px-6 lg:px-8">
       {/* Nút quay lại GiGi hỏi & Tiến trình */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Button

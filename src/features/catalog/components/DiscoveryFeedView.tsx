@@ -148,7 +148,7 @@ export const DiscoveryFeedView = () => {
 
   if (discoveryStatus === 'loading' && !discoveryHome) {
     return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-8 lg:px-12">
+      <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
         <div className="h-[260px] animate-pulse rounded-[28px] bg-white" />
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((slot) => (
@@ -221,7 +221,7 @@ export const DiscoveryFeedView = () => {
     collectionTabs.find((tab) => tab.id === activeCollectionTab) ?? collectionTabs[0];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-6 sm:px-8 lg:px-12">
+    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-10 px-4 py-6 sm:px-6 lg:px-8">
       {/* 1. HERO: Ý nghĩa Quà tặng Hôm nay (Today's Meaning) */}
       <section className="relative overflow-hidden rounded-[28px] border border-[#EF6B5B]/25 bg-gradient-to-br from-[#FDE8E1] via-[#FCF9F2] to-[#FDF3D8] p-6 shadow-xs sm:p-8 lg:p-10">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">

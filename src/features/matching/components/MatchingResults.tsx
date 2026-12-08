@@ -116,7 +116,7 @@ export const MatchingResults = () => {
 
   if (orderedProducts.length === 0) {
     return (
-      <div className="mx-auto flex w-full max-w-[1240px] flex-col items-center justify-center gap-4 py-20 text-center">
+      <div className="mx-auto flex w-full max-w-[1344px] flex-col items-center justify-center gap-4 py-20 text-center">
         <p className="text-base font-bold text-gm-ink">
           Chưa tìm thấy món quà phù hợp với bộ lọc hiện tại.
         </p>
@@ -140,7 +140,7 @@ export const MatchingResults = () => {
     'inline-flex h-[34px] items-center rounded-full border border-gm-primary bg-gm-primary-soft px-3.5 text-xs font-bold text-gm-primary-ink';
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
       {/* Top Back Button giống Figma 11:2165 */}
       <div>
         <Button

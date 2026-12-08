@@ -130,7 +130,7 @@ export const NotificationCenterClient: FC = () => {
   }, [dispatch]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-8 lg:px-12">
+    <div className="mx-auto flex w-full max-w-[1344px] flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       {/* 1. Header Row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

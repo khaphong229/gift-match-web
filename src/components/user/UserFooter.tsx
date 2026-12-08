@@ -7,7 +7,7 @@ export const UserFooter = (props: { className?: string }) => {
 
   return (
     <footer
-      className={`mt-auto shrink-0 border-t border-[#ECE6DA] bg-white px-6 pt-12 pb-24 text-[#23272D] sm:px-12 lg:px-28 lg:pb-12 ${
+      className={`mt-auto shrink-0 border-t border-[#ECE6DA] bg-white px-4 pt-12 pb-24 text-[#23272D] sm:px-6 lg:px-8 lg:pb-12 ${
         props.className ?? ''
       }`}
     >
