@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin';
 import { CloseIcon, RefreshIcon, SearchIcon, TrashIcon } from '@/components/icons';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
@@ -1376,71 +1377,62 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Breadcrumb & Action Test Buttons */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <div className="text-[11px] font-bold tracking-wider text-[#D95D4C] uppercase">
-            Trung tâm thông báo
+      {/* Top Header & Action Test Buttons */}
+      <AdminPageHeader
+        title="Cấu hình hệ thống & Nhật ký thông báo"
+        description="Theo dõi lịch sử gửi nhắc sự kiện, gửi hàng loạt và xử lý lỗi phát tin"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                void handleSubscribeWebPush();
+              }}
+              disabled={isSubscribing}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
+                isSubscribed
+                  ? 'border-[#EF6B5B] bg-[#FDE8E1] text-[#EF6B5B]'
+                  : 'border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
+              }`}
+            >
+              <span>{getSubscribeButtonLabel(isSubscribing, isSubscribed)}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                void handleTriggerCron();
+              }}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#FDE8E1] px-3.5 py-1.5 text-xs font-semibold text-[#EF6B5B] shadow-xs transition-colors hover:bg-[#FDE8E1]"
+            >
+              <span>Quét lịch nhắc ngay (Cron)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setTestModalError(null);
+                setIsTestModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
+            >
+              <span>Gửi thử nghiệm (Test Dispatch)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setRefreshTrigger((prev) => prev + 1);
+              }}
+              title="Làm mới danh sách"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#7D828A] shadow-xs transition-colors hover:bg-[#FCF9F2] hover:text-[#23272D]"
+            >
+              <RefreshIcon size={14} />
+            </button>
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#23272D] sm:text-3xl">
-            Log thông báo nhắc quà
-          </h1>
-          <p className="mt-1 text-xs text-[#7D828A]">
-            Theo dõi lịch sử gửi nhắc sự kiện, gửi hàng loạt và xử lý lỗi phát tin
-          </p>
-        </div>
-
-        {/* Action Test Buttons preserved per user request */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              void handleSubscribeWebPush();
-            }}
-            disabled={isSubscribing}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
-              isSubscribed
-                ? 'border-[#EF6B5B] bg-[#FDE8E1] text-[#EF6B5B]'
-                : 'border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
-            }`}
-          >
-            <span>{getSubscribeButtonLabel(isSubscribing, isSubscribed)}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              void handleTriggerCron();
-            }}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#FDE8E1] px-3.5 py-1.5 text-xs font-semibold text-[#EF6B5B] shadow-xs transition-colors hover:bg-[#FDE8E1]"
-          >
-            <span>Quét lịch nhắc ngay (Cron)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setTestModalError(null);
-              setIsTestModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
-          >
-            <span>Gửi thử nghiệm (Test Dispatch)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setRefreshTrigger((prev) => prev + 1);
-            }}
-            title="Làm mới danh sách"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#7D828A] shadow-xs transition-colors hover:bg-[#FCF9F2] hover:text-[#23272D]"
-          >
-            <RefreshIcon size={14} />
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Alert feedback banner */}
       {feedback && (

@@ -7,6 +7,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin';
 import { InlineAlert, StatCard } from '@/components/ui';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { catalogApi } from '../../services/catalogApi';
@@ -165,33 +166,32 @@ export const AdminAffiliateStatsTab = () => {
   return (
     <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-5 pb-12">
       {/* Header chuẩn Figma 115:2676 */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-gm-ink">
-          Thống kê Affiliate &amp; Top Trending
-        </h1>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {PERIOD_OPTIONS.map((option) => {
-            const isActive = period === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => {
-                  setPeriod(option.id);
-                }}
-                className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3.5 text-xs transition-colors ${
-                  isActive
-                    ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
-                    : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
-                }`}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      </header>
+      <AdminPageHeader
+        title="Thống kê Affiliate & Top Trending"
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {PERIOD_OPTIONS.map((option) => {
+              const isActive = period === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => {
+                    setPeriod(option.id);
+                  }}
+                  className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3.5 text-xs transition-colors ${
+                    isActive
+                      ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+                      : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
       {errorMsg && <InlineAlert variant="error" message={errorMsg} />}
 

@@ -7,6 +7,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin';
 import { PlusIcon, TrashIcon } from '@/components/icons';
 import { InlineAlert, Modal, StatCard } from '@/components/ui';
 import { DiscoveryCollectionFormSchema } from '@/validations/CatalogValidation';
@@ -243,20 +244,19 @@ export const AdminDiscoveryFeedTab = () => {
   return (
     <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-5 pb-12">
       {/* Header chuẩn Figma 115:2457 */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-gm-ink">
-          Quản lý Feed Trang chủ (Discovery)
-        </h1>
-
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-4 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
-        >
-          <PlusIcon size={14} />
-          <span>Tạo bộ sưu tập</span>
-        </button>
-      </header>
+      <AdminPageHeader
+        title="Quản lý Feed Trang chủ (Discovery)"
+        actions={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-4 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
+          >
+            <PlusIcon size={14} />
+            <span>Tạo bộ sưu tập</span>
+          </button>
+        }
+      />
 
       {errorMsg && <InlineAlert variant="error" message={errorMsg} />}
       {noticeText && <InlineAlert variant="success" message={noticeText} />}
