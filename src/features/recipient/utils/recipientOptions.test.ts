@@ -49,9 +49,10 @@ describe('recipientOptions', () => {
     expect(toTagSlug('!!!')).toBe('');
   });
 
-  it('humanizes interest slugs missing from the preset list', () => {
+  it('humanizes interest slugs missing from the preset and catalog lists', () => {
     expect(getInterestLabel('gom-su')).toBe('Gốm sứ');
-    expect(getInterestLabel('tra-thao-moc')).toBe('Tra thao moc');
+    expect(getInterestLabel('tra-thao-moc')).toBe('Trà thảo mộc');
+    expect(getInterestLabel('banh-ngot-thu-cong')).toBe('Banh ngot thu cong');
   });
 
   it('takes the first letter of the name as initial', () => {

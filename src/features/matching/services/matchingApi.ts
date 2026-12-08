@@ -16,6 +16,7 @@ import type {
   MatchingFilter,
   MerchantPlatform,
 } from '../types';
+import { computeAstrologyInsight } from '../utils/astrology';
 
 const computeUnderstandingScore = (criteria: MatchingCriteria): number => {
   let score = 0;
@@ -58,6 +59,11 @@ export type BackendMatchingRecommendation = {
   matchReasons?: string[];
   meaningStatement?: string;
   rankOrder?: number;
+  rating?: number;
+  reviewCount?: number;
+  psychologicalRole?: 'safe' | 'unique' | 'premium';
+  aiReason?: string;
+  rerankSource?: 'gemini' | 'deterministic_stratified';
 };
 
 export type BackendMatchingSession = {
@@ -278,26 +284,43 @@ const OCCASION_SLUG_MAP: Record<string, string> = {
   'Tân gia': 'tan-gia',
   'Tân gia nhà mới': 'tan-gia',
   Valentine: 'valentine',
+  'Tặng bất ngờ': 'tang-bat-ngo',
+  'Hâm nóng tình cảm': 'ky-niem',
+  'Xin lỗi & Làm hòa': 'xin-loi',
+  'Trung thu': 'trung-thu',
+  'Tốt nghiệp': 'tot-nghiep',
+  'Thăng chức': 'thang-chuc',
+  'Đám cưới': 'dam-cuoi',
+  'Thăm ốm': 'tham-om',
 };
 
 const INTEREST_SLUG_MAP: Record<string, string> = {
+  Trà: 'tra-thao-moc',
   'Trà thảo mộc': 'tra-thao-moc',
   'Uống trà': 'tra-thao-moc',
+  'Gốm sứ': 'thu-cong',
   'Chăm sóc sức khỏe': 'cham-soc-suc-khoe',
   'Khăn lụa': 'khan-lua',
   'Khăn lụa & Phụ kiện': 'khan-lua',
   'Nến thơm': 'nen-thom',
   'Nến thơm thư giãn': 'nen-thom',
+  'Làm đẹp': 'my-pham',
   'Mỹ phẩm & Làm đẹp': 'my-pham',
   'Đồ ăn vặt': 'do-an-vat',
   'Đồ ăn vặt & Đặc sản': 'do-an-vat',
+  'Cà phê': 'tra-thao-moc',
   'Đồ công sở': 'do-cong-so',
   'Đồ công sở & Bút ký': 'do-cong-so',
   'Đồ da': 'do-da',
   'Đồ da cao cấp': 'do-da',
   'Đồ gia dụng': 'do-gia-dung',
+  'Nấu ăn': 'do-gia-dung',
   'Mẹ và bé': 'me-va-be',
   'Phụ kiện thời trang': 'phu-kien',
+  'Du lịch': 'phu-kien',
+  'Âm nhạc': 'nen-thom',
+  'Công nghệ': 'do-cong-so',
+  'Thể thao': 'cham-soc-suc-khoe',
   'Thời trang': 'thoi-trang',
   'Thủ công mỹ nghệ': 'thu-cong',
   'Trang sức tinh tế': 'trang-suc',
@@ -305,8 +328,17 @@ const INTEREST_SLUG_MAP: Record<string, string> = {
   'Đồ gỗ': 'thu-cong',
   'Đọc sách': 'do-cong-so',
   'Đeo đồng hồ cơ': 'phu-kien',
+  'Cây cảnh': 'cham-soc-suc-khoe',
   'Trồng cây cảnh': 'cham-soc-suc-khoe',
 };
+
+const AVOID_LABEL_TO_SLUG: { pattern: RegExp; slug: string }[] = [
+  { pattern: /rượu|bia|vang|cồn/iu, slug: 'ruou' },
+  { pattern: /đồ ngọt|kẹo|socola|chocolate|bánh ngọt/iu, slug: 'do-ngot' },
+  { pattern: /nước hoa|perfume|mùi nồng/iu, slug: 'nuoc-hoa' },
+  { pattern: /điện tử|tai nghe|loa|công nghệ/iu, slug: 'do-dien-tu' },
+  { pattern: /hoa tươi|hoa hồng|bó hoa/iu, slug: 'hoa-tuoi' },
+];
 
 const MEANING_SLUG_MAP: Record<string, string> = {
   'Sức khỏe': 'suc-khoe',
@@ -374,20 +406,23 @@ const mapBackendRecommendationToGiftProduct = (
     originalPrice,
     discountPercent,
     matchScore: Number(rec.matchScore.toFixed(1)),
-    meaningQuote: rec.meaningStatement ?? '“Món quà ý nghĩa gửi trao chân tình”',
+    meaningQuote: rec.aiReason ?? rec.meaningStatement ?? '“Món quà ý nghĩa gửi trao chân tình”',
     merchantName,
-    deliveryBadge: rec.tierMatched === 1 ? '4.9 ★' : 'Freeship',
+    deliveryBadge: rec.tierMatched === 1 ? `${(rec.rating ?? 4.9).toFixed(1)} ★` : 'Freeship',
     badgeLabel,
     category: 'do-dung',
     imageUrl: rec.thumbnailUrl ?? undefined,
     bgIndex: index % 5,
-    rating: 4.8,
-    reviewCount: 120 + ((index * 37) % 300),
+    rating: rec.rating ?? 4.8,
+    reviewCount: rec.reviewCount ?? 0,
     isWishlisted: false,
     tier: rec.tierMatched === 1 ? 1 : 2,
     affiliateUrl: rec.affiliateUrl ?? undefined,
     matchReasons: rec.matchReasons,
     scoreBreakdown: rec.scoreBreakdown,
+    psychologicalRole: rec.psychologicalRole,
+    aiReason: rec.aiReason,
+    rerankSource: rec.rerankSource,
   };
 };
 
@@ -412,6 +447,73 @@ const getStoredUserId = (): number => {
   return 1;
 };
 
+const resolveAvoidSlugs = (avoidNotes?: string): string[] => {
+  if (!avoidNotes) {
+    return [];
+  }
+  return AVOID_LABEL_TO_SLUG.filter((rule) => rule.pattern.test(avoidNotes)).map(
+    (rule) => rule.slug,
+  );
+};
+
+const extractSessionFromResponse = (
+  raw: { data?: BackendMatchingSession } | BackendMatchingSession,
+): BackendMatchingSession | undefined => {
+  if (!raw || typeof raw !== 'object') {
+    return undefined;
+  }
+  if ('data' in raw && raw.data?.recommendations) {
+    return raw.data;
+  }
+  return 'recommendations' in raw ? raw : undefined;
+};
+
+const buildCreateSessionPayload = (criteria: MatchingCriteria, userId: number) => {
+  const relationship = RELATIONSHIP_MAP[criteria.relationship] ?? 'PARTNER';
+  const occasionSlug =
+    OCCASION_SLUG_MAP[criteria.occasion] ?? (slugify(criteria.occasion) || 'sinh-nhat');
+  const interestSlugs = criteria.interests
+    .map((it) => INTEREST_SLUG_MAP[it] ?? slugify(it))
+    .filter(Boolean);
+  const meaningSlugs = criteria.meanings
+    .map((m) => MEANING_SLUG_MAP[m] ?? slugify(m))
+    .filter(Boolean);
+  const avoidSlugs = resolveAvoidSlugs(criteria.avoidNotes);
+
+  // Rule 4xx: Ngân sách tối đa >= 50.000đ và budgetMin <= budgetMax
+  const budgetMin = Math.max(0, criteria.budgetMin);
+  const budgetMax = Math.max(50_000, criteria.budgetMax);
+
+  return {
+    userId,
+    ...(criteria.recipientId ? { recipientId: criteria.recipientId } : {}),
+    recipientName: criteria.recipientName,
+    relationship,
+    occasionSlug,
+    interestSlugs,
+    meaningSlugs,
+    ...(avoidSlugs.length > 0 ? { avoidSlugs } : {}),
+    ...(criteria.avoidNotes ? { avoidNotes: criteria.avoidNotes } : {}),
+    ...(criteria.notes ? { notes: criteria.notes } : {}),
+    ...(criteria.ageGroup ? { ageGroup: criteria.ageGroup } : {}),
+    ...(criteria.estimatedAge ? { estimatedAge: criteria.estimatedAge } : {}),
+    ...(criteria.closeness ? { closeness: criteria.closeness } : {}),
+    ...(criteria.giftStyle ? { giftStyle: criteria.giftStyle } : {}),
+    ...(criteria.conversationSummary ? { conversationSummary: criteria.conversationSummary } : {}),
+    ...(typeof criteria.daysUntilEvent === 'number'
+      ? { daysUntilEvent: criteria.daysUntilEvent }
+      : {}),
+    budgetMin,
+    budgetMax,
+    tone: criteria.tone,
+    gender: criteria.gender ? criteria.gender.toUpperCase() : undefined,
+    relationshipStage: criteria.relationshipStage
+      ? criteria.relationshipStage.toUpperCase()
+      : undefined,
+    useCoinBoost: false,
+  };
+};
+
 export const matchingApi = {
   /**
    * Gửi tiêu chí matching và nhận danh sách gợi ý quà tặng từ GiGi (kết nối SVC-3 qua API Gateway).
@@ -421,51 +523,14 @@ export const matchingApi = {
    */
   async getRecommendations(criteria: MatchingCriteria): Promise<MatchingApiResponse> {
     const userId = getStoredUserId();
-    const { recipientId } = criteria;
-    const relationship = RELATIONSHIP_MAP[criteria.relationship] ?? 'PARTNER';
-    const occasionSlug =
-      OCCASION_SLUG_MAP[criteria.occasion] ?? (slugify(criteria.occasion) || 'sinh-nhat');
-    const interestSlugs = criteria.interests
-      .map((it) => INTEREST_SLUG_MAP[it] ?? slugify(it))
-      .filter(Boolean);
-    const meaningSlugs = criteria.meanings
-      .map((m) => MEANING_SLUG_MAP[m] ?? slugify(m))
-      .filter(Boolean);
-
-    // Rule 4xx: Ngân sách tối đa >= 50.000đ và budgetMin <= budgetMax
-    const budgetMin = Math.max(0, criteria.budgetMin);
-    const budgetMax = Math.max(50_000, criteria.budgetMax);
+    const payload = buildCreateSessionPayload(criteria, userId);
 
     try {
       const response = await axiosClient.post<
         { data?: BackendMatchingSession } | BackendMatchingSession
-      >('/matching/sessions', {
-        userId,
-        ...(recipientId ? { recipientId } : {}),
-        recipientName: criteria.recipientName,
-        relationship,
-        occasionSlug,
-        interestSlugs,
-        meaningSlugs,
-        budgetMin,
-        budgetMax,
-        tone: criteria.tone,
-        gender: criteria.gender ? criteria.gender.toUpperCase() : undefined,
-        relationshipStage: criteria.relationshipStage
-          ? criteria.relationshipStage.toUpperCase()
-          : undefined,
-        useCoinBoost: false,
-      });
+      >('/matching/sessions', payload);
 
-      const raw = response.data;
-      let session: BackendMatchingSession | undefined;
-      if (raw && typeof raw === 'object') {
-        if ('data' in raw && raw.data?.recommendations) {
-          session = raw.data;
-        } else if ('recommendations' in raw) {
-          session = raw;
-        }
-      }
+      const session = extractSessionFromResponse(response.data);
 
       if (session?.recommendations && session.recommendations.length > 0) {
         const products = session.recommendations.map((rec, idx) =>
@@ -477,7 +542,7 @@ export const matchingApi = {
           data: {
             criteria,
             understandingScore: computeUnderstandingScore(criteria),
-            astrologyInsight: defaultMockAstrology,
+            astrologyInsight: computeAstrologyInsight(criteria),
             totalMatched: products.length,
             products,
             sessionId: session.id,
@@ -505,7 +570,7 @@ export const matchingApi = {
       data: {
         criteria,
         understandingScore: computeUnderstandingScore(criteria),
-        astrologyInsight: defaultMockAstrology,
+        astrologyInsight: computeAstrologyInsight(criteria),
         totalMatched: adjustedProducts.length,
         products: adjustedProducts,
       },
@@ -616,13 +681,24 @@ export const matchingApi = {
    * Phân tích câu nói tự do của người dùng bằng AI (hoặc quy tắc thông minh) và bảo vệ phạm vi tư vấn.
    *
    * @param message - Tin nhắn người dùng nhập.
+   * @param context - Ngữ cảnh hội thoại nhiều lượt và tiêu chí hồ sơ đang tìm quà.
    * @returns Kết quả phân tích tiêu chí hoặc lời từ chối ngoài luồng.
    */
-  async parseAiIntent(message: string): Promise<GigiAiIntentResult> {
+  async parseAiIntent(
+    message: string,
+    context?: {
+      history?: { sender: 'user' | 'gigi'; text: string }[];
+      currentCriteria?: Partial<MatchingCriteria>;
+      currentStep?: 'recipient' | 'occasion' | 'budget' | 'interests' | 'results';
+    },
+  ): Promise<GigiAiIntentResult> {
     try {
       const response = await axiosClient.post<
         { success?: boolean; data?: GigiAiIntentResult } | GigiAiIntentResult
-      >('/matching/ai/parse-intent', { message });
+      >('/matching/ai/parse-intent', {
+        message,
+        ...context,
+      });
 
       const raw = response.data;
       if (raw && typeof raw === 'object') {

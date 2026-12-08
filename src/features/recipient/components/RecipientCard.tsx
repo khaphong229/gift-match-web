@@ -49,14 +49,8 @@ const TagRow = (props: { title: string; labels: string[]; icon?: React.ReactNode
   );
 };
 
-const getGiftSuggestionHref = (recipient: Recipient) => {
-  const relationshipLabel = getRelationshipLabel(recipient);
-  const query =
-    relationshipLabel && relationshipLabel !== recipient.name
-      ? `Gợi ý quà cho ${recipient.name} (${relationshipLabel})`
-      : `Gợi ý quà cho ${recipient.name}`;
-  return `/goi-y-qua?q=${encodeURIComponent(query)}`;
-};
+const getGiftSuggestionHref = (recipient: Recipient) =>
+  `/goi-y-qua?recipientId=${encodeURIComponent(recipient.id)}`;
 
 /**
  * Thẻ người nhận trong lưới danh sách.

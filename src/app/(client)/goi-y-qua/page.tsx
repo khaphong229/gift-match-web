@@ -7,6 +7,7 @@
  */
 
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { UserLayout } from '@/components/user';
 import { MatchingContainer } from '@/features/matching/components';
 
@@ -21,7 +22,9 @@ export function generateMetadata(): Metadata {
 export default function GoiYQuaPage() {
   return (
     <UserLayout activeNav="gift">
-      <MatchingContainer />
+      <Suspense fallback={null}>
+        <MatchingContainer />
+      </Suspense>
     </UserLayout>
   );
 }

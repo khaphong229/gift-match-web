@@ -12,7 +12,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRightIcon,
@@ -23,6 +23,7 @@ import {
   UsersIcon,
 } from '@/components/icons';
 import { Badge, Button, Card, Modal, ProductCard, TextField, toast } from '@/components/ui';
+import { recipientApi } from '@/features/recipient/services/recipientApi';
 import { createRecipient, fetchRecipients } from '@/features/recipient/slices/recipientSlice';
 import type {
   Recipient,
@@ -50,6 +51,7 @@ import type {
   MatchingCriteria,
   MatchingRelationship,
 } from '../types';
+import { AGE_GROUP_ESTIMATE_MAP, buildCriteriaFromRecipient } from '../utils/recipientCriteria';
 import { MatchingProductDetailModal } from './MatchingProductDetailModal';
 
 // 10 Mối quan hệ phổ biến
@@ -77,6 +79,7 @@ const occasionOptions: { label: string; slug: string; icon: string }[] = [
   { label: 'Tân gia', slug: 'tan-gia', icon: '🏡' },
   { label: 'Kỷ niệm', slug: 'ky-niem', icon: '🥂' },
   { label: 'Ký hợp đồng', slug: 'ky-hop-dong', icon: '✒️' },
+  { label: 'Tặng bất ngờ', slug: 'tang-bat-ngo', icon: '🎁' },
 ];
 
 // 5 Khoảng ngân sách
@@ -517,6 +520,34 @@ const resolveTargetStage = (
     : fallbackStage;
 };
 
+const resolveMergedAvoidNotes = (
+  relChanged: boolean,
+  existingNotes?: string,
+  extractedNotes?: string,
+): string | undefined => {
+  const base = relChanged ? undefined : existingNotes;
+  if (!extractedNotes) {
+    return base;
+  }
+  if (!base) {
+    return extractedNotes;
+  }
+  return base.toLowerCase().includes(extractedNotes.toLowerCase())
+    ? base
+    : `${base}, ${extractedNotes}`;
+};
+
+const isClosenessValue = (v?: string): v is NonNullable<MatchingCriteria['closeness']> =>
+  v === 'formal' || v === 'casual' || v === 'close';
+
+const isGiftStyleValue = (v?: string): v is NonNullable<MatchingCriteria['giftStyle']> =>
+  v === 'practical' || v === 'sentimental' || v === 'self_care' || v === 'luxury';
+
+const pickNonEmptyText = <T extends string | undefined>(
+  primary: string | undefined,
+  fallback: T,
+): string | T => (primary && primary.length > 0 ? primary : fallback);
+
 const buildMergedCriteriaFromIntent = (
   text: string,
   criteria: MatchingCriteria,
@@ -524,17 +555,13 @@ const buildMergedCriteriaFromIntent = (
   localParsed: ReturnType<typeof parseGiftQuery>,
 ): {
   mergedCriteria: MatchingCriteria;
-  hasTarget: boolean;
   wantsInstantResults: boolean;
-  targetRecipientName?: string;
-  targetOccasion?: string;
 } => {
   const targetRel = extracted.relationship ?? localParsed.relationship;
   const targetRecipientName = extracted.recipientName ?? localParsed.recipientName;
-  const targetOccasion = extracted.occasion ?? localParsed.occasion;
+  const targetOccasion = pickNonEmptyText(extracted.occasion, localParsed.occasion);
   const targetBudgetMin = extracted.budgetMin ?? localParsed.budgetMin;
   const targetBudgetMax = extracted.budgetMax ?? localParsed.budgetMax;
-  const targetGender = resolveGenderFromText(text, extracted.gender, criteria.gender);
   const targetStage = resolveTargetStage(
     text,
     extracted.relationshipStage,
@@ -545,36 +572,150 @@ const buildMergedCriteriaFromIntent = (
   ];
 
   const relChanged = Boolean(targetRel && targetRel !== criteria.relationship);
-  const baseInterests = relChanged ? [] : criteria.interests;
-  const baseMeanings = relChanged ? [] : criteria.meanings;
   const finalRel = targetRel ?? criteria.relationship;
 
   const mergedCriteria: MatchingCriteria = {
     ...criteria,
-    recipientId: undefined,
+    recipientId: relChanged ? undefined : (extracted.recipientId ?? criteria.recipientId),
     relationship: finalRel,
     recipientName: resolveMergedRecipientName(
       targetRecipientName,
       relChanged,
       criteria.recipientName,
     ),
-    occasion: targetOccasion ?? criteria.occasion,
+    occasion: pickNonEmptyText(targetOccasion, criteria.occasion),
     budgetMin: targetBudgetMin ?? criteria.budgetMin,
     budgetMax: targetBudgetMax ?? criteria.budgetMax,
-    interests: resolveMergedInterests(relChanged, finalRel, baseInterests, combinedInterests),
-    meanings: resolveMergedMeanings(baseMeanings, extracted.meanings, localParsed.meanings),
-    gender: targetGender,
+    interests: resolveMergedInterests(
+      relChanged,
+      finalRel,
+      relChanged ? [] : criteria.interests,
+      combinedInterests,
+    ),
+    meanings: resolveMergedMeanings(
+      relChanged ? [] : criteria.meanings,
+      extracted.meanings,
+      localParsed.meanings,
+    ),
+    gender: resolveGenderFromText(text, extracted.gender, criteria.gender),
     relationshipStage: targetStage,
     understandingLevel: targetStage === 'new_dating' ? 'new' : criteria.understandingLevel,
+    avoidNotes: resolveMergedAvoidNotes(relChanged, criteria.avoidNotes, extracted.avoidNotes),
+    ...(isClosenessValue(extracted.closeness) ? { closeness: extracted.closeness } : {}),
+    ...(isGiftStyleValue(extracted.giftStyle) ? { giftStyle: extracted.giftStyle } : {}),
     ...(localParsed.tone ? { tone: localParsed.tone } : {}),
   };
 
   return {
     mergedCriteria,
-    hasTarget: Boolean(targetRel ?? targetOccasion ?? targetBudgetMax),
     wantsInstantResults: checkWantsInstantResults(text, targetBudgetMax),
-    targetRecipientName,
-    targetOccasion,
+  };
+};
+
+type WizardStep = 'recipient' | 'occasion' | 'budget' | 'interests' | 'results';
+
+const resolveNextWizardStep = (
+  merged: MatchingCriteria,
+  aiNextStep?: WizardStep,
+): Exclude<WizardStep, 'results'> => {
+  if (!merged.relationship) {
+    return 'recipient';
+  }
+  if (aiNextStep === 'occasion' || aiNextStep === 'budget' || aiNextStep === 'interests') {
+    return aiNextStep;
+  }
+  if (!merged.occasion) {
+    return 'occasion';
+  }
+  if (merged.budgetMax < 50_000) {
+    return 'budget';
+  }
+  return 'interests';
+};
+
+const extractCleanOccasionInput = (rawText: string): string | undefined => {
+  const trimmed = rawText.trim();
+  if (
+    !trimmed ||
+    trimmed.length > 60 ||
+    /đây không phải|đây là một dịp|không phải sở thích|nhầm rồi|sao lại|tư vấn|gợi ý|\?/iu.test(
+      trimmed,
+    ) ||
+    /\d+\s*(?:k|tr|triệu|nghìn|ngàn|đồng|đ|vnd)/iu.test(trimmed)
+  ) {
+    return undefined;
+  }
+  const cleaned = trimmed
+    .replace(/^(?:tôi|mình|em|anh)\s+(?:đang|muốn|chỉ|cần)\s+/iu, '')
+    .replace(/\s+(?:thì|nhé|nha|ạ|thôi)$/iu, '')
+    .trim();
+  return cleaned.length >= 2 ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : undefined;
+};
+
+const buildFallbackChatResponse = (params: {
+  text: string;
+  currentStep: WizardStep;
+  mergedCriteria: MatchingCriteria;
+  aiResult: GigiAiIntentResult;
+}): {
+  criteriaToSave: MatchingCriteria;
+  replyText: string;
+  nextStep: Exclude<WizardStep, 'results'>;
+} => {
+  const { text, currentStep, mergedCriteria, aiResult } = params;
+  const extracted = aiResult.extractedCriteria;
+  const recipientLabel = mergedCriteria.recipientName || 'người nhận';
+
+  if (currentStep === 'occasion' && !mergedCriteria.occasion) {
+    const cleanOcc = extractCleanOccasionInput(text);
+    if (cleanOcc) {
+      const updated = { ...mergedCriteria, occasion: cleanOcc };
+      return {
+        criteriaToSave: updated,
+        replyText:
+          aiResult.replyMessage ??
+          `GiGi hiểu rồi! Chọn quà cho ${recipientLabel} dịp "${cleanOcc}" thì mình ưu tiên món tinh tế và hợp gu của người nhận. Bạn dự định ngân sách khoảng bao nhiêu nhé?`,
+        nextStep: 'budget',
+      };
+    }
+  }
+
+  const nextStep = resolveNextWizardStep(mergedCriteria, aiResult.nextStep);
+  if (aiResult.replyMessage) {
+    return { criteriaToSave: mergedCriteria, replyText: aiResult.replyMessage, nextStep };
+  }
+
+  if (nextStep === 'budget') {
+    const occText = mergedCriteria.occasion ? ` cho dịp ${mergedCriteria.occasion}` : '';
+    const advicePrefix = extracted.greetingAdvice ? `${extracted.greetingAdvice}\n\n` : '';
+    return {
+      criteriaToSave: mergedCriteria,
+      replyText: `${advicePrefix}Bạn dự định chi khoảng ngân sách bao nhiêu cho món quà tặng ${recipientLabel}${occText} nhé?`,
+      nextStep,
+    };
+  }
+
+  if (nextStep === 'occasion') {
+    return {
+      criteriaToSave: mergedCriteria,
+      replyText: `GiGi đang giữ hồ sơ ${recipientLabel}. Bạn muốn tặng quà vào dịp nào hay hoàn cảnh gì (hoặc chọn "Tặng bất ngờ" nếu chưa tới dịp lễ) để GiGi tư vấn chuẩn hơn nhé?`,
+      nextStep,
+    };
+  }
+
+  if (nextStep === 'recipient') {
+    return {
+      criteriaToSave: mergedCriteria,
+      replyText:
+        'Dạ GiGi đã lắng nghe! Bạn đang muốn tìm quà cho ai thế ạ? (Chọn người nhận bên dưới hoặc gõ tự nhiên như "tặng bạn gái", "quà cho mẹ"...) 🎁',
+      nextStep,
+    };
+  }
+
+  return {
+    criteriaToSave: mergedCriteria,
+    replyText: `GiGi đã nắm rõ thông tin cho ${recipientLabel}. Bạn có muốn bổ sung thêm lưu ý gì không, hoặc bấm "Xem gợi ý ngay" để xem 3 món quà phù hợp nhất nhé!`,
+    nextStep,
   };
 };
 
@@ -741,36 +882,10 @@ const QUICK_RECIPIENT_ROLE_OPTIONS: QuickRecipientRoleOption[] = [
   },
 ];
 
-const MATCHING_RELATIONSHIP_BY_CODE: Record<RecipientRelationshipCode, MatchingRelationship> = {
-  mother: 'mother',
-  father: 'father',
-  lover: 'lover',
-  best_friend: 'friend',
-  boss: 'boss',
-  colleague: 'colleague',
-};
-
-const MATCHING_RELATIONSHIP_BY_CATEGORY: Record<RecipientRelationship, MatchingRelationship> = {
-  family: 'parent',
-  friend: 'friend',
-  colleague: 'colleague',
-  teacher: 'other',
-  other: 'other',
-};
-
-const AGE_GROUP_ESTIMATE_MAP: Record<string, number> = {
-  under_18: 15,
-  '18_25': 22,
-  '26_40': 32,
-  '41_60': 50,
-  over_60: 65,
-};
-
-const mapRecipientToMatchingRelationship = (recipient: Recipient): MatchingRelationship => {
-  if (recipient.relationshipCode) {
-    return MATCHING_RELATIONSHIP_BY_CODE[recipient.relationshipCode];
-  }
-  return MATCHING_RELATIONSHIP_BY_CATEGORY[recipient.relationship];
+const buildRecipientWizardGreeting = (recipientName: string, interestCount: number): string => {
+  const interestNote =
+    interestCount > 0 ? ` GiGi đã đồng bộ ${interestCount} sở thích từ hồ sơ này.` : '';
+  return `Chào bạn!${interestNote} Bạn muốn tặng quà cho ${recipientName} vào dịp nào? (Nếu chưa tới dịp lễ cụ thể, chọn "Tặng bất ngờ" nhé!)`;
 };
 
 const filterPillClass = (selected: boolean): string =>
@@ -825,9 +940,19 @@ export const MatchingWizard = () => {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q');
+  const initialRecipientId = searchParams.get('recipientId');
   const hasTriggeredQueryRef = useRef(false);
+  const savedRecipientsRef = useRef(savedRecipients);
+  const criteriaRef = useRef(criteria);
+  const lastLoadedRecipientIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    savedRecipientsRef.current = savedRecipients;
+    criteriaRef.current = criteria;
+  }, [savedRecipients, criteria]);
 
   // Khởi tạo tin nhắn chào đầu tiên của GiGi
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -840,11 +965,72 @@ export const MatchingWizard = () => {
   ]);
 
   useEffect(() => {
-    if (!initialQuery) {
+    if (!initialQuery && !initialRecipientId) {
       dispatch(resetCriteria());
     }
     ignorePromise(dispatch(fetchRecipients()));
-  }, [dispatch, initialQuery]);
+  }, [dispatch, initialQuery, initialRecipientId]);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    if (!initialRecipientId) {
+      lastLoadedRecipientIdRef.current = null;
+    } else if (lastLoadedRecipientIdRef.current !== initialRecipientId) {
+      lastLoadedRecipientIdRef.current = initialRecipientId;
+
+      const existing = criteriaRef.current;
+      if (
+        existing.recipientId === Number(initialRecipientId) &&
+        (Boolean(existing.occasion) || existing.budgetMax > 0)
+      ) {
+        const resumeStep = existing.occasion ? 'budget' : 'occasion';
+        setMessages([
+          {
+            id: nextMessageId('bot'),
+            sender: 'gigi',
+            text: `GiGi đang giữ thông tin của ${existing.recipientName || 'người nhận'}. Bạn muốn điều chỉnh lại dịp tặng hay khoảng ngân sách nào?`,
+            step: resumeStep,
+          },
+        ]);
+        setCurrentStep(resumeStep);
+      } else {
+        const loadRecipientProfile = async () => {
+          try {
+            const cached = savedRecipientsRef.current.find(
+              (item) => item.id === initialRecipientId,
+            );
+            const recipient = cached ?? (await recipientApi.getById(initialRecipientId));
+            if (isCancelled) {
+              return;
+            }
+            const nextCriteria = buildCriteriaFromRecipient(recipient);
+            dispatch(setCriteria(nextCriteria));
+            setMessages([
+              {
+                id: nextMessageId('bot'),
+                sender: 'gigi',
+                text: buildRecipientWizardGreeting(recipient.name, nextCriteria.interests.length),
+                step: 'occasion',
+              },
+            ]);
+            setCurrentStep('occasion');
+          } catch {
+            if (!isCancelled) {
+              toast.error('Không tìm thấy hồ sơ người nhận');
+              setCurrentStep('recipient');
+            }
+          }
+        };
+
+        void loadRecipientProfile();
+      }
+    }
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [dispatch, initialRecipientId]);
 
   // Tự động cuộn nội bộ khung chat xuống dưới cùng mà KHÔNG làm giật trang web (không cuộn window)
   useEffect(() => {
@@ -866,9 +1052,19 @@ export const MatchingWizard = () => {
     criteriaToUse: MatchingCriteria,
     customAdvice?: string,
   ) => {
+    const userChatSummary = messages
+      .filter((m) => m.sender === 'user' && m.text.trim().length > 0)
+      .slice(-4)
+      .map((m) => m.text.trim())
+      .join(' | ');
+    const enrichedCriteria: MatchingCriteria =
+      userChatSummary && !criteriaToUse.conversationSummary
+        ? { ...criteriaToUse, conversationSummary: userChatSummary }
+        : criteriaToUse;
+
     setIsTyping(true);
     try {
-      const resultAction = await dispatch(fetchRecommendations(criteriaToUse));
+      const resultAction = await dispatch(fetchRecommendations(enrichedCriteria));
       setIsTyping(false);
 
       if (resultAction.type === fetchRecommendations.fulfilled.type) {
@@ -880,7 +1076,7 @@ export const MatchingWizard = () => {
         const botMsg: ChatMessage = {
           id: nextMessageId('msg'),
           sender: 'gigi',
-          text: `Tuyệt vời! Dựa trên tiêu chí cho ${recipientLabel} vào dịp ${criteriaToUse.occasion} (ngân sách ${criteriaToUse.budgetMin.toLocaleString('vi-VN')}đ – ${criteriaToUse.budgetMax.toLocaleString('vi-VN')}đ), GiGi đã chọn lọc được 3 phương án quà tặng tối ưu theo tâm lý học. Đang mở bảng kết quả chi tiết cho bạn... 🎁✨`,
+          text: `Tuyệt vời! Dựa trên tiêu chí cho ${recipientLabel} vào dịp ${criteriaToUse.occasion || 'tặng quà'} (ngân sách ${criteriaToUse.budgetMin.toLocaleString('vi-VN')}đ – ${criteriaToUse.budgetMax.toLocaleString('vi-VN')}đ), GiGi đã chọn lọc được 3 phương án quà tặng tối ưu theo tâm lý học. Đang mở bảng kết quả chi tiết cho bạn... 🎁✨`,
           step: 'results',
           advice,
         };
@@ -978,32 +1174,7 @@ export const MatchingWizard = () => {
    * @param recipient - Hồ sơ người nhận đã lưu trong tài khoản.
    */
   const handleSelectSavedRecipient = (recipient: Recipient) => {
-    const mappedRelationship = mapRecipientToMatchingRelationship(recipient);
-    let mappedGender: MatchingCriteria['gender'] = 'unknown';
-    if (recipient.gender === 'male' || recipient.gender === 'female') {
-      mappedGender = recipient.gender;
-    }
-
-    const estimatedAge = recipient.ageGroup
-      ? AGE_GROUP_ESTIMATE_MAP[recipient.ageGroup]
-      : undefined;
-
-    const newCriteria: MatchingCriteria = {
-      ...criteria,
-      recipientId: Number(recipient.id) || undefined,
-      recipientName: recipient.name,
-      relationship: mappedRelationship,
-      gender: mappedGender,
-      estimatedAge,
-      interests: recipient.interestSlugs?.length ? recipient.interestSlugs : criteria.interests,
-      avoidNotes: recipient.avoidSlugs?.length
-        ? recipient.avoidSlugs.join(', ')
-        : criteria.avoidNotes,
-      budgetMin: recipient.budgetMin ?? criteria.budgetMin,
-      budgetMax: recipient.budgetMax ?? criteria.budgetMax,
-      understandingLevel:
-        (recipient.interestSlugs?.length ?? 0) >= 2 ? 'deep' : criteria.understandingLevel,
-    };
+    const newCriteria = buildCriteriaFromRecipient(recipient, criteria);
     dispatch(setCriteria(newCriteria));
 
     const userMsg: ChatMessage = {
@@ -1201,12 +1372,17 @@ export const MatchingWizard = () => {
       setInputAnswer('');
     }
 
+    const history = messages.slice(-8).map((m) => ({ sender: m.sender, text: m.text }));
     setMessages((prev) => [...prev, { id: nextMessageId('usr'), sender: 'user', text }]);
     setIsTyping(true);
 
     let aiResult: GigiAiIntentResult;
     try {
-      aiResult = await matchingApi.parseAiIntent(text);
+      aiResult = await matchingApi.parseAiIntent(text, {
+        history,
+        currentCriteria: criteria,
+        currentStep,
+      });
     } catch {
       aiResult = {
         isGiftRelated: true,
@@ -1232,103 +1408,84 @@ export const MatchingWizard = () => {
 
     const localParsed = parseGiftQuery(text);
     const extracted = aiResult.extractedCriteria;
-    const { mergedCriteria, hasTarget, wantsInstantResults, targetRecipientName, targetOccasion } =
-      buildMergedCriteriaFromIntent(text, criteria, extracted, localParsed);
+    const { mergedCriteria, wantsInstantResults } = buildMergedCriteriaFromIntent(
+      text,
+      criteria,
+      extracted,
+      localParsed,
+    );
 
-    if (hasTarget) {
-      dispatch(setCriteria(mergedCriteria));
-      if (wantsInstantResults) {
-        ignorePromise(triggerMatchingRecommendations(mergedCriteria, extracted.greetingAdvice));
-        return;
-      }
-
-      setIsTyping(true);
-      setTimeout(() => {
-        setIsTyping(false);
-        const targetLabel = targetRecipientName ?? 'người nhận';
-        const occasionSuffix = targetOccasion ? ` vào dịp ${targetOccasion}` : '';
-        const intro = extracted.greetingAdvice
-          ? `${extracted.greetingAdvice}\n\n`
-          : `GiGi đã hiểu bạn muốn tìm một món quà đặc biệt dành tặng ${targetLabel}${occasionSuffix} rồi nè! 🥰\n\n`;
-        const ackMessage = `${intro}Để GiGi chọn lọc những món quà vừa độc đáo vừa hợp túi tiền nhất, khoảng ngân sách dự kiến của bạn là bao nhiêu thế ạ? (Bạn có thể bấm chọn nhanh các mức bên dưới hoặc bấm "Xem gợi ý ngay" nhé!)`;
-
-        setMessages((prev) => [
-          ...prev,
-          { id: nextMessageId('bot-ask-budget'), sender: 'gigi', text: ackMessage, step: 'budget' },
-        ]);
-        setCurrentStep('budget');
-      }, 350);
-      return;
-    }
-
-    if (currentStep === 'budget') {
+    if (currentStep === 'budget' && mergedCriteria.budgetMax < 50_000) {
       const parsedBudget = resolveFreeTextBudget(text);
       if (parsedBudget) {
         const updatedCriteria: MatchingCriteria = {
-          ...criteria,
+          ...mergedCriteria,
           budgetMin: parsedBudget.min,
           budgetMax: parsedBudget.max,
         };
         dispatch(setCriteria(updatedCriteria));
-        ignorePromise(triggerMatchingRecommendations(updatedCriteria));
+        ignorePromise(
+          triggerMatchingRecommendations(
+            updatedCriteria,
+            aiResult.replyMessage ?? extracted.greetingAdvice,
+          ),
+        );
         return;
       }
     }
 
-    if (currentStep === 'recipient') {
-      const isSentence =
-        text.trim().split(/\s+/u).length > 2 ||
-        /\b(tôi|mình|muốn|tìm|quà|cho|tặng|đang|nhờ|cần)\b/iu.test(text);
+    const shouldRecommendNow =
+      Boolean(mergedCriteria.relationship && mergedCriteria.budgetMax >= 50_000) &&
+      (aiResult.readyToRecommend === true || wantsInstantResults);
 
-      if (isSentence) {
-        setIsTyping(true);
-        setTimeout(() => {
-          setIsTyping(false);
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: nextMessageId('bot'),
-              sender: 'gigi',
-              text: 'Dạ GiGi đã lắng nghe! Để GiGi có thể gợi ý món quà phù hợp nhất, bạn có thể chọn người nhận bên dưới hoặc cho GiGi biết rõ hơn nhé! 🎁',
-              step: 'recipient',
-            },
-          ]);
-        }, 350);
-        return;
-      }
-
-      dispatch(setCriteria({ ...criteria, recipientName: text }));
-      setIsTyping(true);
-      setTimeout(() => {
-        setIsTyping(false);
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: nextMessageId('bot'),
-            sender: 'gigi',
-            text: `Bạn muốn tặng ${text} vào dịp đặc biệt nào?`,
-            step: 'occasion',
-          },
-        ]);
-        setCurrentStep('occasion');
-      }, 350);
+    if (shouldRecommendNow) {
+      dispatch(setCriteria(mergedCriteria));
+      ignorePromise(
+        triggerMatchingRecommendations(
+          mergedCriteria,
+          aiResult.replyMessage ?? extracted.greetingAdvice,
+        ),
+      );
       return;
     }
 
-    dispatch(toggleInterest(text));
-    setIsTyping(true);
-    setTimeout(() => {
-      setIsTyping(false);
+    if (
+      currentStep === 'recipient' &&
+      !mergedCriteria.relationship &&
+      text.trim().split(/\s+/u).length <= 2 &&
+      !/\b(tôi|mình|muốn|tìm|quà|cho|tặng|đang|nhờ|cần)\b/iu.test(text)
+    ) {
+      dispatch(setCriteria({ ...mergedCriteria, recipientName: text }));
       setMessages((prev) => [
         ...prev,
         {
           id: nextMessageId('bot'),
           sender: 'gigi',
-          text: `GiGi đã ghi nhận thêm sở thích "${text}". Bạn có thể bấm "Xem gợi ý quà ngay" bất kỳ lúc nào nhé!`,
-          step: 'interests',
+          text: `Bạn muốn tặng ${text} vào dịp đặc biệt nào?`,
+          step: 'occasion',
         },
       ]);
-    }, 300);
+      setCurrentStep('occasion');
+      return;
+    }
+
+    const { criteriaToSave, replyText, nextStep } = buildFallbackChatResponse({
+      text,
+      currentStep,
+      mergedCriteria,
+      aiResult,
+    });
+    dispatch(setCriteria(criteriaToSave));
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: nextMessageId('bot'),
+        sender: 'gigi',
+        text: replyText,
+        step: nextStep,
+      },
+    ]);
+    setCurrentStep(nextStep);
   };
 
   // Lắng nghe câu hỏi từ trang chủ truyền sang (?q=...) để GiGi tự động xử lý ngay
@@ -1361,6 +1518,10 @@ export const MatchingWizard = () => {
 
   /** Reset cuộc trò chuyện để tìm người khác */
   const handleResetChat = () => {
+    lastLoadedRecipientIdRef.current = null;
+    if (initialRecipientId || initialQuery) {
+      router.replace('/goi-y-qua');
+    }
     dispatch(resetCriteria());
     setCurrentStep('recipient');
     setMessages([

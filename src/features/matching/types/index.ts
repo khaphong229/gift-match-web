@@ -63,6 +63,12 @@ export type MatchingCriteria = {
   budgetMin: number;
   budgetMax: number;
   recipientId?: number;
+  ageGroup?: string;
+  notes?: string;
+  closeness?: 'formal' | 'casual' | 'close';
+  giftStyle?: 'practical' | 'sentimental' | 'self_care' | 'luxury';
+  conversationSummary?: string;
+  daysUntilEvent?: number;
   tone?: string;
   gender?: 'male' | 'female' | 'unknown';
   relationshipStage?: 'new_dating' | 'dating' | 'committed' | 'married' | 'unknown';
@@ -95,6 +101,9 @@ export type GiftProduct = {
   colorTag?: string;
   matchReasons?: string[];
   scoreBreakdown?: Record<string, number>;
+  psychologicalRole?: 'safe' | 'unique' | 'premium';
+  aiReason?: string;
+  rerankSource?: 'gemini' | 'deterministic_stratified';
 };
 
 /** Bộ lọc nâng cao kết quả gợi ý quà tặng */
@@ -146,7 +155,11 @@ export type MatchingApiResponse = {
 export type GigiAiIntentResult = {
   isGiftRelated: boolean;
   refusalMessage?: string;
+  replyMessage?: string;
+  nextStep?: 'recipient' | 'occasion' | 'budget' | 'interests' | 'results';
+  readyToRecommend?: boolean;
   extractedCriteria: {
+    recipientId?: number;
     relationship?: MatchingRelationship;
     recipientName?: string;
     occasion?: string;
@@ -157,6 +170,10 @@ export type GigiAiIntentResult = {
     interests?: string[];
     meaningSlugs?: string[];
     meanings?: string[];
+    avoidSlugs?: string[];
+    avoidNotes?: string;
+    closeness?: 'formal' | 'casual' | 'close';
+    giftStyle?: 'practical' | 'sentimental' | 'self_care' | 'luxury';
     emotionalTone?: string;
     greetingAdvice?: string;
     gender?: 'male' | 'female' | 'unknown';
