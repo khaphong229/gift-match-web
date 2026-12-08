@@ -98,7 +98,6 @@ const PasswordResetForm = (props: {
         }}
       />
 
-      {props.successMessage && <AuthFormMessage tone="success" message={props.successMessage} />}
       {props.activeErrorMessage && !props.successMessage && (
         <AuthFormMessage tone="error" message={props.activeErrorMessage} />
       )}
