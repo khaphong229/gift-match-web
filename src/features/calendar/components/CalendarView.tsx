@@ -204,12 +204,10 @@ export const CalendarView = () => {
       {/* Grid Calendar */}
       <div className="grid grid-cols-7 gap-1.5 sm:gap-2.5 lg:min-h-max lg:grid-rows-[auto_repeat(6,minmax(72px,auto))]">
         {/* Day of Week Headers */}
-        {daysOfWeek.map((dow, index) => (
+        {daysOfWeek.map((dow) => (
           <div
             key={dow}
-            className={`py-1 text-center text-[12px] font-bold tracking-wide ${
-              index >= 5 ? 'text-[#EF6B5B]' : 'text-[#7D828A]'
-            }`}
+            className="py-1 text-center text-[12px] font-semibold tracking-wide text-[#7D828A]"
           >
             {dow}
           </div>
@@ -221,16 +219,11 @@ export const CalendarView = () => {
             return (
               <div
                 key={`trailing-${cell.month}-${cell.day}-${idx}`}
-                className="flex min-h-[72px] flex-col rounded-[14px] bg-[#FCF9F2] p-2 opacity-40 select-none sm:p-2.5"
+                className="flex min-h-[72px] flex-col rounded-[14px] bg-[#FCF9F2]/55 p-2 opacity-40 select-none sm:p-2.5"
               >
-                <div className="flex flex-wrap items-start justify-between gap-x-1 gap-y-1">
-                  <span className="text-[19px] leading-6 font-semibold text-[#7D828A] sm:text-[21px]">
-                    {cell.day}
-                  </span>
-                  <span className="shrink-0 rounded-md bg-[#F3EFE6] px-1 py-0.5 text-[10px] leading-4 font-medium whitespace-nowrap text-[#7D828A] sm:text-[11px]">
-                    {cell.lunarDisplay}
-                  </span>
-                </div>
+                <span className="text-[19px] leading-6 font-semibold text-[#7D828A] sm:text-[21px]">
+                  {cell.day}
+                </span>
               </div>
             );
           }
@@ -256,12 +249,31 @@ export const CalendarView = () => {
           const handleCreateForCell = () => {
             dispatch(openCreateModal({ day: cell.day, month: cell.month, year: cell.year }));
           };
+          const hasOccasion = hasEvents || Boolean(specialDate);
+          const [lunarDayText] = cell.lunarDisplay.split('/');
+          const isSpecialLunarDay = lunarDayText === '1' || lunarDayText === '15';
           const dayHeader = (
             <div className="flex flex-wrap items-start justify-between gap-x-1 gap-y-1">
-              <span className="text-[19px] leading-6 font-bold text-[#23272D] transition-colors group-hover:text-[#EF6B5B] sm:text-[21px]">
-                {cell.day}
-              </span>
-              <span className="shrink-0 rounded-md bg-[#F3EFE6] px-1 py-0.5 text-[10px] leading-4 font-medium whitespace-nowrap text-[#7D828A] sm:text-[11px]">
+              {isToday ? (
+                <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#EF6B5B] px-1.5 text-[14px] leading-none font-extrabold text-white sm:h-8 sm:min-w-8 sm:text-[15px]">
+                  {cell.day}
+                </span>
+              ) : (
+                <span
+                  className={`text-[19px] leading-6 font-bold transition-colors sm:text-[21px] ${
+                    hasOccasion ? 'text-[#D95D4C]' : 'text-[#23272D] group-hover:text-[#EF6B5B]'
+                  }`}
+                >
+                  {cell.day}
+                </span>
+              )}
+              <span
+                className={`shrink-0 text-[10px] leading-4 whitespace-nowrap sm:text-[11px] ${
+                  isSpecialLunarDay
+                    ? 'font-semibold text-[#D95D4C]/85'
+                    : 'font-medium text-[#7D828A]/70'
+                }`}
+              >
                 {cell.lunarDisplay}
               </span>
             </div>
@@ -288,61 +300,33 @@ export const CalendarView = () => {
                 {specialDate && (
                   <span
                     title={specialDescription}
-                    className="rounded-[6px] border border-[#ECE6DA] bg-[#FDF3D8] px-1.5 py-1 text-[11px] leading-4 font-bold break-words whitespace-normal text-[#7A5300]"
+                    className="text-[12px] leading-4 font-semibold break-words whitespace-normal text-[#D95D4C]"
                   >
                     {specialDate.title}
                   </span>
                 )}
                 {cell.events
                   .filter((ev, evIdx, arr) => arr.findIndex((e) => e.id === ev.id) === evIdx)
-                  .map((ev, evIdx) => {
-                    let badgeBg = '#FDE8E1';
-                    let textColor = '#D95D4C';
-                    let borderColor = '#ECE6DA';
-
-                    if (ev.eventType === 'HOLIDAY' && ev.calendarType === 'LUNAR') {
-                      badgeBg = '#F3EFE6';
-                      textColor = '#23272D';
-                      borderColor = '#ECE6DA';
-                    } else if (ev.eventType === 'HOLIDAY') {
-                      badgeBg = '#FDF3D8';
-                      textColor = '#23272D';
-                      borderColor = '#ECE6DA';
-                    }
-
-                    return (
-                      <button
-                        key={`ev-${ev.id}-${cell.day}-${cell.month}-${evIdx}`}
-                        type="button"
-                        title="Bấm để chỉnh sửa sự kiện"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          dispatch(openEditModal(ev));
-                        }}
-                        style={{
-                          background: badgeBg,
-                          color: textColor,
-                          borderColor,
-                        }}
-                        className="rounded-[6px] border px-1.5 py-1 text-left text-[11px] leading-4 font-bold break-words whitespace-normal shadow-2xs transition-colors hover:opacity-95"
-                      >
-                        {ev.title}
-                      </button>
-                    );
-                  })}
+                  .map((ev, evIdx) => (
+                    <button
+                      key={`ev-${ev.id}-${cell.day}-${cell.month}-${evIdx}`}
+                      type="button"
+                      title="Bấm để chỉnh sửa sự kiện"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dispatch(openEditModal(ev));
+                      }}
+                      className="text-left text-[12px] leading-4 font-semibold break-words whitespace-normal text-[#D95D4C] transition-colors hover:text-[#EF6B5B]"
+                    >
+                      {ev.title}
+                    </button>
+                  ))}
               </div>
             </>
           );
-          let cellColorClass =
-            'cursor-pointer border-[#ECE6DA] bg-white hover:border-[#EF6B5B]/50 hover:bg-[#FCF9F2]';
-          if (hasEvents) {
-            cellColorClass =
-              'border-[#ECE6DA] bg-white shadow-[0_1px_3px_rgba(28,31,38,0.04)] hover:border-[#EF6B5B] hover:shadow-[0_4px_12px_rgba(239,107,91,0.12)]';
-          }
-          if (isToday) {
-            cellColorClass =
-              'border-[#EF6B5B] bg-[#FDE8E1] shadow-[0_1px_3px_rgba(28,31,38,0.04)] hover:border-[#D95D4C] hover:bg-[#FDE8E1]/80';
-          }
+          const cellColorClass = hasOccasion
+            ? 'border-[#EF6B5B]/25 bg-[#FDE8E1] hover:border-[#EF6B5B]'
+            : 'cursor-pointer border-transparent bg-[#FCF9F2] hover:border-[#ECE6DA] hover:bg-[#F5EFE4]';
           const cellClassName = `group flex min-h-[72px] flex-col rounded-[14px] border p-2 text-left transition-all duration-150 sm:p-2.5 ${cellColorClass}`;
 
           if (hasEvents) {
