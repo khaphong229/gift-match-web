@@ -1,15 +1,18 @@
 'use client';
 
-import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { GiftIcon } from '@/components/icons';
-import { EmptyState } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
+import { Badge, Button, EmptyState, InitialsAvatar, ProductCard, toast } from '@/components/ui';
 import { normalizeApiError } from '@/libs/AxiosClient';
-import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { wishlistApi } from '../services/wishlistApi';
 import type { PublicWishlist } from '../types';
-import { formatMerchantName } from '../utils/wishlistPrice';
+import { enrichWishlistItemsWithCatalog } from '../utils/wishlistEnrich';
+import {
+  extractOwnerInitials,
+  formatMerchantName,
+  isSafeAffiliateUrl,
+  resolveWishlistCardDiscount,
+} from '../utils/wishlistPrice';
 
 type LoadState =
   | { status: 'loading' }
@@ -17,11 +20,21 @@ type LoadState =
   | { status: 'not_shared' }
   | { status: 'error'; message: string };
 
+const copyCurrentWishlistLink = async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    toast.success('Đã sao chép đường dẫn danh sách ước');
+  } catch {
+    toast.error('Không sao chép được', { message: 'Hãy sao chép đường dẫn trên thanh địa chỉ.' });
+  }
+};
+
 /**
- * Trang wishlist công khai `/w/{token}` (FR-15): khách xem không cần đăng nhập và bấm mua.
+ * Trang wishlist công khai `/w/{token}` (Figma `148:3829`, FR-15):
+ * khách xem không cần đăng nhập, mua tặng trực tiếp và có thể tạo danh sách ước riêng.
  *
  * @param props - Token chia sẻ lấy từ URL.
- * @returns Nội dung trang công khai.
+ * @returns Thẻ chủ sở hữu, lưới 4 cột quà tặng ẩn nút tim kèm CTA mua tặng và banner mời đăng ký.
  */
 export const PublicWishlistView = (props: { token: string }) => {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
@@ -31,8 +44,9 @@ export const PublicWishlistView = (props: { token: string }) => {
     const load = async () => {
       try {
         const wishlist = await wishlistApi.getPublic(props.token);
+        const enrichedItems = await enrichWishlistItemsWithCatalog(wishlist.items);
         if (isActive) {
-          setState({ status: 'ready', wishlist });
+          setState({ status: 'ready', wishlist: { ...wishlist, items: enrichedItems } });
         }
       } catch (error) {
         if (!isActive) {
@@ -53,7 +67,19 @@ export const PublicWishlistView = (props: { token: string }) => {
   }, [props.token]);
 
   if (state.status === 'loading') {
-    return <div className="h-[320px] animate-pulse rounded-[28px] bg-[#F3EFE6]" />;
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="h-28 animate-pulse rounded-[24px] border border-gm-outline bg-white/80" />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((slot) => (
+            <div
+              key={slot}
+              className="h-[420px] animate-pulse rounded-gm-card border border-gm-outline bg-white/80"
+            />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (state.status === 'not_shared' || state.status === 'error') {
@@ -61,8 +87,8 @@ export const PublicWishlistView = (props: { token: string }) => {
       <EmptyState
         title={
           state.status === 'not_shared'
-            ? 'Wishlist không còn được chia sẻ'
-            : 'Không tải được wishlist'
+            ? 'Danh sách ước không còn được chia sẻ'
+            : 'Không tải được danh sách ước'
         }
         description={
           state.status === 'not_shared'
@@ -70,86 +96,140 @@ export const PublicWishlistView = (props: { token: string }) => {
             : state.message
         }
         extraContent={
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center rounded-full bg-[#EF6B5B] px-6 py-3 font-bold text-white shadow-md hover:bg-[#D95D4C]"
-          >
+          <Button href="/" variant="primary" size="md">
             Về GiftMatch
-          </Link>
+          </Button>
         }
       />
     );
   }
 
   const { wishlist } = state;
+  const headingTitle = wishlist.publicTitle ?? `Danh sách ước của ${wishlist.ownerName}`;
+  const subtitle = wishlist.publicTitle
+    ? `Chia sẻ bởi ${wishlist.ownerName} · ${wishlist.items.length} món quà yêu thích`
+    : `${wishlist.items.length} món quà yêu thích được chia sẻ · Nhấn vào từng món để xem hoặc mua tặng.`;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <p className="text-sm font-semibold text-[#D95D4C]">{`Wishlist của ${wishlist.ownerName}`}</p>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
-          {wishlist.publicTitle ?? 'Những món quà mình đang mong'}
-        </h1>
-        <p className="mt-1 text-sm font-medium text-[#7D828A]">
-          Chọn một món và mua trực tiếp trên sàn để tặng nhé.
-        </p>
-      </header>
+    <div className="flex w-full flex-col gap-6">
+      {/* Thẻ chủ sở hữu công khai (Figma 148:3846) */}
+      <section className="flex flex-col justify-between gap-4 rounded-[24px] border border-gm-outline bg-white p-5 shadow-gm-card-sm sm:flex-row sm:items-center sm:px-7 sm:py-5">
+        <div className="flex min-w-0 items-center gap-4">
+          <InitialsAvatar
+            initials={extractOwnerInitials(wishlist.ownerName)}
+            size="lg"
+            bgColor="#FDE8E1"
+            textColor="#D95D4C"
+            alt={wishlist.ownerName}
+          />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="truncate text-xl font-bold tracking-tight text-gm-ink sm:text-[22px]">
+                {headingTitle}
+              </h1>
+              <Badge variant="success">Công khai · Chỉ xem</Badge>
+            </div>
+            <p className="mt-1 text-sm text-gm-ink-muted">{subtitle}</p>
+          </div>
+        </div>
 
+        <Button
+          variant="secondary"
+          size="md"
+          leftIcon={<AppIcon name="copy" size={16} />}
+          onClick={() => {
+            void copyCurrentWishlistLink();
+          }}
+          className="shrink-0 self-start sm:self-center"
+        >
+          Sao chép link
+        </Button>
+      </section>
+
+      {/* Lưới 4 cột quà tặng ẩn nút tim + nút Mua tặng gọn trong chân thẻ */}
       {wishlist.items.length === 0 ? (
         <EmptyState
-          title="Wishlist chưa có món nào"
-          description="Chủ wishlist chưa thêm món quà nào. Quay lại sau nhé!"
+          title="Danh sách ước chưa có món nào"
+          description="Chủ danh sách chưa thêm món quà nào. Bạn quay lại sau nhé!"
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {wishlist.items.map((item) => {
-            const merchantName = formatMerchantName(item.merchantSource) ?? 'sàn';
-            return (
-              <li
-                key={item.productId}
-                className="flex flex-col overflow-hidden rounded-[24px] border border-[#ECE6DA] bg-white shadow-[0_4px_20px_rgba(28,31,38,0.04)]"
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {wishlist.items.map((item, index) => {
+            const merchantName = formatMerchantName(item.merchantSource);
+            const safeUrl = isSafeAffiliateUrl(item.affiliateUrl) ? item.affiliateUrl : null;
+            const discount = resolveWishlistCardDiscount({
+              currentPrice: item.currentPrice,
+              catalogOriginalPrice: item.originalPrice,
+            });
+            const ratingBadge =
+              typeof item.rating === 'number' && item.rating > 0
+                ? `${item.rating.toFixed(1)} ★`
+                : undefined;
+
+            const footerAction = safeUrl ? (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-gm-primary-soft px-4 text-xs font-bold text-gm-primary-ink no-underline transition-colors hover:bg-gm-primary hover:text-white"
               >
-                <div className="relative flex h-[196px] items-center justify-center bg-[#FCF9F2]">
-                  {item.thumbnailUrl ? (
-                    <Image
-                      src={item.thumbnailUrl}
-                      alt={item.productName}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 360px"
-                      className="object-cover object-center"
-                      unoptimized
-                    />
-                  ) : (
-                    <GiftIcon size={48} className="stroke-[1.5] text-[#7D828A] opacity-70" />
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <h2 className="line-clamp-2 min-h-[44px] text-[15px] leading-[22px] font-bold text-[#23272D]">
-                    {item.productName}
-                  </h2>
-                  <span className="text-xl font-extrabold text-[#23272D] tabular-nums">
-                    {formatCurrencyVnd(item.currentPrice)}
-                  </span>
-                  {item.affiliateUrl ? (
-                    <a
-                      href={item.affiliateUrl}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      className="mt-auto inline-flex h-11 items-center justify-center rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white hover:bg-[#D95D4C]"
-                    >
-                      {`Mua trên ${merchantName}`}
-                    </a>
-                  ) : (
-                    <span className="mt-auto text-xs font-medium text-[#7D828A]">
-                      Tạm thời chưa có link mua.
-                    </span>
-                  )}
-                </div>
-              </li>
+                {`Mua tặng trên ${merchantName ?? 'sàn'} →`}
+              </a>
+            ) : (
+              <span className="inline-flex h-10 w-full items-center justify-center rounded-full bg-gm-surface-muted px-4 text-xs font-semibold text-gm-ink-muted">
+                Chưa có link mua trực tiếp
+              </span>
+            );
+
+            return (
+              <ProductCard
+                key={item.productId}
+                id={String(item.productId)}
+                href={safeUrl ?? undefined}
+                onSelect={
+                  safeUrl
+                    ? undefined
+                    : () => {
+                        toast.info('Sản phẩm này tạm chưa có link mua trực tiếp.');
+                      }
+                }
+                title={item.productName}
+                price={item.currentPrice}
+                originalPrice={discount.originalPrice}
+                discountPercent={discount.discountPercent}
+                imageUrl={item.thumbnailUrl ?? undefined}
+                merchantName={merchantName}
+                deliveryBadge={ratingBadge}
+                meaningQuote={item.meaningQuote ?? undefined}
+                hideWishlistButton
+                footerAction={footerAction}
+                bgIndex={index}
+              />
             );
           })}
-        </ul>
+        </div>
       )}
+
+      {/* Banner mời khách tạo wishlist riêng (Figma 148:3967, bỏ copy lặp bảo mật) */}
+      <section className="flex flex-col items-start justify-between gap-4 rounded-[24px] border border-gm-primary/20 bg-gm-primary-soft px-6 py-5 sm:flex-row sm:items-center sm:px-7">
+        <div className="flex items-center gap-3.5">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-gm-primary shadow-xs">
+            <AppIcon name="gift" size={22} />
+          </span>
+          <div>
+            <h2 className="text-[15px] font-bold text-gm-ink">
+              Muốn tạo danh sách ước của riêng bạn?
+            </h2>
+            <p className="mt-0.5 text-[13px] text-gm-ink-secondary">
+              Lưu sẵn những món bạn thích để bạn bè và người thân luôn tặng đúng ý.
+            </p>
+          </div>
+        </div>
+
+        <Button href="/dang-ky" variant="primary" size="md" className="shrink-0">
+          Tạo wishlist miễn phí
+        </Button>
+      </section>
     </div>
   );
 };

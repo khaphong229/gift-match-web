@@ -452,6 +452,8 @@ export const AdminWithdrawalsReviewView = () => {
             hasNext={wdState.meta.hasNext}
             total={wdState.meta.total}
             totalPages={wdState.meta.totalPages}
+            pageSize={wdState.meta.limit}
+            itemCount={wdState.items.length}
             isLoading={wdState.status === 'loading'}
             onPageChange={setPage}
           />

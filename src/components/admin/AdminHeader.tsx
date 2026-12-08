@@ -1,10 +1,10 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { BellIcon } from '@/components/icons';
-import { InitialsAvatar } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
 import { fetchAdminNotificationLogs } from '@/features/admin/services/adminNotificationApi';
 import type { AdminNotificationLogItem } from '@/features/admin/types/notificationLog';
 import { LogoutConfirmDialog } from '@/features/auth/components/LogoutConfirmDialog';
@@ -22,31 +22,32 @@ const ADMIN_ROUTE_TITLES: { prefix: string; title: string }[] = [
   { prefix: '/admin/tags-meanings', title: 'Quản lý Tag & Ý nghĩa món quà' },
   { prefix: '/admin/discovery', title: 'Quản lý Feed Trang chủ (Discovery)' },
   { prefix: '/admin/affiliate-stats', title: 'Thống kê Affiliate & Top Trending' },
-  { prefix: '/admin/notification-logs', title: 'Nhật ký thông báo' },
+  { prefix: '/admin/users', title: 'Quản lý người dùng' },
+  { prefix: '/admin/notification-logs', title: 'Cấu hình hệ thống & Nhật ký thông báo' },
   { prefix: '/admin/banks', title: 'Ngân hàng hỗ trợ' },
-  { prefix: '/admin/subscription-plans', title: 'Gói đăng ký' },
-  { prefix: '/admin/payments', title: 'Giao dịch gói cước' },
+  { prefix: '/admin/subscription-plans', title: 'Quản lý gói dịch vụ (Free / Plus / Pro)' },
+  { prefix: '/admin/payments', title: 'Giao dịch VietQR & Đối soát Webhook' },
   { prefix: '/admin/withdrawal-settings', title: 'Quy đổi & Hạn mức rút' },
   { prefix: '/admin/coin-conversion-rules', title: 'Quy đổi & Hạn mức rút' },
   { prefix: '/admin/withdrawals', title: 'Duyệt rút tiền' },
-  { prefix: '/admin/reward-videos', title: 'Video nhận xu' },
-  { prefix: '/admin/lucky-spin', title: 'Vòng quay may mắn' },
-  { prefix: '/admin/vouchers', title: 'Kho voucher' },
-  { prefix: '/admin/wallet/ledger', title: 'Ví xu & Sổ cái' },
-  { prefix: '/admin/wallets', title: 'Ví xu & Sổ cái' },
-  { prefix: '/admin/referrals', title: 'Theo dõi giới thiệu' },
-  { prefix: '/admin/coin-settings', title: 'Cấu hình thưởng mời bạn' },
-  { prefix: '/admin', title: 'Bảng điều khiển Quản trị' },
+  { prefix: '/admin/reward-videos', title: 'Quản lý Video nhận xu' },
+  { prefix: '/admin/lucky-spin', title: 'Cấu hình Vòng quay may mắn' },
+  { prefix: '/admin/vouchers', title: 'Kho Voucher đổi xu' },
+  { prefix: '/admin/wallet/ledger', title: 'Ví xu & Sổ cái giao dịch' },
+  { prefix: '/admin/wallets', title: 'Ví xu & Sổ cái giao dịch' },
+  { prefix: '/admin/referrals', title: 'Theo dõi chương trình giới thiệu' },
+  { prefix: '/admin/coin-settings', title: 'Cấu hình thưởng xu & mời bạn' },
+  { prefix: '/admin', title: 'Bảng điều khiển' },
 ];
 
 const resolveAdminHeaderTitle = (pathname: string | null): string => {
   if (!pathname) {
-    return 'Bảng điều khiển Quản trị';
+    return 'Bảng điều khiển';
   }
   const matched = ADMIN_ROUTE_TITLES.find((entry) =>
     entry.prefix === '/admin' ? pathname === '/admin' : pathname.startsWith(entry.prefix),
   );
-  return matched?.title ?? 'Bảng điều khiển Quản trị';
+  return matched?.title ?? 'Bảng điều khiển';
 };
 
 const formatAdminLogTime = (createdAt?: string): string => {
@@ -76,24 +77,24 @@ const getStatusBadge = (status: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAI
   if (status === 'SENT') {
     return {
       label: 'Thành công',
-      className: 'bg-[#ECFDF5] text-[#15803D]',
+      className: 'bg-gm-success-soft text-gm-success',
     };
   }
   if (status === 'SENT_WITH_FALLBACK') {
     return {
       label: 'Gửi dự phòng',
-      className: 'bg-[#FDF3D8] text-[#7A5300]',
+      className: 'bg-gm-coin-soft text-gm-coin-ink',
     };
   }
   if (status === 'FAILED') {
     return {
       label: 'Thất bại',
-      className: 'bg-[#FEF2F2] text-[#C83E3B]',
+      className: 'bg-gm-error-soft text-gm-error',
     };
   }
   return {
     label: 'Chờ gửi',
-    className: 'bg-[#F3EFE6] text-[#7D828A]',
+    className: 'bg-gm-surface-muted text-gm-ink-muted',
   };
 };
 
@@ -101,12 +102,14 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
   const safeLogs = Array.isArray(logs) ? logs : [];
   if (isLoading) {
     return (
-      <div className="py-6 text-center text-xs font-medium text-[#7D828A]">Đang tải nhật ký...</div>
+      <div className="py-5 text-center text-xs font-medium text-gm-ink-muted">
+        Đang tải nhật ký...
+      </div>
     );
   }
   if (safeLogs.length === 0) {
     return (
-      <div className="py-6 text-center text-xs font-medium text-[#7D828A]">
+      <div className="py-5 text-center text-xs font-medium text-gm-ink-muted">
         Chưa có nhật ký gửi thông báo nào trong hệ thống.
       </div>
     );
@@ -114,43 +117,43 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
   return safeLogs.map((log) => {
     const statusInfo = getStatusBadge(log.sendStatus);
     const channelBadgeClass =
-      log.channel === 'EMAIL' ? 'bg-[#FDF3D8] text-[#7A5300]' : 'bg-[#FDE8E1] text-[#D95D4C]';
+      log.channel === 'EMAIL'
+        ? 'bg-gm-coin-soft text-gm-coin-ink'
+        : 'bg-gm-primary-soft text-gm-primary-ink';
 
     return (
       <div
         key={log.id}
-        className="flex flex-col gap-1 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-left transition-colors hover:border-[#D95D4C]/40 hover:bg-white"
+        className="flex flex-col gap-1 rounded-xl border border-gm-outline bg-gm-canvas p-3 text-left transition-colors hover:border-gm-primary/40 hover:bg-gm-surface"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <span
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${channelBadgeClass}`}
-            >
+            <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${channelBadgeClass}`}>
               {log.channel}
             </span>
             <span
-              className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${statusInfo.className}`}
+              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${statusInfo.className}`}
             >
               {statusInfo.label}
             </span>
           </div>
-          <span className="text-[10px] font-medium text-[#7D828A]">
+          <span className="text-[10px] font-medium text-gm-ink-muted">
             {formatAdminLogTime(log.createdAt)}
           </span>
         </div>
 
-        <p className="mt-1 truncate text-xs font-bold text-[#23272D]">{log.title}</p>
-        <div className="flex items-center justify-between text-[11px] text-[#7D828A]">
+        <p className="mt-1 truncate text-xs font-bold text-gm-ink">{log.title}</p>
+        <div className="flex items-center justify-between text-[11px] text-gm-ink-muted">
           <span className="truncate">
             Gửi tới: {log.targetEmail?.length ? log.targetEmail : 'N/A'}
           </span>
           {(log.retryCount ?? 0) > 0 && (
-            <span className="font-semibold text-[#7A5300]">(Thử lại: {log.retryCount})</span>
+            <span className="font-semibold text-gm-coin-ink">(Thử lại: {log.retryCount})</span>
           )}
         </div>
 
         {log.lastError && (
-          <p className="mt-0.5 line-clamp-1 text-[10px] font-medium text-[#C83E3B]">
+          <p className="mt-0.5 line-clamp-1 text-[10px] font-medium text-gm-error">
             Lỗi: {log.lastError}
           </p>
         )}
@@ -159,60 +162,58 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
   });
 };
 
-/**
- * Shared top header bar for Admin portal.
- *
- * @param props - Component properties including title and sidebar toggle handler.
- * @returns Responsive admin header element.
- */
-export const AdminHeader = (props: AdminHeaderProps) => {
-  const pathname = usePathname();
-  const router = useRouter();
-  const { user, logout } = useAuth();
+type AdminAccountPopoverProps = {
+  adminName: string;
+  adminInitials: string;
+  adminRoleLabel: string;
+  avatarUrl: string | null;
+  onAvatarError: (url: string) => void;
+  onRequestLogout: () => void;
+};
+
+const AdminAccountPopover = (props: AdminAccountPopoverProps) => {
   const [logs, setLogs] = useState<AdminNotificationLogItem[]>([]);
+  const [hasLoadedLogs, setHasLoadedLogs] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
-  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const adminName = user?.name ?? 'Admin Master';
-  const adminInitials = user?.initials ?? 'AD';
-  const adminRoleLabel =
-    typeof user?.role === 'object' ? user.role.name : (user?.role ?? 'Quản trị viên cấp cao');
-
-  const failedCount = (Array.isArray(logs) ? logs : []).filter(
+  const failedCount = logs.filter(
     (item) => item.sendStatus === 'FAILED' || item.sendStatus === 'SENT_WITH_FALLBACK',
   ).length;
 
   useEffect(() => {
     let isCancelled = false;
-    const loadLogs = async () => {
-      setIsLoadingLogs(true);
-      try {
-        const res = await fetchAdminNotificationLogs({ limit: 5 });
-        if (!isCancelled) {
-          setLogs(Array.isArray(res?.items) ? res.items : []);
+    if (isDropdownOpen && !hasLoadedLogs) {
+      const loadLogs = async () => {
+        setIsLoadingLogs(true);
+        try {
+          const res = await fetchAdminNotificationLogs({ limit: 5 });
+          if (!isCancelled) {
+            setLogs(Array.isArray(res?.items) ? res.items : []);
+            setHasLoadedLogs(true);
+          }
+        } catch {
+          if (!isCancelled) {
+            setLogs([]);
+            setHasLoadedLogs(true);
+          }
+        } finally {
+          if (!isCancelled) {
+            setIsLoadingLogs(false);
+          }
         }
-      } catch {
-        if (!isCancelled) {
-          setLogs([]);
-        }
-      } finally {
-        if (!isCancelled) {
-          setIsLoadingLogs(false);
-        }
-      }
-    };
-    void loadLogs();
+      };
+      void loadLogs();
+    }
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [hasLoadedLogs, isDropdownOpen]);
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
       if (
-        isDropdownOpen &&
         dropdownRef.current &&
         event.target instanceof Node &&
         !dropdownRef.current.contains(event.target)
@@ -220,11 +221,138 @@ export const AdminHeader = (props: AdminHeaderProps) => {
         setIsDropdownOpen(false);
       }
     };
-    document.addEventListener('pointerdown', handlePointerDown);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsDropdownOpen(false);
+      }
+    };
+    if (isDropdownOpen) {
+      document.addEventListener('pointerdown', handlePointerDown);
+      document.addEventListener('keydown', handleKeyDown);
+    }
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isDropdownOpen]);
+
+  return (
+    <div ref={dropdownRef} className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          setIsDropdownOpen((prev) => !prev);
+        }}
+        aria-expanded={isDropdownOpen}
+        aria-haspopup="dialog"
+        aria-label={`Tài khoản quản trị (${props.adminName})`}
+        title={`${props.adminName} · ${props.adminRoleLabel}`}
+        className="relative flex size-[38px] cursor-pointer items-center justify-center overflow-hidden rounded-full border border-gm-primary bg-gm-primary-soft text-xs leading-[18px] font-semibold text-gm-primary-ink transition-colors hover:bg-gm-primary hover:text-gm-surface"
+      >
+        {props.avatarUrl ? (
+          <Image
+            src={props.avatarUrl}
+            alt={props.adminName}
+            width={38}
+            height={38}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              if (props.avatarUrl) {
+                props.onAvatarError(props.avatarUrl);
+              }
+            }}
+            className="size-full object-cover"
+          />
+        ) : (
+          <span>{props.adminInitials}</span>
+        )}
+        {failedCount > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gm-error px-1 text-[10px] font-bold text-gm-surface">
+            {failedCount}
+          </span>
+        )}
+      </button>
+
+      {isDropdownOpen && (
+        <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-96 rounded-gm-card border border-gm-outline bg-gm-surface p-4 shadow-gm-card-hover">
+          <div className="flex items-center justify-between gap-3 border-b border-gm-outline pb-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-gm-ink">{props.adminName}</p>
+              <p className="truncate text-xs text-gm-ink-muted">{props.adminRoleLabel}</p>
+            </div>
+            <span className="shrink-0 rounded-full border border-gm-primary bg-gm-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-gm-primary-ink">
+              {props.adminInitials}
+            </span>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between">
+            <span className="text-xs font-bold text-gm-ink">Nhật ký thông báo</span>
+            <Link
+              href="/admin/notification-logs"
+              onClick={() => {
+                setIsDropdownOpen(false);
+              }}
+              className="text-xs font-semibold text-gm-primary-ink hover:underline"
+            >
+              Xem tất cả
+            </Link>
+          </div>
+
+          <div className="mt-2.5 flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
+            {renderLogsContent(isLoadingLogs, logs)}
+          </div>
+
+          <div className="mt-3 border-t border-gm-outline pt-3">
+            <button
+              type="button"
+              onClick={() => {
+                setIsDropdownOpen(false);
+                props.onRequestLogout();
+              }}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-gm-outline bg-gm-canvas px-3 py-2 text-xs font-bold text-gm-error transition-colors hover:border-gm-error/30 hover:bg-gm-error-soft"
+            >
+              <AppIcon name="logout" size={16} />
+              <span>Đăng xuất</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const resolveAdminProfile = (
+  user: ReturnType<typeof useAuth>['user'],
+  failedAvatarUrl: string | null,
+) => {
+  const adminName = user?.name ?? 'Admin Master';
+  const adminInitials = (user?.initials ?? 'AD').toUpperCase().slice(0, 3);
+  const adminRoleLabel =
+    typeof user?.role === 'object' ? user.role.name : (user?.role ?? 'Quản trị viên');
+  const avatarUrl = user?.avatarUrl && user.avatarUrl !== failedAvatarUrl ? user.avatarUrl : null;
+  return { adminName, adminInitials, adminRoleLabel, avatarUrl };
+};
+
+/**
+ * Shared top header bar for Admin portal matching Figma `03 — Admin` screens.
+ *
+ * @param props - Component properties including title, subtitle, and sidebar toggle.
+ * @returns Responsive admin header element sitting directly on the warm cream canvas.
+ */
+export const AdminHeader = (props: AdminHeaderProps) => {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+
+  const { adminName, adminInitials, adminRoleLabel, avatarUrl } = resolveAdminProfile(
+    user,
+    failedAvatarUrl,
+  );
+
+  const resolvedTitle = props.title ?? resolveAdminHeaderTitle(pathname);
+  const resolvedSubtitle = props.subtitle;
 
   const handleLogout = () => {
     setIsLogoutConfirmOpen(false);
@@ -234,117 +362,42 @@ export const AdminHeader = (props: AdminHeaderProps) => {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E2DED6] bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-4 bg-gm-canvas px-4 pt-5 pb-2 sm:px-6 lg:px-8 lg:pt-7 lg:pb-2">
         <div className="flex min-w-0 items-center gap-3">
           {props.onToggleSidebar && (
             <button
               type="button"
               onClick={props.onToggleSidebar}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#1C1F26] hover:bg-[#F7F5F0] lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gm-ink transition-colors hover:bg-gm-surface-muted lg:hidden"
               aria-label="Mở menu quản trị"
             >
-              <svg
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-                />
-              </svg>
+              <AppIcon name="menu" size={20} />
             </button>
           )}
 
           <div className="min-w-0">
-            <h1 className="truncate text-base font-extrabold text-[#1C1F26] sm:text-lg">
-              {props.title ?? resolveAdminHeaderTitle(pathname)}
+            <h1 className="truncate text-2xl leading-9 font-extrabold tracking-tight text-gm-ink sm:text-[28px]">
+              {resolvedTitle}
             </h1>
-            {props.subtitle && (
-              <p className="hidden truncate text-xs text-[#7C8293] sm:block">{props.subtitle}</p>
+            {resolvedSubtitle && (
+              <p className="mt-0.5 truncate text-xs text-gm-ink-muted sm:text-sm">
+                {resolvedSubtitle}
+              </p>
             )}
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <div ref={dropdownRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsDropdownOpen(!isDropdownOpen);
-              }}
-              className="relative flex h-9 w-9 items-center justify-center rounded-lg text-[#5B6170] transition-colors hover:bg-[#F7F5F0] hover:text-[#1C1F26]"
-              aria-label="Nhật ký thông báo hệ thống"
-              title="Nhật ký thông báo hệ thống"
-            >
-              <BellIcon size={18} />
-              {failedCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E5484D] px-1 text-[10px] font-bold text-white">
-                  {failedCount}
-                </span>
-              )}
-            </button>
-
-            {isDropdownOpen && (
-              <div className="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-96 rounded-2xl border border-[#E2DED6] bg-white p-4 shadow-xl">
-                <div className="flex items-center justify-between border-b border-[#E2DED6] pb-3">
-                  <span className="text-sm font-bold text-[#1C1F26]">Nhật ký thông báo</span>
-                  <Link
-                    href="/admin/notification-logs"
-                    onClick={() => {
-                      setIsDropdownOpen(false);
-                    }}
-                    className="text-xs font-semibold text-gm-primary-ink hover:underline"
-                  >
-                    Xem tất cả
-                  </Link>
-                </div>
-
-                <div className="mt-3 flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
-                  {renderLogsContent(isLoadingLogs, logs)}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="mx-1 h-6 w-px bg-[#E2DED6]" />
-
-          <div className="flex items-center gap-2.5">
-            <InitialsAvatar initials={adminInitials} imageUrl={user?.avatarUrl} alt={adminName} />
-            <div className="hidden flex-col leading-tight md:flex">
-              <span className="text-sm font-bold text-[#1C1F26]">{adminName}</span>
-              <span className="text-[11px] text-[#7C8293]">{adminRoleLabel}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setIsLogoutConfirmOpen(true);
-              }}
-              title="Đăng xuất"
-              aria-label="Đăng xuất"
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[#7C8293] transition-colors hover:bg-[#FEECEC] hover:text-[#E5484D]"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </button>
-          </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <AdminAccountPopover
+            adminName={adminName}
+            adminInitials={adminInitials}
+            adminRoleLabel={adminRoleLabel}
+            avatarUrl={avatarUrl}
+            onAvatarError={setFailedAvatarUrl}
+            onRequestLogout={() => {
+              setIsLogoutConfirmOpen(true);
+            }}
+          />
         </div>
       </header>
 

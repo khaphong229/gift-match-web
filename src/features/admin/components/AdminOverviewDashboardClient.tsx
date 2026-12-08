@@ -5,6 +5,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin';
 import { CoinIcon, GiftIcon, SparkleIcon, UsersIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
 import { adminBillingService } from '@/features/admin-billing/services/adminBillingService';
@@ -147,16 +148,11 @@ export const AdminOverviewDashboardClient = () => {
   const topProducts = metrics.affiliateStats?.topTrendingProducts ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
-          Bảng điều khiển quản trị
-        </h1>
-        <p className="mt-1 text-sm font-medium text-[#7D828A] sm:text-base">
-          Theo dõi hoạt động gợi ý quà, lưu lượng affiliate và tương tác người dùng trực tiếp từ hệ
-          thống Microservices.
-        </p>
-      </div>
+    <div className="flex w-full flex-col gap-6">
+      <AdminPageHeader
+        title="Bảng điều khiển"
+        description="Theo dõi hoạt động gợi ý quà, lưu lượng affiliate và tương tác người dùng trực tiếp từ hệ thống Microservices."
+      />
 
       {/* Live KPI Cards */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">

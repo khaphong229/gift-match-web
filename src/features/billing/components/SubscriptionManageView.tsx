@@ -5,12 +5,9 @@
  * tái sử dụng toàn bộ nội dung từ `SubscriptionManageContent`.
  */
 
-import { BackButton } from '@/components/ui';
-import {
-  CLIENT_BILLING_CONTAINER_CLASS,
-  CLIENT_BILLING_EYEBROW_CLASS,
-  CLIENT_BILLING_PAGE_TITLE_CLASS,
-} from '@/features/billing/constants/clientLayout';
+import { BackButton, Button } from '@/components/ui';
+import { UserPageHeader } from '@/components/user';
+import { CLIENT_BILLING_CONTAINER_CLASS } from '@/features/billing/constants/clientLayout';
 import { SubscriptionManageContent } from './SubscriptionManageModal';
 
 /**
@@ -22,10 +19,15 @@ export const SubscriptionManageView = () => (
   <div className={CLIENT_BILLING_CONTAINER_CLASS}>
     <BackButton fallbackHref="/tai-khoan" label="Quay lại · Tài khoản" />
 
-    <div>
-      <span className={CLIENT_BILLING_EYEBROW_CLASS}>Tài khoản</span>
-      <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Quản lý gói &amp; gia hạn</h1>
-    </div>
+    <UserPageHeader
+      title="Quản lý gói thành viên & Gia hạn"
+      description="Theo dõi hạn mức người nhận, trạng thái gia hạn và lịch sử thanh toán VietQR."
+      actions={
+        <Button href="/goi-cao-cap" variant="secondary" size="sm">
+          So sánh các gói →
+        </Button>
+      }
+    />
 
     <SubscriptionManageContent />
   </div>

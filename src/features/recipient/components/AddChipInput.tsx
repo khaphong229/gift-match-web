@@ -32,6 +32,8 @@ export const AddChipInput = (props: { label: string; onAdd: (label: string) => v
   if (!isEditing) {
     return (
       <Chip
+        tone="filter"
+        selectedTone="primary"
         onClick={() => {
           setIsEditing(true);
         }}

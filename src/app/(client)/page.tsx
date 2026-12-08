@@ -1,54 +1,54 @@
 import type { Metadata } from 'next';
 import {
-  FateDiscoverySection,
   FinalCtaSection,
-  GiftCardPreviewSection,
   GiftCrmTimelineSection,
+  HowItWorksShowcaseSection,
   LandingFooter,
   LandingHero,
-  SmartPriceScanSection,
-  ThreeTierMatchingSection,
+  LandingPricingSection,
+  WhyGiftMatchSection,
 } from '@/features/landing/components';
 
+/**
+ * Khai báo metadata SEO cho trang giới thiệu công khai GiftMatch (/).
+ *
+ * @returns Metadata tiêu đề và mô tả của Landing Page.
+ */
 export function generateMetadata(): Metadata {
   return {
     title: 'GiftMatch — Tặng gì bây giờ? Hỏi GiGi là có',
     description:
-      'Nền tảng gợi ý quà tặng có ý nghĩa cho người Việt. GiGi hiểu người nhận, nhớ giùm mọi dịp, soi giá thay bạn.',
+      'Nền tảng gợi ý quà tặng có ý nghĩa cho người Việt. GiGi hiểu người nhận, nhắc lịch Âm/Dương tự động và tích Gift Coin đổi voucher thật.',
   };
 }
 
-// Public Landing page for unauthenticated visitors.
-// Conforms 100% to Main-xepf.html specification.
+/**
+ * Trang Landing Page công khai (/) kết hợp Hero Mad-libs với các section Figma 121:2910.
+ *
+ * @returns Trang giới thiệu đầy đủ cho khách chưa đăng nhập.
+ */
 export default function LandingPage() {
   return (
-    <div className="flex flex-col overflow-x-hidden bg-[#FCF9F2] font-sans">
-      {/* 1. Hero Section with Top Header & Mad-libs Selector */}
+    <div className="flex flex-col overflow-x-clip bg-gm-canvas font-sans">
+      {/* 1. Header & Hero giữ lại từ bản hiện tại kèm mascot GiGi vẫy tay */}
       <LandingHero />
 
-      {/* 2. 3-Tier Gift Matching Section */}
-      <ThreeTierMatchingSection />
+      {/* 2. Vì sao chọn GiftMatch (3 trụ cột cốt lõi — Figma 121:3013) */}
+      <WhyGiftMatchSection />
 
-      {/* 3. Gift Card Personalized Greeting Preview */}
-      <div className="bg-[#FCF9F2] pb-12">
-        <GiftCardPreviewSection />
-      </div>
+      {/* 3. Quy trình 3 bước & 3 thẻ gợi ý quà ảnh thật (Figma 121:3043) */}
+      <HowItWorksShowcaseSection />
 
-      {/* 4. Astrological Destiny & Weekly Horoscope */}
-      <FateDiscoverySection />
-
-      {/* 5. Gift CRM Dossiers & Reminder Stepper */}
+      {/* 4. Gift CRM & Nhắc lịch tự động Âm/Dương (Figma 121:3111) */}
       <GiftCrmTimelineSection />
 
-      {/* 6. Smart Price & Quality Teardown */}
-      <div className="bg-[#FCF9F2] pb-10">
-        <SmartPriceScanSection />
-      </div>
+      {/* 5. Bảng giá thành viên FREE / PLUS / PRO (Figma 121:3178) */}
+      <LandingPricingSection />
 
-      {/* 7. Final Call to Action Banner */}
+      {/* 6. Final CTA Banner (Figma 121:3283) */}
       <FinalCtaSection />
 
-      {/* 8. Full Dark Footer */}
+      {/* 7. Footer 1 hàng tinh gọn (Figma 121:3319) */}
       <LandingFooter />
     </div>
   );

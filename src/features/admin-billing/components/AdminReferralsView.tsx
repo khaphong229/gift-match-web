@@ -323,6 +323,8 @@ export const AdminReferralsView = () => {
             hasNext={refState.meta.hasNext}
             total={refState.meta.total}
             totalPages={refState.meta.totalPages}
+            pageSize={refState.meta.limit}
+            itemCount={refState.items.length}
             isLoading={refState.status === 'loading'}
             onPageChange={setPage}
           />

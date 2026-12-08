@@ -8,7 +8,15 @@
 import type { AppIconName } from '@/components/icons';
 import { AppIcon } from '@/components/icons';
 import type { SelectOption } from '@/components/ui';
-import { Badge, Button, Chip, DatePicker, EmptyState, InlineAlert, Select } from '@/components/ui';
+import {
+  Badge,
+  Chip,
+  DatePicker,
+  EmptyState,
+  InlineAlert,
+  Pagination,
+  Select,
+} from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   LuckySpinHistoryFiltersState,
@@ -302,44 +310,24 @@ export const LuckySpinHistoryFooter = (props: {
   page: number;
   totalPages: number;
   total: number;
+  pageSize?: number;
+  itemCount?: number;
   isLoading: boolean;
   onChangePage: (nextPage: number) => void;
-}) => {
-  const canGoPrev = props.page > 1 && !props.isLoading;
-  const canGoNext = props.page < props.totalPages && !props.isLoading;
-
-  return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-xs font-semibold text-gm-outline tabular-nums">
-        {`Trang ${props.page}/${props.totalPages} · Tổng ${props.total} lượt quay`}
-      </span>
-
-      <div className="flex items-center gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!canGoPrev}
-          onClick={() => {
-            props.onChangePage(Math.max(1, props.page - 1));
-          }}
-        >
-          Trang trước
-        </Button>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!canGoNext}
-          onClick={() => {
-            props.onChangePage(props.page + 1);
-          }}
-        >
-          Trang sau
-        </Button>
-      </div>
-    </div>
-  );
-};
+}) => (
+  <Pagination
+    variant="inline"
+    surface="navy"
+    page={props.page}
+    total={props.total}
+    totalPages={Math.max(1, props.totalPages)}
+    pageSize={props.pageSize}
+    itemCount={props.itemCount}
+    hasNext={props.page < props.totalPages}
+    isLoading={props.isLoading}
+    onPageChange={props.onChangePage}
+  />
+);
 
 /**
  * Renders the complete spin history sub-screen inside `LuckySpinModal`.

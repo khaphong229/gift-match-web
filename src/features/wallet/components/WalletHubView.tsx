@@ -3,12 +3,8 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { InlineAlert, toast } from '@/components/ui';
-import { UserLayout } from '@/components/user';
-import {
-  CLIENT_BILLING_CONTAINER_CLASS,
-  CLIENT_BILLING_EYEBROW_CLASS,
-  CLIENT_BILLING_PAGE_TITLE_CLASS,
-} from '@/features/billing/constants/clientLayout';
+import { UserPageHeader } from '@/components/user';
+import { CLIENT_BILLING_CONTAINER_CLASS } from '@/features/billing/constants/clientLayout';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import { GiftSwipeModal } from '@/features/wallet/components/earn-media/GiftSwipeModal';
 import { ShortVideoCoinModal } from '@/features/wallet/components/earn-media/ShortVideoCoinModal';
@@ -37,27 +33,23 @@ import type {
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { parseWalletModalParam } from '@/validations/WalletValidation';
 import { DailyCheckinCalendarModal } from './DailyCheckinCalendarModal';
+import { DailyCheckinQuestCard } from './DailyCheckinQuestCard';
 import { WalletBalanceHeroCard } from './WalletBalanceHeroCard';
+import { WalletInlineLuckySpinCard } from './WalletInlineLuckySpinCard';
 import { WalletLedgerModal } from './WalletLedgerModal';
 import { WalletQuestCardsGrid } from './WalletQuestCardsGrid';
+import { WalletRecentTransactionsCard } from './WalletRecentTransactionsCard';
 
 /**
  * Computes derived balance display numbers from an optional wallet response.
  *
  * @param wallet - Wallet overview DTO or `null`.
- * @returns Available, locked, total, and spin quota display metrics.
+ * @returns Available balance and daily spin quota metrics.
  */
-const resolveBalanceMetrics = (wallet: WalletResponseDto | null) => {
-  const availableCoin = wallet?.availableCoin;
-  const resolvedAvailableCoin = availableCoin ?? 0;
-  const todaySpinsLeft = wallet?.todaySpinsLeft ?? 0;
-
-  return {
-    availableCoin,
-    resolvedAvailableCoin,
-    todaySpinsLeft,
-  };
-};
+const resolveBalanceMetrics = (wallet: WalletResponseDto | null) => ({
+  resolvedAvailableCoin: wallet?.availableCoin ?? 0,
+  todaySpinsLeft: wallet?.todaySpinsLeft ?? 0,
+});
 
 /**
  * Computes derived daily streak display values from optional wallet and check-in responses.
@@ -69,21 +61,11 @@ const resolveBalanceMetrics = (wallet: WalletResponseDto | null) => {
 const resolveStreakMetrics = (
   wallet: WalletResponseDto | null,
   checkinStatus: CheckinStatusResponseDto | null,
-) => {
-  const todayCheckedIn = checkinStatus?.todayCheckedIn ?? wallet?.todayCheckedIn ?? false;
-  const currentStreak = checkinStatus?.currentStreak ?? wallet?.currentStreak ?? 0;
-  const nextStreakDay = checkinStatus?.nextStreakDay ?? currentStreak + 1;
-  const streakBroken = checkinStatus?.streakBroken ?? false;
-  const todayRewardCoins = checkinStatus?.todayRewardCoins ?? 0;
-
-  return {
-    todayCheckedIn,
-    currentStreak,
-    nextStreakDay,
-    streakBroken,
-    todayRewardCoins,
-  };
-};
+) => ({
+  todayCheckedIn: checkinStatus?.todayCheckedIn ?? wallet?.todayCheckedIn ?? false,
+  currentStreak: checkinStatus?.currentStreak ?? wallet?.currentStreak ?? 0,
+  todayRewardCoins: checkinStatus?.todayRewardCoins ?? 0,
+});
 
 /**
  * Renders persistent wallet overview sync errors inline.
@@ -239,10 +221,10 @@ const WalletModalCoordinator = (props: {
 };
 
 /**
- * Central client hub for `/vi-xu` coordinating real-time Gift Coin balances in `UserLayout`,
- * daily streak check-in, recent ledger summary, and URL-driven modals (`?modal=<slug>`).
+ * Central client hub for `/vi-xu` (Figma `11:2703`) coordinating the 2-column balance + streak + recent transactions
+ * left stack, inline Lucky Spin right card, 3-column bonus quests strip, and URL-driven modals (`?modal=<slug>`).
  *
- * @returns Complete Gift Coin Wallet Hub wrapped in `UserLayout`.
+ * @returns Complete Gift Coin & Lucky Spin hub view.
  */
 export const WalletHubView = () => {
   const router = useRouter();
@@ -313,7 +295,6 @@ export const WalletHubView = () => {
   }, [alreadyCheckedInNotice, checkinSubmitError, dispatch, lastCheckinCoinsEarned]);
 
   useEffect(() => {
-    // Đóng bằng nút Back trình duyệt: lịch sử đã lùi, không cần router.back() lần nữa
     if (activeModal === null) {
       openedFromHubRef.current = false;
     }
@@ -329,7 +310,6 @@ export const WalletHubView = () => {
   };
 
   const handleCloseModal = () => {
-    // Mở từ hub thì lùi lịch sử (đồng bộ nút Back trình duyệt); vào thẳng URL sâu thì thay thế về /vi-xu
     if (openedFromHubRef.current) {
       openedFromHubRef.current = false;
       router.back();
@@ -358,16 +338,12 @@ export const WalletHubView = () => {
   const isInitialLoading = overviewStatus === 'loading' && wallet === null;
   const isLoadingConversionRate = rateStatus === 'loading' && conversionRate === null;
   const isSubmittingCheckin = checkinSubmitStatus === 'loading';
-
   const ownedVoucherCount = myVouchersSummary?.totalAll ?? myVouchersMeta.total;
 
   return (
-    <UserLayout activeNav="coin" coinBalance={balances.availableCoin}>
-      <div className={`${CLIENT_BILLING_CONTAINER_CLASS} pb-20`}>
-        <div>
-          <span className={CLIENT_BILLING_EYEBROW_CLASS}>Trung tâm Gift Coin</span>
-          <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Ví Gift Coin của bạn</h1>
-        </div>
+    <>
+      <div className={CLIENT_BILLING_CONTAINER_CLASS}>
+        <UserPageHeader title="Ví xu & Vòng quay may mắn" />
 
         <WalletFeedbackBanners
           overviewError={overviewError}
@@ -377,35 +353,50 @@ export const WalletHubView = () => {
           }}
         />
 
-        <WalletBalanceHeroCard
-          availableCoin={balances.resolvedAvailableCoin}
-          isLoading={isInitialLoading}
-          conversionRate={conversionRate}
-          isLoadingConversionRate={isLoadingConversionRate}
-          ownedVoucherCount={ownedVoucherCount}
-          onNavigateExchangeVoucher={() => {
-            handleOpenModal('vouchers');
-          }}
-          onNavigateVoucherVault={() => {
-            handleOpenModal('voucher-vault');
-          }}
-          onOpenModal={handleOpenModal}
-        />
+        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
+          <div className="flex min-w-0 flex-col gap-5">
+            <WalletBalanceHeroCard
+              availableCoin={balances.resolvedAvailableCoin}
+              isLoading={isInitialLoading}
+              conversionRate={conversionRate}
+              isLoadingConversionRate={isLoadingConversionRate}
+              ownedVoucherCount={ownedVoucherCount}
+              onOpenModal={handleOpenModal}
+            />
 
-        <WalletQuestCardsGrid
-          currentStreak={streak.currentStreak}
-          nextStreakDay={streak.nextStreakDay}
-          todayCheckedIn={streak.todayCheckedIn}
-          streakBroken={streak.streakBroken}
-          todayRewardCoins={streak.todayRewardCoins}
-          rewardPolicy={checkinStatus?.rewardPolicy ?? null}
-          todaySpinsLeft={balances.todaySpinsLeft}
-          isSubmittingCheckin={isSubmittingCheckin}
-          onCheckin={() => {
-            void handleDailyCheckin();
-          }}
-          onOpenModal={handleOpenModal}
-        />
+            <DailyCheckinQuestCard
+              currentStreak={streak.currentStreak}
+              todayCheckedIn={streak.todayCheckedIn}
+              todayRewardCoins={streak.todayRewardCoins}
+              rewardPolicy={checkinStatus?.rewardPolicy ?? null}
+              isSubmitting={isSubmittingCheckin}
+              onCheckin={() => {
+                void handleDailyCheckin();
+              }}
+              onOpenCalendar={() => {
+                handleOpenModal('checkin');
+              }}
+            />
+
+            <WalletRecentTransactionsCard
+              ledgers={wallet?.ledgers ?? []}
+              isLoading={isInitialLoading}
+              onOpenLedger={() => {
+                handleOpenModal('ledger');
+              }}
+            />
+          </div>
+
+          <WalletInlineLuckySpinCard
+            fallbackTodaySpinsLeft={balances.todaySpinsLeft}
+            isLuckySpinModalOpen={activeModal === 'lucky-spin'}
+            onOpenHistoryModal={() => {
+              handleOpenModal('lucky-spin');
+            }}
+          />
+        </div>
+
+        <WalletQuestCardsGrid onOpenModal={handleOpenModal} />
       </div>
 
       <WalletModalCoordinator
@@ -422,6 +413,6 @@ export const WalletHubView = () => {
         onSwitchModal={handleSwitchModal}
         onClose={handleCloseModal}
       />
-    </UserLayout>
+    </>
   );
 };

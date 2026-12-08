@@ -9,6 +9,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { AdminPagination } from '@/components/admin';
 import { EditIcon, GiftIcon, SearchIcon, TrashIcon } from '@/components/icons';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import type {
@@ -43,19 +44,6 @@ const parseProductStatus = (raw: string): ProductStatus => {
 const computeAiScore = (rating: number): string => {
   const scaled = Math.min(9.9, Math.max(8, rating * 2));
   return `${scaled.toFixed(1)} /10`;
-};
-
-const buildPageList = (currentPage: number, totalPages: number): (number | 'ellipsis')[] => {
-  if (totalPages <= 5) {
-    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
-  }
-  if (currentPage <= 3) {
-    return [1, 2, 3, 'ellipsis', totalPages];
-  }
-  if (currentPage >= totalPages - 2) {
-    return [1, 'ellipsis', totalPages - 2, totalPages - 1, totalPages];
-  }
-  return [1, 'ellipsis', currentPage, 'ellipsis', totalPages];
 };
 
 const AdminProductsTableBody = (props: {
@@ -231,9 +219,6 @@ export const AdminProductsTab = (props: {
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * PAGE_SIZE;
   const pageItems = filteredProducts.slice(startIdx, startIdx + PAGE_SIZE);
-  const startLabel = filteredProducts.length === 0 ? 0 : startIdx + 1;
-  const endLabel = Math.min(filteredProducts.length, startIdx + PAGE_SIZE);
-  const pageNumbers = buildPageList(safePage, totalPages);
 
   const merchantPills = [
     { id: 'ALL', label: `Tất cả (${props.products.length})` },
@@ -327,63 +312,16 @@ export const AdminProductsTab = (props: {
         </div>
       </div>
 
-      {/* Thanh phân trang chuẩn Figma 17:1190 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-gm-outline bg-white px-5 py-3">
-        <span className="text-xs font-semibold text-gm-ink-muted">
-          Hiển thị {startLabel}–{endLabel} trong {filteredProducts.length} mục
-        </span>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={safePage <= 1}
-            onClick={() => {
-              setCurrentPage(Math.max(1, safePage - 1));
-            }}
-            aria-label="Trang trước"
-            className="inline-flex h-[30px] min-w-[30px] cursor-pointer items-center justify-center rounded-[12px] border border-gm-outline bg-gm-canvas px-2 text-xs font-bold text-gm-ink hover:border-gm-primary disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            ‹
-          </button>
-          {pageNumbers.map((entry, idx) =>
-            entry === 'ellipsis' ? (
-              <span
-                key={`ellipsis-${idx}`}
-                className="inline-flex h-[30px] min-w-[24px] items-center justify-center text-xs font-bold text-gm-ink-muted"
-              >
-                …
-              </span>
-            ) : (
-              <button
-                key={entry}
-                type="button"
-                onClick={() => {
-                  setCurrentPage(entry);
-                }}
-                aria-current={entry === safePage ? 'page' : undefined}
-                className={`inline-flex h-[30px] min-w-[30px] cursor-pointer items-center justify-center rounded-[12px] border px-2 text-xs font-bold transition-colors ${
-                  entry === safePage
-                    ? 'border-gm-primary bg-gm-primary text-white'
-                    : 'border-gm-outline bg-gm-canvas text-gm-ink hover:border-gm-primary'
-                }`}
-              >
-                {entry}
-              </button>
-            ),
-          )}
-          <button
-            type="button"
-            disabled={safePage >= totalPages}
-            onClick={() => {
-              setCurrentPage(Math.min(totalPages, safePage + 1));
-            }}
-            aria-label="Trang sau"
-            className="inline-flex h-[30px] min-w-[30px] cursor-pointer items-center justify-center rounded-[12px] border border-gm-outline bg-gm-canvas px-2 text-xs font-bold text-gm-ink hover:border-gm-primary disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            ›
-          </button>
-        </div>
-      </div>
+      <AdminPagination
+        variant="card"
+        page={safePage}
+        hasNext={safePage < totalPages}
+        total={filteredProducts.length}
+        totalPages={totalPages}
+        pageSize={PAGE_SIZE}
+        itemCount={pageItems.length}
+        onPageChange={setCurrentPage}
+      />
 
       {isDrawerOpen && (
         <AdminProductDrawer

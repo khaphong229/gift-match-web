@@ -147,6 +147,23 @@ export const getAgeGroupLabel = (ageGroup: string) => {
   return range ? `${range[1]}–${range[2]} tuổi` : humanizeSlug(ageGroup);
 };
 
+const CATALOG_INTEREST_LABELS: Record<string, string> = {
+  'my-pham': 'Mỹ phẩm & Làm đẹp',
+  'nen-thom': 'Nến thơm thư giãn',
+  'trang-suc': 'Trang sức tinh tế',
+  'tra-thao-moc': 'Trà thảo mộc',
+  'cham-soc-suc-khoe': 'Chăm sóc sức khỏe',
+  'khan-lua': 'Khăn lụa & Phụ kiện',
+  'do-cong-so': 'Đồ công sở & Bút ký',
+  'do-da': 'Đồ da cao cấp',
+  'do-gia-dung': 'Đồ gia dụng',
+  'do-an-vat': 'Đồ ăn vặt & Đặc sản',
+  'me-va-be': 'Mẹ và bé',
+  'thu-cong': 'Thủ công mỹ nghệ',
+  'phu-kien': 'Phụ kiện thời trang',
+  'but-ky': 'Bút ký cao cấp',
+};
+
 /**
  * Lấy nhãn sở thích theo slug.
  *
@@ -154,7 +171,7 @@ export const getAgeGroupLabel = (ageGroup: string) => {
  * @returns Nhãn hiển thị.
  */
 export const getInterestLabel = (slug: string) =>
-  findLabel(INTEREST_OPTIONS, slug) ?? humanizeSlug(slug);
+  findLabel(INTEREST_OPTIONS, slug) ?? CATALOG_INTEREST_LABELS[slug] ?? humanizeSlug(slug);
 
 /**
  * Lấy nhãn điều cần tránh theo slug.
@@ -173,7 +190,7 @@ export const getAvoidLabel = (slug: string) => findLabel(AVOID_OPTIONS, slug) ??
 export const getRecipientInitial = (name: string) => name.trim().charAt(0).toUpperCase();
 
 /** Bộ lọc nhóm quan hệ trên trang danh sách người nhận */
-export type RecipientFilter = 'all' | 'family' | 'lover' | 'friend' | 'colleague';
+export type RecipientFilter = 'all' | 'family' | 'lover' | 'friend' | 'colleague' | 'other';
 
 export const RECIPIENT_FILTER_OPTIONS: Option<RecipientFilter>[] = [
   { value: 'all', label: 'Tất cả' },
@@ -181,6 +198,7 @@ export const RECIPIENT_FILTER_OPTIONS: Option<RecipientFilter>[] = [
   { value: 'lover', label: 'Người yêu' },
   { value: 'friend', label: 'Bạn bè' },
   { value: 'colleague', label: 'Đồng nghiệp' },
+  { value: 'other', label: 'Khác' },
 ];
 
 /**
@@ -199,6 +217,12 @@ export const matchesRecipientFilter = (
   }
   if (filter === 'lover') {
     return recipient.relationshipCode === 'lover';
+  }
+  if (filter === 'other') {
+    return (
+      recipient.relationship === 'teacher' ||
+      (recipient.relationship === 'other' && recipient.relationshipCode !== 'lover')
+    );
   }
   return recipient.relationship === filter;
 };

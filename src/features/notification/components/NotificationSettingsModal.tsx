@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { FC } from 'react';
+import { useAuth } from '@/features/auth/hooks/useAuth';
 import {
   subscribeToPushNotifications,
   unsubscribeFromPushNotifications,
@@ -24,7 +24,7 @@ const CHECKIN_REMIND_TIME_OPTIONS = [
   '23:00',
 ];
 
-export type NotificationSettingsModalProps = {
+type NotificationSettingsModalProps = {
   isOpen: boolean;
   settings: NotificationSettings | null;
   isLoading?: boolean;
@@ -56,8 +56,8 @@ const buildInitialFormData = (
   };
 };
 
-const enableWebPush = async () => {
-  const res = await subscribeToPushNotifications();
+const enableWebPush = async (userId?: number, email?: string) => {
+  const res = await subscribeToPushNotifications(userId, email);
   if (!res.success && res.permission === 'denied') {
     console.warn(
       'Trình duyệt đang chặn thông báo. Vui lòng bật lại quyền Thông báo trên thanh địa chỉ trình duyệt để kích hoạt.',
@@ -127,23 +127,20 @@ const SwitchToggle = (props: {
   </div>
 );
 
-export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
-  isOpen,
-  settings,
-  isLoading,
-  onClose,
-  onSave,
-}) => {
+type NotificationSettingsFormProps = {
+  settings: NotificationSettings | null;
+  isLoading?: boolean;
+  saving: boolean;
+  saveSuccess: boolean;
+  onClose: () => void;
+  onSave: (formData: Partial<NotificationSettings>) => Promise<void>;
+};
+
+const NotificationSettingsForm = (props: NotificationSettingsFormProps) => {
+  const { user } = useAuth();
   const [formData, setFormData] = useState<Partial<NotificationSettings>>(() =>
-    buildInitialFormData(settings),
+    buildInitialFormData(props.settings),
   );
-
-  const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-
-  if (!isOpen) {
-    return null;
-  }
 
   const handleChange = <K extends keyof NotificationSettings>(
     key: K,
@@ -156,29 +153,16 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
 
     if (key === 'channelWebPush') {
       if (value) {
-        void enableWebPush();
+        const userId = user?.id ? Number(user.id) : undefined;
+        void enableWebPush(userId, user?.email);
       } else {
         void unsubscribeFromPushNotifications();
       }
     }
   };
 
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await onSave({
-        ...formData,
-        accountSecurity: true, // Mandatory
-        criticalTransactions: true, // Mandatory
-      });
-      setSaveSuccess(true);
-      setTimeout(() => {
-        setSaveSuccess(false);
-        onClose();
-      }, 700);
-    } finally {
-      setSaving(false);
-    }
+  const handleSave = () => {
+    void props.onSave(formData);
   };
 
   return (
@@ -192,7 +176,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
       <div
         role="presentation"
         className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
-        onClick={onClose}
+        onClick={props.onClose}
       />
 
       {/* Modal Dialog Content */}
@@ -212,7 +196,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={props.onClose}
             aria-label="Đóng popup"
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#7D828A] transition-colors hover:bg-[#F3EFE6] hover:text-[#23272D]"
           >
@@ -494,13 +478,13 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
 
         {/* Footer Actions */}
         <div className="mt-8 flex items-center justify-end gap-3 border-t border-[#ECE6DA] pt-5">
-          {saveSuccess && (
+          {props.saveSuccess && (
             <span className="text-xs font-bold text-[#EF6B5B]">✓ Đã lưu cài đặt thành công!</span>
           )}
           <button
             type="button"
-            onClick={onClose}
-            disabled={saving || isLoading}
+            onClick={props.onClose}
+            disabled={props.saving || props.isLoading}
             className="inline-flex h-10 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-5 text-sm font-bold text-[#23272D] transition-colors hover:bg-[#F3EFE6]"
           >
             Hủy
@@ -508,13 +492,60 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving || isLoading}
+            disabled={props.saving || props.isLoading}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-6 text-sm font-bold text-white shadow-md transition-all hover:bg-[#D95D4C] active:scale-98 disabled:opacity-50"
           >
-            {saving ? 'Đang lưu...' : 'Lưu cấu hình'}
+            {props.saving ? 'Đang lưu...' : 'Lưu cấu hình'}
           </button>
         </div>
       </div>
     </dialog>
+  );
+};
+
+/**
+ * Cửa sổ cấu hình bật/tắt thông báo và các kênh nhận tin của người dùng.
+ *
+ * @param props - Trạng thái mở, cài đặt hiện tại, trạng thái tải và các hàm đóng/lưu.
+ * @returns Hộp thoại cài đặt thông báo hoặc `null` khi đóng.
+ */
+export const NotificationSettingsModal = (props: NotificationSettingsModalProps) => {
+  const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  if (!props.isOpen) {
+    return null;
+  }
+
+  const settingsKey = JSON.stringify(props.settings ?? null);
+
+  const handleSave = async (formData: Partial<NotificationSettings>) => {
+    setSaving(true);
+    try {
+      await props.onSave({
+        ...formData,
+        accountSecurity: true, // Mandatory
+        criticalTransactions: true, // Mandatory
+      });
+      setSaveSuccess(true);
+      setTimeout(() => {
+        setSaveSuccess(false);
+        props.onClose();
+      }, 700);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <NotificationSettingsForm
+      key={settingsKey}
+      settings={props.settings}
+      isLoading={props.isLoading}
+      saving={saving}
+      saveSuccess={saveSuccess}
+      onClose={props.onClose}
+      onSave={handleSave}
+    />
   );
 };

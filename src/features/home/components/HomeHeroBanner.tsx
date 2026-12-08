@@ -7,10 +7,9 @@
 
 'use client';
 
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ArrowRightIcon, SearchIcon } from '@/components/icons';
+import { ArrowRightIcon, GigiMascot, SearchIcon } from '@/components/icons';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 
 /**
@@ -74,13 +73,11 @@ export const HomeHeroBanner = (props: { className?: string }) => {
         </div>
 
         <div className="relative hidden shrink-0 justify-center md:flex lg:justify-end">
-          <Image
-            src="/assets/gigi-default.svg"
+          <GigiMascot
+            variant="default"
+            size={190}
             alt="GiGi Mascot"
-            width={190}
-            height={190}
             className="h-[170px] w-[170px] sm:h-[190px] sm:w-[190px]"
-            priority
           />
         </div>
       </div>
