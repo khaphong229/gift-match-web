@@ -26,6 +26,7 @@ export {
   GigiCoinIcon,
   GigiMark,
   HeartIcon,
+  MoreVerticalIcon,
   PlusIcon,
   RefreshIcon,
   SearchIcon,

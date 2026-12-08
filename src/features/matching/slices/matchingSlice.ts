@@ -309,7 +309,6 @@ export const {
   resetFilter,
   toggleWishlistProduct,
   setWaitingProgress,
-  setSelectedProduct,
 } = matchingSlice.actions;
 
 export const matchingReducer = matchingSlice.reducer;

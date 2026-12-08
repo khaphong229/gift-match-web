@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CloseIcon, SearchIcon, TrashIcon } from '@/components/icons';
+import { CloseIcon, SearchIcon } from '@/components/icons';
 import {
-  deleteBroadcastRun,
   fetchBroadcastRecipients,
   fetchBroadcastRuns,
   resendNotification,
@@ -14,12 +13,12 @@ import type {
   BroadcastRecipientChannelCell,
   BroadcastRecipientItem,
   BroadcastRecipientStatusFilter,
+  BroadcastReminderState,
   BroadcastRunItem,
   BroadcastRunStatus,
   BroadcastRunsResponse,
   BroadcastSummary,
 } from '../types/notificationLog';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 
 type FeedbackHandler = (feedback: { type: 'success' | 'error'; message: string }) => void;
 
@@ -37,19 +36,42 @@ const RUN_STATUS_BADGE: Record<BroadcastRunStatus, { label: string; className: s
 
 const CELL_STATUS_CLASS: Record<BroadcastRecipientChannelCell['status'], string> = {
   SENT: 'bg-[#ECFDF5] text-[#15803D]',
-  SENT_WITH_FALLBACK: 'bg-[#FDF3D8] text-[#7A5300]',
+  SENT_WITH_FALLBACK: 'bg-[#ECFDF5] text-[#15803D]',
   FAILED: 'bg-[#FEF2F2] text-[#C83E3B]',
   PENDING: 'bg-[#F3EFE6] text-[#4B5058]',
+  NOT_SENT: 'bg-[#FEF2F2] text-[#C83E3B]',
+  DISABLED: 'bg-[#F3EFE6] text-[#7D828A]',
 };
 
 const CELL_STATUS_LABEL: Record<BroadcastRecipientChannelCell['status'], string> = {
   SENT: 'Đã gửi',
-  SENT_WITH_FALLBACK: 'Dự phòng',
+  SENT_WITH_FALLBACK: 'Đã gửi',
   FAILED: 'Thất bại',
-  PENDING: 'Chờ gửi',
+  PENDING: 'Đang chờ',
+  NOT_SENT: 'Chưa gửi',
+  DISABLED: 'Đã tắt',
+};
+
+const REMINDER_STATE_BADGE: Record<BroadcastReminderState, { label: string; className: string }> = {
+  REMINDED: { label: 'Đã nhắc', className: 'bg-[#ECFDF5] text-[#15803D]' },
+  PENDING: { label: 'Đang chờ', className: 'bg-[#FDF3D8] text-[#7A5300]' },
+  NOT_SENT: { label: 'Chưa nhắc', className: 'bg-[#F3EFE6] text-[#4B5058]' },
+  FAILED: { label: 'Lỗi', className: 'bg-[#FEF2F2] text-[#C83E3B]' },
+  SKIPPED_CHECKED_IN: {
+    label: 'Đã điểm danh',
+    className: 'bg-[#EEF2FF] text-[#4338CA]',
+  },
+  DISABLED: { label: 'Đã tắt', className: 'bg-[#F3EFE6] text-[#7D828A]' },
 };
 
 const RECIPIENTS_PAGE_SIZE = 20;
+
+/**
+ * Returns today's date in Vietnam time.
+ * @returns Date string in YYYY-MM-DD format.
+ */
+const getVnToday = (): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 const formatCount = (n: number): string => n.toLocaleString('vi-VN');
 
@@ -66,12 +88,38 @@ const formatFullDate = (dateStr: string): string => {
 const formatDayLabel = (daysBefore: number): string =>
   daysBefore === 0 ? 'Đúng ngày' : `D-${daysBefore}`;
 
+const getCampaignLabel = (campaign: BroadcastCampaign): string => {
+  if (campaign === 'DAILY_CHECKIN') {
+    return 'Nhắc điểm danh';
+  }
+  if (campaign === 'NATIONAL_HOLIDAY') {
+    return 'Ngày lễ';
+  }
+  return 'Thông báo Admin';
+};
+
+const getRecipientMilestone = (
+  campaign: BroadcastCampaign,
+  occurrenceDate: string,
+  daysBefore: number,
+): string => {
+  if (campaign === 'DAILY_CHECKIN') {
+    return formatFullDate(occurrenceDate);
+  }
+  if (campaign === 'NATIONAL_HOLIDAY') {
+    return formatDayLabel(daysBefore);
+  }
+  return '—';
+};
+
 const formatDateTime = (iso: string | null): string => {
   if (!iso) {
     return '—';
   }
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('vi-VN');
+  return Number.isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 };
 
 const getDayChipClass = (day: BroadcastRunItem['days'][number]): string => {
@@ -113,12 +161,29 @@ const BroadcastSummaryStrip: React.FC<{ summary: BroadcastSummary }> = (props) =
   </div>
 );
 
+type DayNavigation = {
+  handlePrev: (() => void) | null;
+  handleNext: (() => void) | null;
+};
+
 type BroadcastRunCardProps = {
   run: BroadcastRunItem;
-  isDeleting: boolean;
+  dayNavigation?: DayNavigation;
   onViewRecipients: () => void;
-  onDelete: () => void;
 };
+
+const DayNavButton: React.FC<{ label: string; onClick: (() => void) | null }> = (props) => (
+  <button
+    type="button"
+    disabled={props.onClick === null}
+    onClick={() => {
+      props.onClick?.();
+    }}
+    className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1 text-[11px] font-semibold text-[#4B5058] hover:bg-[#FCF9F2] disabled:opacity-40"
+  >
+    {props.label}
+  </button>
+);
 
 const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
   const badge = RUN_STATUS_BADGE[props.run.status];
@@ -132,7 +197,7 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[11px] font-bold tracking-wider text-[#EF6B5B] uppercase">
-            {props.run.campaign === 'DAILY_CHECKIN' ? 'Nhắc điểm danh' : 'Ngày lễ'}
+            {getCampaignLabel(props.run.campaign)}
           </div>
           <h3 className="text-sm font-bold text-[#23272D]">{props.run.title}</h3>
           <p className="mt-0.5 text-[11px] text-[#7D828A]">{props.run.scheduleText}</p>
@@ -150,9 +215,9 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
           <span className="font-semibold text-[#D95D4C]">{props.run.nextSendAtText ?? '—'}</span>
         </div>
         <div>
-          <span className="text-[#7D828A]">Gửi gần nhất: </span>
+          <span className="text-[#7D828A]">Lần gửi gần nhất: </span>
           <span className="font-semibold text-[#23272D]">
-            {formatDateTime(props.run.lastSentAt)}
+            {props.run.lastSentAt ? formatDateTime(props.run.lastSentAt) : 'Chưa gửi'}
           </span>
         </div>
       </div>
@@ -190,19 +255,15 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
             <div key={ch.id} className="rounded-xl bg-[#FCF9F2] px-2.5 py-2 text-[11px]">
               <div className="font-bold text-[#23272D]">{ch.label}</div>
               <div className="mt-0.5 flex flex-wrap gap-x-1.5">
-                <span className="font-semibold text-[#EF6B5B]" title="Gửi thành công">
-                  {formatCount(stats.sent)}
-                </span>
-                <span className="text-[#7D828A]">·</span>
-                <span className="font-semibold text-[#7A5300]" title="Gửi kèm fallback">
-                  {formatCount(stats.fallback)}
+                <span className="font-semibold text-[#15803D]" title="Gửi thành công">
+                  {formatCount(stats.sent + stats.fallback)} đã gửi
                 </span>
                 <span className="text-[#7D828A]">·</span>
                 <span
                   className={`font-semibold ${stats.failed > 0 ? 'text-[#C83E3B]' : 'text-[#7D828A]'}`}
                   title="Lỗi gửi"
                 >
-                  {formatCount(stats.failed)}
+                  {formatCount(stats.failed)} lỗi
                 </span>
               </div>
             </div>
@@ -239,16 +300,15 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
         </p>
       )}
 
-      <div className="mt-auto flex items-center justify-end gap-2 border-t border-[#ECE6DA] pt-3">
-        <ConfirmDeleteButton
-          isDeleting={props.isDeleting}
-          confirmText="Xóa nhật ký cả đợt? Không gửi lại thông báo."
-          ariaLabel="Xóa nhật ký của đợt gửi này"
-          onConfirm={props.onDelete}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#C83E3B] text-[#C83E3B] transition-colors hover:bg-[#FEF2F2]"
-        >
-          <TrashIcon size={14} />
-        </ConfirmDeleteButton>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#ECE6DA] pt-3">
+        {props.dayNavigation ? (
+          <div className="flex items-center gap-1.5">
+            <DayNavButton label="‹ Ngày hôm trước" onClick={props.dayNavigation.handlePrev} />
+            <DayNavButton label="Ngày hôm sau ›" onClick={props.dayNavigation.handleNext} />
+          </div>
+        ) : (
+          <span />
+        )}
         <button
           type="button"
           onClick={props.onViewRecipients}
@@ -272,6 +332,7 @@ const RecipientChannelCell: React.FC<RecipientChannelCellProps> = (props) => {
     return <span className="text-[#7D828A]">—</span>;
   }
   const { cell } = props;
+  const { logId } = cell;
   return (
     <div className="flex items-center gap-1.5">
       <span
@@ -280,11 +341,11 @@ const RecipientChannelCell: React.FC<RecipientChannelCellProps> = (props) => {
       >
         {CELL_STATUS_LABEL[cell.status]}
       </span>
-      {cell.status === 'FAILED' && (
+      {cell.status === 'FAILED' && logId !== null && (
         <button
           type="button"
           onClick={() => {
-            props.onResend(cell.logId);
+            props.onResend(logId);
           }}
           disabled={props.isResending}
           className="text-[10px] font-semibold text-[#EF6B5B] hover:underline disabled:opacity-50"
@@ -309,13 +370,16 @@ const RecipientsTable: React.FC<RecipientsTableProps> = (props) => (
       <thead className="bg-[#FCF9F2] text-[10px] font-bold tracking-wider text-[#7D828A] uppercase">
         <tr>
           <th className="px-3 py-2">Người dùng</th>
+          <th className="px-3 py-2">Trạng thái</th>
+          <th className="px-3 py-2">Giờ cấu hình</th>
           <th className="px-3 py-2">Mốc</th>
           {DELIVERY_CHANNELS.map((ch) => (
             <th key={ch.id} className="px-3 py-2">
               {ch.label}
             </th>
           ))}
-          <th className="px-3 py-2">Thời gian gửi</th>
+          <th className="px-3 py-2">Thời điểm nhắc</th>
+          <th className="px-3 py-2">Lần gửi gần nhất</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-[#F3EFE6] bg-white">
@@ -325,10 +389,22 @@ const RecipientsTable: React.FC<RecipientsTableProps> = (props) => (
               <div className="font-medium text-[#23272D]">{item.targetEmail ?? '—'}</div>
               <div className="text-[10px] text-[#7D828A]">#{item.userId}</div>
             </td>
+            <td className="px-3 py-2 whitespace-nowrap">
+              {item.reminderState ? (
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${REMINDER_STATE_BADGE[item.reminderState].className}`}
+                >
+                  {REMINDER_STATE_BADGE[item.reminderState].label}
+                </span>
+              ) : (
+                <span className="text-[#7D828A]">—</span>
+              )}
+            </td>
+            <td className="px-3 py-2 font-semibold whitespace-nowrap text-[#23272D]">
+              {item.remindTime ?? '—'}
+            </td>
             <td className="px-3 py-2 whitespace-nowrap text-[#4B5058]">
-              {props.run.campaign === 'DAILY_CHECKIN'
-                ? formatFullDate(props.run.occurrenceDate)
-                : formatDayLabel(item.daysBefore)}
+              {getRecipientMilestone(props.run.campaign, props.run.occurrenceDate, item.daysBefore)}
             </td>
             {DELIVERY_CHANNELS.map((ch) => {
               const cell = item.channels[ch.id];
@@ -336,7 +412,11 @@ const RecipientsTable: React.FC<RecipientsTableProps> = (props) => (
                 <td key={ch.id} className="px-3 py-2 whitespace-nowrap">
                   <RecipientChannelCell
                     cell={cell}
-                    isResending={cell !== undefined && props.resendingLogId === cell.logId}
+                    isResending={
+                      cell !== undefined &&
+                      cell.logId !== null &&
+                      props.resendingLogId === cell.logId
+                    }
                     onResend={(logId) => {
                       props.onResend(item, logId);
                     }}
@@ -344,6 +424,9 @@ const RecipientsTable: React.FC<RecipientsTableProps> = (props) => (
                 </td>
               );
             })}
+            <td className="px-3 py-2 whitespace-nowrap text-[#4B5058]">
+              {formatDateTime(item.scheduledAt)}
+            </td>
             <td className="px-3 py-2 whitespace-nowrap text-[#4B5058]">
               {formatDateTime(item.sentAt)}
             </td>
@@ -502,12 +585,7 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
             value={status}
             onChange={(e) => {
               const next = e.target.value;
-              if (
-                next === 'ALL' ||
-                next === 'SENT' ||
-                next === 'SENT_WITH_FALLBACK' ||
-                next === 'FAILED'
-              ) {
+              if (next === 'ALL' || next === 'SENT' || next === 'FAILED' || next === 'NOT_SENT') {
                 setPage(1);
                 setStatus(next);
               }
@@ -515,9 +593,9 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
             className={selectClass}
           >
             <option value="ALL">Mọi trạng thái</option>
-            <option value="SENT">Đã gửi</option>
-            <option value="SENT_WITH_FALLBACK">Gửi dự phòng</option>
-            <option value="FAILED">Thất bại</option>
+            <option value="SENT">Đã nhắc</option>
+            <option value="NOT_SENT">Chưa nhắc / đang chờ</option>
+            <option value="FAILED">Lỗi</option>
           </select>
 
           <select
@@ -556,21 +634,6 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
               ))}
             </select>
           )}
-
-          <button
-            type="button"
-            onClick={() => {
-              setPage(1);
-              setStatus(status === 'FAILED' ? 'ALL' : 'FAILED');
-            }}
-            className={`rounded-full px-3.5 py-1.5 text-[11px] transition-colors ${
-              status === 'FAILED'
-                ? 'border border-[#C83E3B] bg-[#FEF2F2] font-bold text-[#C83E3B]'
-                : 'border border-[#ECE6DA] bg-white font-medium text-[#4B5058] hover:bg-[#FCF9F2]'
-            }`}
-          >
-            Chỉ lỗi
-          </button>
         </div>
 
         <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
@@ -636,6 +699,7 @@ const CAMPAIGN_FILTERS: { id: CampaignFilter; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
   { id: 'DAILY_CHECKIN', label: 'Điểm danh' },
   { id: 'NATIONAL_HOLIDAY', label: 'Ngày lễ' },
+  { id: 'ADMIN_CUSTOM', label: 'Thông báo Admin' },
 ];
 
 const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
@@ -656,8 +720,7 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
   const [campaign, setCampaign] = useState<CampaignFilter>('ALL');
   const [status, setStatus] = useState<StatusFilter>('ALL');
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
-  const [deletingRunId, setDeletingRunId] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState<number>(0);
+  const [checkinDate, setCheckinDate] = useState<string>(getVnToday);
 
   // Tải tổng quan các đợt gửi và tự làm mới mỗi 10s (và khi quay lại tab)
   useEffect(() => {
@@ -690,29 +753,32 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
       clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [props.refreshTrigger, reloadKey]);
+  }, [props.refreshTrigger]);
 
-  const handleDeleteRun = async (run: BroadcastRunItem) => {
-    try {
-      setDeletingRunId(run.id);
-      const res = await deleteBroadcastRun(run.id);
-      props.onFeedback({
-        type: 'success',
-        message: `Đã xóa ${formatCount(res.deletedCount ?? 0)} nhật ký của đợt "${run.title}".`,
-      });
-      setReloadKey((prev) => prev + 1);
-    } catch (error: unknown) {
-      props.onFeedback({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Lỗi khi xóa đợt gửi',
-      });
-    } finally {
-      setDeletingRunId(null);
-    }
+  const checkinDates = (data?.items ?? [])
+    .filter((run) => run.campaign === 'DAILY_CHECKIN')
+    .map((run) => run.occurrenceDate)
+    .toSorted();
+  const checkinIndex = checkinDates.indexOf(checkinDate);
+  const prevCheckinDate = checkinIndex > 0 ? checkinDates[checkinIndex - 1] : undefined;
+  const nextCheckinDate = checkinIndex === -1 ? undefined : checkinDates[checkinIndex + 1];
+  const checkinNavigation: DayNavigation = {
+    handlePrev: prevCheckinDate
+      ? () => {
+          setCheckinDate(prevCheckinDate);
+        }
+      : null,
+    handleNext: nextCheckinDate
+      ? () => {
+          setCheckinDate(nextCheckinDate);
+        }
+      : null,
   };
 
+  // Nhắc điểm danh chỉ hiện 1 thẻ cho ngày đang xem; thứ tự giữ theo backend (chờ gửi gần nhất trước)
   const runs = (data?.items ?? []).filter(
     (run) =>
+      (run.campaign !== 'DAILY_CHECKIN' || run.occurrenceDate === checkinDate) &&
       (campaign === 'ALL' || run.campaign === campaign) &&
       (status === 'ALL' || run.status === status),
   );
@@ -782,12 +848,9 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
             <BroadcastRunCard
               key={run.id}
               run={run}
-              isDeleting={deletingRunId === run.id}
+              dayNavigation={run.campaign === 'DAILY_CHECKIN' ? checkinNavigation : undefined}
               onViewRecipients={() => {
                 setSelectedRunId(run.id);
-              }}
-              onDelete={() => {
-                void handleDeleteRun(run);
               }}
             />
           ))}

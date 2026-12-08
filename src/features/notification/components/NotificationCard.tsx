@@ -9,6 +9,7 @@ import type { NotificationIconType, NotificationItem } from '../types';
 export type NotificationCardProps = {
   notification: NotificationItem;
   onMarkAsRead: (id: number) => void;
+  onOpenDetails: (notification: NotificationItem) => void;
   onDelete?: (id: number) => void;
 };
 
@@ -86,6 +87,7 @@ const resolveMascotSrc = (iconType?: NotificationIconType, category?: string): s
 export const NotificationCard: FC<NotificationCardProps> = ({
   notification,
   onMarkAsRead,
+  onOpenDetails,
   onDelete,
 }) => {
   const isUnread = !notification.isRead;
@@ -97,9 +99,7 @@ export const NotificationCard: FC<NotificationCardProps> = ({
   const actionLabel = notification.actionLabel === '' ? null : notification.actionLabel;
 
   const handleCardClick = () => {
-    if (isUnread) {
-      onMarkAsRead(notification.id);
-    }
+    onOpenDetails(notification);
   };
 
   return (

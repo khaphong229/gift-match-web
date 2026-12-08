@@ -26,6 +26,7 @@ self.addEventListener('push', (event) => {
     vibrate: [100, 50, 100],
     data: {
       url: payload.url ?? '/thong-bao',
+      notificationId: payload.notificationId,
       dateOfArrival: Date.now(),
     },
     actions: [

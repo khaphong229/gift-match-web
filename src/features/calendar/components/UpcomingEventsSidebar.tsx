@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TrashIcon } from '@/components/icons';
+import { AppIcon, MoreVerticalIcon } from '@/components/icons';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { deleteEventThunk, openEditModal } from '../slices/calendarSlice';
 import type { ReminderEvent } from '../types';
@@ -26,8 +27,10 @@ type SidebarItem =
       id: string;
       title: string;
       recipientName: string;
+      recipientIds: string[];
       day: number;
       month: number;
+      year: number;
       daysLeft: number;
     };
 
@@ -45,6 +48,33 @@ const getDaysLeftText = (item: SidebarItem) => {
   return `đã qua ${Math.abs(item.daysLeft)} ngày`;
 };
 
+const getGiftSuggestionHref = (event: ReminderEvent) => {
+  const occasionByType: Record<string, string> = {
+    BIRTHDAY: 'Sinh nhật',
+    ANNIVERSARY: 'Kỷ niệm',
+    WORK_ANNIVERSARY: 'Kỷ niệm',
+  };
+  const params = new URLSearchParams({
+    recipientId: String(event.recipientId),
+    occasion: occasionByType[event.eventType] ?? event.title,
+    occasionDate: event.nextOccurrenceSolar,
+    eventTitle: event.title,
+  });
+  return `/goi-y-qua?${params.toString()}`;
+};
+
+const getSpecialGiftSuggestionHref = (item: Extract<SidebarItem, { kind: 'special' }>) => {
+  const params = new URLSearchParams({
+    occasion: item.title,
+    occasionDate: `${item.year}-${String(item.month).padStart(2, '0')}-${String(item.day).padStart(2, '0')}`,
+    eventTitle: item.title,
+  });
+  if (item.recipientIds.length === 1 && item.recipientIds[0]) {
+    params.set('recipientId', item.recipientIds[0]);
+  }
+  return `/goi-y-qua?${params.toString()}`;
+};
+
 export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => void }) => {
   const dispatch = useAppDispatch();
   const events = useAppSelector((state) => state.calendar.events);
@@ -54,27 +84,34 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
   const selectedYear = useAppSelector((state) => state.calendar.selectedYear);
   const [deletingEventIds, setDeletingEventIds] = useState<Set<number>>(() => new Set());
   const deletingEventIdsRef = useRef(new Set<number>());
-  const [confirmingDeleteEventId, setConfirmingDeleteEventId] = useState<number | null>(null);
-  const deleteTooltipRef = useRef<HTMLDivElement>(null);
+  const [openMenuEventId, setOpenMenuEventId] = useState<number | null>(null);
+  const eventMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
       if (
-        confirmingDeleteEventId === null ||
-        deletingEventIdsRef.current.has(confirmingDeleteEventId) ||
-        (event.target instanceof Node && deleteTooltipRef.current?.contains(event.target))
+        openMenuEventId === null ||
+        (event.target instanceof Node && eventMenuRef.current?.contains(event.target))
       ) {
         return;
       }
 
-      setConfirmingDeleteEventId(null);
+      setOpenMenuEventId(null);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpenMenuEventId(null);
+      }
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [confirmingDeleteEventId]);
+  }, [openMenuEventId]);
 
   const allUserEvents = useMemo(() => {
     const eventsById = new Map<number, ReminderEvent>();
@@ -111,8 +148,12 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
         id: specialDate.id,
         title: specialDate.title,
         recipientName: specialDate.recipientNames.join(', '),
+        recipientIds: recipients
+          .filter((recipient) => specialDate.recipientNames.includes(recipient.name))
+          .map((recipient) => recipient.id),
         day: specialDate.day,
         month: specialDate.month,
+        year: specialDate.year,
         daysLeft: getCalendarDayOffset(specialDate.day, specialDate.month, selectedYear),
       }));
 
@@ -124,7 +165,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
     });
   }, [allUserEvents, recipients, selectedMonth, selectedYear]);
 
-  const handleConfirmDelete = async (id: number) => {
+  const handleDelete = async (id: number) => {
     if (deletingEventIdsRef.current.has(id)) {
       return;
     }
@@ -139,7 +180,7 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
     } finally {
       deletingEventIdsRef.current.delete(id);
       setDeletingEventIds(new Set(deletingEventIdsRef.current));
-      setConfirmingDeleteEventId(null);
+      setOpenMenuEventId(null);
     }
   };
 
@@ -169,9 +210,8 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
               const dayStr = String(item.day).padStart(2, '0');
               const daysLeftText = getDaysLeftText(item);
               const isDeleting = item.kind === 'event' && deletingEventIds.has(item.event.id);
-              const isConfirmingDelete =
-                item.kind === 'event' && confirmingDeleteEventId === item.event.id;
-              const isBusy = deletingEventIds.size > 0 || isConfirmingDelete;
+              const isMenuOpen = item.kind === 'event' && openMenuEventId === item.event.id;
+              const isBusy = deletingEventIds.size > 0;
 
               return (
                 <div key={item.id} className="group py-3.5 first:pt-0 last:pb-0">
@@ -199,75 +239,71 @@ export const UpcomingEventsSidebar = (props: { onSuccess: (message: string) => v
                     {/* Action Buttons */}
                     {item.kind === 'event' && (
                       <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => {
-                            handleEdit(item.event);
-                          }}
-                          className="inline-flex h-8 items-center justify-center rounded-full border border-[#ECE6DA] bg-white px-3 text-[12px] font-bold text-[#23272D] shadow-xs transition-colors hover:border-[#EF6B5B] hover:text-[#EF6B5B] disabled:cursor-not-allowed disabled:opacity-60"
-                          title="Chỉnh sửa sự kiện"
+                        <Link
+                          href={getGiftSuggestionHref(item.event)}
+                          className="inline-flex h-8 items-center justify-center rounded-full bg-[#FDE8E1] px-3 text-[12px] font-bold text-[#D95D4C] transition-colors hover:bg-[#EF6B5B] hover:text-white"
                         >
-                          Sửa
-                        </button>
-
+                          Gợi ý
+                        </Link>
                         {item.event.id > 0 && (
-                          <div
-                            ref={isConfirmingDelete ? deleteTooltipRef : null}
-                            className="relative"
-                          >
+                          <div ref={isMenuOpen ? eventMenuRef : null} className="relative">
                             <button
                               type="button"
-                              aria-label="Xóa sự kiện"
-                              aria-expanded={isConfirmingDelete}
-                              aria-controls={`delete-tooltip-${item.event.id}`}
+                              aria-label={`Tùy chọn ${item.title}`}
+                              aria-expanded={isMenuOpen}
+                              aria-controls={`event-menu-${item.event.id}`}
                               disabled={isBusy}
                               onClick={() => {
-                                setConfirmingDeleteEventId(item.event.id);
+                                setOpenMenuEventId(isMenuOpen ? null : item.event.id);
                               }}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#7D828A] transition-all hover:bg-[#FDE8E1] hover:text-[#D95D4C] disabled:cursor-not-allowed disabled:opacity-60"
-                              title="Xóa sự kiện"
+                              title="Tùy chọn sự kiện"
                             >
-                              <TrashIcon size={14} />
+                              <MoreVerticalIcon size={16} />
                             </button>
-                            {isConfirmingDelete && (
-                              <fieldset
-                                id={`delete-tooltip-${item.event.id}`}
-                                className={`absolute right-0 z-30 flex w-[228px] flex-col gap-2 rounded-2xl border border-[#FDE8E1] bg-white p-3 shadow-[0_8px_24px_rgba(28,31,38,0.16)] ${
+                            {isMenuOpen && (
+                              <div
+                                id={`event-menu-${item.event.id}`}
+                                className={`absolute right-0 z-30 flex w-36 flex-col rounded-xl border border-[#ECE6DA] bg-white p-1.5 shadow-[0_8px_24px_rgba(28,31,38,0.16)] ${
                                   index === 0 ? 'top-full mt-2' : 'bottom-full mb-2'
                                 }`}
                               >
-                                <legend className="sr-only">Xác nhận xóa {item.title}</legend>
-                                <span className="text-[12px] font-semibold text-[#D95D4C]">
-                                  Xóa sự kiện này?
-                                </span>
-                                <div className="flex justify-end gap-2">
-                                  <button
-                                    type="button"
-                                    disabled={isDeleting}
-                                    onClick={() => {
-                                      setConfirmingDeleteEventId(null);
-                                    }}
-                                    className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#23272D] disabled:cursor-not-allowed disabled:opacity-60"
-                                  >
-                                    Hủy
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={isDeleting}
-                                    onClick={() => {
-                                      void handleConfirmDelete(item.event.id);
-                                    }}
-                                    className="rounded-full bg-[#D95D4C] px-3 py-1.5 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                                  >
-                                    {isDeleting ? 'Đang xóa...' : 'Xóa'}
-                                  </button>
-                                </div>
-                              </fieldset>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => {
+                                    setOpenMenuEventId(null);
+                                    handleEdit(item.event);
+                                  }}
+                                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-[12px] font-semibold text-[#23272D] transition-colors hover:bg-[#FCF9F2] disabled:opacity-60"
+                                >
+                                  <AppIcon name="edit" size={14} />
+                                  Sửa
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isDeleting}
+                                  onClick={() => {
+                                    void handleDelete(item.event.id);
+                                  }}
+                                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-[12px] font-semibold text-[#C83E3B] transition-colors hover:bg-[#FEF2F2] disabled:opacity-60"
+                                >
+                                  <AppIcon name="trash" size={14} />
+                                  {isDeleting ? 'Đang xóa...' : 'Xóa'}
+                                </button>
+                              </div>
                             )}
                           </div>
                         )}
                       </div>
+                    )}
+                    {item.kind === 'special' && (
+                      <Link
+                        href={getSpecialGiftSuggestionHref(item)}
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-[#EF6B5B] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#D95D4C]"
+                      >
+                        Gợi ý
+                      </Link>
                     )}
                   </div>
                 </div>

@@ -1,13 +1,13 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { ArrowLeftIcon, ArrowRightIcon, SparkleIcon } from '@/components/icons';
 import { Button, ProductCard, toast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { matchingApi } from '../services/matchingApi';
-import { setActiveStep, setSelectedProduct, toggleWishlistProduct } from '../slices/matchingSlice';
+import { setActiveStep, toggleWishlistProduct } from '../slices/matchingSlice';
 import type { GiftProduct, MatchingFilter } from '../types';
-import { MatchingProductDetailModal } from './MatchingProductDetailModal';
 
 const RELATIONSHIP_LABEL_MAP: Record<string, string> = {
   mother: 'Mẹ',
@@ -89,7 +89,6 @@ export const MatchingResults = () => {
   const filteredProducts = useAppSelector((state) => state.matching.filteredProducts);
   const filter = useAppSelector((state) => state.matching.filter);
   const sessionId = useAppSelector((state) => state.matching.sessionId);
-  const selectedProduct = useAppSelector((state) => state.matching.selectedProduct);
 
   const handleToggleWishlist = (productId: string, currentWishlisted?: boolean) => {
     const target = filteredProducts.find((p) => p.id === productId);
@@ -103,10 +102,6 @@ export const MatchingResults = () => {
       recipientId: criteria.recipientId ?? 1,
       matchScore: target?.matchScore,
     });
-  };
-
-  const handleSelectProduct = (product: GiftProduct) => {
-    dispatch(setSelectedProduct(product));
   };
 
   const handleEditInfo = () => {
@@ -221,9 +216,6 @@ export const MatchingResults = () => {
                   bgIndex={choice.product.bgIndex}
                   imageUrl={choice.product.imageUrl}
                   isWishlisted={choice.product.isWishlisted}
-                  onSelect={() => {
-                    handleSelectProduct(choice.product);
-                  }}
                   onToggleWishlist={() => {
                     handleToggleWishlist(choice.product.id, choice.product.isWishlisted);
                   }}
@@ -251,28 +243,22 @@ export const MatchingResults = () => {
                   )}
                 </div>
 
-                <Button
-                  variant={choice.isHero ? 'primary' : 'secondary'}
-                  size="md"
-                  fullWidth
-                  rightIcon={<ArrowRightIcon size={14} strokeWidth={2.4} />}
-                  onClick={() => {
-                    handleSelectProduct(choice.product);
-                  }}
+                <Link
+                  href={`/products/${choice.product.id}`}
+                  className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors ${
+                    choice.isHero
+                      ? 'bg-gm-primary text-white hover:bg-gm-primary-hover'
+                      : 'border border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
+                  }`}
                 >
                   Xem chi tiết &amp; Mua
-                </Button>
+                  <ArrowRightIcon size={14} strokeWidth={2.4} />
+                </Link>
               </div>
             </div>
           ))}
         </div>
       </section>
-
-      <MatchingProductDetailModal
-        product={selectedProduct}
-        onClose={() => dispatch(setSelectedProduct(null))}
-        onToggleWishlist={handleToggleWishlist}
-      />
     </div>
   );
 };

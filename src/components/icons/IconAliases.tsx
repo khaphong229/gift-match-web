@@ -175,6 +175,15 @@ export const TrashIcon = (props: IconAliasProps) => (
   />
 );
 
+export const MoreVerticalIcon = (props: IconAliasProps) => (
+  <AppIcon
+    name="more-vertical"
+    size={props.size}
+    className={props.className}
+    strokeWidth={props.strokeWidth}
+  />
+);
+
 export const PlusIcon = (props: IconAliasProps) => (
   <AppIcon
     name="plus"

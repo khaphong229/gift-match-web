@@ -18,7 +18,7 @@ type AdminHeaderProps = {
 
 const ADMIN_ROUTE_TITLES: { prefix: string; title: string }[] = [
   { prefix: '/admin/matching', title: 'Gợi ý & AI Matching' },
-  { prefix: '/admin/notification-logs', title: 'Nhật ký thông báo' },
+  { prefix: '/admin/notification-logs', title: 'Quản lý thông báo' },
   { prefix: '/admin/banks', title: 'Ngân hàng hỗ trợ' },
   { prefix: '/admin/subscription-plans', title: 'Gói đăng ký' },
   { prefix: '/admin/payments', title: 'Giao dịch gói cước' },

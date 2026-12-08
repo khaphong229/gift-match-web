@@ -1,25 +1,25 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CloseIcon, RefreshIcon, SearchIcon, TrashIcon } from '@/components/icons';
+import { CloseIcon, RefreshIcon, SearchIcon } from '@/components/icons';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
-  deleteNotificationLog,
   fetchAdminNotificationLogs,
   fetchEventSendHistory,
+  createAdminBroadcast,
   resendNotification,
   testDispatchNotification,
   triggerCronScan,
 } from '../services/adminNotificationApi';
 import type {
   AdminNotificationLogItem,
+  CreateAdminBroadcastPayload,
   EventSendHistoryItem,
   NotificationChannel,
   NotificationSendStatus,
 } from '../types/notificationLog';
 import { AdminBroadcastRunsPanel } from './AdminBroadcastRunsPanel';
-import { ConfirmDeleteButton } from './ConfirmDeleteButton';
 
 const resolvePushNotificationGranted = (): boolean => {
   if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -102,13 +102,6 @@ const getErrorMessage = (error: unknown, fallback: string): string =>
   typeof error.message === 'string'
     ? error.message
     : fallback;
-
-const formatSuggestionsCount = (products?: unknown[]): string => {
-  if (Array.isArray(products) && products.length > 0) {
-    return `${products.length} quà`;
-  }
-  return '—';
-};
 
 const parseScheduledAtMs = (item: AdminNotificationLogItem): number | null => {
   if (!item.scheduledAt) {
@@ -227,6 +220,21 @@ type MonthGroup = {
   month: number;
   label: string;
   items: AdminNotificationLogItem[];
+};
+
+const NOTIFICATION_PAGE_SIZE = 10;
+
+const getPaginationItems = (page: number, pageCount: number): (number | 'ellipsis')[] => {
+  if (pageCount <= 5) {
+    return Array.from({ length: pageCount }, (_, index) => index + 1);
+  }
+  if (page <= 3) {
+    return [1, 2, 3, 'ellipsis', pageCount];
+  }
+  if (page >= pageCount - 2) {
+    return [1, 'ellipsis', pageCount - 2, pageCount - 1, pageCount];
+  }
+  return [1, 'ellipsis', page - 1, page, page + 1, 'ellipsis', pageCount];
 };
 
 /**
@@ -377,27 +385,21 @@ const StatCards: React.FC<StatCardsProps> = (props) => (
 type NotificationMonthTableProps = {
   items: AdminNotificationLogItem[];
   resendingId: number | null;
-  deletingId: number | null;
   onResend: (item: AdminNotificationLogItem) => void;
   onSelectLog: (item: AdminNotificationLogItem) => void;
-  onDelete: (item: AdminNotificationLogItem) => void;
 };
 
 const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) => (
   <div className="overflow-x-auto">
     <table className="w-full text-left text-xs">
       <thead>
-        <tr className="border-b border-[#ECE6DA] bg-white text-[11px] font-bold tracking-wider text-[#7D828A] uppercase">
-          <th className="px-5 py-3.5">NGƯỜI DÙNG</th>
-          <th className="px-5 py-3.5">SỰ KIỆN</th>
-          <th className="px-5 py-3.5">NGÀY SỰ KIỆN</th>
-          <th className="px-5 py-3.5">CÀI ĐẶT NHẮC</th>
-          <th className="px-5 py-3.5">TIẾN ĐỘ NHẮC</th>
-          <th className="px-5 py-3.5">LẦN NHẮC TIẾP THEO</th>
-          <th className="px-5 py-3.5">KÊNH</th>
-          <th className="px-5 py-3.5">GỢI Ý</th>
-          <th className="px-5 py-3.5">TRẠNG THÁI</th>
-          <th className="px-5 py-3.5 text-right" aria-label="Thao tác" />
+        <tr className="border-b border-[#ECE6DA] bg-[#FCF9F2] text-[11px] font-bold text-[#7D828A]">
+          <th className="px-5 py-3.5">Tiêu đề thông báo</th>
+          <th className="px-5 py-3.5">Người nhận</th>
+          <th className="px-5 py-3.5">Kênh gửi</th>
+          <th className="px-5 py-3.5">Thời gian</th>
+          <th className="px-5 py-3.5">Trạng thái</th>
+          <th className="px-5 py-3.5 text-right">Thao tác</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-[#F3EFE6] bg-white">
@@ -406,49 +408,22 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
             key={`log-${item.id}-${item.channel}-${item.sendStatus}-${idx}`}
             className="transition-colors hover:bg-[#FCF9F2]"
           >
-            <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#23272D]">
-              {item.targetEmail ?? 'tranghz2003@gmail.com'}
-            </td>
-
-            <td className="max-w-xs px-5 py-3.5 text-[#4B5058]">
-              <span className="line-clamp-1" title={item.title}>
+            <td className="max-w-[260px] px-5 py-3.5 font-medium text-[#23272D]">
+              <span className="line-clamp-2" title={item.title}>
                 {formatEventTitle(item.title)}
               </span>
-              {item.eventId && item.sendStatus !== 'PENDING' && (
-                <span className="text-[10px] text-[#7D828A]">
-                  Lần gửi mốc: {formatMilestoneLabel(item.daysBefore)}
-                </span>
-              )}
             </td>
 
             <td className="px-5 py-3.5 font-medium whitespace-nowrap text-[#23272D]">
-              {formatDisplayEventDate(item.eventDate)}
-            </td>
-
-            <td className="px-5 py-3.5 text-[11px] whitespace-nowrap text-[#4B5058]">
-              {item.remindMilestones ?? 'Mặc định'}
-            </td>
-
-            <td className="px-5 py-3.5 whitespace-nowrap">
-              {item.totalReminders ? (
-                <span className="inline-block rounded-md bg-[#F3EFE6] px-2 py-0.5 text-[11px] font-semibold text-[#23272D]">
-                  Còn {item.remindersRemaining ?? 0}/{item.totalReminders} lần
-                </span>
-              ) : (
-                <span className="text-[#7D828A]">—</span>
-              )}
-            </td>
-
-            <td className="px-5 py-3.5 text-[11px] font-medium whitespace-nowrap text-[#D95D4C]">
-              {item.nextReminderAt ?? '—'}
+              {item.targetEmail ?? '—'}
             </td>
 
             <td className="px-5 py-3.5 whitespace-nowrap text-[#4B5058]">
               {formatChannelLabel(item.channel)}
             </td>
 
-            <td className="px-5 py-3.5 whitespace-nowrap text-[#4B5058]">
-              {formatSuggestionsCount(item.suggestedProducts)}
+            <td className="px-5 py-3.5 text-[11px] font-medium whitespace-nowrap text-[#23272D]">
+              {formatSendTime(item)}
             </td>
 
             <td className="px-5 py-3.5 whitespace-nowrap">
@@ -503,17 +478,6 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
                     Chi tiết
                   </button>
                 )}
-                <ConfirmDeleteButton
-                  isDeleting={props.deletingId === item.id}
-                  confirmText="Xóa? Không gửi lại thông báo."
-                  ariaLabel="Xóa nhật ký"
-                  onConfirm={() => {
-                    props.onDelete(item);
-                  }}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#7D828A] transition-colors hover:bg-[#FEF2F2] hover:text-[#C83E3B]"
-                >
-                  <TrashIcon size={13} />
-                </ConfirmDeleteButton>
               </div>
             </td>
           </tr>
@@ -528,10 +492,8 @@ type NotificationTableProps = {
   fetchError: string | null;
   logs: AdminNotificationLogItem[];
   resendingId: number | null;
-  deletingId: number | null;
   onResend: (item: AdminNotificationLogItem) => void;
   onSelectLog: (item: AdminNotificationLogItem) => void;
-  onDelete: (item: AdminNotificationLogItem) => void;
 };
 
 const NotificationTable: React.FC<NotificationTableProps> = (props) => {
@@ -567,10 +529,8 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
           <NotificationMonthTable
             items={group.items}
             resendingId={props.resendingId}
-            deletingId={props.deletingId}
             onResend={props.onResend}
             onSelectLog={props.onSelectLog}
-            onDelete={props.onDelete}
           />
         </section>
       ))}
@@ -698,17 +658,9 @@ type DetailModalProps = {
   item: AdminNotificationLogItem;
   onClose: () => void;
   onResend: (item: AdminNotificationLogItem) => void;
-  onDelete: (item: AdminNotificationLogItem) => void;
-  isDeleting: boolean;
 };
 
-const DetailModal: React.FC<DetailModalProps> = ({
-  item,
-  onClose,
-  onResend,
-  onDelete,
-  isDeleting,
-}) => {
+const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -854,20 +806,6 @@ const DetailModal: React.FC<DetailModalProps> = ({
         </div>
 
         <div className="mt-5 flex justify-end gap-2 border-t border-[#ECE6DA] pt-4">
-          <div className="mr-auto">
-            <ConfirmDeleteButton
-              isDeleting={isDeleting}
-              confirmText="Xóa nhật ký sẽ không gửi lại thông báo."
-              ariaLabel="Xóa nhật ký"
-              onConfirm={() => {
-                onDelete(item);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#C83E3B] bg-white px-4 py-1.5 text-xs font-semibold text-[#C83E3B] hover:bg-[#FEF2F2]"
-            >
-              <TrashIcon size={13} />
-              <span>Xóa nhật ký</span>
-            </ConfirmDeleteButton>
-          </div>
           <button
             type="button"
             onClick={onClose}
@@ -941,9 +879,6 @@ const TestModal: React.FC<TestModalProps> = (props) => {
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-[#ECE6DA] bg-white p-6 text-[#23272D] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
           <div>
-            <span className="text-[11px] font-bold tracking-wider text-[#EF6B5B] uppercase">
-              Thử nghiệm phát tin
-            </span>
             <h3 className="text-base font-bold text-[#23272D]">Gửi thông báo thử nghiệm</h3>
           </div>
           <button
@@ -1082,6 +1017,200 @@ const TestModal: React.FC<TestModalProps> = (props) => {
   );
 };
 
+type CreateBroadcastModalProps = {
+  isOpen: boolean;
+  isCreating: boolean;
+  onClose: () => void;
+  onSubmit: (payload: CreateAdminBroadcastPayload) => Promise<void>;
+};
+
+/**
+ * Returns the current Vietnam date (YYYY-MM-DD) and time (HH:mm) a few minutes ahead.
+ * @returns Default schedule for a new bulk notification.
+ */
+const getDefaultBroadcastSchedule = (): { date: string; time: string } => {
+  const soon = new Date(Date.now() + 5 * 60 * 1000);
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(soon);
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(soon);
+  return { date, time };
+};
+
+const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const minDate = getDefaultBroadcastSchedule().date;
+  const [date, setDate] = useState(minDate);
+  const [remindTime, setRemindTime] = useState(() => getDefaultBroadcastSchedule().time);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !props.isCreating) {
+        props.onClose();
+      }
+    };
+    if (props.isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [props]);
+
+  if (!props.isOpen) {
+    return null;
+  }
+
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage(null);
+    try {
+      await props.onSubmit({
+        title: title.trim(),
+        body: body.trim(),
+        date,
+        remindTime,
+      });
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Không thể tạo thông báo hàng loạt.',
+      );
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Đóng tạo thông báo hàng loạt"
+        onClick={props.onClose}
+        disabled={props.isCreating}
+        className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-xs"
+      />
+      <div className="relative z-10 w-full max-w-xl rounded-2xl border border-[#ECE6DA] bg-white p-6 text-[#23272D] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
+          <div>
+            <h3 className="text-base font-bold">Tạo thông báo hàng loạt</h3>
+            <p className="mt-1 text-[11px] text-[#7D828A]">
+              Đến giờ nhắc sẽ gửi đến tất cả tài khoản qua In-App, Email và Web Push.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Đóng"
+            onClick={props.onClose}
+            disabled={props.isCreating}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[#7D828A] hover:bg-[#FCF9F2] disabled:opacity-50"
+          >
+            <CloseIcon size={16} />
+          </button>
+        </div>
+
+        {errorMessage && (
+          <div className="mt-4 rounded-xl border border-[#C83E3B] bg-[#FEF2F2] p-3 text-xs text-[#C83E3B]">
+            {errorMessage}
+          </div>
+        )}
+
+        <form
+          onSubmit={(event) => {
+            void handleSubmit(event);
+          }}
+          className="mt-4 space-y-4 text-xs"
+        >
+          <div>
+            <label htmlFor="broadcast-title" className="block font-bold">
+              Tiêu đề
+            </label>
+            <input
+              id="broadcast-title"
+              type="text"
+              required
+              maxLength={200}
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value);
+              }}
+              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+            />
+          </div>
+          <div>
+            <label htmlFor="broadcast-body" className="block font-bold">
+              Mô tả
+            </label>
+            <textarea
+              id="broadcast-body"
+              required
+              maxLength={5000}
+              rows={5}
+              value={body}
+              onChange={(event) => {
+                setBody(event.target.value);
+              }}
+              className="mt-1.5 w-full resize-y rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="broadcast-date" className="block font-bold">
+                Ngày nhắc
+              </label>
+              <input
+                id="broadcast-date"
+                type="date"
+                required
+                min={minDate}
+                value={date}
+                onChange={(event) => {
+                  setDate(event.target.value);
+                }}
+                className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+              />
+            </div>
+            <div>
+              <label htmlFor="broadcast-time" className="block font-bold">
+                Giờ nhắc
+              </label>
+              <input
+                id="broadcast-time"
+                type="time"
+                required
+                value={remindTime}
+                onChange={(event) => {
+                  setRemindTime(event.target.value);
+                }}
+                className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 border-t border-[#ECE6DA] pt-4">
+            <button
+              type="button"
+              onClick={props.onClose}
+              disabled={props.isCreating}
+              className="rounded-full border border-[#ECE6DA] bg-white px-4 py-2 font-semibold text-[#4B5058] disabled:opacity-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={props.isCreating}
+              className="rounded-full bg-[#EF6B5B] px-5 py-2 font-semibold text-white hover:bg-[#D95D4C] disabled:opacity-50"
+            >
+              {props.isCreating ? 'Đang tạo...' : 'Tạo lịch nhắc'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 export const AdminNotificationLogsClient: React.FC = () => {
   const [logs, setLogs] = useState<AdminNotificationLogItem[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -1092,6 +1221,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
   const [channel, setChannel] = useState<NotificationChannel>('ALL');
   const [sendStatus, setSendStatus] = useState<NotificationSendStatus>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Feedback banner
   const [feedback, setFeedback] = useState<{
@@ -1101,6 +1231,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   // Modals state
   const [isTestModalOpen, setIsTestModalOpen] = useState<boolean>(false);
+  const [isCreateBroadcastOpen, setIsCreateBroadcastOpen] = useState<boolean>(false);
+  const [isCreatingBroadcast, setIsCreatingBroadcast] = useState<boolean>(false);
   const [selectedLog, setSelectedLog] = useState<AdminNotificationLogItem | null>(null);
 
   const { user } = useAuth();
@@ -1124,7 +1256,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   // Resend state
   const [resendingId, setResendingId] = useState<number | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [activeView, setActiveView] = useState<'EVENT' | 'BROADCAST'>('EVENT');
   const [isResendingAll, setIsResendingAll] = useState<boolean>(false);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
@@ -1171,7 +1302,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
           channel,
           sendStatus,
           search: searchTerm,
-          // Lấy toàn bộ log để gom đủ theo từng tháng
           limit: 1000,
         });
         if (active) {
@@ -1229,30 +1359,16 @@ export const AdminNotificationLogsClient: React.FC = () => {
     }
   };
 
-  const handleDeleteLog = async (item: AdminNotificationLogItem) => {
-    try {
-      setDeletingId(item.id);
-      await deleteNotificationLog(item.id);
-      setFeedback({
-        type: 'success',
-        message: `Đã xóa nhật ký thông báo #${item.id}.`,
-      });
-      if (selectedLog?.id === item.id) {
-        setSelectedLog(null);
-      }
-      setRefreshTrigger((prev) => prev + 1);
-    } catch (error: unknown) {
-      setFeedback({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'Lỗi khi xóa nhật ký',
-      });
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
   const safeLogs = Array.isArray(logs) ? logs : [];
+  const visibleLogs = safeLogs.slice(
+    (currentPage - 1) * NOTIFICATION_PAGE_SIZE,
+    currentPage * NOTIFICATION_PAGE_SIZE,
+  );
   const totalCount = total;
+  const pageCount = Math.max(1, Math.ceil(totalCount / NOTIFICATION_PAGE_SIZE));
+  const paginationItems = getPaginationItems(currentPage, pageCount);
+  const firstItemIndex = totalCount === 0 ? 0 : (currentPage - 1) * NOTIFICATION_PAGE_SIZE + 1;
+  const lastItemIndex = Math.min(currentPage * NOTIFICATION_PAGE_SIZE, totalCount);
 
   const sentCount = safeLogs.filter((l) => l.sendStatus === 'SENT').length;
   const fallbackCount = safeLogs.filter((l) => l.sendStatus === 'SENT_WITH_FALLBACK').length;
@@ -1372,62 +1488,96 @@ export const AdminNotificationLogsClient: React.FC = () => {
     }
   };
 
+  const handleCreateBroadcast = async (payload: CreateAdminBroadcastPayload) => {
+    try {
+      setIsCreatingBroadcast(true);
+      const result = await createAdminBroadcast(payload);
+      setFeedback({
+        type: result.failedDeliveries > 0 ? 'error' : 'success',
+        message:
+          result.failedDeliveries > 0
+            ? `${result.message} ${result.failedDeliveries} lượt gửi lỗi; xem trạng thái từng kênh trong danh sách người nhận.`
+            : result.message,
+      });
+      setIsCreateBroadcastOpen(false);
+      setRefreshTrigger((prev) => prev + 1);
+    } catch (error: unknown) {
+      setFeedback({
+        type: 'error',
+        message: getErrorMessage(error, 'Không thể tạo thông báo hàng loạt.'),
+      });
+      throw error;
+    } finally {
+      setIsCreatingBroadcast(false);
+    }
+  };
+
   const giftPercentage = totalCount > 0 ? `${Math.round((sentCount / totalCount) * 100)}%` : '94%';
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Breadcrumb & Action Test Buttons */}
+      {/* Header and actions */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="text-[11px] font-bold tracking-wider text-[#D95D4C] uppercase">
-            Trung tâm thông báo
-          </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#23272D] sm:text-3xl">
-            Log thông báo nhắc quà
+            Quản lý thông báo
           </h1>
           <p className="mt-1 text-xs text-[#7D828A]">
             Theo dõi lịch sử gửi nhắc sự kiện, gửi hàng loạt và xử lý lỗi phát tin
           </p>
         </div>
 
-        {/* Action Test Buttons preserved per user request */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              void handleSubscribeWebPush();
-            }}
-            disabled={isSubscribing}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
-              isSubscribed
-                ? 'border-[#EF6B5B] bg-[#FDE8E1] text-[#EF6B5B]'
-                : 'border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
-            }`}
-          >
-            <span>{getSubscribeButtonLabel(isSubscribing, isSubscribed)}</span>
-          </button>
+          {activeView === 'BROADCAST' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsCreateBroadcastOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
+            >
+              Tạo thông báo hàng loạt
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  void handleSubscribeWebPush();
+                }}
+                disabled={isSubscribing}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
+                  isSubscribed
+                    ? 'border-[#EF6B5B] bg-[#FDE8E1] text-[#EF6B5B]'
+                    : 'border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
+                }`}
+              >
+                <span>{getSubscribeButtonLabel(isSubscribing, isSubscribed)}</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              void handleTriggerCron();
-            }}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#FDE8E1] px-3.5 py-1.5 text-xs font-semibold text-[#EF6B5B] shadow-xs transition-colors hover:bg-[#FDE8E1]"
-          >
-            <span>Quét lịch nhắc ngay (Cron)</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void handleTriggerCron();
+                }}
+                disabled={isLoading}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#FDE8E1] px-3.5 py-1.5 text-xs font-semibold text-[#EF6B5B] shadow-xs transition-colors hover:bg-[#FDE8E1]"
+              >
+                <span>Quét lịch nhắc ngay (Cron)</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setTestModalError(null);
-              setIsTestModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
-          >
-            <span>Gửi thử nghiệm (Test Dispatch)</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTestModalError(null);
+                  setIsTestModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
+              >
+                <span>Gửi thử nghiệm (Test Dispatch)</span>
+              </button>
+            </>
+          )}
 
           <button
             type="button"
@@ -1524,6 +1674,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                 value={searchTerm}
                 onChange={(e) => {
                   setSearchTerm(e.target.value);
+                  setCurrentPage(1);
                 }}
                 placeholder="Tìm email, sự kiện"
                 className="h-9 w-full rounded-full border border-[#ECE6DA] bg-white pr-4 pl-9 text-xs text-[#23272D] placeholder-[#7D828A] shadow-xs transition-colors hover:border-[#EF6B5B]/40 focus:border-[#EF6B5B] focus:outline-hidden"
@@ -1548,6 +1699,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setSendStatus(s.id);
+                      setCurrentPage(1);
                     }}
                     className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
                       sendStatus === s.id
@@ -1562,12 +1714,13 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
               {/* Channel selector pills */}
               <div className="flex items-center gap-1">
-                {(['ALL', 'EMAIL', 'WEB_PUSH'] as const).map((ch) => (
+                {(['ALL', 'IN_APP', 'EMAIL', 'WEB_PUSH'] as const).map((ch) => (
                   <button
                     key={ch}
                     type="button"
                     onClick={() => {
                       setChannel(ch);
+                      setCurrentPage(1);
                     }}
                     className={`rounded-full px-2.5 py-1 text-[11px] transition-colors ${
                       channel === ch
@@ -1600,19 +1753,69 @@ export const AdminNotificationLogsClient: React.FC = () => {
             <NotificationTable
               isLoading={isLoading}
               fetchError={fetchError}
-              logs={safeLogs}
+              logs={visibleLogs}
               resendingId={resendingId}
-              deletingId={deletingId}
               onResend={(item) => {
                 void handleResend(item);
               }}
               onSelectLog={(item) => {
                 setSelectedLog(item);
               }}
-              onDelete={(item) => {
-                void handleDeleteLog(item);
-              }}
             />
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-xl border border-[#ECE6DA] bg-white px-4 py-3 text-xs text-[#7D828A] sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              Hiển thị {firstItemIndex}–{lastItemIndex} trong {totalCount.toLocaleString('vi-VN')}{' '}
+              mục
+            </span>
+            <nav aria-label="Phân trang nhật ký thông báo" className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Trang trước"
+                disabled={currentPage === 1}
+                onClick={() => {
+                  setCurrentPage((page) => page - 1);
+                }}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ECE6DA] disabled:opacity-40"
+              >
+                ‹
+              </button>
+              {paginationItems.map((page, index) =>
+                page === 'ellipsis' ? (
+                  <span key={`ellipsis-${index}`} className="px-1">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={page}
+                    type="button"
+                    aria-current={page === currentPage ? 'page' : undefined}
+                    onClick={() => {
+                      setCurrentPage(page);
+                    }}
+                    className={`inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-semibold ${
+                      page === currentPage
+                        ? 'bg-[#EF6B5B] text-white'
+                        : 'border border-[#ECE6DA] bg-white text-[#4B5058] hover:bg-[#FCF9F2]'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
+              <button
+                type="button"
+                aria-label="Trang sau"
+                disabled={currentPage >= pageCount}
+                onClick={() => {
+                  setCurrentPage((page) => page + 1);
+                }}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ECE6DA] disabled:opacity-40"
+              >
+                ›
+              </button>
+            </nav>
           </div>
         </>
       )}
@@ -1628,10 +1831,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
           onResend={(item) => {
             void handleResend(item);
           }}
-          onDelete={(item) => {
-            void handleDeleteLog(item);
-          }}
-          isDeleting={deletingId === selectedLog.id}
         />
       )}
 
@@ -1659,6 +1858,15 @@ export const AdminNotificationLogsClient: React.FC = () => {
         onSubmit={(e) => {
           void handleSendTest(e);
         }}
+      />
+      <CreateBroadcastModal
+        key={isCreateBroadcastOpen ? 'open' : 'closed'}
+        isOpen={isCreateBroadcastOpen}
+        isCreating={isCreatingBroadcast}
+        onClose={() => {
+          setIsCreateBroadcastOpen(false);
+        }}
+        onSubmit={handleCreateBroadcast}
       />
     </div>
   );

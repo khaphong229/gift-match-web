@@ -221,6 +221,7 @@ export const DatePicker = (props: DatePickerProps) => {
                 ariaLabel="Chọn tháng"
                 value={String(viewMonth)}
                 options={MONTH_OPTIONS}
+                maxVisibleOptions={5}
                 onChange={(value) => {
                   setViewMonth(Number(value));
                 }}
@@ -230,6 +231,7 @@ export const DatePicker = (props: DatePickerProps) => {
                 ariaLabel="Chọn năm"
                 value={String(viewYear)}
                 options={yearOptions}
+                maxVisibleOptions={5}
                 onChange={(value) => {
                   setViewYear(Number(value));
                 }}

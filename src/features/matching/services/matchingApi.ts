@@ -485,10 +485,17 @@ export const matchingApi = {
         };
       }
     } catch (error) {
+      if (recipientId) {
+        throw new Error('Không thể tải gợi ý quà cho hồ sơ người nhận này.', { cause: error });
+      }
       console.warn(
         '[matchingApi] Gọi POST /matching/sessions thất bại, kích hoạt cơ chế fallback dữ liệu chuẩn MVP:',
         error,
       );
+    }
+
+    if (recipientId) {
+      throw new Error('Chưa tìm thấy sản phẩm phù hợp với hồ sơ người nhận này.');
     }
 
     // Mock Fallback thông minh: điều chỉnh điểm và số lượng dựa theo tiêu chí

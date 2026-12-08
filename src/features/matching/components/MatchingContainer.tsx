@@ -10,14 +10,32 @@
 
 'use client';
 
-import { useAppSelector } from '@/stores/hooks';
+import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
+import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { setActiveStep } from '../slices/matchingSlice';
 import { MatchingNoResults } from './MatchingNoResults';
 import { MatchingResults } from './MatchingResults';
 import { MatchingWaiting } from './MatchingWaiting';
 import { MatchingWizard } from './MatchingWizard';
 
 export const MatchingContainer = () => {
+  const dispatch = useAppDispatch();
   const activeStep = useAppSelector((state) => state.matching.activeStep);
+  const searchParams = useSearchParams();
+  const recipientId = searchParams.get('recipientId');
+  const occasion = searchParams.get('occasion');
+  const hasRecommendationContext = Boolean(recipientId) || Boolean(occasion);
+
+  useEffect(() => {
+    if (hasRecommendationContext) {
+      dispatch(setActiveStep('wizard'));
+    }
+  }, [dispatch, hasRecommendationContext]);
+
+  if (hasRecommendationContext) {
+    return <MatchingWizard />;
+  }
 
   switch (activeStep) {
     case 'wizard': {

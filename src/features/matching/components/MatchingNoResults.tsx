@@ -19,10 +19,8 @@ import {
   resetFilter,
   setActiveStep,
   setFilter,
-  setSelectedProduct,
   toggleWishlistProduct,
 } from '../slices/matchingSlice';
-import { MatchingProductDetailModal } from './MatchingProductDetailModal';
 
 const RELATIONSHIP_LABEL_MAP: Record<string, string> = {
   mother: 'Mẹ',
@@ -52,10 +50,13 @@ export const MatchingNoResults = () => {
   const criteria = useAppSelector((state) => state.matching.criteria);
   const filter = useAppSelector((state) => state.matching.filter);
   const products = useAppSelector((state) => state.matching.products);
-  const selectedProduct = useAppSelector((state) => state.matching.selectedProduct);
   const sessionId = useAppSelector((state) => state.matching.sessionId);
 
-  const fallbackProducts = (products.length > 0 ? products : defaultMockProducts).slice(0, 4);
+  let availableProducts = products;
+  if (availableProducts.length === 0 && !criteria.recipientId) {
+    availableProducts = defaultMockProducts;
+  }
+  const fallbackProducts = availableProducts.slice(0, 4);
 
   const activeFilterPills = [
     criteria.recipientName || (RELATIONSHIP_LABEL_MAP[criteria.relationship] ?? null),
@@ -164,49 +165,42 @@ export const MatchingNoResults = () => {
       </Card>
 
       {/* Section: Fallback theo độ phổ biến, dịp tặng & thông điệp ý nghĩa */}
-      <section className="mt-2 flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-xl font-bold text-gm-ink">Gợi ý phổ biến &amp; gần đúng nhất</h3>
-          <p className="text-xs text-gm-ink-muted">
-            GiGi gợi ý thêm các món quà được yêu thích nhất theo {criteria.occasion || 'dịp tặng'}{' '}
-            và thông điệp {criteria.meanings[0] ? `“${criteria.meanings[0]}”` : 'ý nghĩa'} dù hồ sơ
-            còn ít dữ liệu.
-          </p>
-        </div>
+      {fallbackProducts.length > 0 && (
+        <section className="mt-2 flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h3 className="text-xl font-bold text-gm-ink">Gợi ý phổ biến &amp; gần đúng nhất</h3>
+            <p className="text-xs text-gm-ink-muted">
+              GiGi gợi ý thêm các món quà được yêu thích nhất theo {criteria.occasion || 'dịp tặng'}{' '}
+              và thông điệp {criteria.meanings[0] ? `“${criteria.meanings[0]}”` : 'ý nghĩa'} dù hồ
+              sơ còn ít dữ liệu.
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {fallbackProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              id={product.id}
-              title={product.title}
-              price={product.price}
-              originalPrice={product.originalPrice}
-              discountPercent={product.discountPercent}
-              matchScore={product.matchScore}
-              meaningQuote={product.meaningQuote}
-              merchantName={product.merchantName}
-              deliveryBadge={product.deliveryBadge}
-              badgeLabel={product.badgeLabel}
-              bgIndex={product.bgIndex}
-              imageUrl={product.imageUrl}
-              isWishlisted={product.isWishlisted}
-              onSelect={() => {
-                dispatch(setSelectedProduct(product));
-              }}
-              onToggleWishlist={() => {
-                handleToggleWishlist(product.id, product.isWishlisted);
-              }}
-            />
-          ))}
-        </div>
-      </section>
-
-      <MatchingProductDetailModal
-        product={selectedProduct}
-        onClose={() => dispatch(setSelectedProduct(null))}
-        onToggleWishlist={handleToggleWishlist}
-      />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {fallbackProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                id={product.id}
+                title={product.title}
+                price={product.price}
+                originalPrice={product.originalPrice}
+                discountPercent={product.discountPercent}
+                matchScore={product.matchScore}
+                meaningQuote={product.meaningQuote}
+                merchantName={product.merchantName}
+                deliveryBadge={product.deliveryBadge}
+                badgeLabel={product.badgeLabel}
+                bgIndex={product.bgIndex}
+                imageUrl={product.imageUrl}
+                isWishlisted={product.isWishlisted}
+                onToggleWishlist={() => {
+                  handleToggleWishlist(product.id, product.isWishlisted);
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

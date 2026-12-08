@@ -13,7 +13,7 @@
 
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRightIcon,
   FilterIcon,
@@ -34,12 +34,12 @@ import type {
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { matchingApi } from '../services/matchingApi';
 import {
+  defaultCriteria,
   fetchRecommendations,
   resetCriteria,
   setActiveStep,
   setBudgetRange,
   setCriteria,
-  setSelectedProduct,
   toggleInterest,
   toggleMeaning,
   toggleWishlistProduct,
@@ -50,7 +50,6 @@ import type {
   MatchingCriteria,
   MatchingRelationship,
 } from '../types';
-import { MatchingProductDetailModal } from './MatchingProductDetailModal';
 
 // 10 Mối quan hệ phổ biến
 const relationshipOptions: { value: MatchingRelationship; label: string; icon: string }[] = [
@@ -773,6 +772,28 @@ const mapRecipientToMatchingRelationship = (recipient: Recipient): MatchingRelat
   return MATCHING_RELATIONSHIP_BY_CATEGORY[recipient.relationship];
 };
 
+const buildRecipientMatchingCriteria = (
+  recipient: Recipient,
+  baseCriteria: MatchingCriteria,
+  useBroadBudget = false,
+): MatchingCriteria => ({
+  ...baseCriteria,
+  recipientId: Number(recipient.id) || undefined,
+  recipientName: recipient.name,
+  relationship: mapRecipientToMatchingRelationship(recipient),
+  gender:
+    recipient.gender === 'male' || recipient.gender === 'female' ? recipient.gender : 'unknown',
+  estimatedAge: recipient.ageGroup ? AGE_GROUP_ESTIMATE_MAP[recipient.ageGroup] : undefined,
+  interests: recipient.interestSlugs?.length ? recipient.interestSlugs : baseCriteria.interests,
+  avoidNotes: recipient.avoidSlugs?.length
+    ? recipient.avoidSlugs.join(', ')
+    : baseCriteria.avoidNotes,
+  budgetMin: recipient.budgetMin ?? baseCriteria.budgetMin,
+  budgetMax: recipient.budgetMax ?? (useBroadBudget ? 5_000_000 : baseCriteria.budgetMax),
+  understandingLevel:
+    (recipient.interestSlugs?.length ?? 0) >= 2 ? 'deep' : baseCriteria.understandingLevel,
+});
+
 const filterPillClass = (selected: boolean): string =>
   `inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-full border px-[14px] text-xs transition-colors whitespace-nowrap ${
     selected
@@ -807,7 +828,6 @@ export const MatchingWizard = () => {
   const understandingPercent = useAppSelector((state) => state.matching.understandingPercent);
   const products = useAppSelector((state) => state.matching.products);
   const sessionId = useAppSelector((state) => state.matching.sessionId);
-  const selectedProduct = useAppSelector((state) => state.matching.selectedProduct);
   const savedRecipients = useAppSelector((state) => state.recipient.items);
 
   const [inputAnswer, setInputAnswer] = useState('');
@@ -822,12 +842,19 @@ export const MatchingWizard = () => {
   const [newRecipientAgeGroup, setNewRecipientAgeGroup] = useState<RecipientAgeGroup>('26_40');
   const [newRecipientNameError, setNewRecipientNameError] = useState<string | undefined>();
   const [isCreatingRecipient, setIsCreatingRecipient] = useState(false);
+  const [recipientsLoaded, setRecipientsLoaded] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q');
+  const recipientIdQuery = searchParams.get('recipientId');
+  const occasionQuery = searchParams.get('occasion');
+  const occasionDateQuery = searchParams.get('occasionDate');
+  const eventTitleQuery = searchParams.get('eventTitle');
   const hasTriggeredQueryRef = useRef(false);
+  const handledRecipientContextRef = useRef<string | null>(null);
+  const handledOccasionContextRef = useRef<string | null>(null);
 
   // Khởi tạo tin nhắn chào đầu tiên của GiGi
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -840,11 +867,28 @@ export const MatchingWizard = () => {
   ]);
 
   useEffect(() => {
-    if (!initialQuery) {
+    let active = true;
+    if (!initialQuery && !recipientIdQuery) {
       dispatch(resetCriteria());
     }
-    ignorePromise(dispatch(fetchRecipients()));
-  }, [dispatch, initialQuery]);
+    const loadRecipients = async () => {
+      const action = await dispatch(fetchRecipients());
+      if (!active) {
+        return;
+      }
+      setRecipientsLoaded(true);
+      if (action.meta.requestStatus === 'rejected') {
+        const errorMessage =
+          action.payload && 'message' in action.payload ? action.payload.message : undefined;
+        toast.error(errorMessage ?? 'Không thể tải hồ sơ người nhận');
+      }
+    };
+    void loadRecipients();
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch, initialQuery, recipientIdQuery]);
 
   // Tự động cuộn nội bộ khung chat xuống dưới cùng mà KHÔNG làm giật trang web (không cuộn window)
   useEffect(() => {
@@ -862,51 +906,206 @@ export const MatchingWizard = () => {
    * @param criteriaToUse - Tiêu chí lọc quà để gửi lên server.
    * @param customAdvice - Lời khuyên tuỳ chỉnh từ GiGi (nếu có).
    */
-  const triggerMatchingRecommendations = async (
-    criteriaToUse: MatchingCriteria,
-    customAdvice?: string,
-  ) => {
-    setIsTyping(true);
-    try {
-      const resultAction = await dispatch(fetchRecommendations(criteriaToUse));
-      setIsTyping(false);
+  const triggerMatchingRecommendations = useCallback(
+    async (criteriaToUse: MatchingCriteria, customAdvice?: string) => {
+      setIsTyping(true);
+      try {
+        const resultAction = await dispatch(fetchRecommendations(criteriaToUse));
+        setIsTyping(false);
 
-      if (resultAction.type === fetchRecommendations.fulfilled.type) {
-        const advice =
-          customAdvice ??
-          getAdviceForRelationship(criteriaToUse.relationship, criteriaToUse.recipientName);
-        const recipientLabel = criteriaToUse.recipientName || 'người nhận';
+        if (resultAction.type === fetchRecommendations.fulfilled.type) {
+          const advice =
+            customAdvice ??
+            getAdviceForRelationship(criteriaToUse.relationship, criteriaToUse.recipientName);
+          const recipientLabel = criteriaToUse.recipientName || 'người nhận';
 
-        const botMsg: ChatMessage = {
-          id: nextMessageId('msg'),
-          sender: 'gigi',
-          text: `Tuyệt vời! Dựa trên tiêu chí cho ${recipientLabel} vào dịp ${criteriaToUse.occasion} (ngân sách ${criteriaToUse.budgetMin.toLocaleString('vi-VN')}đ – ${criteriaToUse.budgetMax.toLocaleString('vi-VN')}đ), GiGi đã chọn lọc được 3 phương án quà tặng tối ưu theo tâm lý học. Đang mở bảng kết quả chi tiết cho bạn... 🎁✨`,
-          step: 'results',
-          advice,
-        };
-
-        setMessages((prev) => [...prev, botMsg]);
-        setCurrentStep('results');
-
-        // Phương án A: Tự động chuyển mượt sang màn hình MatchingResults sau 750ms
-        setTimeout(() => {
-          dispatch(setActiveStep('results'));
-        }, 750);
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
+          const botMsg: ChatMessage = {
             id: nextMessageId('msg'),
             sender: 'gigi',
-            text: 'Rất tiếc, đã có lỗi khi tìm quà. Bạn vui lòng thử lại nhé!',
+            text: `Tuyệt vời! Dựa trên tiêu chí cho ${recipientLabel} vào dịp ${criteriaToUse.occasion} (ngân sách ${criteriaToUse.budgetMin.toLocaleString('vi-VN')}đ – ${criteriaToUse.budgetMax.toLocaleString('vi-VN')}đ), GiGi đã chọn lọc được 3 phương án quà tặng tối ưu theo tâm lý học. Đang mở bảng kết quả chi tiết cho bạn... 🎁✨`,
             step: 'results',
+            advice,
+          };
+
+          setMessages((prev) => [...prev, botMsg]);
+          setCurrentStep('results');
+
+          // Phương án A: Tự động chuyển mượt sang màn hình MatchingResults sau 750ms
+          setTimeout(() => {
+            dispatch(setActiveStep('results'));
+          }, 750);
+        } else {
+          const errorMessage =
+            'payload' in resultAction && typeof resultAction.payload === 'string'
+              ? resultAction.payload
+              : 'Không thể tải gợi ý quà phù hợp';
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: nextMessageId('msg'),
+              sender: 'gigi',
+              text: `Rất tiếc, ${errorMessage}. Bạn vui lòng thử lại nhé!`,
+              step: 'results',
+            },
+          ]);
+          toast.error(errorMessage);
+        }
+      } catch {
+        setIsTyping(false);
+        toast.error('Không thể tải gợi ý quà phù hợp. Vui lòng thử lại.');
+      }
+    },
+    [dispatch],
+  );
+
+  useEffect(() => {
+    let active = true;
+    const applyRecipientContext = async () => {
+      await Promise.resolve();
+      if (!active || !recipientIdQuery || !recipientsLoaded) {
+        return;
+      }
+
+      const contextKey = [
+        recipientIdQuery,
+        occasionQuery ?? '',
+        occasionDateQuery ?? '',
+        eventTitleQuery ?? '',
+      ].join('|');
+      if (handledRecipientContextRef.current === contextKey) {
+        return;
+      }
+
+      const recipientId = Number(recipientIdQuery);
+      const recipient = savedRecipients.find((item) => item.id === recipientIdQuery);
+      if (!Number.isSafeInteger(recipientId) || recipientId <= 0 || !recipient) {
+        handledRecipientContextRef.current = contextKey;
+        toast.error('Không tìm thấy hồ sơ người nhận để tạo gợi ý quà.');
+        return;
+      }
+
+      const matchingCriteria = buildRecipientMatchingCriteria(
+        recipient,
+        {
+          ...defaultCriteria,
+          occasion: occasionQuery ?? '',
+          occasionDate: occasionDateQuery ?? '',
+        },
+        true,
+      );
+      handledRecipientContextRef.current = contextKey;
+      dispatch(setCriteria(matchingCriteria));
+      const userMessage: ChatMessage = {
+        id: nextMessageId('usr'),
+        sender: 'user',
+        text: `Gợi ý quà cho ${recipient.name}${occasionQuery ? ` dịp ${occasionQuery}` : ''}`,
+      };
+
+      if (!occasionQuery) {
+        setMessages([
+          {
+            id: 'msg-init',
+            sender: 'gigi',
+            text: 'Chào bạn! 👋 Hôm nay GiGi có thể giúp bạn tìm món quà ý nghĩa cho ai nè?',
+            step: 'recipient',
+          },
+          userMessage,
+          {
+            id: nextMessageId('bot'),
+            sender: 'gigi',
+            text: `GiGi đã lấy thông tin từ hồ sơ ${recipient.name}. Bạn muốn tặng quà vào dịp nào?`,
+            step: 'occasion',
           },
         ]);
+        setCurrentStep('occasion');
+        return;
       }
-    } catch {
-      setIsTyping(false);
-    }
-  };
+
+      const eventLabel = eventTitleQuery ? ` (${eventTitleQuery})` : '';
+      setMessages([
+        {
+          id: 'msg-init',
+          sender: 'gigi',
+          text: 'Chào bạn! 👋 Hôm nay GiGi có thể giúp bạn tìm món quà ý nghĩa cho ai nè?',
+          step: 'recipient',
+        },
+        userMessage,
+        {
+          id: nextMessageId('bot'),
+          sender: 'gigi',
+          text: `GiGi đang tìm quà phù hợp với hồ sơ ${recipient.name} cho dịp ${occasionQuery}${eventLabel}...`,
+          step: 'results',
+        },
+      ]);
+      setCurrentStep('results');
+      ignorePromise(triggerMatchingRecommendations(matchingCriteria));
+    };
+    void applyRecipientContext();
+
+    return () => {
+      active = false;
+    };
+  }, [
+    dispatch,
+    eventTitleQuery,
+    occasionDateQuery,
+    occasionQuery,
+    recipientIdQuery,
+    recipientsLoaded,
+    savedRecipients,
+    triggerMatchingRecommendations,
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    const applyOccasionContext = async () => {
+      await Promise.resolve();
+      if (!active || !occasionQuery || recipientIdQuery || !recipientsLoaded) {
+        return;
+      }
+
+      const contextKey = `${occasionQuery}|${occasionDateQuery ?? ''}|${eventTitleQuery ?? ''}`;
+      if (handledOccasionContextRef.current === contextKey) {
+        return;
+      }
+
+      handledOccasionContextRef.current = contextKey;
+      dispatch(
+        setCriteria({
+          ...defaultCriteria,
+          occasion: occasionQuery,
+          occasionDate: occasionDateQuery ?? '',
+        }),
+      );
+      setMessages([
+        {
+          id: 'msg-init',
+          sender: 'gigi',
+          text: 'Chào bạn! 👋 Hôm nay GiGi có thể giúp bạn tìm món quà ý nghĩa cho ai nè?',
+          step: 'recipient',
+        },
+        {
+          id: nextMessageId('bot'),
+          sender: 'gigi',
+          text: `Bạn muốn chọn hồ sơ người nhận nào để GiGi tìm quà dịp ${occasionQuery}${eventTitleQuery ? ` (${eventTitleQuery})` : ''}?`,
+          step: 'recipient',
+        },
+      ]);
+      setCurrentStep('recipient');
+    };
+    void applyOccasionContext();
+
+    return () => {
+      active = false;
+    };
+  }, [
+    dispatch,
+    eventTitleQuery,
+    occasionDateQuery,
+    occasionQuery,
+    recipientIdQuery,
+    recipientsLoaded,
+  ]);
 
   /**
    * Xử lý khi chọn người nhận từ nút bấm.
@@ -978,32 +1177,11 @@ export const MatchingWizard = () => {
    * @param recipient - Hồ sơ người nhận đã lưu trong tài khoản.
    */
   const handleSelectSavedRecipient = (recipient: Recipient) => {
-    const mappedRelationship = mapRecipientToMatchingRelationship(recipient);
-    let mappedGender: MatchingCriteria['gender'] = 'unknown';
-    if (recipient.gender === 'male' || recipient.gender === 'female') {
-      mappedGender = recipient.gender;
-    }
-
-    const estimatedAge = recipient.ageGroup
-      ? AGE_GROUP_ESTIMATE_MAP[recipient.ageGroup]
-      : undefined;
-
-    const newCriteria: MatchingCriteria = {
-      ...criteria,
-      recipientId: Number(recipient.id) || undefined,
-      recipientName: recipient.name,
-      relationship: mappedRelationship,
-      gender: mappedGender,
-      estimatedAge,
-      interests: recipient.interestSlugs?.length ? recipient.interestSlugs : criteria.interests,
-      avoidNotes: recipient.avoidSlugs?.length
-        ? recipient.avoidSlugs.join(', ')
-        : criteria.avoidNotes,
-      budgetMin: recipient.budgetMin ?? criteria.budgetMin,
-      budgetMax: recipient.budgetMax ?? criteria.budgetMax,
-      understandingLevel:
-        (recipient.interestSlugs?.length ?? 0) >= 2 ? 'deep' : criteria.understandingLevel,
-    };
+    const newCriteria = buildRecipientMatchingCriteria(
+      recipient,
+      criteria,
+      Boolean(criteria.occasion),
+    );
     dispatch(setCriteria(newCriteria));
 
     const userMsg: ChatMessage = {
@@ -1011,6 +1189,23 @@ export const MatchingWizard = () => {
       sender: 'user',
       text: `Chọn hồ sơ ${recipient.name}`,
     };
+
+    if (criteria.occasion) {
+      setMessages((prev) => [
+        ...prev,
+        userMsg,
+        {
+          id: nextMessageId('bot'),
+          sender: 'gigi',
+          text: `GiGi đang tìm quà phù hợp với hồ sơ ${recipient.name} cho dịp ${criteria.occasion}...`,
+          step: 'results',
+        },
+      ]);
+      setCurrentStep('results');
+      ignorePromise(triggerMatchingRecommendations(newCriteria));
+      return;
+    }
+
     setMessages((prev) => [...prev, userMsg]);
     setIsTyping(true);
 
@@ -1457,7 +1652,6 @@ export const MatchingWizard = () => {
                             bgIndex={prod.bgIndex}
                             imageUrl={prod.imageUrl}
                             isWishlisted={prod.isWishlisted}
-                            onSelect={() => dispatch(setSelectedProduct(prod))}
                             onToggleWishlist={() => {
                               handleToggleWishlist(prod.id, prod.isWishlisted);
                             }}
@@ -1952,13 +2146,6 @@ export const MatchingWizard = () => {
           </div>
         </form>
       </Modal>
-
-      {/* Modal Chi tiết sản phẩm khi click vào card */}
-      <MatchingProductDetailModal
-        product={selectedProduct}
-        onClose={() => dispatch(setSelectedProduct(null))}
-        onToggleWishlist={handleToggleWishlist}
-      />
     </div>
   );
 };

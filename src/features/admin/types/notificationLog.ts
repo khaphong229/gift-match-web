@@ -1,6 +1,6 @@
 export type NotificationChannel = 'ALL' | 'WEB_PUSH' | 'EMAIL' | 'IN_APP';
 
-export type BroadcastCampaign = 'DAILY_CHECKIN' | 'NATIONAL_HOLIDAY';
+export type BroadcastCampaign = 'DAILY_CHECKIN' | 'NATIONAL_HOLIDAY' | 'ADMIN_CUSTOM';
 
 export type NotificationSendStatus = 'ALL' | 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED';
 
@@ -140,10 +140,10 @@ export type BroadcastRunsResponse = {
 };
 
 export type BroadcastRecipientChannelCell = {
-  logId: number;
-  status: 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED' | 'PENDING';
+  logId: number | null;
+  status: 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED' | 'PENDING' | 'NOT_SENT' | 'DISABLED';
   lastError: string | null;
-  sentAt: string;
+  sentAt: string | null;
 };
 
 export type BroadcastRecipientItem = {
@@ -151,9 +151,21 @@ export type BroadcastRecipientItem = {
   userId: number;
   targetEmail: string | null;
   daysBefore: number;
-  sentAt: string;
+  remindTime: string | null;
+  scheduledAt: string;
+  sentAt: string | null;
   channels: Partial<Record<BroadcastDeliveryChannel, BroadcastRecipientChannelCell>>;
+  reminderState?: BroadcastReminderState;
 };
+
+/** Trạng thái nhắc tổng hợp của 1 người nhận (gộp 3 kênh) */
+export type BroadcastReminderState =
+  | 'REMINDED'
+  | 'PENDING'
+  | 'NOT_SENT'
+  | 'FAILED'
+  | 'SKIPPED_CHECKED_IN'
+  | 'DISABLED';
 
 export type BroadcastRecipientsResponse = {
   runId: string;
@@ -163,7 +175,31 @@ export type BroadcastRecipientsResponse = {
   items: BroadcastRecipientItem[];
 };
 
-export type BroadcastRecipientStatusFilter = 'ALL' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED';
+export type BroadcastRecipientStatusFilter =
+  | 'ALL'
+  | 'SENT'
+  | 'SENT_WITH_FALLBACK'
+  | 'FAILED'
+  | 'NOT_SENT';
+
+export type CreateAdminBroadcastPayload = {
+  title: string;
+  body: string;
+  /** YYYY-MM-DD (giờ VN) */
+  date: string;
+  /** HH:mm (giờ VN) */
+  remindTime: string;
+};
+
+export type CreateAdminBroadcastResponse = {
+  success: boolean;
+  message: string;
+  runId: string;
+  scheduledAt?: string;
+  targetUsers: number;
+  totalDeliveries: number;
+  failedDeliveries: number;
+};
 
 export type QueryBroadcastRecipientsParams = {
   page: number;

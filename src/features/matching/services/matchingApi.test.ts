@@ -84,11 +84,22 @@ describe('matchingApi service', () => {
   it('should fallback gracefully to mock products when POST /matching/sessions fails', async () => {
     vi.spyOn(axiosClient, 'post').mockRejectedValueOnce(new Error('Network error'));
 
-    const result = await matchingApi.getRecommendations(sampleCriteria);
+    const result = await matchingApi.getRecommendations({
+      ...sampleCriteria,
+      recipientId: undefined,
+    });
 
     expect(result.success).toBeTruthy();
     expect(result.data.products.length).toBeGreaterThan(0);
     expect(result.data.criteria.recipientName).toBe('Mẹ');
+  });
+
+  it('should not return unrelated mock products when a recipient-specific request fails', async () => {
+    vi.spyOn(axiosClient, 'post').mockRejectedValueOnce(new Error('Network error'));
+
+    await expect(matchingApi.getRecommendations(sampleCriteria)).rejects.toThrow(
+      'Không thể tải gợi ý quà cho hồ sơ người nhận này.',
+    );
   });
 
   it('should call wishlist and saved-product APIs when toggleWishlist is true', async () => {

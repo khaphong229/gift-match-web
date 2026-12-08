@@ -49,13 +49,28 @@ const TagRow = (props: { title: string; labels: string[]; icon?: React.ReactNode
   );
 };
 
-const getGiftSuggestionHref = (recipient: Recipient) => {
-  const relationshipLabel = getRelationshipLabel(recipient);
-  const query =
-    relationshipLabel && relationshipLabel !== recipient.name
-      ? `Gợi ý quà cho ${recipient.name} (${relationshipLabel})`
-      : `Gợi ý quà cho ${recipient.name}`;
-  return `/goi-y-qua?q=${encodeURIComponent(query)}`;
+const getGiftSuggestionHref = (recipient: Recipient, occasion: RecipientOccasion | null) => {
+  const params = new URLSearchParams({ recipientId: recipient.id });
+
+  if (occasion) {
+    const occasionLabel = occasion.label.toLocaleLowerCase('vi-VN');
+    let matchingOccasion = occasion.label;
+    if (occasionLabel.includes('sinh nhật')) {
+      matchingOccasion = 'Sinh nhật';
+    } else if (occasionLabel.includes('20/10')) {
+      matchingOccasion = '20/10';
+    } else if (occasionLabel.includes('8/3')) {
+      matchingOccasion = '8/3';
+    } else if (occasionLabel.includes('20/11')) {
+      matchingOccasion = '20/11';
+    } else if (occasionLabel.includes('kỷ niệm')) {
+      matchingOccasion = 'Kỷ niệm';
+    }
+    params.set('occasion', matchingOccasion);
+    params.set('occasionDate', occasion.date);
+  }
+
+  return `/goi-y-qua?${params.toString()}`;
 };
 
 /**
@@ -133,7 +148,7 @@ export const RecipientCard = (props: {
       )}
 
       <Link
-        href={getGiftSuggestionHref(props.recipient)}
+        href={getGiftSuggestionHref(props.recipient, props.occasion)}
         className="mt-auto inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gm-primary-soft text-sm font-semibold text-gm-primary-ink transition-colors hover:bg-gm-primary hover:text-white"
       >
         Gợi ý quà

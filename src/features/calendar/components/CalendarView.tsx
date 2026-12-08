@@ -16,6 +16,23 @@ import { getRecipientBirthdayEvents } from '../utils/recipientBirthdayEvents';
 import { getSpecialDates } from '../utils/specialDates';
 import { getCalendarMonthEvents } from '../utils/upcomingEvents';
 
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
+
+const selectClassName =
+  'h-9 cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3 text-[14px] font-semibold text-[#23272D] shadow-2xs transition-colors outline-none hover:border-[#7D828A] hover:bg-[#FCF9F2] focus-visible:border-[#7D828A]';
+
+/**
+ * Builds the year range shown in the year picker.
+ * @param currentYear - Year of today.
+ * @param selectedYear - Year being viewed, always included.
+ * @returns Ascending list of years.
+ */
+const getYearOptions = (currentYear: number, selectedYear: number) => {
+  const start = Math.min(currentYear - 100, selectedYear);
+  const end = Math.max(currentYear + 10, selectedYear);
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+};
+
 export const CalendarView = () => {
   const dispatch = useAppDispatch();
   const events = useAppSelector((state) => state.calendar.events);
@@ -130,7 +147,7 @@ export const CalendarView = () => {
   return (
     <div className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-4 shadow-[0_2px_12px_rgba(28,31,38,0.05)] sm:p-5 lg:h-full lg:min-h-0 lg:overflow-y-auto">
       {/* Month Navigation Row */}
-      <div className="flex items-center justify-between pb-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-0.5">
         <div className="flex flex-wrap items-baseline gap-2.5">
           <h2 className="text-[22px] leading-7 font-bold tracking-[-0.02em] text-[#23272D] sm:text-[24px]">
             Tháng {selectedMonth}, {selectedYear}
@@ -138,6 +155,32 @@ export const CalendarView = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          <select
+            aria-label="Chọn tháng"
+            value={selectedMonth}
+            onChange={(e) => dispatch(setSelectedMonth(Number(e.target.value)))}
+            className={selectClassName}
+          >
+            {MONTH_OPTIONS.map((month) => (
+              <option key={month} value={month}>
+                Tháng {month}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Chọn năm"
+            value={selectedYear}
+            onChange={(e) => dispatch(setSelectedYear(Number(e.target.value)))}
+            className={selectClassName}
+          >
+            {getYearOptions(today.getFullYear(), selectedYear).map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+
           <button
             type="button"
             aria-label="Tháng trước"

@@ -23,6 +23,7 @@ export type SelectProps<T extends string> = {
   size?: 'sm' | 'md';
   surface?: 'light' | 'navy';
   placement?: 'bottom' | 'top';
+  maxVisibleOptions?: number;
   className?: string;
 };
 
@@ -89,6 +90,15 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
   const size = props.size ?? 'md';
   const isNavy = props.surface === 'navy';
   const isDisabled = Boolean(props.disabled);
+  const maxVisibleOptions =
+    typeof props.maxVisibleOptions === 'number' && props.maxVisibleOptions > 0
+      ? props.maxVisibleOptions
+      : undefined;
+  const optionsListStyle = maxVisibleOptions
+    ? {
+        maxHeight: `calc(${maxVisibleOptions} * 2.25rem + (${maxVisibleOptions} - 1) * 0.125rem + 0.5rem)`,
+      }
+    : undefined;
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -179,13 +189,14 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
       {isOpen && !isDisabled && (
         <div
           id={panelId}
-          className={`absolute right-0 z-40 flex max-h-64 min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-xl border p-1 shadow-gm-modal motion-reduce:animate-none ${
+          style={optionsListStyle}
+          className={`absolute right-0 z-40 flex min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-xl border p-1 shadow-gm-modal motion-reduce:animate-none ${
             isNavy ? 'border-white/15 bg-gm-ink text-white' : 'border-gm-outline bg-gm-surface'
           } ${
             props.placement === 'top'
               ? 'bottom-full mb-1.5 origin-bottom'
               : 'top-full mt-1.5 origin-top'
-          }`}
+          } ${maxVisibleOptions ? 'touch-pan-y snap-y snap-mandatory overscroll-contain' : 'max-h-64'}`}
         >
           {props.options.map((option, index) => {
             const isSelected = index === selectedIndex;
@@ -206,7 +217,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 onKeyDown={(event) => {
                   handleOptionKeyDown(event, index);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors outline-none ${optionClass}`}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors outline-none ${maxVisibleOptions ? 'h-9 shrink-0 snap-center' : ''} ${optionClass}`}
               >
                 <span>{option.label}</span>
                 <CheckIcon

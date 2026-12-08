@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
@@ -16,8 +17,9 @@ import {
   openSettingsModal,
   setCategoryFilter,
 } from '../slices/notificationSlice';
-import type { NotificationCategory } from '../types';
+import type { NotificationCategory, NotificationItem } from '../types';
 import { NotificationCard } from './NotificationCard';
+import { NotificationDetailModal } from './NotificationDetailModal';
 
 const CATEGORY_TABS: { id: NotificationCategory; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
@@ -28,11 +30,14 @@ const CATEGORY_TABS: { id: NotificationCategory; label: string }[] = [
 
 export const NotificationCenterClient: FC = () => {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const { user } = useAuth();
   const currentUserId = user?.id ? Number(user.id) : 5;
   const userEmail = user?.email;
   const currentUserEmail =
     userEmail === undefined || userEmail === '' ? 'tranghz2003@gmail.com' : userEmail;
+  const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
+  const handledPushNotificationId = useRef<string | null>(null);
 
   const { items, unreadCount, categoryCounts, selectedCategory, settings } = useAppSelector(
     (state) => state.notification,
@@ -41,13 +46,14 @@ export const NotificationCenterClient: FC = () => {
   // Automatically re-bind push subscription for multi-account login if already granted
   useEffect(() => {
     if (
+      settings.channelWebPush &&
       typeof window !== 'undefined' &&
       'Notification' in window &&
       Notification.permission === 'granted'
     ) {
       void subscribeToPushNotifications(currentUserId, currentUserEmail);
     }
-  }, [currentUserId, currentUserEmail]);
+  }, [currentUserId, currentUserEmail, settings.channelWebPush]);
 
   useEffect(() => {
     void dispatch(fetchNotificationSettings());
@@ -63,6 +69,26 @@ export const NotificationCenterClient: FC = () => {
     );
   }, [dispatch, selectedCategory, currentUserId, settings]);
 
+  useEffect(() => {
+    const notificationId = new URLSearchParams(window.location.search).get('notificationId');
+    if (!notificationId || handledPushNotificationId.current === notificationId) {
+      return;
+    }
+
+    const notification = items.find((item) => String(item.id) === notificationId);
+    if (!notification) {
+      return;
+    }
+
+    handledPushNotificationId.current = notificationId;
+    if (!notification.isRead) {
+      void dispatch(markAsReadThunk({ id: notification.id, userId: currentUserId }));
+    }
+    // oxlint-disable-next-line react/react-compiler
+    setSelectedNotification(notification);
+    router.replace('/thong-bao', { scroll: false });
+  }, [currentUserId, dispatch, items, router]);
+
   const handleTabChange = useCallback(
     (category: NotificationCategory) => {
       dispatch(setCategoryFilter(category));
@@ -70,22 +96,32 @@ export const NotificationCenterClient: FC = () => {
     [dispatch],
   );
 
+  const handleMarkAllAsRead = useCallback(() => {
+    void dispatch(markAllAsReadThunk(currentUserId));
+  }, [dispatch, currentUserId]);
+
   const handleMarkAsRead = useCallback(
     (id: number) => {
       void dispatch(markAsReadThunk({ id, userId: currentUserId }));
     },
-    [dispatch, currentUserId],
+    [currentUserId, dispatch],
   );
-
-  const handleMarkAllAsRead = useCallback(() => {
-    void dispatch(markAllAsReadThunk(currentUserId));
-  }, [dispatch, currentUserId]);
 
   const handleDelete = useCallback(
     (id: number) => {
       void dispatch(deleteNotificationThunk({ id, userId: currentUserId }));
     },
     [dispatch, currentUserId],
+  );
+
+  const handleOpenDetails = useCallback(
+    (notification: NotificationItem) => {
+      if (!notification.isRead) {
+        void dispatch(markAsReadThunk({ id: notification.id, userId: currentUserId }));
+      }
+      setSelectedNotification(notification);
+    },
+    [currentUserId, dispatch],
   );
 
   const handleOpenSettings = useCallback(() => {
@@ -197,6 +233,7 @@ export const NotificationCenterClient: FC = () => {
                 key={`notif-${item.id}-${idx}`}
                 notification={item}
                 onMarkAsRead={handleMarkAsRead}
+                onOpenDetails={handleOpenDetails}
                 onDelete={handleDelete}
               />
             ))
@@ -246,6 +283,12 @@ export const NotificationCenterClient: FC = () => {
           </div>
         </aside>
       </div>
+      <NotificationDetailModal
+        notification={selectedNotification}
+        onClose={() => {
+          setSelectedNotification(null);
+        }}
+      />
     </div>
   );
 };
