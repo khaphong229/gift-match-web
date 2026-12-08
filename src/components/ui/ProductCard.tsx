@@ -23,6 +23,7 @@ const ProductThumbnail = (props: {
   badgeLabel?: string;
   matchScore?: number;
   isWishlisted?: boolean;
+  hideWishlistButton?: boolean;
   onToggleWishlist?: () => void;
   onSelect?: () => void;
   wishlistLabel: string;
@@ -86,20 +87,26 @@ const ProductThumbnail = (props: {
       {props.badgeLabel ? <Badge variant="tag">{props.badgeLabel}</Badge> : null}
     </div>
 
-    <div className="absolute top-3.5 right-3.5 z-10">
-      <button
-        type="button"
-        aria-label={props.wishlistLabel}
-        onClick={props.onToggleWishlist}
-        className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border shadow-gm-card-sm transition-all ${
-          props.isWishlisted
-            ? 'border-gm-primary bg-gm-primary text-white'
-            : 'border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
-        }`}
-      >
-        <HeartIcon size={18} className={props.isWishlisted ? 'fill-current' : ''} strokeWidth={2} />
-      </button>
-    </div>
+    {props.hideWishlistButton ? null : (
+      <div className="absolute top-3.5 right-3.5 z-10">
+        <button
+          type="button"
+          aria-label={props.wishlistLabel}
+          onClick={props.onToggleWishlist}
+          className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border shadow-gm-card-sm transition-all ${
+            props.isWishlisted
+              ? 'border-gm-primary bg-gm-primary text-white'
+              : 'border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
+          }`}
+        >
+          <HeartIcon
+            size={18}
+            className={props.isWishlisted ? 'fill-current' : ''}
+            strokeWidth={2}
+          />
+        </button>
+      </div>
+    )}
 
     {typeof props.matchScore === 'number' && (
       <div
@@ -207,6 +214,7 @@ export const ProductCard = (props: {
   recipientName?: string;
   badgeLabel?: string;
   isWishlisted?: boolean;
+  hideWishlistButton?: boolean;
   embedded?: boolean;
   onToggleWishlist?: (id: string) => void;
   onSelect?: (id: string) => void;
@@ -237,6 +245,7 @@ export const ProductCard = (props: {
         badgeLabel={props.badgeLabel}
         matchScore={props.matchScore}
         isWishlisted={props.isWishlisted}
+        hideWishlistButton={props.hideWishlistButton}
         onToggleWishlist={() => props.onToggleWishlist?.(props.id)}
         onSelect={props.onSelect ? () => props.onSelect?.(props.id) : undefined}
         wishlistLabel="Lưu vào wishlist"

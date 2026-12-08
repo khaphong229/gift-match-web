@@ -1,14 +1,13 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { GiftIcon } from '@/components/icons';
-import { EmptyState } from '@/components/ui';
+import { Badge, Button, EmptyState, InitialsAvatar, ProductCard } from '@/components/ui';
 import { normalizeApiError } from '@/libs/AxiosClient';
-import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { wishlistApi } from '../services/wishlistApi';
 import type { PublicWishlist } from '../types';
+import { copyShareLink } from '../utils/copyShareLink';
 import { formatMerchantName } from '../utils/wishlistPrice';
 
 type LoadState =
@@ -16,6 +15,83 @@ type LoadState =
   | { status: 'ready'; wishlist: PublicWishlist }
   | { status: 'not_shared' }
   | { status: 'error'; message: string };
+
+/**
+ * Chữ viết tắt từ tên hiển thị: chữ đầu của từ đầu và từ cuối.
+ *
+ * @param name - Tên hiển thị của chủ wishlist.
+ * @returns Tối đa hai chữ cái viết hoa.
+ */
+const getInitials = (name: string) => {
+  const words = name.trim().split(/\s+/u);
+  const first = words[0]?.[0] ?? '';
+  const last = words.length > 1 ? (words.at(-1)?.[0] ?? '') : '';
+  return `${first}${last}`.toUpperCase();
+};
+
+/**
+ * Thẻ đầu trang công khai: chủ wishlist, nhãn chỉ xem và nút sao chép link.
+ *
+ * @param props - Tên chủ wishlist và số món được chia sẻ.
+ * @returns Thẻ đầu trang.
+ */
+const PublicWishlistHeader = (props: { ownerName: string; itemCount: number }) => (
+  <header className="flex flex-col gap-4 rounded-gm-card border border-gm-outline bg-gm-surface p-5 shadow-gm-card-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <div className="flex items-center gap-4">
+      <InitialsAvatar
+        initials={getInitials(props.ownerName)}
+        size="lg"
+        bgColor="#FDE8E1"
+        textColor="#D95D4C"
+      />
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-extrabold tracking-tight text-gm-ink sm:text-2xl">
+            {`Danh sách ước của ${props.ownerName}`}
+          </h1>
+          <Badge variant="success" className="border border-gm-success/30">
+            Công khai · Chỉ xem
+          </Badge>
+        </div>
+        <p className="text-sm text-gm-ink-muted">
+          {`${props.itemCount} món quà yêu thích được chia sẻ · Nhấn vào từng món để xem chi tiết hoặc mua tặng.`}
+        </p>
+      </div>
+    </div>
+    <Button
+      variant="secondary"
+      className="self-start sm:self-center"
+      onClick={() => {
+        void copyShareLink(window.location.href);
+      }}
+    >
+      Sao chép link
+    </Button>
+  </header>
+);
+
+/**
+ * Banner mời khách tạo danh sách ước của riêng mình.
+ *
+ * @returns Banner đăng ký cuối trang công khai.
+ */
+const PublicWishlistSignUpBanner = () => (
+  <section className="flex flex-col gap-4 rounded-gm-card bg-gm-primary-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <div className="flex items-start gap-3">
+      <GiftIcon size={20} className="mt-0.5 shrink-0 text-gm-primary" />
+      <div>
+        <p className="text-base font-bold text-gm-ink">Muốn tạo danh sách ước của riêng bạn?</p>
+        <p className="text-sm text-gm-ink-secondary">
+          Trang công khai chỉ hiển thị các món quà được chia sẻ — không lộ email, số dư xu, lịch
+          nhắc hay hồ sơ người nhận.
+        </p>
+      </div>
+    </div>
+    <Button variant="primary" href="/dang-ky" className="self-start sm:self-center">
+      Tạo wishlist miễn phí
+    </Button>
+  </section>
+);
 
 /**
  * Trang wishlist công khai `/w/{token}` (FR-15): khách xem không cần đăng nhập và bấm mua.
@@ -85,15 +161,7 @@ export const PublicWishlistView = (props: { token: string }) => {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <p className="text-sm font-semibold text-[#D95D4C]">{`Wishlist của ${wishlist.ownerName}`}</p>
-        <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
-          {wishlist.publicTitle ?? 'Những món quà mình đang mong'}
-        </h1>
-        <p className="mt-1 text-sm font-medium text-[#7D828A]">
-          Chọn một món và mua trực tiếp trên sàn để tặng nhé.
-        </p>
-      </header>
+      <PublicWishlistHeader ownerName={wishlist.ownerName} itemCount={wishlist.items.length} />
 
       {wishlist.items.length === 0 ? (
         <EmptyState
@@ -101,55 +169,37 @@ export const PublicWishlistView = (props: { token: string }) => {
           description="Chủ wishlist chưa thêm món quà nào. Quay lại sau nhé!"
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {wishlist.items.map((item) => {
-            const merchantName = formatMerchantName(item.merchantSource) ?? 'sàn';
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {wishlist.items.map((item, index) => {
+            const detailHref = item.affiliateUrl ?? `/kho-qua/${item.productId}`;
             return (
-              <li
-                key={item.productId}
-                className="flex flex-col overflow-hidden rounded-[24px] border border-[#ECE6DA] bg-white shadow-[0_4px_20px_rgba(28,31,38,0.04)]"
-              >
-                <div className="relative flex h-[196px] items-center justify-center bg-[#FCF9F2]">
-                  {item.thumbnailUrl ? (
-                    <Image
-                      src={item.thumbnailUrl}
-                      alt={item.productName}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 360px"
-                      className="object-cover object-center"
-                      unoptimized
-                    />
-                  ) : (
-                    <GiftIcon size={48} className="stroke-[1.5] text-[#7D828A] opacity-70" />
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <h2 className="line-clamp-2 min-h-[44px] text-[15px] leading-[22px] font-bold text-[#23272D]">
-                    {item.productName}
-                  </h2>
-                  <span className="text-xl font-extrabold text-[#23272D] tabular-nums">
-                    {formatCurrencyVnd(item.currentPrice)}
-                  </span>
-                  {item.affiliateUrl ? (
-                    <a
-                      href={item.affiliateUrl}
-                      target="_blank"
-                      rel="noopener noreferrer sponsored"
-                      className="mt-auto inline-flex h-11 items-center justify-center rounded-full bg-[#EF6B5B] px-5 text-sm font-bold text-white hover:bg-[#D95D4C]"
-                    >
-                      {`Mua trên ${merchantName}`}
-                    </a>
-                  ) : (
-                    <span className="mt-auto text-xs font-medium text-[#7D828A]">
-                      Tạm thời chưa có link mua.
-                    </span>
-                  )}
-                </div>
+              <li key={item.productId} className="flex flex-col gap-3">
+                <ProductCard
+                  id={String(item.productId)}
+                  title={item.productName}
+                  price={item.currentPrice}
+                  imageUrl={item.thumbnailUrl ?? undefined}
+                  merchantName={formatMerchantName(item.merchantSource)}
+                  href={detailHref}
+                  hideWishlistButton
+                  bgIndex={index}
+                  className="flex-1"
+                />
+                <a
+                  href={detailHref}
+                  target={item.affiliateUrl ? '_blank' : undefined}
+                  rel={item.affiliateUrl ? 'noopener noreferrer sponsored' : undefined}
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-gm-outline bg-gm-primary-soft px-4 text-xs font-bold text-gm-primary-ink transition-colors hover:bg-[#FAD6CB]"
+                >
+                  Xem chi tiết & Mua tặng →
+                </a>
               </li>
             );
           })}
         </ul>
       )}
+
+      <PublicWishlistSignUpBanner />
     </div>
   );
 };
