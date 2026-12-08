@@ -4,6 +4,7 @@
  * Hiển thị avatar chữ cái đầu, quan hệ kèm ngày dịp sắp tới, sở thích, nút sửa / xoá và lối tắt gợi ý quà.
  */
 
+import Link from 'next/link';
 import { Badge, Button, Card, Chip, IconButton, InitialsAvatar } from '@/components/ui';
 import type { Recipient } from '../types';
 import { formatOccasion, isOccasionUrgent } from '../utils/recipientOccasion';
@@ -66,7 +67,12 @@ export const RecipientCard = (props: {
         />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <h2 className="w-full truncate text-[15px] leading-[22px] font-bold text-gm-ink">
-            {props.recipient.name}
+            <Link
+              href={`/nguoi-nhan/${props.recipient.id}`}
+              className="transition-colors hover:text-gm-primary"
+            >
+              {props.recipient.name}
+            </Link>
           </h2>
           {hasMeta && (
             <div
