@@ -317,501 +317,333 @@
   }
 }
 
+/* ─── Màn xác thực: nền lễ hội (AuthSceneBackground) ─── */
+@keyframes gm-auth-balloon-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-2.5deg);
+  }
+  50% {
+    transform: translate3d(var(--gm-drift-x, 10px), -22px, 0) rotate(2.5deg);
+  }
+}
+
+.gm-auth-balloon-float {
+  animation: gm-auth-balloon-float var(--gm-duration, 6s) ease-in-out var(--gm-delay, 0s) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 80%;
+}
+
+@keyframes gm-auth-balloon-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--gm-rise-x, 120px), 980px, 0) rotate(-3deg);
+  }
+  10% {
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(calc(var(--gm-rise-x, 120px) + var(--gm-sway-x, 18px)), 430px, 0)
+      rotate(3deg);
+  }
+  88% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--gm-rise-x, 120px) - var(--gm-sway-x, 14px)), -140px, 0)
+      rotate(-2.5deg);
+  }
+}
+
+.gm-auth-balloon-rise {
+  animation: gm-auth-balloon-rise var(--gm-duration, 20s) linear var(--gm-delay, 0s) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@keyframes gm-auth-cloud-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, 0, 0);
+  }
+}
+
+.gm-auth-cloud-drift {
+  animation: gm-auth-cloud-drift var(--gm-duration, 26s) ease-in-out var(--gm-delay, 0s) infinite;
+}
+
+@keyframes gm-auth-lantern-sway {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.gm-auth-lantern-sway {
+  animation: gm-auth-lantern-sway var(--gm-duration, 4.2s) ease-in-out var(--gm-delay, 0s) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+
+@keyframes gm-auth-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+
+.gm-auth-star-twinkle {
+  animation: gm-auth-star-twinkle var(--gm-duration, 3.2s) ease-in-out var(--gm-delay, 0s) infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@keyframes gm-auth-confetti-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.gm-auth-confetti-float {
+  animation: gm-auth-confetti-float var(--gm-duration, 5s) ease-in-out var(--gm-delay, 0s) infinite;
+}
+
+/* ─── GiGi bước đi / vẫy tay — toạ độ theo viewBox 0 0 200 200, chu kỳ 0.48s = 2 bước ─── */
+@keyframes gm-gigi-leg-left {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  22% {
+    transform: translate(7px, -11px) rotate(-14deg);
+  }
+  50% {
+    transform: translate(8px, 0) rotate(4deg);
+  }
+  75% {
+    transform: translate(-6px, 0) rotate(10deg);
+  }
+}
+
+.gm-gigi-leg-left {
+  transform-box: view-box;
+  transform-origin: 80px 176px;
+  animation: gm-gigi-leg-left 0.48s ease-in-out infinite;
+}
+
+/* Lệch pha 180° so với chân trái */
+@keyframes gm-gigi-leg-right {
+  0%,
+  100% {
+    transform: translate(8px, 0) rotate(4deg);
+  }
+  25% {
+    transform: translate(-6px, 0) rotate(10deg);
+  }
+  50% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  72% {
+    transform: translate(7px, -11px) rotate(-14deg);
+  }
+}
+
+.gm-gigi-leg-right {
+  transform-box: view-box;
+  transform-origin: 120px 176px;
+  animation: gm-gigi-leg-right 0.48s ease-in-out infinite;
+}
+
+/* Hai nhịp nhún, lắc thân và co giãn (squash/stretch) mỗi chu kỳ */
+@keyframes gm-gigi-walk-body {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg) scaleX(1.02) scaleY(0.98);
+  }
+  25% {
+    transform: translateY(-7px) rotate(0.5deg) scaleX(0.98) scaleY(1.02);
+  }
+  50% {
+    transform: translateY(0) rotate(2deg) scaleX(1.02) scaleY(0.98);
+  }
+  75% {
+    transform: translateY(-7px) rotate(-0.5deg) scaleX(0.98) scaleY(1.02);
+  }
+}
+
+.gm-gigi-walk-body {
+  transform-box: view-box;
+  transform-origin: 100px 160px;
+  animation: gm-gigi-walk-body 0.48s ease-in-out infinite;
+}
+
+/* Nơ trễ nhẹ sau nhịp thân để có quán tính */
+@keyframes gm-gigi-walk-bow {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-4deg);
+  }
+  30% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+  55% {
+    transform: translateY(1px) rotate(4deg);
+  }
+  80% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+
+.gm-gigi-walk-bow {
+  transform-box: view-box;
+  transform-origin: 100px 68px;
+  animation: gm-gigi-walk-bow 0.48s ease-in-out infinite;
+}
+
+@keyframes gm-gigi-walk-arm-left {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+.gm-gigi-walk-arm-left {
+  transform-box: view-box;
+  transform-origin: 42px 120px;
+  animation: gm-gigi-walk-arm-left 0.48s ease-in-out infinite;
+}
+
+@keyframes gm-gigi-walk-arm-right {
+  0%,
+  100% {
+    transform: rotate(18deg);
+  }
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+
+.gm-gigi-walk-arm-right {
+  transform-box: view-box;
+  transform-origin: 158px 120px;
+  animation: gm-gigi-walk-arm-right 0.48s ease-in-out infinite;
+}
+
+@keyframes gm-gigi-walk-shadow {
+  0%,
+  50%,
+  100% {
+    opacity: 0.14;
+    transform: scaleX(1.06);
+  }
+  25%,
+  75% {
+    opacity: 0.09;
+    transform: scaleX(0.84);
+  }
+}
+
+.gm-gigi-walk-shadow {
+  transform-box: view-box;
+  transform-origin: 100px 190px;
+  animation: gm-gigi-walk-shadow 0.48s ease-in-out infinite;
+}
+
+@keyframes gm-gigi-blink {
+  0%,
+  89%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  92% {
+    transform: scaleY(0.08);
+  }
+}
+
+.gm-gigi-blink {
+  transform-box: view-box;
+  transform-origin: 100px 122px;
+  animation: gm-gigi-blink 4.2s ease-in-out infinite;
+}
+
+@keyframes gm-gigi-wave-arm {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  12% {
+    transform: rotate(18deg);
+  }
+  24% {
+    transform: rotate(-12deg);
+  }
+  36% {
+    transform: rotate(16deg);
+  }
+  48% {
+    transform: rotate(-8deg);
+  }
+}
+
+.gm-gigi-wave-arm {
+  transform-box: view-box;
+  transform-origin: 158px 116px;
+  animation: gm-gigi-wave-arm 2.8s ease-in-out infinite;
+}
+
 @keyframes gm-gigi-body-bob {
   0%,
   100% {
     transform: translateY(0) rotate(0deg);
   }
-  50% {
-    transform: translateY(-6px) rotate(-0.8deg);
-  }
-}
-
-@keyframes gm-gigi-shadow-pulse {
-  0%,
-  100% {
-    transform: scaleX(1);
-    opacity: 0.13;
-  }
-  50% {
-    transform: scaleX(0.9);
-    opacity: 0.08;
-  }
-}
-
-@keyframes gm-gigi-arm-wave {
-  0%,
-  62%,
-  100% {
-    transform: rotate(0deg);
-  }
-  12% {
-    transform: rotate(-20deg);
-  }
   25% {
-    transform: rotate(14deg);
-  }
-  38% {
-    transform: rotate(-18deg);
+    transform: translateY(-6px) rotate(-2deg);
   }
   50% {
-    transform: rotate(10deg);
+    transform: translateY(-1px) rotate(0.5deg);
+  }
+  75% {
+    transform: translateY(-5px) rotate(2deg);
   }
 }
 
-@keyframes gm-gigi-left-sway {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(6deg);
-  }
-}
-
-@keyframes gm-gigi-lid-hop {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  45% {
-    transform: translateY(-2.5px) rotate(1.4deg);
-  }
-}
-
-@keyframes gm-gigi-eye-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  96% {
-    transform: scaleY(0.12);
-  }
-}
-
-@keyframes gm-gigi-star-twinkle {
-  0%,
-  100% {
-    transform: scale(0.82);
-    opacity: 0.55;
-  }
-  50% {
-    transform: scale(1.15);
-    opacity: 1;
-  }
-}
-
-@keyframes gm-gigi-wave-arc {
-  0%,
-  58%,
-  100% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  15%,
-  45% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-}
-
-.gm-gigi-body {
-  animation: gm-gigi-body-bob 2.6s ease-in-out infinite;
+.gm-gigi-body-bob {
   transform-box: view-box;
-  transform-origin: 100px 145px;
-}
-
-.gm-gigi-shadow {
-  animation: gm-gigi-shadow-pulse 2.6s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 100px 190px;
-}
-
-.gm-gigi-wave-arm {
-  animation: gm-gigi-arm-wave 2.4s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 156px 120px;
-}
-
-.group:hover .gm-gigi-wave-arm {
-  animation-duration: 1.1s;
-}
-
-.gm-gigi-left-arm {
-  animation: gm-gigi-left-sway 2.6s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 43px 120px;
-}
-
-.gm-gigi-lid {
-  animation: gm-gigi-lid-hop 2.6s 0.1s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 100px 86px;
-}
-
-.gm-gigi-eyes {
-  animation: gm-gigi-eye-blink 4.2s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 100px 122px;
-}
-
-.gm-gigi-twinkle {
-  animation: gm-gigi-star-twinkle 2.2s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.gm-gigi-twinkle-delay {
-  animation: gm-gigi-star-twinkle 2.2s 0.85s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.gm-gigi-wave-lines {
-  animation: gm-gigi-wave-arc 2.4s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.group:hover .gm-gigi-wave-lines {
-  animation-duration: 1.1s;
-}
-
-@keyframes gm-card-sway-a {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-0.9deg);
-  }
-  50% {
-    transform: translateY(-5px) rotate(1.1deg);
-  }
-}
-
-@keyframes gm-card-sway-b {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0.8deg);
-  }
-  50% {
-    transform: translateY(-6px) rotate(-1deg);
-  }
-}
-
-@keyframes gm-card-sway-c {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-0.7deg);
-  }
-  50% {
-    transform: translateY(-4.5px) rotate(1deg);
-  }
-}
-
-.gm-hero-card-sway-1 {
-  animation: gm-card-sway-a 3.7s ease-in-out infinite;
-}
-
-.gm-hero-card-sway-2 {
-  animation: gm-card-sway-b 4.4s 0.5s ease-in-out infinite;
-}
-
-.gm-hero-card-sway-3 {
-  animation: gm-card-sway-c 4s 1.1s ease-in-out infinite;
-}
-
-.gm-hero-card-sway-1:hover,
-.gm-hero-card-sway-2:hover,
-.gm-hero-card-sway-3:hover {
-  animation-play-state: paused;
-}
-
-@keyframes gm-ask-gigi-wave {
-  0%,
-  26%,
-  100% {
-    transform: translateY(0) scale(1);
-    background-position: 0% 50%;
-  }
-  10% {
-    transform: translateY(-7px) scale(1.06);
-    background-position: 100% 50%;
-  }
-  18% {
-    transform: translateY(1.5px) scale(0.99);
-  }
-}
-
-.gm-ask-gigi-char {
-  display: inline-block;
-  background-image: linear-gradient(
-    110deg,
-    #ef6b5b 0%,
-    #d95d4c 28%,
-    #f2b544 50%,
-    #ef6b5b 72%,
-    #d95d4c 100%
-  );
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: gm-ask-gigi-wave 4.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-}
-
-@keyframes gm-ask-gigi-underline-draw {
-  from {
-    stroke-dashoffset: 240;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.gm-ask-gigi-underline {
-  stroke-dasharray: 240;
-  stroke-dashoffset: 240;
-  animation: gm-ask-gigi-underline-draw 0.95s 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes gm-gigi-happy-hop {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  45% {
-    transform: translateY(-7px);
-  }
-}
-
-@keyframes gm-gigi-cheer-l {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(-14deg);
-  }
-  55% {
-    transform: rotate(8deg);
-  }
-  80% {
-    transform: rotate(-10deg);
-  }
-}
-
-@keyframes gm-gigi-cheer-r {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(14deg);
-  }
-  55% {
-    transform: rotate(-8deg);
-  }
-  80% {
-    transform: rotate(10deg);
-  }
-}
-
-@keyframes gm-gigi-bell-ring {
-  0%,
-  58%,
-  100% {
-    transform: rotate(0deg);
-  }
-  10% {
-    transform: rotate(16deg);
-  }
-  22% {
-    transform: rotate(-13deg);
-  }
-  34% {
-    transform: rotate(14deg);
-  }
-  46% {
-    transform: rotate(-9deg);
-  }
-}
-
-@keyframes gm-gigi-sound-pulse {
-  0%,
-  58%,
-  100% {
-    opacity: 0.22;
-    transform: scale(0.88);
-  }
-  15%,
-  38% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-}
-
-@keyframes gm-gigi-think-sway {
-  0%,
-  100% {
-    transform: rotate(-1.5deg);
-  }
-  50% {
-    transform: rotate(2deg) translateY(-3px);
-  }
+  transform-origin: 100px 180px;
+  animation: gm-gigi-body-bob 3.2s ease-in-out infinite;
 }
 
 @keyframes gm-gigi-bubble-float {
   0%,
   100% {
-    transform: translateY(0) scale(0.96);
-  }
-  50% {
-    transform: translateY(-5px) scale(1.05);
-  }
-}
-
-@keyframes gm-gigi-coin-float {
-  0%,
-  100% {
     transform: translateY(0) scale(1);
   }
   50% {
-    transform: translateY(-4.5px) scale(1.07);
+    transform: translateY(-4px) scale(1.03);
   }
 }
 
-@keyframes gm-gigi-sigh {
-  0%,
-  100% {
-    transform: translateY(0) scaleY(1);
-  }
-  50% {
-    transform: translateY(2.5px) scaleY(0.985);
-  }
-}
-
-@keyframes gm-gigi-drop {
-  0%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.9;
-  }
-  60% {
-    transform: translateY(4px);
-    opacity: 0.3;
-  }
-}
-
-.gm-gigi-happy-body {
-  animation: gm-gigi-happy-hop 2s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 100px 145px;
-}
-
-.gm-gigi-cheer-left {
-  animation: gm-gigi-cheer-l 2s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 38px 116px;
-}
-
-.gm-gigi-cheer-right {
-  animation: gm-gigi-cheer-r 2s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 162px 116px;
-}
-
-.gm-gigi-bell {
-  animation: gm-gigi-bell-ring 2.3s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 164px 82px;
-}
-
-.gm-gigi-soundwave {
-  animation: gm-gigi-sound-pulse 2.3s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.gm-gigi-think-body {
-  animation: gm-gigi-think-sway 3.2s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 100px 165px;
-}
-
-.gm-gigi-thought-bubble {
-  animation: gm-gigi-bubble-float 2.8s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.gm-gigi-coin-badge {
-  animation: gm-gigi-coin-float 2.3s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.gm-gigi-empty-body {
-  animation: gm-gigi-sigh 3.6s ease-in-out infinite;
-  transform-box: view-box;
-  transform-origin: 100px 180px;
-}
-
-.gm-gigi-teardrop {
-  animation: gm-gigi-drop 3.6s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-@keyframes gm-hero-product-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.gm-hero-product-swap {
-  animation: gm-hero-product-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.gm-scroll-reveal {
-  transition:
-    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-
-.gm-scroll-reveal[data-visible='false'] {
-  opacity: 0;
-}
-
-.gm-scroll-reveal[data-variant='up'][data-visible='false'] {
-  transform: translate3d(0, 28px, 0);
-}
-
-.gm-scroll-reveal[data-variant='left'][data-visible='false'] {
-  transform: translate3d(-26px, 12px, 0);
-}
-
-.gm-scroll-reveal[data-variant='right'][data-visible='false'] {
-  transform: translate3d(26px, 12px, 0);
-}
-
-.gm-scroll-reveal[data-variant='scale'][data-visible='false'] {
-  transform: translate3d(0, 24px, 0) scale(0.965);
-}
-
-.gm-scroll-reveal[data-visible='true'] {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gm-scroll-reveal[data-visible='false'] {
-    opacity: 1 !important;
-    transform: none !important;
-  }
+.gm-gigi-bubble-float {
+  animation: gm-gigi-bubble-float 3.2s ease-in-out infinite;
 }

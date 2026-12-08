@@ -9,7 +9,7 @@ import { AppIcon } from '@/components/icons';
 import { TextField } from '@/components/ui';
 
 /**
- * Ô mật khẩu có nhãn, icon khóa và nút ẩn/hiện.
+ * Ô mật khẩu khung chữ nhật có nhãn phía trên và nút ẩn/hiện ở bên phải.
  *
  * @param props - Định danh, nhãn, giá trị, gợi ý, lỗi và hàm đổi giá trị.
  * @returns Ô nhập mật khẩu.
@@ -34,13 +34,13 @@ export const AuthPasswordField = (props: {
       name={props.name}
       label={props.label}
       hideLabel={props.hideLabel}
+      variant="rect"
       type={isVisible ? 'text' : 'password'}
       value={props.value}
       placeholder={props.placeholder}
       autoComplete={props.autoComplete}
       error={props.error}
       helperText={props.helperText}
-      leftIcon={<AppIcon name="lock" size={18} />}
       rightSlot={
         <button
           type="button"
