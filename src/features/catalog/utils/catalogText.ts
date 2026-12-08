@@ -55,6 +55,8 @@ export const CATALOG_TEXT = {
     wishlist_saved_success: 'Đã lưu món quà vào Danh sách ước của bạn.',
     wishlist_already_saved: 'Món quà này đã nằm trong Danh sách ước của bạn.',
     wishlist_save_error: 'Không thể lưu vào Danh sách ước lúc này.',
+    wishlist_removed_success: 'Đã bỏ món quà khỏi Danh sách ước.',
+    wishlist_remove_error: 'Không thể bỏ khỏi Danh sách ước lúc này.',
     breadcrumb_catalog: 'Kho quà tặng',
     back_to_catalog: 'Quay lại Kho quà tặng',
     detail_not_found_title: 'Không tìm thấy món quà này',
