@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -20,6 +21,10 @@ type AdminSidebarProps = {
   isOpen?: boolean;
   onClose?: () => void;
   onLogout?: () => void;
+  adminName?: string;
+  adminInitials?: string;
+  adminRoleLabel?: string;
+  adminAvatarUrl?: string | null;
 };
 
 type IconComponentProps = {
@@ -233,6 +238,13 @@ const SidebarExpandableGroup = (props: {
  */
 export const AdminSidebar = (props: AdminSidebarProps) => {
   const pathname = usePathname();
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
+
+  const adminName = props.adminName ?? 'Admin Master';
+  const adminInitials = (props.adminInitials ?? 'AD').toUpperCase().slice(0, 3);
+  const adminRoleLabel = props.adminRoleLabel ?? 'Quản trị viên';
+  const avatarUrl =
+    props.adminAvatarUrl && props.adminAvatarUrl !== failedAvatarUrl ? props.adminAvatarUrl : null;
 
   const catalogGroup: GroupNavItem = {
     kind: 'group',
@@ -447,6 +459,48 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
             );
           })}
         </nav>
+      </div>
+
+      {/* Footer Admin Profile Card (Figma 15:154) */}
+      <div className="shrink-0 pt-3">
+        <div className="mb-3 h-px w-full bg-gm-outline" />
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-gm-outline bg-gm-canvas p-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gm-primary bg-gm-primary-soft text-xs leading-[18px] font-bold text-gm-primary-ink">
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt={adminName}
+                  width={32}
+                  height={32}
+                  referrerPolicy="no-referrer"
+                  onError={() => {
+                    setFailedAvatarUrl(avatarUrl);
+                  }}
+                  className="size-full object-cover"
+                />
+              ) : (
+                <span>{adminInitials}</span>
+              )}
+            </div>
+            <div className="min-w-0 leading-[18px]">
+              <p className="truncate text-xs font-bold text-gm-ink">{adminName}</p>
+              <p className="truncate text-xs font-semibold text-gm-ink-muted">{adminRoleLabel}</p>
+            </div>
+          </div>
+
+          {props.onLogout && (
+            <button
+              type="button"
+              onClick={props.onLogout}
+              title="Đăng xuất"
+              aria-label="Đăng xuất"
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted transition-colors hover:bg-gm-error-soft hover:text-gm-error"
+            >
+              <AppIcon name="logout" size={16} />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
