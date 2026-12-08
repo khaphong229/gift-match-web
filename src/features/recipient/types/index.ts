@@ -114,3 +114,65 @@ export type CreateRecipientPayload = {
   birthday?: string;
   notes?: string;
 };
+
+// ─────────────────────────────────────────
+// Quà theo người nhận (bảng `recipient_gift`)
+// ─────────────────────────────────────────
+
+/** `SAVED` là món đã lưu để tặng, `GIFTED` là món đã tặng */
+type RecipientGiftStatus = 'SAVED' | 'GIFTED';
+
+/** Nơi người dùng bấm lưu món quà */
+type RecipientGiftSource = 'CATALOG' | 'MATCHING';
+
+/** Một món quà gắn với người nhận, đi qua hai trạng thái SAVED → GIFTED */
+export type RecipientGift = {
+  id: number;
+  recipientId: string;
+  status: RecipientGiftStatus;
+  source: RecipientGiftSource;
+  productId: number;
+  productName: string;
+  thumbnailUrl: string | null;
+  affiliateUrl: string | null;
+  merchantSource: string | null;
+  /** Giá lúc lưu; khi đã tặng là giá thực trả */
+  price: number;
+  occasion: string | null;
+  matchScore: number | null;
+  /** Ngày tặng `yyyy-MM-dd`, chỉ có khi `GIFTED` */
+  giftedDate: string | null;
+  notes: string | null;
+  createdAt: string;
+};
+
+/** Sản phẩm hiển thị trong popup "Lưu để tặng ai?" */
+export type RecipientGiftProductSnapshot = {
+  productId: number;
+  productName: string;
+  price: number;
+};
+
+/** Backend tự chụp lại tên, ảnh, giá từ catalog nên chỉ cần `productId` */
+export type SaveRecipientGiftPayload = {
+  productId: number;
+  occasion?: string;
+  source?: RecipientGiftSource;
+  matchingSessionId?: string;
+  matchScore?: number;
+};
+
+export type MarkRecipientGiftGiftedPayload = {
+  giftedDate: string;
+  price?: number;
+  occasion?: string;
+  notes?: string;
+};
+
+/** Trạng thái của một sản phẩm với từng người nhận, dùng cho popup "Lưu để tặng ai?" */
+export type ProductRecipientGiftStatus = {
+  /** ID dòng quà đang lưu theo người nhận, dùng để bỏ lưu khi bỏ chọn */
+  savedGiftIdByRecipient: Record<string, number>;
+  /** Ngày tặng gần nhất theo người nhận */
+  lastGiftedDateByRecipient: Record<string, string>;
+};
