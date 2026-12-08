@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { ArrowLeftIcon, ArrowRightIcon } from '@/components/icons';
+import { Select } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { useNow } from '../hooks/useNow';
 import {
@@ -16,10 +17,10 @@ import { getRecipientBirthdayEvents } from '../utils/recipientBirthdayEvents';
 import { getSpecialDates } from '../utils/specialDates';
 import { getCalendarMonthEvents } from '../utils/upcomingEvents';
 
-const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
-
-const selectClassName =
-  'h-9 cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-3 text-[14px] font-semibold text-[#23272D] shadow-2xs transition-colors outline-none hover:border-[#7D828A] hover:bg-[#FCF9F2] focus-visible:border-[#7D828A]';
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
+  value: String(i + 1),
+  label: `Tháng ${i + 1}`,
+}));
 
 /**
  * Builds the year range shown in the year picker.
@@ -156,31 +157,28 @@ export const CalendarView = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <select
-            aria-label="Chọn tháng"
-            value={selectedMonth}
-            onChange={(e) => dispatch(setSelectedMonth(Number(e.target.value)))}
-            className={selectClassName}
-          >
-            {MONTH_OPTIONS.map((month) => (
-              <option key={month} value={month}>
-                Tháng {month}
-              </option>
-            ))}
-          </select>
+          <Select
+            size="sm"
+            ariaLabel="Chọn tháng"
+            value={String(selectedMonth)}
+            options={MONTH_OPTIONS}
+            maxVisibleOptions={5}
+            className="[&>button]:h-9 [&>button]:text-[14px]"
+            onChange={(value) => dispatch(setSelectedMonth(Number(value)))}
+          />
 
-          <select
-            aria-label="Chọn năm"
-            value={selectedYear}
-            onChange={(e) => dispatch(setSelectedYear(Number(e.target.value)))}
-            className={selectClassName}
-          >
-            {getYearOptions(today.getFullYear(), selectedYear).map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
+          <Select
+            size="sm"
+            ariaLabel="Chọn năm"
+            value={String(selectedYear)}
+            options={getYearOptions(today.getFullYear(), selectedYear).map((year) => ({
+              value: String(year),
+              label: String(year),
+            }))}
+            maxVisibleOptions={5}
+            className="[&>button]:h-9 [&>button]:text-[14px]"
+            onChange={(value) => dispatch(setSelectedYear(Number(value)))}
+          />
 
           <button
             type="button"
