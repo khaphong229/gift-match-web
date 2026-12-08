@@ -731,6 +731,8 @@ export const LuckySpinModal = (props: {
       page={historyPage}
       totalPages={historyTotalPages}
       total={historyTotal}
+      pageSize={historyFilters.limit}
+      itemCount={historyItems.length}
       isLoading={historyStatus === 'loading'}
       onChangePage={(nextPage) => {
         handleUpdateHistoryFilters({ page: nextPage });

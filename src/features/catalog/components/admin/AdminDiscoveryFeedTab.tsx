@@ -7,6 +7,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminPageHeader, AdminPagination } from '@/components/admin';
 import { PlusIcon, TrashIcon } from '@/components/icons';
 import { InlineAlert, Modal, StatCard } from '@/components/ui';
 import { DiscoveryCollectionFormSchema } from '@/validations/CatalogValidation';
@@ -113,8 +114,6 @@ export const AdminDiscoveryFeedTab = () => {
   const safePage = Math.min(currentPage, totalPages);
   const startIdx = (safePage - 1) * PAGE_SIZE;
   const pageItems = sortedCollections.slice(startIdx, startIdx + PAGE_SIZE);
-  const startLabel = sortedCollections.length === 0 ? 0 : startIdx + 1;
-  const endLabel = Math.min(sortedCollections.length, startIdx + PAGE_SIZE);
 
   const openCreateModal = () => {
     setEditingCollection(null);
@@ -243,20 +242,19 @@ export const AdminDiscoveryFeedTab = () => {
   return (
     <div className="flex w-full flex-col gap-5 pb-12">
       {/* Header chuẩn Figma 115:2457 */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-gm-ink">
-          Quản lý Feed Trang chủ (Discovery)
-        </h1>
-
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-4 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
-        >
-          <PlusIcon size={14} />
-          <span>Tạo bộ sưu tập</span>
-        </button>
-      </header>
+      <AdminPageHeader
+        title="Quản lý Feed Trang chủ (Discovery)"
+        actions={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-4 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
+          >
+            <PlusIcon size={14} />
+            <span>Tạo bộ sưu tập</span>
+          </button>
+        }
+      />
 
       {errorMsg && <InlineAlert variant="error" message={errorMsg} />}
       {noticeText && <InlineAlert variant="success" message={noticeText} />}
@@ -416,39 +414,16 @@ export const AdminDiscoveryFeedTab = () => {
         </div>
       </section>
 
-      {/* Thanh phân trang chuẩn Figma 115:2565 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-gm-outline bg-white px-5 py-3">
-        <span className="text-xs font-semibold text-gm-ink-muted">
-          Hiển thị {startLabel}–{endLabel} trong {sortedCollections.length} mục
-        </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={safePage <= 1}
-            onClick={() => {
-              setCurrentPage(Math.max(1, safePage - 1));
-            }}
-            aria-label="Trang trước"
-            className="inline-flex h-[30px] min-w-[30px] cursor-pointer items-center justify-center rounded-[12px] border border-gm-outline bg-gm-canvas px-2 text-xs font-bold text-gm-ink disabled:opacity-40"
-          >
-            ‹
-          </button>
-          <span className="inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-[12px] border border-gm-primary bg-gm-primary px-2 text-xs font-bold text-white">
-            {safePage}
-          </span>
-          <button
-            type="button"
-            disabled={safePage >= totalPages}
-            onClick={() => {
-              setCurrentPage(Math.min(totalPages, safePage + 1));
-            }}
-            aria-label="Trang sau"
-            className="inline-flex h-[30px] min-w-[30px] cursor-pointer items-center justify-center rounded-[12px] border border-gm-outline bg-gm-canvas px-2 text-xs font-bold text-gm-ink disabled:opacity-40"
-          >
-            ›
-          </button>
-        </div>
-      </div>
+      <AdminPagination
+        variant="card"
+        page={safePage}
+        hasNext={safePage < totalPages}
+        total={sortedCollections.length}
+        totalPages={totalPages}
+        pageSize={PAGE_SIZE}
+        itemCount={pageItems.length}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Modal Tạo / Sửa bộ sưu tập */}
       <Modal

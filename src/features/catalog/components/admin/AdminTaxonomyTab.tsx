@@ -7,6 +7,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin';
 import { CloseIcon, PlusIcon, TrashIcon } from '@/components/icons';
 import { InlineAlert, Modal } from '@/components/ui';
 import { MeaningFormSchema, TagFormSchema } from '@/validations/CatalogValidation';
@@ -232,36 +233,35 @@ export const AdminTaxonomyTab = () => {
   return (
     <div className="flex w-full flex-col gap-5 pb-12">
       {/* Header chuẩn Figma 115:2235 */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight text-gm-ink">
-          Quản lý Tag &amp; Ý nghĩa món quà
-        </h1>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setErrorMsg(null);
-              setIsTagModalOpen(true);
-            }}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
-          >
-            <PlusIcon size={14} />
-            <span>Thêm Tag</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setErrorMsg(null);
-              setIsMeaningModalOpen(true);
-            }}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-4 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
-          >
-            <PlusIcon size={14} />
-            <span>Thêm Ý nghĩa</span>
-          </button>
-        </div>
-      </header>
+      <AdminPageHeader
+        title="Quản lý Tag & Ý nghĩa món quà"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setIsTagModalOpen(true);
+              }}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
+            >
+              <PlusIcon size={14} />
+              <span>Thêm Tag</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setIsMeaningModalOpen(true);
+              }}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-4 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
+            >
+              <PlusIcon size={14} />
+              <span>Thêm Ý nghĩa</span>
+            </button>
+          </>
+        }
+      />
 
       {errorMsg && <InlineAlert variant="error" message={errorMsg} />}
       {noticeText && <InlineAlert variant="success" message={noticeText} />}

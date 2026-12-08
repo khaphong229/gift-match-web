@@ -8,6 +8,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminPageHeader } from '@/components/admin';
 import { PlusIcon, RefreshIcon } from '@/components/icons';
 import { InlineAlert, Modal } from '@/components/ui';
 import { catalogApi } from '../../services/catalogApi';
@@ -146,45 +147,44 @@ export const AdminCatalogWorkspace = (props: { initialModal?: 'import' | 'sync' 
   return (
     <div className="flex w-full flex-col gap-5 pb-12">
       {/* Header 1 hàng chuẩn Figma 17:1080 */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold tracking-tight text-gm-ink sm:text-[28px] sm:leading-9">
-          Quản lý sản phẩm &amp; Quà
-        </h1>
+      <AdminPageHeader
+        title="Quản lý sản phẩm & Quà"
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveModal('import');
+              }}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
+            >
+              <span>Import CSV</span>
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveModal('import');
-            }}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
-          >
-            <span>Import CSV</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveModal('sync');
+              }}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
+            >
+              <RefreshIcon size={13} />
+              <span>Đồng bộ Affiliate</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveModal('sync');
-            }}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
-          >
-            <RefreshIcon size={13} />
-            <span>Đồng bộ Affiliate</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setCreateTrigger((prev) => prev + 1);
-            }}
-            className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
-          >
-            <PlusIcon size={15} />
-            <span>Thêm sản phẩm</span>
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              onClick={() => {
+                setCreateTrigger((prev) => prev + 1);
+              }}
+              className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
+            >
+              <PlusIcon size={15} />
+              <span>Thêm sản phẩm</span>
+            </button>
+          </>
+        }
+      />
 
       {workspaceError && <InlineAlert variant="error" message={workspaceError} />}
       {noticeText && <InlineAlert variant="success" message={noticeText} />}

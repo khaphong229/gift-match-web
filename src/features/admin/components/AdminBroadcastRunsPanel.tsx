@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { AdminPagination } from '@/components/admin';
 import { CloseIcon, SearchIcon, TrashIcon } from '@/components/icons';
 import {
   deleteBroadcastRun,
@@ -597,33 +598,18 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between border-t border-[#ECE6DA] pt-3 text-[11px] text-[#7D828A]">
-          <span>
-            {formatCount(total)} dòng · trang {page}/{totalPages}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={page <= 1 || isLoading}
-              onClick={() => {
-                setPage(page - 1);
-              }}
-              className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1 font-semibold text-[#4B5058] hover:bg-[#FCF9F2] disabled:opacity-40"
-            >
-              ‹ Trước
-            </button>
-            <button
-              type="button"
-              disabled={page >= totalPages || isLoading}
-              onClick={() => {
-                setPage(page + 1);
-              }}
-              className="rounded-full border border-[#ECE6DA] bg-white px-3 py-1 font-semibold text-[#4B5058] hover:bg-[#FCF9F2] disabled:opacity-40"
-            >
-              Sau ›
-            </button>
-          </div>
-        </div>
+        <AdminPagination
+          variant="inline"
+          page={page}
+          hasNext={page < totalPages}
+          total={total}
+          totalPages={totalPages}
+          pageSize={RECIPIENTS_PAGE_SIZE}
+          itemCount={items.length}
+          isLoading={isLoading}
+          onPageChange={setPage}
+          className="mt-3 border-t border-gm-outline pt-3"
+        />
       </div>
     </div>
   );
