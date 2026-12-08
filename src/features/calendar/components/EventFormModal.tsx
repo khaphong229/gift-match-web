@@ -10,6 +10,7 @@ import {
   CloseIcon,
   PlusIcon,
 } from '@/components/icons';
+import { Select } from '@/components/ui';
 import type { AuthUser } from '@/features/auth/types';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
@@ -991,23 +992,15 @@ const NewRecipientForm = (props: {
       <div className="flex flex-1 items-center gap-2">
         <span className="shrink-0 text-[13px] font-medium text-[#23272D]">Mối quan hệ:</span>
         <div className="relative min-w-0 flex-1">
-          <select
+          <Select
+            fullWidth
+            ariaLabel="Mối quan hệ"
             value={props.newRecipientRelation}
-            onChange={(e) => {
-              props.onRelationChange(e.target.value);
+            options={props.relationshipOptions.map((rel) => ({ value: rel, label: rel }))}
+            maxVisibleOptions={5}
+            onChange={(value) => {
+              props.onRelationChange(value);
             }}
-            className="h-[38px] w-full appearance-none rounded-[10px] border border-[#ECE6DA] bg-white py-2 pr-10 pl-3 text-[13px] font-semibold text-[#23272D] outline-none focus:border-[#EF6B5B]"
-          >
-            {props.relationshipOptions.map((rel) => (
-              <option key={rel} value={rel}>
-                {rel}
-              </option>
-            ))}
-          </select>
-          <ChevronDownIcon
-            size={15}
-            className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[#7D828A]"
-            strokeWidth={2}
           />
         </div>
       </div>
@@ -1329,29 +1322,20 @@ const ReminderSettings = (props: {
           Nhắc trước <span className="text-[#C83E3B]">*</span>
         </span>
         <div className="relative w-full min-w-0">
-          <select
-            value={props.remindOffset}
+          <Select
+            fullWidth
+            ariaLabel="Nhắc trước"
+            value={String(props.remindOffset)}
             disabled={props.isPastNonRecurringDate}
-            onChange={(e) => {
-              props.onRemindOffsetChange(Number(e.target.value));
+            options={reminderOptions.map((opt) => ({
+              value: String(opt.value),
+              label: `${opt.label}${props.getReminderOptionNote(opt.value)}`,
+              disabled: props.isReminderOptionDisabled(opt.value),
+            }))}
+            maxVisibleOptions={5}
+            onChange={(value) => {
+              props.onRemindOffsetChange(Number(value));
             }}
-            className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#23272D] outline-none focus:border-[#EF6B5B] disabled:cursor-not-allowed disabled:bg-[#FCF9F2] disabled:text-[#7D828A]"
-          >
-            {reminderOptions.map((opt) => (
-              <option
-                key={opt.value}
-                value={opt.value}
-                disabled={props.isReminderOptionDisabled(opt.value)}
-              >
-                {opt.label}
-                {props.getReminderOptionNote(opt.value)}
-              </option>
-            ))}
-          </select>
-          <ChevronDownIcon
-            size={16}
-            className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#7D828A]"
-            strokeWidth={2}
           />
         </div>
         {props.isPastNonRecurringDate && (
@@ -1367,33 +1351,27 @@ const ReminderSettings = (props: {
           Khung giờ gửi thông báo <span className="text-[#C83E3B]">*</span>
         </span>
         <div className="relative w-full min-w-0">
-          <select
-            value={props.remindTime}
+          <Select
+            fullWidth
+            ariaLabel="Khung giờ gửi thông báo"
+            value={hasAvailableHours ? props.remindTime : ''}
             disabled={props.isPastNonRecurringDate || isNoReminder || !hasAvailableHours}
-            onChange={(e) => {
-              props.onRemindTimeChange(e.target.value);
+            options={
+              hasAvailableHours
+                ? props.availableRemindHours.map((h) => ({
+                    value: h,
+                    label: `${h}${
+                      props.isFirstReminderToday && h <= props.currentTimeStr
+                        ? ' (giữ nguyên — giờ nhắc hôm nay đã qua)'
+                        : ''
+                    }`,
+                  }))
+                : [{ value: '', label: 'Không còn khung giờ hôm nay', disabled: true }]
+            }
+            maxVisibleOptions={5}
+            onChange={(value) => {
+              props.onRemindTimeChange(value);
             }}
-            className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#23272D] outline-none focus:border-[#EF6B5B] disabled:cursor-not-allowed disabled:bg-[#FCF9F2] disabled:text-[#7D828A]"
-          >
-            {hasAvailableHours ? (
-              props.availableRemindHours.map((h) => (
-                <option key={h} value={h}>
-                  {h}
-                  {props.isFirstReminderToday && h <= props.currentTimeStr
-                    ? ' (giữ nguyên — giờ nhắc hôm nay đã qua)'
-                    : ''}
-                </option>
-              ))
-            ) : (
-              <option value="" disabled>
-                Không còn khung giờ hôm nay
-              </option>
-            )}
-          </select>
-          <ChevronDownIcon
-            size={16}
-            className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#7D828A]"
-            strokeWidth={2}
           />
         </div>
         <p className="text-[11px] font-medium text-[#7D828A]">
