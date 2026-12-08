@@ -41,6 +41,7 @@ export const CATALOG_TEXT = {
     budget_under_1m: 'Dưới 1 triệu',
     merchant_all: 'Mọi sàn',
     merchant_shopee: 'Shopee',
+    merchant_tiki: 'Tiki',
     merchant_tiktok: 'TikTok Shop',
     merchant_lazada: 'Lazada',
     meaning_all: 'Tất cả ý nghĩa',

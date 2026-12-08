@@ -27,7 +27,7 @@ import { createCatalogTranslator } from '../../utils/catalogText';
 
 const t = createCatalogTranslator('AdminCatalog');
 
-const MERCHANT_CHOICES: MerchantSource[] = ['SHOPEE', 'TIKTOK', 'LAZADA'];
+const MERCHANT_CHOICES: MerchantSource[] = ['SHOPEE', 'TIKI', 'TIKTOK', 'LAZADA'];
 const STATUS_CHOICES: ProductStatus[] = ['ACTIVE', 'OUT_OF_STOCK', 'HIDDEN'];
 
 type ProductDraftState = {
@@ -50,7 +50,7 @@ const toggleSlug = (current: string[], slug: string): string[] =>
 
 const parseMerchantSource = (raw?: string): MerchantSource => {
   const upper = (raw ?? 'SHOPEE').toUpperCase();
-  if (upper === 'TIKTOK' || upper === 'LAZADA') {
+  if (upper === 'TIKTOK' || upper === 'LAZADA' || upper === 'TIKI') {
     return upper;
   }
   return 'SHOPEE';
