@@ -21,7 +21,7 @@ describe(TextField, () => {
   });
 
   it('shows a visible label above a rectangular field', async () => {
-    await render(<TextField id="email" label="Email" variant="rect" placeholder="Nhập email" />);
+    await render(<TextField id="email" label="Email" shape="rounded" placeholder="Nhập email" />);
 
     await expect.element(page.getByText('Email', { exact: true })).toBeVisible();
     await expect.element(page.getByLabelText('Email')).toBeVisible();

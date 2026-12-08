@@ -142,50 +142,10 @@ const ProductThumbnail = (props: {
           </span>
           <span className="text-[11px] font-semibold text-gm-ink-muted">/10</span>
         </div>
-      </Link>
-    )}
-
-    <div className="pointer-events-none absolute top-4 left-4 flex flex-col items-start gap-1">
-      {props.discountPercent && props.discountPercent > 0 ? (
-        <Badge variant="discount">-{props.discountPercent}%</Badge>
-      ) : null}
-      {props.badgeLabel ? <Badge variant="tag">{props.badgeLabel}</Badge> : null}
+      )}
     </div>
-
-    {props.hideWishlistButton ? null : (
-      <div className="absolute top-3.5 right-3.5 z-10">
-        <button
-          type="button"
-          aria-label={props.wishlistLabel}
-          onClick={props.onToggleWishlist}
-          className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border shadow-gm-card-sm transition-all ${
-            props.isWishlisted
-              ? 'border-gm-primary bg-gm-primary text-white'
-              : 'border-gm-outline bg-gm-surface text-gm-ink hover:bg-gm-canvas'
-          }`}
-        >
-          <HeartIcon
-            size={18}
-            className={props.isWishlisted ? 'fill-current' : ''}
-            strokeWidth={2}
-          />
-        </button>
-      </div>
-    )}
-
-    {typeof props.matchScore === 'number' && (
-      <div
-        aria-label={props.matchScoreLabel}
-        className="absolute right-4 bottom-3 inline-flex items-baseline gap-0.5 rounded-full border border-gm-outline bg-gm-surface px-2.5 py-1 text-sm font-bold shadow-gm-card-sm"
-      >
-        <span className="text-sm leading-none font-bold text-gm-primary-ink tabular-nums">
-          {props.matchScore.toFixed(1)}
-        </span>
-        <span className="text-[11px] font-semibold text-gm-ink-muted">/10</span>
-      </div>
-    )}
-  </div>
-);
+  );
+};
 
 const formatMeaningQuoteText = (quote: string): string => {
   const trimmed = quote.trim();
@@ -303,6 +263,7 @@ export const ProductCard = (props: {
   badgeLabel?: string;
   isWishlisted?: boolean;
   hideWishlistButton?: boolean;
+  footerAction?: ReactNode;
   embedded?: boolean;
   onToggleWishlist?: (id: string) => void;
   onSelect?: (id: string) => void;

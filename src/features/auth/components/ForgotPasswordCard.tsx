@@ -88,7 +88,7 @@ export const ForgotPasswordCard = (props: { defaultEmail?: string }) => {
           name="email"
           type="email"
           label="Email"
-          variant="rect"
+          shape="rounded"
           autoComplete="email"
           value={email}
           placeholder="Nhập email của bạn"
