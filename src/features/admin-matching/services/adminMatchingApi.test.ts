@@ -46,12 +46,12 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
     expect(mockGet).toHaveBeenCalledWith('/matching/admin/stats');
   });
 
-  it('should fallback gracefully when stats API fails', async () => {
+  it('returns empty zeroed stats when stats API fails without fake fallback data', async () => {
     mockGet.mockRejectedValueOnce(new Error('Network error'));
 
     const stats = await adminMatchingApi.getStats();
     expect(stats).toBeDefined();
-    expect(stats.totalSessions).toBeGreaterThan(0);
+    expect(stats.totalSessions).toBe(0);
   });
 
   it('should fetch sessions with pagination params', async () => {
