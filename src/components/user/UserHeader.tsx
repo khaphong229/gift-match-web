@@ -35,6 +35,7 @@ import { UserMobileDrawer } from './UserMobileDrawer';
 import type { UserNavItem, UserNavSection } from './userNav';
 import { isUserNavItemActive, USER_NAV_ITEMS } from './userNav';
 import { UserNotificationsMenu } from './UserNotificationsMenu';
+import { USER_SHELL_WIDTH_CLASS } from './UserPageContainer';
 
 /** Chu kỳ kiểm tra thông báo mới */
 const NOTIFICATION_POLL_MS = 15_000;
@@ -190,7 +191,9 @@ export const UserHeader = (props: {
       <div
         className={`sticky top-0 z-30 border-b border-gm-outline bg-gm-surface ${props.className ?? ''}`}
       >
-        <header className="relative mx-auto flex h-16 max-w-[1344px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <header
+          className={`relative flex h-16 items-center justify-between gap-4 ${USER_SHELL_WIDTH_CLASS}`}
+        >
           <Link
             href={account ? '/trang-chu' : '/'}
             className="flex shrink-0 items-center gap-2.5 text-lg font-bold text-gm-ink select-none"

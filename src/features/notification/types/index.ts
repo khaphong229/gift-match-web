@@ -4,7 +4,7 @@
 
 export type NotificationCategory = 'ALL' | 'REMINDER' | 'COIN' | 'SYSTEM';
 
-export type NotificationIconType =
+type NotificationIconType =
   | 'GIGI_REMINDER'
   | 'GIGI_COIN'
   | 'GIGI_HAPPY'

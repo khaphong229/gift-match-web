@@ -15,6 +15,9 @@ describe(Chip, () => {
 
     const button = page.getByRole('button', { name: 'Sinh nhật' });
     await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+    await expect.element(button).toHaveClass('bg-gm-primary-soft');
+    await expect.element(button).toHaveClass('border-gm-primary');
+    await expect.element(button).toHaveClass('text-gm-primary-ink');
 
     await button.click();
     expect(onClick).toHaveBeenCalledOnce();

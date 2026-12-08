@@ -18,6 +18,7 @@ import {
   EmptyState,
   InlineAlert,
   Modal,
+  Pagination,
   SearchInput,
 } from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
@@ -448,45 +449,23 @@ const VaultPaginationFooter = (props: {
   isLoading: boolean;
   onChangePage: (nextPage: number) => void;
   onClose: () => void;
-}) => {
-  const safeTotalPages = Math.max(1, props.meta.totalPages);
-
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <span className="text-xs font-semibold text-gm-ink-muted">
-        {`Trang ${props.meta.page}/${safeTotalPages} · Tổng ${props.meta.total} voucher`}
-      </span>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!props.meta.hasPrev || props.isLoading}
-          leftIcon={<AppIcon name="chevron-left" size={15} />}
-          onClick={() => {
-            props.onChangePage(Math.max(1, props.meta.page - 1));
-          }}
-        >
-          Trang trước
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={!props.meta.hasNext || props.isLoading}
-          rightIcon={<AppIcon name="chevron-right" size={15} />}
-          onClick={() => {
-            props.onChangePage(props.meta.page + 1);
-          }}
-        >
-          Trang sau
-        </Button>
-        <Button variant="ghost" size="sm" onClick={props.onClose}>
-          Quay lại Ví Gift Coin
-        </Button>
-      </div>
-    </div>
-  );
-};
+}) => (
+  <Pagination
+    variant="inline"
+    page={props.meta.page}
+    total={props.meta.total}
+    totalPages={Math.max(1, props.meta.totalPages)}
+    pageSize={props.meta.limit}
+    hasNext={props.meta.hasNext}
+    isLoading={props.isLoading}
+    onPageChange={props.onChangePage}
+    trailing={
+      <Button variant="ghost" size="sm" onClick={props.onClose}>
+        Quay lại Ví Gift Coin
+      </Button>
+    }
+  />
+);
 
 /**
  * Renders the Personal Voucher Vault popup (`VoucherVaultModal`) on `/vi-xu?modal=voucher-vault`.
@@ -671,7 +650,7 @@ export const VoucherVaultModal = (props: {
                       <span
                         className={`rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
                           isActive
-                            ? 'bg-gm-surface/20 text-white'
+                            ? 'bg-gm-surface text-gm-primary-ink'
                             : 'bg-gm-surface-muted text-gm-ink-muted'
                         }`}
                       >

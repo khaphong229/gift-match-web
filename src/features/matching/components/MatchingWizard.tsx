@@ -577,7 +577,7 @@ export const MatchingWizard = () => {
   const lastGigiMsgId = messages.toReversed().find((m) => m.sender === 'gigi')?.id;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-7 px-4 py-7 sm:px-6 lg:flex-row lg:items-start lg:px-8">
+    <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-start lg:gap-7">
       <section
         aria-label="Trò chuyện tương tác với GiGi"
         className="flex h-[calc(100dvh-132px)] max-h-[820px] min-h-[580px] min-w-0 flex-1 flex-col overflow-hidden rounded-gm-card-lg border border-gm-outline bg-gm-surface shadow-gm-card-sm"

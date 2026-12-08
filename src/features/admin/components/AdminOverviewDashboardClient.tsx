@@ -148,7 +148,7 @@ export const AdminOverviewDashboardClient = () => {
   const topProducts = metrics.affiliateStats?.topTrendingProducts ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+    <div className="flex w-full flex-col gap-6">
       <AdminPageHeader
         title="Bảng điều khiển"
         description="Theo dõi hoạt động gợi ý quà, lưu lượng affiliate và tương tác người dùng trực tiếp từ hệ thống Microservices."

@@ -3,26 +3,16 @@
 /**
  * BillingPlansView — Màn hình Bảng giá Gói Cao Cấp (`FREE` / `PLUS` / `PRO`),
  * Quyền lợi Gói hiện tại & Kích hoạt Dùng thử (Trial) trên `/goi-cao-cap`.
- *
- * Kết nối trực tiếp hợp đồng SVC-5:
- * - `GET /subscriptions/plans`: Danh sách gói FREE / PLUS / PRO
- * - `GET /subscriptions/me`: Quyền lợi `entitlement`, `syncStatus` và đơn chờ `pendingPayment`
- * - `POST /subscriptions/trial`: Kích hoạt dùng thử miễn phí trong `StartTrialModal`
- * - Đối chiếu chi tiết tính năng trong `PlanComparisonModal`
  */
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AppIcon, GigiMascot } from '@/components/icons';
-import { Badge, Button, Card, EmptyState, InlineAlert, StatCard } from '@/components/ui';
+import { AppIcon } from '@/components/icons';
+import { Badge, Button, Card, EmptyState, InlineAlert } from '@/components/ui';
+import { UserPageHeader } from '@/components/user';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { SUBSCRIPTION_FEATURE_FLAGS } from '@/features/billing/constants/billingPlans';
-import {
-  CLIENT_BILLING_CONTAINER_CLASS,
-  CLIENT_BILLING_EYEBROW_CLASS,
-  CLIENT_BILLING_PAGE_TITLE_CLASS,
-} from '@/features/billing/constants/clientLayout';
+import { CLIENT_BILLING_CONTAINER_CLASS } from '@/features/billing/constants/clientLayout';
 import {
   clearBillingError,
   clearCheckoutVoucher,
@@ -46,11 +36,7 @@ import type {
   SubscriptionStatusView,
   SubscriptionTier,
 } from '@/features/billing/types';
-import {
-  createIdempotencyKey,
-  formatCoinAmount,
-  formatDateTimeVi,
-} from '@/features/billing/utils/billingHttp';
+import { createIdempotencyKey, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { PlanComparisonModal } from './PlanComparisonModal';
@@ -81,9 +67,12 @@ const resolveFallbackTier = (rawTier: string | undefined): SubscriptionTier => {
  * @param tier - Subscription tier (`FREE` / `PLUS` / `PRO`).
  * @returns `Badge` variant name.
  */
-const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'neutral' => {
+const resolveTierBadgeVariant = (tier: SubscriptionTier): 'primary' | 'warning' | 'neutral' => {
   if (tier === 'PLUS') {
     return 'primary';
+  }
+  if (tier === 'PRO') {
+    return 'warning';
   }
   return 'neutral';
 };
@@ -213,10 +202,30 @@ const resolveEntitlementRenewalState = (
 };
 
 /**
- * Renders the current subscription entitlement summary banner with KPI stat cards and quick actions.
+ * Builds the concise status summary line displayed inside the current entitlement banner.
+ *
+ * @param options - Entitlement plan name, optional expiry timestamp, and expired-renewal flag.
+ * @returns Single-line Vietnamese summary of current plan validity.
+ */
+const buildBannerExpiryLine = (options: {
+  planName: string;
+  expiresAt: string | null | undefined;
+  isExpiredForRenewal: boolean;
+}): string => {
+  if (options.expiresAt) {
+    const formattedDate = formatDateTimeVi(options.expiresAt);
+    return options.isExpiredForRenewal
+      ? `${options.planName} · Đã hết hạn vào ${formattedDate}`
+      : `${options.planName} · Hiệu lực đến ${formattedDate} · Nhắc gia hạn trước 3 ngày`;
+  }
+  return `${options.planName} · Nâng cấp để mở rộng hồ sơ người nhận và nhận thêm xu thưởng mỗi kỳ.`;
+};
+
+/**
+ * Renders the crisp single-row current subscription entitlement banner with quick actions.
  *
  * @param props - Effective entitlement, backend subscription state, and modal trigger callbacks.
- * @returns Entitlement overview card section.
+ * @returns Compact entitlement overview card section.
  */
 const CurrentEntitlementBanner = (props: {
   entitlement: SubscriptionEntitlementDto;
@@ -233,122 +242,103 @@ const CurrentEntitlementBanner = (props: {
     props.mySubscription,
     props.referenceTimeMs,
   );
-  const recipientsValue =
-    props.entitlement.maxRecipients < 0 || props.entitlement.maxRecipients >= 9999
-      ? 'Không giới hạn'
-      : `Tối đa ${props.entitlement.maxRecipients} hồ sơ`;
-  const bonusCoinsValue =
-    props.entitlement.bonusCoins > 0
-      ? `+${formatCoinAmount(props.entitlement.bonusCoins)} xu`
-      : '0 xu';
+  const summaryLine = buildBannerExpiryLine({
+    planName: props.entitlement.planName,
+    expiresAt: props.mySubscription?.expiresAt,
+    isExpiredForRenewal,
+  });
 
   return (
-    <Card as="section" radius="lg" padding="lg" className="flex flex-col gap-5">
-      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 flex-1 items-start gap-4 sm:items-center sm:gap-5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
-            <AppIcon name="crown" size={22} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={CLIENT_BILLING_EYEBROW_CLASS}>Quyền lợi gói hiện tại</span>
-              <Badge variant={resolveTierBadgeVariant(props.entitlement.tier)}>
-                {props.entitlement.tier}
-              </Badge>
-              <EntitlementStatusBadge status={currentStatus} />
-            </div>
-
-            <h2 className="mt-1 text-xl font-semibold tracking-tight text-gm-ink sm:text-2xl">
-              {props.entitlement.planName}
-            </h2>
-
-            {props.mySubscription?.expiresAt ? (
-              <p className="mt-1 text-sm font-medium text-gm-ink-muted">
-                {isExpiredForRenewal
-                  ? `Đã hết hạn vào ${formatDateTimeVi(props.mySubscription.expiresAt)}`
-                  : `Hiệu lực đến ${formatDateTimeVi(props.mySubscription.expiresAt)} · Gửi email nhắc gia hạn trước 3 ngày`}
-              </p>
-            ) : (
-              <p className="mt-1 text-sm font-medium text-gm-ink-muted">
-                Bạn đang sử dụng gói mặc định miễn phí. Dùng thử hoặc nâng cấp để mở khóa trọn bộ
-                đặc quyền.
-              </p>
-            )}
-          </div>
+    <Card
+      as="section"
+      radius="lg"
+      padding="md"
+      className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center"
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
+          <AppIcon name="crown" size={19} />
         </div>
-
-        <div className="flex items-center justify-between gap-6 sm:justify-end">
-          <div className="flex flex-wrap items-center gap-3 lg:flex-col lg:items-stretch">
-            {isExpiredForRenewal && (
-              <Link
-                href={`/thanh-toan?planCode=${encodeURIComponent(renewTargetPlanCode)}&renew=1`}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gm-primary px-5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
-              >
-                <AppIcon name="refresh" size={16} />
-                <span>Gia hạn gói qua QR</span>
-              </Link>
-            )}
-
-            {props.hasPlans && (
-              <Button
-                variant="secondary"
-                size="md"
-                leftIcon={<AppIcon name="compare" size={17} />}
-                onClick={props.onOpenComparison}
-              >
-                Xem bảng đối chiếu chi tiết quyền lợi
-              </Button>
-            )}
-
-            {props.canStartTrial && (
-              <Button
-                variant="accent"
-                size="md"
-                leftIcon={<AppIcon name="sparkle" size={17} />}
-                onClick={props.onOpenTrial}
-              >
-                Dùng thử miễn phí
-              </Button>
-            )}
-
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<AppIcon name="wallet" size={16} />}
-              onClick={props.onOpenManage}
-            >
-              Quản lý gói &amp; lịch sử thanh toán
-            </Button>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-extrabold tracking-wide text-gm-primary-ink uppercase">
+              QUYỀN LỢI GÓI HIỆN TẠI
+            </span>
+            <Badge variant={resolveTierBadgeVariant(props.entitlement.tier)}>
+              {props.entitlement.tier}
+            </Badge>
+            <EntitlementStatusBadge status={currentStatus} />
           </div>
 
-          <div className="hidden shrink-0 sm:block">
-            <GigiMascot variant="coin" size={112} />
-          </div>
+          <p className="mt-1 truncate text-[13px] font-medium text-gm-ink-secondary">
+            {summaryLine}
+          </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 border-t border-gm-outline pt-5 sm:grid-cols-3">
-        <StatCard
-          label="Hồ sơ người nhận"
-          value={recipientsValue}
-          icon={<AppIcon name="users" size={18} />}
-        />
+      <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+        {isExpiredForRenewal && (
+          <Button
+            href={`/thanh-toan?planCode=${encodeURIComponent(renewTargetPlanCode)}&renew=1`}
+            variant="primary"
+            size="sm"
+            leftIcon={<AppIcon name="refresh" size={15} />}
+          >
+            Gia hạn gói qua QR
+          </Button>
+        )}
 
-        <StatCard
-          label="Vòng quay mỗi ngày"
-          value={`${props.entitlement.dailyFreeSpins} lượt/ngày`}
-          icon={<AppIcon name="wheel" size={18} />}
-        />
+        {props.canStartTrial && (
+          <Button
+            variant="accent"
+            size="sm"
+            leftIcon={<AppIcon name="sparkle" size={15} />}
+            onClick={props.onOpenTrial}
+          >
+            Dùng thử miễn phí
+          </Button>
+        )}
 
-        <StatCard
-          label="Xu thưởng định kỳ"
-          value={bonusCoinsValue}
-          icon={<AppIcon name="coin" size={18} />}
-        />
+        {props.hasPlans && (
+          <Button variant="secondary" size="sm" onClick={props.onOpenComparison}>
+            So sánh tính năng
+          </Button>
+        )}
+
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={props.onOpenManage}
+          aria-label="Quản lý gói & lịch sử thanh toán"
+        >
+          Quản lý gói
+        </Button>
       </div>
     </Card>
   );
 };
+
+/**
+ * Renders the bottom trust assurance strip highlighting VietQR security and instant activation.
+ *
+ * @returns Muted trust bar element below the pricing cards grid.
+ */
+const BillingTrustStrip = () => (
+  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gm-outline bg-gm-surface-muted px-6 py-4 text-[13px] font-semibold text-gm-ink-secondary">
+    <div className="flex items-center gap-2.5">
+      <AppIcon name="lock" size={16} className="shrink-0 text-gm-primary-ink" />
+      <span>Thanh toán an toàn qua VietQR &amp; payOS</span>
+    </div>
+    <div className="flex items-center gap-2.5">
+      <AppIcon name="sparkle" size={16} className="shrink-0 text-gm-primary-ink" />
+      <span>Tự động kích hoạt quyền lợi sau 5 giây</span>
+    </div>
+    <div className="flex items-center gap-2.5">
+      <AppIcon name="refresh" size={16} className="shrink-0 text-gm-primary-ink" />
+      <span>Linh hoạt hủy gia hạn bất cứ lúc nào</span>
+    </div>
+  </div>
+);
 
 /**
  * Renders the 3-column pricing plan grid or its loading skeleton / empty state fallback.
@@ -401,7 +391,7 @@ const SubscriptionPlansGrid = (props: {
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 pt-3 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
       {props.plans.map((plan) => (
         <PricingPlanCard
           key={plan.code}
@@ -663,10 +653,10 @@ export const BillingPlansView = () => {
   return (
     <div className={CLIENT_BILLING_CONTAINER_CLASS}>
       {/* Header */}
-      <div>
-        <span className={CLIENT_BILLING_EYEBROW_CLASS}>Gói thành viên</span>
-        <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>GiftMatch Premium</h1>
-      </div>
+      <UserPageHeader
+        title="Nâng cấp trải nghiệm GiftMatch"
+        description="Chọn gói phù hợp để mở rộng hồ sơ người nhận, nhận thêm xu thưởng và gợi ý AI chuyên sâu."
+      />
 
       {/* Thông báo trạng thái tải dữ liệu, đơn chờ thanh toán và đồng bộ quyền lợi */}
       <BillingOverviewAlerts
@@ -712,6 +702,9 @@ export const BillingPlansView = () => {
         onUpgradePlan={handleUpgradePlan}
         onOpenTrial={handleOpenTrialModal}
       />
+
+      {/* Dải cam kết bảo mật & kích hoạt nhanh */}
+      <BillingTrustStrip />
 
       {/* Modal Kích hoạt Dùng thử miễn phí */}
       <StartTrialModal

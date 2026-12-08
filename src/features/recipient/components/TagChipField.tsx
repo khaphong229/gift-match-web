@@ -68,6 +68,7 @@ export const TagChipField = (props: {
       {options.map((option) => (
         <Chip
           key={option.value}
+          tone="filter"
           isSelected={props.selected.includes(option.value)}
           selectedTone={props.selectedTone}
           onClick={() => {

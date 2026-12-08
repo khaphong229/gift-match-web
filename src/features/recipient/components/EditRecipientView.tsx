@@ -6,7 +6,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { EmptyState } from '@/components/ui';
+import { BackButton, EmptyState } from '@/components/ui';
+import { UserPageHeader } from '@/components/user';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { fetchRecipients } from '../slices/recipientSlice';
 import { RecipientForm } from './RecipientForm';
@@ -40,11 +41,22 @@ export const EditRecipientView = (props: { recipientId: string }) => {
 
   if (isFetching) {
     return (
-      <div
-        className="mx-auto w-full max-w-[1344px] px-4 pt-6 sm:px-6 lg:px-8 lg:pt-9"
-        aria-hidden="true"
-      >
-        <div className="h-130 animate-pulse rounded-gm-card-lg bg-gm-surface-muted" />
+      <div className="flex w-full flex-col gap-6 lg:gap-7">
+        <BackButton fallbackHref="/nguoi-nhan" label="Quay lại · Người nhận" />
+        <UserPageHeader
+          title="Sửa người nhận"
+          description="Càng nhiều sở thích, gợi ý càng đúng ý người nhận."
+        />
+        <div
+          className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
+          aria-hidden="true"
+        >
+          <div className="h-130 animate-pulse rounded-gm-card-lg bg-gm-surface-muted" />
+          <div className="flex flex-col gap-4">
+            <div className="h-60 animate-pulse rounded-gm-card-lg bg-gm-surface-muted" />
+            <div className="h-44 animate-pulse rounded-gm-card-lg bg-gm-surface-muted" />
+          </div>
+        </div>
       </div>
     );
   }

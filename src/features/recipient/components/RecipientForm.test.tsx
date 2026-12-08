@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import { authReducer } from '@/features/auth/slices/authSlice';
 import type { AuthState } from '@/features/auth/types';
+import { billingApi } from '@/features/billing/services/billingApi';
 import { billingReducer } from '@/features/billing/slices/billingSlice';
 import { calendarReducer } from '@/features/calendar/slices/calendarSlice';
 import { recipientApi } from '../services/recipientApi';
@@ -70,6 +71,7 @@ describe(RecipientForm, () => {
     vi.restoreAllMocks();
     mockPush.mockClear();
     vi.spyOn(recipientApi, 'getAll').mockResolvedValue([]);
+    vi.spyOn(billingApi, 'getMySubscription').mockRejectedValue(new Error('No subscription mock'));
   });
 
   it('shows required field errors when saving an empty form', async () => {

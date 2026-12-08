@@ -190,7 +190,7 @@ export const getAvoidLabel = (slug: string) => findLabel(AVOID_OPTIONS, slug) ??
 export const getRecipientInitial = (name: string) => name.trim().charAt(0).toUpperCase();
 
 /** Bộ lọc nhóm quan hệ trên trang danh sách người nhận */
-export type RecipientFilter = 'all' | 'family' | 'lover' | 'friend' | 'colleague';
+export type RecipientFilter = 'all' | 'family' | 'lover' | 'friend' | 'colleague' | 'other';
 
 export const RECIPIENT_FILTER_OPTIONS: Option<RecipientFilter>[] = [
   { value: 'all', label: 'Tất cả' },
@@ -198,6 +198,7 @@ export const RECIPIENT_FILTER_OPTIONS: Option<RecipientFilter>[] = [
   { value: 'lover', label: 'Người yêu' },
   { value: 'friend', label: 'Bạn bè' },
   { value: 'colleague', label: 'Đồng nghiệp' },
+  { value: 'other', label: 'Khác' },
 ];
 
 /**
@@ -216,6 +217,12 @@ export const matchesRecipientFilter = (
   }
   if (filter === 'lover') {
     return recipient.relationshipCode === 'lover';
+  }
+  if (filter === 'other') {
+    return (
+      recipient.relationship === 'teacher' ||
+      (recipient.relationship === 'other' && recipient.relationshipCode !== 'lover')
+    );
   }
   return recipient.relationship === filter;
 };

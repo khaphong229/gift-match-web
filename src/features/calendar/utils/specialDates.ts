@@ -46,6 +46,13 @@ const getLunarDateInSolarCalendar = (year: number, lunarDay: number, lunarMonth:
   throw new Error(`Không tìm thấy ngày ${lunarDay}/${lunarMonth} âm lịch trong năm ${year}`);
 };
 
+/**
+ * Tạo danh sách 11 dịp tặng quà phổ biến tại Việt Nam trong năm (cả Dương lịch và Âm lịch).
+ *
+ * @param year - Năm dương lịch cần tính ngày lễ.
+ * @param recipients - Danh sách hồ sơ người nhận để ghép gợi ý theo giới tính / vai trò.
+ * @returns Danh sách các dịp tặng quà đã sắp xếp theo thứ tự thời gian trong năm.
+ */
 export const getSpecialDates = (
   year: number,
   recipients: Recipient[] = [],
@@ -60,8 +67,6 @@ export const getSpecialDates = (
     .filter((recipient) => isTeacher(recipient.relationship))
     .map((item) => item.name);
   const lunarNewYear = getLunarDateInSolarCalendar(year, 1, 1);
-  const hungKingsDay = getLunarDateInSolarCalendar(year, 10, 3);
-  const vesak = getLunarDateInSolarCalendar(year, 15, 4);
   const vuLan = getLunarDateInSolarCalendar(year, 15, 7);
   const midAutumn = getLunarDateInSolarCalendar(year, 15, 8);
 
@@ -69,15 +74,23 @@ export const getSpecialDates = (
     {
       id: `new-years-day-${year}`,
       title: 'Tết Dương lịch',
-      calendarLabel: 'Tết Dương lịch',
+      calendarLabel: 'Tết Dương',
       day: 1,
       month: 1,
       year,
       recipientNames: [],
     },
     {
+      id: `lunar-new-year-${year}`,
+      title: 'Tết Nguyên Đán',
+      calendarLabel: 'Tết Nguyên Đán',
+      ...lunarNewYear,
+      year,
+      recipientNames: [],
+    },
+    {
       id: `valentines-day-${year}`,
-      title: 'Ngày Lễ Tình nhân (Valentine)',
+      title: 'Lễ Tình nhân (Valentine)',
       calendarLabel: 'Valentine',
       day: 14,
       month: 2,
@@ -85,78 +98,18 @@ export const getSpecialDates = (
       recipientNames: [],
     },
     {
-      id: `lunar-new-year-${year}`,
-      title: 'Tết Nguyên đán (Mùng 1 Tết)',
-      calendarLabel: 'Tết Nguyên đán',
-      ...lunarNewYear,
-      year,
-      recipientNames: [],
-    },
-    {
       id: `womens-day-international-${year}`,
       title: 'Ngày Quốc tế Phụ nữ',
-      calendarLabel: 'Quốc tế Phụ nữ',
+      calendarLabel: 'Quốc tế 8/3',
       day: 8,
       month: 3,
       year,
       recipientNames: femaleNames,
     },
     {
-      id: `hung-kings-day-${year}`,
-      title: 'Giỗ Tổ Hùng Vương (10/3 âm lịch)',
-      calendarLabel: 'Giỗ Tổ Hùng Vương',
-      ...hungKingsDay,
-      year,
-      recipientNames: [],
-    },
-    {
-      id: `liberation-day-${year}`,
-      title: 'Ngày Giải phóng miền Nam',
-      calendarLabel: 'Ngày Giải phóng',
-      day: 30,
-      month: 4,
-      year,
-      recipientNames: [],
-    },
-    {
-      id: `labor-day-${year}`,
-      title: 'Ngày Quốc tế Lao động',
-      calendarLabel: 'Quốc tế Lao động',
-      day: 1,
-      month: 5,
-      year,
-      recipientNames: [],
-    },
-    {
-      id: `vesak-${year}`,
-      title: 'Lễ Phật Đản (15/4 âm lịch)',
-      calendarLabel: 'Lễ Phật Đản',
-      ...vesak,
-      year,
-      recipientNames: [],
-    },
-    {
-      id: `childrens-day-${year}`,
-      title: 'Ngày Quốc tế Thiếu nhi',
-      calendarLabel: 'Quốc tế Thiếu nhi',
-      day: 1,
-      month: 6,
-      year,
-      recipientNames: [],
-    },
-    {
-      id: `war-invalids-day-${year}`,
-      title: 'Ngày Thương binh - Liệt sĩ',
-      calendarLabel: 'Ngày Thương binh - Liệt sĩ',
-      day: 27,
-      month: 7,
-      year,
-      recipientNames: [],
-    },
-    {
       id: `family-day-${year}`,
       title: 'Ngày Gia đình Việt Nam',
-      calendarLabel: 'Ngày Gia đình',
+      calendarLabel: 'Gia đình VN',
       day: 28,
       month: 6,
       year,
@@ -164,34 +117,16 @@ export const getSpecialDates = (
     },
     {
       id: `vu-lan-${year}`,
-      title: 'Lễ Vu Lan (Rằm tháng 7 âm lịch)',
+      title: 'Lễ Vu Lan',
       calendarLabel: 'Lễ Vu Lan',
       ...vuLan,
       year,
       recipientNames: [],
     },
     {
-      id: `national-day-${year}`,
-      title: 'Quốc khánh Việt Nam',
-      calendarLabel: 'Quốc khánh',
-      day: 2,
-      month: 9,
-      year,
-      recipientNames: [],
-    },
-    {
-      id: `august-revolution-day-${year}`,
-      title: 'Ngày Cách mạng Tháng Tám',
-      calendarLabel: 'Cách mạng Tháng Tám',
-      day: 19,
-      month: 8,
-      year,
-      recipientNames: [],
-    },
-    {
       id: `mid-autumn-${year}`,
-      title: 'Tết Trung thu (Rằm tháng 8 âm lịch)',
-      calendarLabel: 'Tết Trung thu',
+      title: 'Tết Trung thu',
+      calendarLabel: 'Trung thu',
       ...midAutumn,
       year,
       recipientNames: [],
@@ -199,25 +134,16 @@ export const getSpecialDates = (
     {
       id: `womens-day-${year}`,
       title: 'Ngày Phụ nữ Việt Nam',
-      calendarLabel: 'Phụ nữ Việt Nam',
+      calendarLabel: 'Phụ nữ VN',
       day: 20,
       month: 10,
       year,
       recipientNames: femaleNames,
     },
     {
-      id: `halloween-${year}`,
-      title: 'Lễ hội Halloween',
-      calendarLabel: 'Halloween',
-      day: 31,
-      month: 10,
-      year,
-      recipientNames: [],
-    },
-    {
       id: `mens-day-${year}`,
       title: 'Ngày Quốc tế Nam giới',
-      calendarLabel: 'Quốc tế Nam giới',
+      calendarLabel: 'Nam giới',
       day: 19,
       month: 11,
       year,
@@ -226,26 +152,17 @@ export const getSpecialDates = (
     {
       id: `teachers-day-${year}`,
       title: 'Ngày Nhà giáo Việt Nam',
-      calendarLabel: 'Nhà giáo Việt Nam',
+      calendarLabel: 'Nhà giáo VN',
       day: 20,
       month: 11,
       year,
       recipientNames: teacherNames,
     },
     {
-      id: `christmas-eve-${year}`,
-      title: 'Đêm Giáng sinh',
-      calendarLabel: 'Đêm Giáng sinh',
-      day: 24,
-      month: 12,
-      year,
-      recipientNames: [],
-    },
-    {
-      id: `christmas-day-${year}`,
-      title: 'Lễ Giáng sinh',
+      id: `christmas-${year}`,
+      title: 'Giáng sinh',
       calendarLabel: 'Giáng sinh',
-      day: 25,
+      day: 24,
       month: 12,
       year,
       recipientNames: [],
@@ -253,6 +170,14 @@ export const getSpecialDates = (
   ].toSorted((a, b) => a.month - b.month || a.day - b.day);
 };
 
+/**
+ * Lọc các dịp tặng quà sắp diễn ra trong khoảng `daysAhead` ngày kể từ `fromDate`.
+ *
+ * @param recipients - Danh sách người nhận để ghép gợi ý.
+ * @param fromDate - Mốc ngày hiện tại.
+ * @param daysAhead - Số ngày nhìn trước (mặc định 7 ngày).
+ * @returns Danh sách các dịp sắp tới đã loại trùng theo năm.
+ */
 export const getUpcomingSpecialDates = (
   recipients: Recipient[],
   fromDate = new Date(),

@@ -533,6 +533,7 @@ export const LuckySpinModal = (props: {
 
   const spinTimerRef = useRef<number | null>(null);
   const hasSpunInSessionRef = useRef(false);
+  const wasOpenRef = useRef(false);
 
   const walletUserId = useAppSelector((state) => state.wallet.wallet?.userId);
   const authUserId = useAppSelector((state) => state.auth.user?.id);
@@ -575,7 +576,6 @@ export const LuckySpinModal = (props: {
     }
 
     dispatch(dismissLuckySpinRewardModal());
-    dispatch(setLuckySpinModalView('wheel'));
     void dispatch(fetchLuckySpinConfig());
   }, [props.isOpen, dispatch]);
 
@@ -609,8 +609,15 @@ export const LuckySpinModal = (props: {
 
   useEffect(() => {
     if (props.isOpen) {
+      wasOpenRef.current = true;
       return;
     }
+
+    if (!wasOpenRef.current) {
+      return;
+    }
+
+    wasOpenRef.current = false;
 
     if (spinTimerRef.current !== null) {
       window.clearTimeout(spinTimerRef.current);
@@ -619,6 +626,7 @@ export const LuckySpinModal = (props: {
 
     void dispatch(finalizeLuckySpinReveal());
     dispatch(dismissLuckySpinRewardModal());
+    dispatch(setLuckySpinModalView('wheel'));
     if (hasSpunInSessionRef.current) {
       hasSpunInSessionRef.current = false;
       void dispatch(fetchWalletOverview());
@@ -636,6 +644,8 @@ export const LuckySpinModal = (props: {
   );
 
   const handleCloseModal = () => {
+    wasOpenRef.current = false;
+
     if (spinTimerRef.current !== null) {
       window.clearTimeout(spinTimerRef.current);
       spinTimerRef.current = null;
@@ -643,6 +653,7 @@ export const LuckySpinModal = (props: {
 
     void dispatch(finalizeLuckySpinReveal());
     dispatch(dismissLuckySpinRewardModal());
+    dispatch(setLuckySpinModalView('wheel'));
     if (hasSpunInSessionRef.current) {
       hasSpunInSessionRef.current = false;
       void dispatch(fetchWalletOverview());
@@ -720,6 +731,8 @@ export const LuckySpinModal = (props: {
       page={historyPage}
       totalPages={historyTotalPages}
       total={historyTotal}
+      pageSize={historyFilters.limit}
+      itemCount={historyItems.length}
       isLoading={historyStatus === 'loading'}
       onChangePage={(nextPage) => {
         handleUpdateHistoryFilters({ page: nextPage });

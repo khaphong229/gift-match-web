@@ -145,7 +145,7 @@ export const AdminCatalogWorkspace = (props: { initialModal?: 'import' | 'sync' 
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-5 pb-12">
+    <div className="flex w-full flex-col gap-5 pb-12">
       {/* Header 1 hàng chuẩn Figma 17:1080 */}
       <AdminPageHeader
         title="Quản lý sản phẩm & Quà"

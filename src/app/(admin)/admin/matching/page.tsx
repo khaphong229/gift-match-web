@@ -81,7 +81,7 @@ export default function AdminMatchingPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-16">
+    <div className="flex w-full flex-col gap-6 pb-16">
       <AdminPageHeader
         title="Gợi ý & AI Matching"
         description="Giám sát phiên gợi ý quà tặng, thống kê xu hướng dịp tặng và điều chỉnh trọng số rule-based scoring."
