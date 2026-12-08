@@ -7,6 +7,8 @@ import { CheckIcon, ChevronDownIcon } from '@/components/icons';
 export type SelectOption<T extends string> = {
   value: T;
   label: string;
+  /** Hiển thị nhưng không cho chọn. */
+  disabled?: boolean;
 };
 
 export type SelectProps<T extends string> = {
@@ -210,6 +212,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 }}
                 type="button"
                 aria-pressed={isSelected}
+                disabled={option.disabled}
                 onClick={() => {
                   props.onChange(option.value);
                   closeList();
@@ -217,7 +220,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 onKeyDown={(event) => {
                   handleOptionKeyDown(event, index);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors outline-none ${maxVisibleOptions ? 'h-9 shrink-0 snap-center' : ''} ${optionClass}`}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-45 ${maxVisibleOptions ? 'h-9 shrink-0 snap-center' : ''} ${optionClass}`}
               >
                 <span>{option.label}</span>
                 <CheckIcon
