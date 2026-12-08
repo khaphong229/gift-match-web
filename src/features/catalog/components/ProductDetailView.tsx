@@ -9,25 +9,22 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  GiftIcon,
-  GigiMascot,
-  HeartIcon,
-  SparkleIcon,
-} from '@/components/icons';
-import { BackButton, Badge, InlineAlert, ProductCard } from '@/components/ui';
+import { ArrowRightIcon, GiftIcon, GigiMascot, SparkleIcon } from '@/components/icons';
+import { BackButton, Badge, ProductCard, SaveActionButton, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { SaveForRecipientModal } from '@/features/recipient/components/SaveForRecipientModal';
+import { useProductRecipientGifts } from '@/features/recipient/hooks/useProductRecipientGifts';
+import type { Recipient } from '@/features/recipient/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import {
   fetchCatalogProductDetail,
   fetchUserCatalogContext,
+  removeCatalogWishlistItem,
   saveCatalogWishlistItem,
   triggerAffiliateClick,
 } from '../slices/catalogSlice';
-import type { CatalogProductItem, WishlistRecipientOption } from '../types';
+import type { CatalogProductItem } from '../types';
 import {
   computeDiscountPercent,
   formatMerchantDisplayName,
@@ -109,14 +106,13 @@ const ProductInfoColumn = (props: {
   product: CatalogProductItem;
   merchantLabel: string;
   discountPercent?: number;
-  recipients: WishlistRecipientOption[];
-  selectedRecipientId?: number;
+  savedRecipients: Recipient[];
   isWishlisted: boolean;
   isOutOfStock: boolean;
   clickingBuy: boolean;
   buyButtonLabel: string;
-  feedbackNotice: { variant: 'success' | 'error'; text: string } | null;
-  onSaveWishlist: (recipientId?: number) => void;
+  onToggleWishlist: () => void;
+  onOpenSaveForRecipient: () => void;
   onOpenAffiliateBuy: () => void;
 }) => {
   const descriptionLines = (props.product.description ?? t('detail_description_fallback'))
@@ -186,34 +182,22 @@ const ProductInfoColumn = (props: {
         </div>
       )}
 
-      {/* Chọn nhanh người nhận (nếu đã có hồ sơ người nhận từ SVC-1) */}
-      {props.recipients.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="text-xs font-semibold text-gm-ink-muted">Lưu nhanh cho:</span>
-          {props.recipients.slice(0, 4).map((recipient) => {
-            const isPicked = props.selectedRecipientId === recipient.id;
-            return (
-              <button
-                key={recipient.id}
-                type="button"
-                onClick={() => {
-                  props.onSaveWishlist(recipient.id);
-                }}
-                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  isPicked
-                    ? 'border-gm-primary bg-gm-primary-soft text-gm-primary-ink'
-                    : 'border-gm-outline bg-white text-gm-ink-secondary hover:border-gm-primary'
-                }`}
-              >
-                <HeartIcon size={12} className={isPicked ? 'fill-current' : ''} />
-                <span>{recipient.name}</span>
-              </button>
-            );
-          })}
+      {props.savedRecipients.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-gm-ink-muted">
+          <span>Đã lưu cho:</span>
+          {props.savedRecipients.map((recipient) => (
+            <Link
+              key={recipient.id}
+              href={`/nguoi-nhan/${recipient.id}?tab=da-luu`}
+              className="rounded-full border border-gm-success bg-gm-success-soft px-2.5 py-0.5 font-bold text-gm-success transition-colors hover:bg-gm-success hover:text-white"
+            >
+              {recipient.name}
+            </Link>
+          ))}
         </div>
       )}
 
-      {/* Hàng 2 nút CTA ngang chuẩn Figma */}
+      {/* Hàng nút CTA: Mua, Lưu để tặng, Danh sách ước (Figma 222:6844) */}
       <div className="flex flex-wrap items-center gap-3 pt-2">
         <button
           type="button"
@@ -225,28 +209,20 @@ const ProductInfoColumn = (props: {
           {!props.isOutOfStock && <ArrowRightIcon size={16} />}
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            props.onSaveWishlist();
-          }}
-          className={`inline-flex h-[50px] cursor-pointer items-center justify-center gap-2 rounded-full border px-6 text-sm font-bold transition-colors ${
-            props.isWishlisted
-              ? 'border-gm-success bg-gm-success-soft text-gm-success'
-              : 'border-gm-outline bg-white text-gm-ink hover:border-gm-primary hover:bg-gm-primary-soft hover:text-gm-primary-ink'
-          }`}
-        >
-          {props.isWishlisted ? <CheckIcon size={16} /> : <HeartIcon size={16} />}
-          <span>{props.isWishlisted ? 'Đã lưu danh sách ước' : 'Lưu danh sách ước'}</span>
-        </button>
-      </div>
-
-      {props.feedbackNotice && (
-        <InlineAlert
-          variant={props.feedbackNotice.variant === 'error' ? 'error' : 'success'}
-          message={props.feedbackNotice.text}
+        <SaveActionButton
+          kind="recipient"
+          isSaved={false}
+          className="h-[50px]"
+          onClick={props.onOpenSaveForRecipient}
         />
-      )}
+
+        <SaveActionButton
+          kind="wishlist"
+          isSaved={props.isWishlisted}
+          className="h-[50px]"
+          onClick={props.onToggleWishlist}
+        />
+      </div>
     </div>
   );
 };
@@ -325,7 +301,6 @@ export const ProductDetailView = (props: { productId: string }) => {
 
   const product = useAppSelector((state) => state.catalog.selectedProduct);
   const relatedProducts = useAppSelector((state) => state.catalog.relatedProducts);
-  const recipients = useAppSelector((state) => state.catalog.recipients);
   const wishedProductIds = useAppSelector((state) => state.catalog.wishedProductIds);
   const detailStatus = useAppSelector((state) => state.catalog.detailStatus);
   const errorMessage = useAppSelector((state) => state.catalog.errorMessage);
@@ -334,15 +309,12 @@ export const ProductDetailView = (props: { productId: string }) => {
     productId: number;
     url: string;
   } | null>(null);
-  const [selectedRecipientId, setSelectedRecipientId] = useState<number>();
+  const [isSaveForRecipientOpen, setIsSaveForRecipientOpen] = useState(false);
   const [clickingBuy, setClickingBuy] = useState(false);
-  const [feedbackNotice, setFeedbackNotice] = useState<{
-    variant: 'success' | 'error';
-    text: string;
-  } | null>(null);
 
   const numericId = Number(props.productId);
   const userId = user?.id ? Number(user.id) : 1;
+  const recipientGifts = useProductRecipientGifts(numericId);
 
   useEffect(() => {
     if (Number.isInteger(numericId) && numericId > 0) {
@@ -399,11 +371,9 @@ export const ProductDetailView = (props: { productId: string }) => {
       return;
     }
     setClickingBuy(true);
-    setFeedbackNotice(null);
     const result = await dispatch(
       triggerAffiliateClick({
         productId: product.id,
-        recipientId: selectedRecipientId,
         sourceScreen: 'PRODUCT_DETAIL',
       }),
     );
@@ -413,43 +383,42 @@ export const ProductDetailView = (props: { productId: string }) => {
     if (triggerAffiliateClick.fulfilled.match(result)) {
       const { redirectUrl } = result.payload;
       if (!isSafeHttpsUrl(redirectUrl)) {
-        setFeedbackNotice({ variant: 'error', text: t('detail_unsafe_url') });
+        toast.error(t('detail_unsafe_url'));
         return;
       }
       window.open(redirectUrl, '_blank', 'noopener,noreferrer');
-      setFeedbackNotice({
-        variant: 'success',
-        text: t('detail_affiliate_opened', { merchant: merchantLabel }),
-      });
+      toast.success(t('detail_affiliate_opened', { merchant: merchantLabel }));
     } else {
-      setFeedbackNotice({
-        variant: 'error',
-        text: result.payload?.message ?? t('detail_affiliate_error'),
-      });
+      toast.error(result.payload?.message ?? t('detail_affiliate_error'));
     }
   };
 
-  const handleSaveWishlist = async (recipientId?: number) => {
-    setSelectedRecipientId(recipientId);
+  const handleRemoveWishlist = async () => {
+    const result = await dispatch(removeCatalogWishlistItem(product.id));
+    // oxlint-disable-next-line unicorn/prefer-regexp-test
+    if (removeCatalogWishlistItem.fulfilled.match(result)) {
+      toast.success(t('wishlist_removed_success'));
+    } else {
+      toast.error(t('wishlist_remove_error'));
+    }
+  };
+
+  const handleSaveWishlist = async () => {
     const result = await dispatch(
       saveCatalogWishlistItem({
         userId,
         productId: product.id,
-        recipientId,
         productName: product.name,
         price: product.price,
       }),
     );
     // oxlint-disable-next-line unicorn/prefer-regexp-test
     if (saveCatalogWishlistItem.fulfilled.match(result)) {
-      setFeedbackNotice({
-        variant: 'success',
-        text: result.payload.alreadySaved
-          ? t('wishlist_already_saved')
-          : t('wishlist_saved_success'),
-      });
+      toast.success(
+        result.payload.alreadySaved ? t('wishlist_already_saved') : t('wishlist_saved_success'),
+      );
     } else {
-      setFeedbackNotice({ variant: 'error', text: t('wishlist_save_error') });
+      toast.error(t('wishlist_save_error'));
     }
   };
 
@@ -525,15 +494,18 @@ export const ProductDetailView = (props: { productId: string }) => {
             product={product}
             merchantLabel={merchantLabel}
             discountPercent={computeDiscountPercent(product.price, product.originalPrice)}
-            recipients={recipients}
-            selectedRecipientId={selectedRecipientId}
+            savedRecipients={recipientGifts.savedRecipients}
             isWishlisted={wishedProductIds.includes(product.id)}
             isOutOfStock={isOutOfStock}
             clickingBuy={clickingBuy}
             buyButtonLabel={buyButtonLabel}
-            feedbackNotice={feedbackNotice}
-            onSaveWishlist={(recipientId) => {
-              void handleSaveWishlist(recipientId);
+            onToggleWishlist={() => {
+              void (wishedProductIds.includes(product.id)
+                ? handleRemoveWishlist()
+                : handleSaveWishlist());
+            }}
+            onOpenSaveForRecipient={() => {
+              setIsSaveForRecipientOpen(true);
             }}
             onOpenAffiliateBuy={() => {
               void handleOpenAffiliateBuy();
@@ -556,6 +528,23 @@ export const ProductDetailView = (props: { productId: string }) => {
               price: item.price,
             }),
           );
+        }}
+      />
+
+      <SaveForRecipientModal
+        isOpen={isSaveForRecipientOpen}
+        product={{
+          productId: product.id,
+          productName: product.name,
+          price: product.price,
+        }}
+        recipients={recipientGifts.recipients}
+        status={recipientGifts.status}
+        onClose={() => {
+          setIsSaveForRecipientOpen(false);
+        }}
+        onSaved={() => {
+          recipientGifts.reload();
         }}
       />
 
