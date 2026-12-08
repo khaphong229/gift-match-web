@@ -121,9 +121,24 @@ export type MatchingFilter = {
 /** Các bước trong trải nghiệm Matching */
 export type MatchingStep = 'wizard' | 'waiting' | 'results' | 'no-results';
 
+/** Các bước hội thoại trong Wizard GiGi */
+export type WizardStep = 'recipient' | 'occasion' | 'budget' | 'interests' | 'results';
+
+/** Tin nhắn trong khung chat GiGi Wizard */
+export type WizardChatMessage = {
+  id: string;
+  sender: 'gigi' | 'user';
+  text: string;
+  step?: WizardStep;
+  products?: GiftProduct[];
+  advice?: string;
+};
+
 /** Trạng thái Redux của Feature Matching */
 export type MatchingState = {
   activeStep: MatchingStep;
+  chatMessages: WizardChatMessage[];
+  wizardStep: WizardStep;
   criteria: MatchingCriteria;
   understandingScore: number; // Thang điểm 0 - 10, vd: 5.8
   understandingPercent: number; // 0 - 100%

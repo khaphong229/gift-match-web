@@ -5,7 +5,12 @@ import { ArrowLeftIcon, ArrowRightIcon, SparkleIcon } from '@/components/icons';
 import { Button, ProductCard, toast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { matchingApi } from '../services/matchingApi';
-import { setActiveStep, setSelectedProduct, toggleWishlistProduct } from '../slices/matchingSlice';
+import {
+  setActiveStep,
+  setSelectedProduct,
+  setWizardStep,
+  toggleWishlistProduct,
+} from '../slices/matchingSlice';
 import type { GiftProduct, MatchingFilter } from '../types';
 import { MatchingProductDetailModal } from './MatchingProductDetailModal';
 
@@ -143,7 +148,12 @@ export const MatchingResults = () => {
     dispatch(setSelectedProduct(product));
   };
 
+  const wizardStep = useAppSelector((state) => state.matching.wizardStep);
+
   const handleEditInfo = () => {
+    if (wizardStep === 'results') {
+      dispatch(setWizardStep('interests'));
+    }
     dispatch(setActiveStep('wizard'));
   };
 

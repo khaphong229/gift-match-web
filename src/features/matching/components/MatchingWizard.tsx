@@ -13,7 +13,7 @@
 
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRightIcon,
   FilterIcon,
@@ -36,20 +36,23 @@ import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { matchingApi } from '../services/matchingApi';
 import {
   fetchRecommendations,
-  resetCriteria,
+  resetChatSession,
   setActiveStep,
   setBudgetRange,
+  setChatMessages,
   setCriteria,
   setSelectedProduct,
+  setWizardStep,
   toggleInterest,
   toggleMeaning,
   toggleWishlistProduct,
 } from '../slices/matchingSlice';
 import type {
-  GiftProduct,
   GigiAiIntentResult,
   MatchingCriteria,
   MatchingRelationship,
+  WizardChatMessage,
+  WizardStep,
 } from '../types';
 import { AGE_GROUP_ESTIMATE_MAP, buildCriteriaFromRecipient } from '../utils/recipientCriteria';
 import { MatchingProductDetailModal } from './MatchingProductDetailModal';
@@ -432,6 +435,27 @@ const resolveGenderFromText = (
 };
 
 const resolveFreeTextBudget = (text: string): { min: number; max: number } | null => {
+  if (
+    /bao nhiêu(?:\s+tiền)?\s+cũng\s+được|không\s+giới\s+hạn|không\s+quan\s+trọng\s+(?:giá|tiền|ngân\s+sách)|thoải\s+mái(?:\s+ngân\s+sách|\s+đi)?|tùy\s+ý|sao\s+cũng\s+được|vô\s+tư|không\s+lo\s+về\s+giá/iu.test(
+      text,
+    )
+  ) {
+    return { min: 50_000, max: 20_000_000 };
+  }
+  if (
+    /(?:mức\s+)?(?:lớn|cao|đắt|xịn|sang|tốt|hoành\s+tráng)\s+nhất|trên\s*2\s*(?:tr|triệu)|hạng\s+sang/iu.test(
+      text,
+    )
+  ) {
+    return { min: 2_000_000, max: 20_000_000 };
+  }
+  if (/(?:mức\s+)?(?:nhỏ|rẻ|thấp|ít|tiết\s+kiệm)\s+nhất|dưới\s*200\s*k/iu.test(text)) {
+    return { min: 50_000, max: 200_000 };
+  }
+  if (/tầm\s+trung|trung\s+bình|vừa\s+vừa|ở\s+giữa/iu.test(text)) {
+    return { min: 500_000, max: 1_000_000 };
+  }
+
   const budgetMatch = /(\d+(?:[.,]\d+)?)\s*(k|tr|triệu|nghìn|đ|vnd)?/iu.exec(text);
   if (!budgetMatch) {
     return null;
@@ -450,29 +474,15 @@ const resolveFreeTextBudget = (text: string): { min: number; max: number } | nul
   return { min: Math.max(50_000, Math.round(val * 0.3)), max: val };
 };
 
-const DEFAULT_INTERESTS_BY_REL: Record<string, string[]> = {
-  lover: ['Mỹ phẩm & Làm đẹp', 'Nến thơm thư giãn', 'Trang sức tinh tế'],
-  mother: ['Chăm sóc sức khỏe', 'Trà thảo mộc', 'Khăn lụa & Phụ kiện'],
-  father: ['Chăm sóc sức khỏe', 'Trà thảo mộc', 'Đồ da cao cấp'],
-  parent: ['Chăm sóc sức khỏe', 'Trà thảo mộc'],
-  friend: ['Đồ ăn vặt & Đặc sản', 'Đồ gia dụng'],
-  colleague: ['Đồ công sở & Bút ký', 'Trà thảo mộc'],
-  boss: ['Đồ công sở & Bút ký', 'Đồ da cao cấp'],
-  partner: ['Đồ công sở & Bút ký', 'Thủ công mỹ nghệ'],
-  child: ['Mẹ và bé', 'Đồ ăn vặt & Đặc sản'],
-  other: [],
-};
-
 const resolveMergedInterests = (
   relChanged: boolean,
-  finalRel: MatchingRelationship,
   baseInterests: string[],
   combinedInterests: string[],
 ): string[] => {
   if (combinedInterests.length > 0) {
     return [...new Set([...baseInterests, ...combinedInterests])];
   }
-  return relChanged ? (DEFAULT_INTERESTS_BY_REL[finalRel] ?? []) : baseInterests;
+  return relChanged ? [] : baseInterests;
 };
 
 const resolveMergedRecipientName = (
@@ -486,17 +496,8 @@ const resolveMergedRecipientName = (
   return relChanged ? 'Người nhận' : currentName || 'Người nhận';
 };
 
-const checkWantsInstantResults = (text: string, targetBudgetMax?: number): boolean => {
-  const hasExplicitBudget =
-    Boolean(targetBudgetMax) ||
-    /\b(\d+\s*(?:k|tr|triệu|nghìn|đ|vnd|lít|củ)|dưới\s*\d+|khoảng\s*\d+|tầm\s*\d+|ngân sách|giá tầm)\b/iu.test(
-      text,
-    );
-  return (
-    hasExplicitBudget ||
-    /\b(gợi ý luôn|chọn luôn|xem luôn|xem ngay|kết quả|tìm luôn|gợi ý ngay)\b/iu.test(text)
-  );
-};
+const checkWantsInstantResults = (text: string): boolean =>
+  /\b(gợi ý luôn|chọn luôn|xem luôn|xem ngay|kết quả|tìm luôn|gợi ý ngay)\b/iu.test(text);
 
 const resolveMergedMeanings = (
   baseMeanings: string[],
@@ -543,10 +544,57 @@ const isClosenessValue = (v?: string): v is NonNullable<MatchingCriteria['closen
 const isGiftStyleValue = (v?: string): v is NonNullable<MatchingCriteria['giftStyle']> =>
   v === 'practical' || v === 'sentimental' || v === 'self_care' || v === 'luxury';
 
+const PLACEHOLDER_CRITERIA_TEXTS = new Set([
+  'chưa xác định',
+  'chưa rõ',
+  'chưa chọn',
+  'không rõ',
+  'không xác định',
+  'unknown',
+  'null',
+  'none',
+  'n/a',
+  'người nhận',
+]);
+
+const isPlaceholderCriteriaText = (value?: string): boolean => {
+  if (!value) {
+    return false;
+  }
+  return PLACEHOLDER_CRITERIA_TEXTS.has(value.trim().toLowerCase());
+};
+
 const pickNonEmptyText = <T extends string | undefined>(
   primary: string | undefined,
   fallback: T,
 ): string | T => (primary && primary.length > 0 ? primary : fallback);
+
+const resolveExtractedMergeInputs = (
+  criteria: MatchingCriteria,
+  extracted: GigiAiIntentResult['extractedCriteria'],
+  localParsed: ReturnType<typeof parseGiftQuery>,
+) => {
+  const rawTargetRel = extracted.relationship ?? localParsed.relationship;
+  const targetRel =
+    criteria.relationship && criteria.relationship !== 'other' && rawTargetRel === 'other'
+      ? undefined
+      : rawTargetRel;
+  const cleanExtractedName =
+    criteria.recipientName && isPlaceholderCriteriaText(extracted.recipientName)
+      ? undefined
+      : extracted.recipientName;
+  const cleanExtractedOccasion = isPlaceholderCriteriaText(extracted.occasion)
+    ? undefined
+    : extracted.occasion;
+
+  return {
+    targetRel,
+    targetRecipientName: cleanExtractedName ?? localParsed.recipientName,
+    targetOccasion: pickNonEmptyText(cleanExtractedOccasion, localParsed.occasion),
+    targetBudgetMin: extracted.budgetMin ?? localParsed.budgetMin,
+    targetBudgetMax: extracted.budgetMax ?? localParsed.budgetMax,
+  };
+};
 
 const buildMergedCriteriaFromIntent = (
   text: string,
@@ -557,11 +605,8 @@ const buildMergedCriteriaFromIntent = (
   mergedCriteria: MatchingCriteria;
   wantsInstantResults: boolean;
 } => {
-  const targetRel = extracted.relationship ?? localParsed.relationship;
-  const targetRecipientName = extracted.recipientName ?? localParsed.recipientName;
-  const targetOccasion = pickNonEmptyText(extracted.occasion, localParsed.occasion);
-  const targetBudgetMin = extracted.budgetMin ?? localParsed.budgetMin;
-  const targetBudgetMax = extracted.budgetMax ?? localParsed.budgetMax;
+  const { targetRel, targetRecipientName, targetOccasion, targetBudgetMin, targetBudgetMax } =
+    resolveExtractedMergeInputs(criteria, extracted, localParsed);
   const targetStage = resolveTargetStage(
     text,
     extracted.relationshipStage,
@@ -588,7 +633,6 @@ const buildMergedCriteriaFromIntent = (
     budgetMax: targetBudgetMax ?? criteria.budgetMax,
     interests: resolveMergedInterests(
       relChanged,
-      finalRel,
       relChanged ? [] : criteria.interests,
       combinedInterests,
     ),
@@ -608,11 +652,9 @@ const buildMergedCriteriaFromIntent = (
 
   return {
     mergedCriteria,
-    wantsInstantResults: checkWantsInstantResults(text, targetBudgetMax),
+    wantsInstantResults: checkWantsInstantResults(text),
   };
 };
-
-type WizardStep = 'recipient' | 'occasion' | 'budget' | 'interests' | 'results';
 
 const resolveNextWizardStep = (
   merged: MatchingCriteria,
@@ -714,7 +756,7 @@ const buildFallbackChatResponse = (params: {
 
   return {
     criteriaToSave: mergedCriteria,
-    replyText: `GiGi đã nắm rõ thông tin cho ${recipientLabel}. Bạn có muốn bổ sung thêm lưu ý gì không, hoặc bấm "Xem gợi ý ngay" để xem 3 món quà phù hợp nhất nhé!`,
+    replyText: `${recipientLabel} có sở thích gì đặc biệt (hoặc món gì cần tránh) không? Bạn có thể chọn nhanh bên dưới, nhắn tự nhiên hoặc bấm "Gợi ý quà ngay" nhé!`,
     nextStep,
   };
 };
@@ -814,14 +856,7 @@ const parseGiftQuery = (text: string) => {
   };
 };
 
-type ChatMessage = {
-  id: string;
-  sender: 'gigi' | 'user';
-  text: string;
-  step?: 'recipient' | 'occasion' | 'budget' | 'interests' | 'results';
-  products?: GiftProduct[];
-  advice?: string;
-};
+type ChatMessage = WizardChatMessage;
 
 type QuickRecipientRoleOption = {
   id: string;
@@ -916,9 +951,32 @@ const CriteriaStatusItem = ({
   </div>
 );
 
+const checkIsFinishingInterestsStep = (
+  step: WizardStep,
+  merged: MatchingCriteria,
+  text: string,
+): boolean =>
+  step === 'interests' &&
+  Boolean(merged.relationship && merged.budgetMax >= 50_000) &&
+  (merged.interests.length > 0 ||
+    Boolean(merged.avoidNotes) ||
+    /không có|không rõ|bỏ qua|tùy|sao cũng được|gì cũng được|xong|ok/iu.test(text));
+
+const checkIsDirectRecipientNameInput = (
+  step: WizardStep,
+  merged: MatchingCriteria,
+  text: string,
+): boolean =>
+  step === 'recipient' &&
+  !merged.relationship &&
+  text.trim().split(/\s+/u).length <= 2 &&
+  !/\b(tôi|mình|muốn|tìm|quà|cho|tặng|đang|nhờ|cần)\b/iu.test(text);
+
 export const MatchingWizard = () => {
   const dispatch = useAppDispatch();
   const criteria = useAppSelector((state) => state.matching.criteria);
+  const messages = useAppSelector((state) => state.matching.chatMessages);
+  const currentStep = useAppSelector((state) => state.matching.wizardStep);
   const understandingPercent = useAppSelector((state) => state.matching.understandingPercent);
   const products = useAppSelector((state) => state.matching.products);
   const sessionId = useAppSelector((state) => state.matching.sessionId);
@@ -927,9 +985,6 @@ export const MatchingWizard = () => {
 
   const [inputAnswer, setInputAnswer] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [currentStep, setCurrentStep] = useState<
-    'recipient' | 'occasion' | 'budget' | 'interests' | 'results'
-  >('recipient');
   const [isCreateRecipientOpen, setIsCreateRecipientOpen] = useState(false);
   const [newRecipientName, setNewRecipientName] = useState('');
   const [newRecipientRoleId, setNewRecipientRoleId] = useState('mother');
@@ -947,29 +1002,37 @@ export const MatchingWizard = () => {
   const hasTriggeredQueryRef = useRef(false);
   const savedRecipientsRef = useRef(savedRecipients);
   const criteriaRef = useRef(criteria);
+  const messagesRef = useRef(messages);
   const lastLoadedRecipientIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const setMessages = useCallback(
+    (updater: ChatMessage[] | ((prev: ChatMessage[]) => ChatMessage[])) => {
+      const next = typeof updater === 'function' ? updater(messagesRef.current) : updater;
+      messagesRef.current = next;
+      dispatch(setChatMessages(next));
+    },
+    [dispatch],
+  );
+
+  const setCurrentStep = useCallback(
+    (step: WizardStep) => {
+      dispatch(setWizardStep(step));
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
     savedRecipientsRef.current = savedRecipients;
     criteriaRef.current = criteria;
   }, [savedRecipients, criteria]);
 
-  // Khởi tạo tin nhắn chào đầu tiên của GiGi
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'msg-init',
-      sender: 'gigi',
-      text: 'Chào bạn! 👋 Hôm nay GiGi có thể giúp bạn tìm món quà ý nghĩa cho ai nè?',
-      step: 'recipient',
-    },
-  ]);
-
   useEffect(() => {
-    if (!initialQuery && !initialRecipientId) {
-      dispatch(resetCriteria());
-    }
     ignorePromise(dispatch(fetchRecipients()));
-  }, [dispatch, initialQuery, initialRecipientId]);
+  }, [dispatch]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -1030,7 +1093,7 @@ export const MatchingWizard = () => {
     return () => {
       isCancelled = true;
     };
-  }, [dispatch, initialRecipientId]);
+  }, [dispatch, initialRecipientId, setCurrentStep, setMessages]);
 
   // Tự động cuộn nội bộ khung chat xuống dưới cùng mà KHÔNG làm giật trang web (không cuộn window)
   useEffect(() => {
@@ -1110,18 +1173,6 @@ export const MatchingWizard = () => {
    * @param opt - Tùy chọn mối quan hệ được chọn.
    */
   const handleSelectRecipient = (opt: (typeof relationshipOptions)[number]) => {
-    const defaultInterestsForRel: Record<string, string[]> = {
-      lover: ['Mỹ phẩm & Làm đẹp', 'Nến thơm thư giãn', 'Trang sức tinh tế'],
-      mother: ['Chăm sóc sức khỏe', 'Trà thảo mộc', 'Khăn lụa & Phụ kiện'],
-      father: ['Chăm sóc sức khỏe', 'Trà thảo mộc', 'Đồ da cao cấp'],
-      parent: ['Chăm sóc sức khỏe', 'Trà thảo mộc'],
-      friend: ['Đồ ăn vặt & Đặc sản', 'Đồ gia dụng'],
-      colleague: ['Đồ công sở & Bút ký', 'Trà thảo mộc'],
-      boss: ['Đồ công sở & Bút ký', 'Đồ da cao cấp'],
-      partner: ['Đồ công sở & Bút ký', 'Thủ công mỹ nghệ'],
-      child: ['Mẹ và bé', 'Đồ ăn vặt & Đặc sản'],
-      other: [],
-    };
     const defaultMeaningsForRel: Record<string, string[]> = {
       lover: ['Yêu thương & Gắn kết'],
       mother: ['Sức khỏe & Dồi dào', 'Biết ơn & Trân quý'],
@@ -1140,7 +1191,7 @@ export const MatchingWizard = () => {
       recipientId: undefined,
       relationship: opt.value,
       recipientName: opt.label,
-      interests: defaultInterestsForRel[opt.value] ?? [],
+      interests: [],
       meanings: defaultMeaningsForRel[opt.value] ?? [],
     };
     dispatch(setCriteria(newCriteria));
@@ -1353,6 +1404,44 @@ export const MatchingWizard = () => {
     }, 350);
   };
 
+  const tryHandleBudgetStepFreeText = (
+    text: string,
+    merged: MatchingCriteria,
+    wantsInstantResults: boolean,
+    customAdvice?: string,
+  ): boolean => {
+    if (currentStep !== 'budget' || merged.budgetMax >= 50_000) {
+      return false;
+    }
+    const parsedBudget = resolveFreeTextBudget(text);
+    if (!parsedBudget) {
+      return false;
+    }
+    const updatedCriteria: MatchingCriteria = {
+      ...merged,
+      budgetMin: parsedBudget.min,
+      budgetMax: parsedBudget.max,
+    };
+    dispatch(setCriteria(updatedCriteria));
+    dispatch(setBudgetRange({ min: parsedBudget.min, max: parsedBudget.max }));
+    if (updatedCriteria.interests.length > 0 || wantsInstantResults) {
+      ignorePromise(triggerMatchingRecommendations(updatedCriteria, customAdvice));
+      return true;
+    }
+    const recipientLabel = updatedCriteria.recipientName || 'Người nhận';
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: nextMessageId('bot'),
+        sender: 'gigi',
+        text: `${recipientLabel} có sở thích gì đặc biệt (hoặc món gì cần tránh) không? Bạn có thể chọn nhanh bên dưới, nhắn tự nhiên hoặc bấm "Gợi ý quà ngay" nhé!`,
+        step: 'interests',
+      },
+    ]);
+    setCurrentStep('interests');
+    return true;
+  };
+
   /**
    * Xử lý khi người dùng gõ tin nhắn tự do vào ô input (hoặc truyền từ trang chủ).
    *
@@ -1415,28 +1504,26 @@ export const MatchingWizard = () => {
       localParsed,
     );
 
-    if (currentStep === 'budget' && mergedCriteria.budgetMax < 50_000) {
-      const parsedBudget = resolveFreeTextBudget(text);
-      if (parsedBudget) {
-        const updatedCriteria: MatchingCriteria = {
-          ...mergedCriteria,
-          budgetMin: parsedBudget.min,
-          budgetMax: parsedBudget.max,
-        };
-        dispatch(setCriteria(updatedCriteria));
-        ignorePromise(
-          triggerMatchingRecommendations(
-            updatedCriteria,
-            aiResult.replyMessage ?? extracted.greetingAdvice,
-          ),
-        );
-        return;
-      }
+    if (
+      tryHandleBudgetStepFreeText(
+        text,
+        mergedCriteria,
+        wantsInstantResults,
+        aiResult.replyMessage ?? extracted.greetingAdvice,
+      )
+    ) {
+      return;
     }
+
+    const isFinishingInterestsStep = checkIsFinishingInterestsStep(
+      currentStep,
+      mergedCriteria,
+      text,
+    );
 
     const shouldRecommendNow =
       Boolean(mergedCriteria.relationship && mergedCriteria.budgetMax >= 50_000) &&
-      (aiResult.readyToRecommend === true || wantsInstantResults);
+      (aiResult.readyToRecommend === true || wantsInstantResults || isFinishingInterestsStep);
 
     if (shouldRecommendNow) {
       dispatch(setCriteria(mergedCriteria));
@@ -1449,12 +1536,7 @@ export const MatchingWizard = () => {
       return;
     }
 
-    if (
-      currentStep === 'recipient' &&
-      !mergedCriteria.relationship &&
-      text.trim().split(/\s+/u).length <= 2 &&
-      !/\b(tôi|mình|muốn|tìm|quà|cho|tặng|đang|nhờ|cần)\b/iu.test(text)
-    ) {
+    if (checkIsDirectRecipientNameInput(currentStep, mergedCriteria, text)) {
       dispatch(setCriteria({ ...mergedCriteria, recipientName: text }));
       setMessages((prev) => [
         ...prev,
@@ -1490,7 +1572,7 @@ export const MatchingWizard = () => {
 
   // Lắng nghe câu hỏi từ trang chủ truyền sang (?q=...) để GiGi tự động xử lý ngay
   useEffect(() => {
-    if (initialQuery && !hasTriggeredQueryRef.current) {
+    if (initialQuery && !hasTriggeredQueryRef.current && messages.length <= 1) {
       hasTriggeredQueryRef.current = true;
       ignorePromise(handleSendMessage(undefined, initialQuery));
     }
@@ -1522,19 +1604,11 @@ export const MatchingWizard = () => {
     if (initialRecipientId || initialQuery) {
       router.replace('/goi-y-qua');
     }
-    dispatch(resetCriteria());
-    setCurrentStep('recipient');
-    setMessages([
-      {
-        id: `msg-${Date.now()}`,
-        sender: 'gigi',
-        text: 'Chào bạn! 👋 Hôm nay GiGi có thể giúp bạn tìm món quà ý nghĩa cho ai nè?',
-        step: 'recipient',
-      },
-    ]);
+    dispatch(resetChatSession());
   };
 
   const canShowResults = Boolean(criteria.relationship && criteria.budgetMax > 0);
+  const lastGigiMsgId = messages.toReversed().find((m) => m.sender === 'gigi')?.id;
 
   const relationshipLabel =
     relationshipOptions.find((r) => r.value === criteria.relationship)?.label ??
@@ -1777,58 +1851,60 @@ export const MatchingWizard = () => {
                   )}
 
                   {/* NÚT CHỌN NHANH DƯỚI BƯỚC SỞ THÍCH & Ý NGHĨA */}
-                  {msg.step === 'interests' && currentStep === 'interests' && (
-                    <div className="space-y-2.5 pt-1">
-                      <div className="space-y-2">
-                        <span className="text-xs font-semibold text-gm-ink-muted">
-                          Gợi ý sở thích phổ biến:
-                        </span>
-                        <div className="flex flex-wrap gap-2">
-                          {interestOptions.map((item) => (
-                            <button
-                              key={item}
-                              type="button"
-                              onClick={() => dispatch(toggleInterest(item))}
-                              className={filterPillClass(criteria.interests.includes(item))}
-                            >
-                              {item}
-                            </button>
-                          ))}
+                  {currentStep === 'interests' &&
+                    msg.id === lastGigiMsgId &&
+                    (msg.step === 'interests' || msg.step === 'results') && (
+                      <div className="space-y-2.5 pt-1">
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-gm-ink-muted">
+                            Gợi ý sở thích phổ biến:
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {interestOptions.map((item) => (
+                              <button
+                                key={item}
+                                type="button"
+                                onClick={() => dispatch(toggleInterest(item))}
+                                className={filterPillClass(criteria.interests.includes(item))}
+                              >
+                                {item}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <span className="text-xs font-semibold text-gm-ink-muted">
+                            Thông điệp muốn gửi:
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {meaningOptions.map((m) => (
+                              <button
+                                key={m.slug}
+                                type="button"
+                                onClick={() => dispatch(toggleMeaning(m.label))}
+                                className={filterPillClass(criteria.meanings.includes(m.label))}
+                              >
+                                {m.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="pt-1">
+                          <Button
+                            variant="primary"
+                            size="md"
+                            rightIcon={<ArrowRightIcon size={15} strokeWidth={2.4} />}
+                            onClick={async () => {
+                              await triggerMatchingRecommendations(criteria);
+                            }}
+                          >
+                            Gợi ý quà ngay
+                          </Button>
                         </div>
                       </div>
-
-                      <div className="space-y-2">
-                        <span className="text-xs font-semibold text-gm-ink-muted">
-                          Thông điệp muốn gửi:
-                        </span>
-                        <div className="flex flex-wrap gap-2">
-                          {meaningOptions.map((m) => (
-                            <button
-                              key={m.slug}
-                              type="button"
-                              onClick={() => dispatch(toggleMeaning(m.label))}
-                              className={filterPillClass(criteria.meanings.includes(m.label))}
-                            >
-                              {m.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="pt-1">
-                        <Button
-                          variant="primary"
-                          size="md"
-                          rightIcon={<ArrowRightIcon size={15} strokeWidth={2.4} />}
-                          onClick={async () => {
-                            await triggerMatchingRecommendations(criteria);
-                          }}
-                        >
-                          Gợi ý quà ngay
-                        </Button>
-                      </div>
-                    </div>
-                  )}
+                    )}
                 </div>
               )}
             </div>
