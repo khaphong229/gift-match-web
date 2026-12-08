@@ -19,7 +19,7 @@ export const UserLayout = (props: {
   className?: string;
   showFooter?: boolean;
 }) => {
-  const showFooter = props.showFooter ?? true;
+  const showFooter = props.showFooter ?? false;
 
   return (
     <AuthGuard>

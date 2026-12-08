@@ -1,53 +1,31 @@
 /**
- * Không gian quản trị Catalog & Discovery 5-Tab Workspace (/admin/products — M03, M07, ADM04).
+ * Màn hình Admin 03 / Quản lý sản phẩm & Quà (/admin/products — Figma 17:1004).
+ *
+ * Bỏ khung banner & 5-tab cũ; gom 3 hành động (Import CSV, Đồng bộ Affiliate, + Thêm sản phẩm)
+ * ngay trên header chuẩn Figma và mở Import CSV / Đồng bộ Affiliate qua Modal.
  */
 
 'use client';
 
 import { useEffect, useState } from 'react';
-import { GiftIcon, RefreshIcon } from '@/components/icons';
-import { InlineAlert } from '@/components/ui';
+import { PlusIcon, RefreshIcon } from '@/components/icons';
+import { InlineAlert, Modal } from '@/components/ui';
 import { catalogApi } from '../../services/catalogApi';
 import type {
-  AffiliateStatsResponse,
   CatalogMeaningSummary,
   CatalogProductItem,
   CatalogTagSummary,
-  CreateCollectionPayload,
-  CreateMeaningPayload,
   CreateProductPayload,
-  CreateTagPayload,
-  DiscoveryCollectionSummary,
   ProductStatus,
-  UpdateCollectionPayload,
-  UpdateMeaningPayload,
   UpdateProductPayload,
-  UpdateTagPayload,
 } from '../../types';
 import { resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
 import { createCatalogTranslator } from '../../utils/catalogText';
-import { AdminAffiliateStatsTab } from './AdminAffiliateStatsTab';
+import { AdminAffiliateApiSyncCard } from './AdminAffiliateApiSyncCard';
 import { AdminCsvImportTab } from './AdminCsvImportTab';
-import { AdminDiscoveryFeedTab } from './AdminDiscoveryFeedTab';
 import { AdminProductsTab } from './AdminProductsTab';
-import { AdminTaxonomyTab } from './AdminTaxonomyTab';
 
 const t = createCatalogTranslator('AdminCatalog');
-
-type AdminCatalogTabId = 'products' | 'import' | 'taxonomy' | 'feed' | 'affiliate';
-
-const parseTabParam = (raw: string | null): AdminCatalogTabId => {
-  if (
-    raw === 'products' ||
-    raw === 'import' ||
-    raw === 'taxonomy' ||
-    raw === 'feed' ||
-    raw === 'affiliate'
-  ) {
-    return raw;
-  }
-  return 'products';
-};
 
 const runCsvImport = async (payload: { csvContent: string; dryRun: boolean }) => {
   const res = await catalogApi.importProductsCsv(payload);
@@ -55,45 +33,32 @@ const runCsvImport = async (payload: { csvContent: string; dryRun: boolean }) =>
 };
 
 /**
- * Hiển thị cổng quản trị Catalog & Affiliate gồm 5 tab dính đồng bộ trực tiếp với SVC-2.
+ * Hiển thị màn hình Quản lý sản phẩm & Quà (/admin/products) chuẩn Figma 17:1004.
  *
- * @param props - Tab khởi đầu tùy chọn từ URL query.
- * @returns Không gian làm việc quản trị Catalog hoàn chỉnh.
+ * @param props - Modal khởi đầu tùy chọn (vd: `import` khi truy cập link cũ `?tab=import`).
+ * @returns Màn hình quản trị sản phẩm kết nối trực tiếp SVC-2.
  */
-export const AdminCatalogWorkspace = (props: { initialTab?: string }) => {
-  const urlTab = parseTabParam(props.initialTab ?? null);
-
-  const [tabOverride, setTabOverride] = useState<{
-    baseUrlTab: AdminCatalogTabId;
-    tab: AdminCatalogTabId;
-  } | null>(null);
+export const AdminCatalogWorkspace = (props: { initialModal?: 'import' | 'sync' }) => {
   const [products, setProducts] = useState<CatalogProductItem[]>([]);
   const [tags, setTags] = useState<CatalogTagSummary[]>([]);
   const [meanings, setMeanings] = useState<CatalogMeaningSummary[]>([]);
-  const [collections, setCollections] = useState<DiscoveryCollectionSummary[]>([]);
-  const [affiliateStats, setAffiliateStats] = useState<AffiliateStatsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [noticeText, setNoticeText] = useState<string | null>(null);
-
-  const activeTab = tabOverride && tabOverride.baseUrlTab === urlTab ? tabOverride.tab : urlTab;
-
-  const selectTab = (tab: AdminCatalogTabId) => {
-    setTabOverride({ baseUrlTab: urlTab, tab });
-  };
+  const [createTrigger, setCreateTrigger] = useState(0);
+  const [activeModal, setActiveModal] = useState<'import' | 'sync' | null>(
+    props.initialModal ?? null,
+  );
 
   useEffect(() => {
     let active = true;
-    const fetchAll = async () => {
+    const fetchCatalog = async () => {
       try {
-        const [prodList, tagList, meaningList, collectionList, stats] = await Promise.all([
-          catalogApi.listAdminProducts({ limit: 100 }),
+        const [prodList, tagList, meaningList] = await Promise.all([
+          catalogApi.listAdminProducts({ limit: 200 }),
           catalogApi.listAdminTags(),
           catalogApi.listAdminMeanings(),
-          catalogApi.listAdminCollections(),
-          catalogApi.getAffiliateStats(),
         ]);
         if (!active) {
           return;
@@ -101,8 +66,6 @@ export const AdminCatalogWorkspace = (props: { initialTab?: string }) => {
         setProducts(prodList);
         setTags(tagList);
         setMeanings(meaningList);
-        setCollections(collectionList);
-        setAffiliateStats(stats);
         setWorkspaceError(null);
       } catch (error) {
         if (!active) {
@@ -115,11 +78,10 @@ export const AdminCatalogWorkspace = (props: { initialTab?: string }) => {
       } finally {
         if (active) {
           setIsLoading(false);
-          setIsRefreshing(false);
         }
       }
     };
-    void fetchAll();
+    void fetchCatalog();
     return () => {
       active = false;
     };
@@ -139,12 +101,10 @@ export const AdminCatalogWorkspace = (props: { initialTab?: string }) => {
   }, [noticeText]);
 
   const handleRefresh = () => {
-    setIsRefreshing(true);
     setReloadTick((prev) => prev + 1);
   };
 
   const handleImportedRefresh = async () => {
-    setIsRefreshing(true);
     setReloadTick((prev) => prev + 1);
     await Promise.all([]);
   };
@@ -183,184 +143,91 @@ export const AdminCatalogWorkspace = (props: { initialTab?: string }) => {
     }
   };
 
-  const handleCreateTag = async (payload: CreateTagPayload) => {
-    const created = await catalogApi.createTag(payload);
-    setTags((prev) => [...prev, created]);
-    setNoticeText(t('notice_taxonomy_saved'));
-  };
-
-  const handleUpdateTag = async (id: number, payload: UpdateTagPayload) => {
-    const updated = await catalogApi.updateTag(id, payload);
-    setTags((prev) => prev.map((item) => (item.id === id ? updated : item)));
-  };
-
-  const handleDeleteTag = async (id: number) => {
-    await catalogApi.deleteTag(id);
-    setTags((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const handleCreateMeaning = async (payload: CreateMeaningPayload) => {
-    const created = await catalogApi.createMeaning(payload);
-    setMeanings((prev) => [...prev, created]);
-    setNoticeText(t('notice_taxonomy_saved'));
-  };
-
-  const handleUpdateMeaning = async (id: number, payload: UpdateMeaningPayload) => {
-    const updated = await catalogApi.updateMeaning(id, payload);
-    setMeanings((prev) => prev.map((item) => (item.id === id ? updated : item)));
-  };
-
-  const handleDeleteMeaning = async (id: number) => {
-    await catalogApi.deleteMeaning(id);
-    setMeanings((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const handleCreateCollection = async (payload: CreateCollectionPayload) => {
-    const created = await catalogApi.createCollection(payload);
-    setCollections((prev) => [...prev, created]);
-    setNoticeText(t('notice_feed_saved'));
-  };
-
-  const handleUpdateCollection = async (id: number, payload: UpdateCollectionPayload) => {
-    const updated = await catalogApi.updateCollection(id, payload);
-    setCollections((prev) => prev.map((item) => (item.id === id ? updated : item)));
-  };
-
-  const handleDeleteCollection = async (id: number) => {
-    await catalogApi.deleteCollection(id);
-    setCollections((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const tabs: { id: AdminCatalogTabId; label: string; count?: number }[] = [
-    { id: 'products', label: t('tab_products'), count: products.length },
-    { id: 'import', label: t('tab_import') },
-    { id: 'taxonomy', label: t('tab_taxonomy'), count: tags.length + meanings.length },
-    { id: 'feed', label: t('tab_feed'), count: collections.length },
-    { id: 'affiliate', label: t('tab_affiliate') },
-  ];
-
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 pb-16">
-      <div className="rounded-3xl border border-[#ECE6DA] bg-white p-6 shadow-xs sm:p-7">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FDE8E1] px-3 py-1 text-xs font-extrabold text-[#D95D4C]">
-                <GiftIcon size={14} />
-                SVC-2: Catalog &amp; Discovery (:3002)
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-[#15803D]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
-                catalog_db
-              </span>
-            </div>
-            <h1 className="text-2xl font-black tracking-tight text-[#23272D] sm:text-3xl">
-              {t('workspace_title')}
-            </h1>
-            <p className="max-w-2xl text-xs font-medium text-[#7D828A] sm:text-sm">
-              {t('workspace_subtitle')}
-            </p>
-          </div>
+    <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-5 pb-12">
+      {/* Header 1 hàng chuẩn Figma 17:1080 */}
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-extrabold tracking-tight text-gm-ink sm:text-[28px] sm:leading-9">
+          Quản lý sản phẩm &amp; Quà
+        </h1>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveModal('import');
+            }}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
+          >
+            <span>Import CSV</span>
+          </button>
 
           <button
             type="button"
-            disabled={isRefreshing}
-            onClick={handleRefresh}
-            className="inline-flex cursor-pointer items-center gap-2 self-start rounded-full border border-[#ECE6DA] bg-white px-5 py-2.5 text-xs font-extrabold text-[#23272D] shadow-xs hover:border-[#EF6B5B] hover:bg-[#FCF9F2] disabled:opacity-50"
+            onClick={() => {
+              setActiveModal('sync');
+            }}
+            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
           >
-            <RefreshIcon size={14} className={isRefreshing ? 'animate-spin text-[#EF6B5B]' : ''} />
-            <span>{isRefreshing ? t('refreshing_label') : t('refresh_button')}</span>
+            <RefreshIcon size={13} />
+            <span>Đồng bộ Affiliate</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setCreateTrigger((prev) => prev + 1);
+            }}
+            className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
+          >
+            <PlusIcon size={15} />
+            <span>Thêm sản phẩm</span>
           </button>
         </div>
-      </div>
-
-      <nav
-        aria-label={t('subnav_aria')}
-        className="sticky top-[80px] z-20 flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#ECE6DA] bg-white/95 p-2 shadow-xs backdrop-blur-md"
-      >
-        {tabs.map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                selectTab(tab.id);
-              }}
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors sm:text-sm ${
-                active
-                  ? 'bg-[#EF6B5B] text-white shadow-xs'
-                  : 'text-[#4B5058] hover:bg-[#FCF9F2] hover:text-[#23272D]'
-              }`}
-            >
-              <span>{tab.label}</span>
-              {typeof tab.count === 'number' && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
-                    active ? 'bg-white/25 text-white' : 'bg-[#F3EFE6] text-[#7D828A]'
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      </header>
 
       {workspaceError && <InlineAlert variant="error" message={workspaceError} />}
       {noticeText && <InlineAlert variant="success" message={noticeText} />}
 
-      {activeTab === 'products' && (
-        <AdminProductsTab
-          products={products}
-          tags={tags}
-          meanings={meanings}
-          isLoading={isLoading}
-          onCreateProduct={handleCreateProduct}
-          onUpdateProduct={handleUpdateProduct}
-          onChangeStatus={handleChangeStatus}
-          onDeleteProduct={handleDeleteProduct}
-          onOpenCsvTab={() => {
-            selectTab('import');
+      <AdminProductsTab
+        products={products}
+        tags={tags}
+        meanings={meanings}
+        isLoading={isLoading}
+        createTrigger={createTrigger}
+        onCreateProduct={handleCreateProduct}
+        onUpdateProduct={handleUpdateProduct}
+        onChangeStatus={handleChangeStatus}
+        onDeleteProduct={handleDeleteProduct}
+      />
+
+      {/* Modal Import CSV 2 bước */}
+      <Modal
+        isOpen={activeModal === 'import'}
+        onClose={() => {
+          setActiveModal(null);
+        }}
+        title="Import sản phẩm hàng loạt từ CSV"
+        size="xl"
+      >
+        <AdminCsvImportTab onImportCsv={runCsvImport} onImportedRefresh={handleImportedRefresh} />
+      </Modal>
+
+      {/* Modal Đồng bộ Affiliate API */}
+      <Modal
+        isOpen={activeModal === 'sync'}
+        onClose={() => {
+          setActiveModal(null);
+        }}
+        title="Đồng bộ dữ liệu Affiliate"
+        size="lg"
+      >
+        <AdminAffiliateApiSyncCard
+          onSynced={() => {
+            handleRefresh();
           }}
         />
-      )}
-
-      {activeTab === 'import' && (
-        <AdminCsvImportTab onImportCsv={runCsvImport} onImportedRefresh={handleImportedRefresh} />
-      )}
-
-      {activeTab === 'taxonomy' && (
-        <AdminTaxonomyTab
-          tags={tags}
-          meanings={meanings}
-          onCreateTag={handleCreateTag}
-          onUpdateTag={handleUpdateTag}
-          onDeleteTag={handleDeleteTag}
-          onCreateMeaning={handleCreateMeaning}
-          onUpdateMeaning={handleUpdateMeaning}
-          onDeleteMeaning={handleDeleteMeaning}
-        />
-      )}
-
-      {activeTab === 'feed' && (
-        <AdminDiscoveryFeedTab
-          collections={collections}
-          meanings={meanings}
-          onCreateCollection={handleCreateCollection}
-          onUpdateCollection={handleUpdateCollection}
-          onDeleteCollection={handleDeleteCollection}
-        />
-      )}
-
-      {activeTab === 'affiliate' && (
-        <AdminAffiliateStatsTab
-          stats={affiliateStats}
-          isLoading={isLoading}
-          onSynced={handleRefresh}
-        />
-      )}
+      </Modal>
     </div>
   );
 };

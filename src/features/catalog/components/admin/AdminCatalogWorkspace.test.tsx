@@ -1,5 +1,5 @@
 /**
- * Browser UI test cho không gian quản trị 5 Tab AdminCatalogWorkspace (M03, M07, ADM04).
+ * Browser UI test cho màn hình Admin Quản lý sản phẩm & Quà (/admin/products — Figma 17:1004).
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,7 @@ import { catalogApi } from '../../services/catalogApi';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
 
 describe(AdminCatalogWorkspace, () => {
-  it('renders five admin navigation tabs and switches to affiliate stats', async () => {
+  it('renders product table, merchant filter pills and opens affiliate sync modal', async () => {
     vi.spyOn(catalogApi, 'listAdminProducts').mockResolvedValue([
       {
         id: 201,
@@ -37,27 +37,16 @@ describe(AdminCatalogWorkspace, () => {
     ]);
     vi.spyOn(catalogApi, 'listAdminTags').mockResolvedValue([]);
     vi.spyOn(catalogApi, 'listAdminMeanings').mockResolvedValue([]);
-    vi.spyOn(catalogApi, 'listAdminCollections').mockResolvedValue([]);
-    vi.spyOn(catalogApi, 'getAffiliateStats').mockResolvedValue({
-      totalProducts: 458,
-      activeProducts: 450,
-      totalClicks: 920,
-      clicksLast7Days: 84,
-      byMerchant: [{ merchantSource: 'SHOPEE', productCount: 300, totalClicks: 600 }],
-      bySourceScreen: [{ sourceScreen: 'PRODUCT_DETAIL', totalClicks: 84 }],
-      topTrendingProducts: [],
-    });
 
     await render(<AdminCatalogWorkspace />);
 
+    await expect.element(page.getByText('Quản lý sản phẩm & Quà')).toBeVisible();
     await expect.element(page.getByText('GM-ADM-201')).toBeVisible();
-    await expect.element(page.getByRole('button', { name: 'Thống kê Affiliate' })).toBeVisible();
-    await page.getByRole('button', { name: 'Thống kê Affiliate' }).click();
+    await expect.element(page.getByRole('button', { name: 'Shopee' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Import CSV' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Đồng bộ Affiliate' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Đồng bộ Affiliate' }).click();
     await expect.element(page.getByText('Kết nối dữ liệu Affiliate qua API')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Thống kê Affiliate' }).click();
-
-    await expect.element(page.getByText('Tổng lượt click Affiliate')).toBeVisible();
-    await expect.element(page.getByText('920')).toBeVisible();
   });
 });

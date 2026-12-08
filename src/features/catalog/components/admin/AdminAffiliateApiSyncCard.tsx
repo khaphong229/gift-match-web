@@ -8,16 +8,14 @@ import { useState } from 'react';
 import { RefreshIcon } from '@/components/icons';
 import { InlineAlert } from '@/components/ui';
 import { catalogApi } from '../../services/catalogApi';
-import type { AffiliateSyncResponse } from '../../types';
+import type { AffiliateSyncResponse, MerchantSource } from '../../types';
 import { resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
 import { createCatalogTranslator } from '../../utils/catalogText';
 
 const t = createCatalogTranslator('AdminCatalog');
 
-type AffiliateMerchant = 'SHOPEE' | 'TIKTOK' | 'LAZADA';
-
-const parseAffiliateMerchant = (value: string): AffiliateMerchant => {
-  if (value === 'TIKTOK' || value === 'LAZADA') {
+const parseAffiliateMerchant = (value: string): MerchantSource => {
+  if (value === 'TIKTOK' || value === 'LAZADA' || value === 'TIKI') {
     return value;
   }
   return 'SHOPEE';
@@ -25,13 +23,13 @@ const parseAffiliateMerchant = (value: string): AffiliateMerchant => {
 
 /**
  * Cho phép Admin chạy kiểm thử xem trước (dryRun) hoặc đồng bộ thật dữ liệu sản phẩm
- * từ Affiliate API của Shopee, TikTok Shop hoặc Lazada vào catalog_db.
+ * từ Affiliate API của Shopee, Tiki, TikTok Shop hoặc Lazada vào catalog_db.
  *
  * @param props - Callback làm mới dữ liệu workspace sau khi đồng bộ thật.
  * @returns Khối giao diện kết nối nguồn Affiliate API.
  */
 export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
-  const [merchantSource, setMerchantSource] = useState<AffiliateMerchant>('SHOPEE');
+  const [merchantSource, setMerchantSource] = useState<MerchantSource>('SHOPEE');
   const [feedUrl, setFeedUrl] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<AffiliateSyncResponse | null>(null);
@@ -87,6 +85,7 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
             className="w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-2 text-sm font-bold text-[#23272D] outline-none focus:border-[#EF6B5B]"
           >
             <option value="SHOPEE">Shopee Mall API</option>
+            <option value="TIKI">Tiki Trading API</option>
             <option value="TIKTOK">TikTok Shop API</option>
             <option value="LAZADA">Lazada Partner API</option>
           </select>

@@ -69,7 +69,7 @@ export const calendarApi = {
    */
   async getUpcomingEvents(userId?: number): Promise<ReminderEvent[]> {
     const res = await axiosClient.get<unknown>('/v1/events/upcoming', {
-      params: { userId: userId ?? 1 },
+      params: userId ? { userId } : undefined,
     });
     return parseEventList(res.data);
   },
