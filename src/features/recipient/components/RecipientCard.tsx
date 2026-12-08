@@ -10,6 +10,7 @@ import { formatOccasion, isOccasionUrgent } from '../utils/recipientOccasion';
 import type { RecipientOccasion } from '../utils/recipientOccasion';
 import {
   getAvoidLabel,
+  getGiftSuggestionHref,
   getInterestLabel,
   getRecipientInitial,
   getRelationshipLabel,
@@ -20,15 +21,6 @@ const MAX_VISIBLE_INTERESTS = 3;
 
 /** Số điều cần tránh tối đa hiện trên thẻ */
 const MAX_VISIBLE_AVOIDS = 2;
-
-const getGiftSuggestionHref = (recipient: Recipient) => {
-  const relationshipLabel = getRelationshipLabel(recipient);
-  const query =
-    relationshipLabel && relationshipLabel !== recipient.name
-      ? `Gợi ý quà cho ${recipient.name} (${relationshipLabel})`
-      : `Gợi ý quà cho ${recipient.name}`;
-  return `/goi-y-qua?recipientId=${encodeURIComponent(recipient.id)}&q=${encodeURIComponent(query)}`;
-};
 
 const getUrgentCountdownLabel = (occasion: RecipientOccasion) =>
   occasion.daysLeft === 0 ? 'Hôm nay' : `Còn ${occasion.daysLeft} ngày`;
