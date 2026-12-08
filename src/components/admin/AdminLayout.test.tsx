@@ -86,5 +86,32 @@ describe('Admin layout components', () => {
         .element(page.getByRole('button', { name: 'Tài khoản quản trị (Admin Master)' }))
         .not.toBeInTheDocument();
     });
+
+    it('collapses desktop sidebar into an icon rail and expands it back', async () => {
+      await render(
+        <Provider store={makeStore()}>
+          <AdminLayout skipAuthCheck>
+            <div>Nội dung trang quản trị</div>
+          </AdminLayout>
+        </Provider>,
+      );
+
+      const collapseBtn = page.getByRole('button', { name: 'Thu gọn thanh điều hướng' }).first();
+      await expect.element(collapseBtn).toBeVisible();
+      await collapseBtn.click();
+
+      const expandBtn = page.getByRole('button', { name: 'Mở rộng thanh điều hướng' });
+      await expect.element(expandBtn).toBeVisible();
+      await expect
+        .element(page.getByRole('link', { name: 'Bảng điều khiển' }).first())
+        .toBeVisible();
+
+      await expect
+        .element(page.getByRole('link', { name: 'Bảng điều khiển' }).first())
+        .toBeVisible();
+
+      await expandBtn.click();
+      await expect.element(collapseBtn).toBeVisible();
+    });
   });
 });

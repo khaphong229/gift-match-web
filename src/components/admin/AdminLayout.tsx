@@ -23,6 +23,7 @@ export const AdminLayout = (props: AdminLayoutProps) => {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   const adminName = user?.name ?? 'Admin Master';
@@ -39,9 +40,13 @@ export const AdminLayout = (props: AdminLayoutProps) => {
   return (
     <AdminGuard skipAuthCheck={props.skipAuthCheck}>
       <div className="flex min-h-screen bg-gm-canvas font-sans text-gm-ink antialiased">
-        {/* 1. Sidebar Navigation (Desktop fixed + Mobile Drawer) */}
+        {/* 1. Sidebar Navigation (Desktop icon-rail collapsible + Mobile Drawer) */}
         <AdminSidebar
           isOpen={isMobileSidebarOpen}
+          isCollapsed={isDesktopSidebarCollapsed}
+          onToggleCollapse={() => {
+            setIsDesktopSidebarCollapsed((prev) => !prev);
+          }}
           onClose={() => {
             setIsMobileSidebarOpen(false);
           }}
