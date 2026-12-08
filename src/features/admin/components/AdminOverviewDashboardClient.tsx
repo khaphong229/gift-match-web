@@ -147,7 +147,7 @@ export const AdminOverviewDashboardClient = () => {
   const topProducts = metrics.affiliateStats?.topTrendingProducts ?? [];
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-8">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-[#23272D] sm:text-3xl">
           Bảng điều khiển quản trị

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * BillingCheckoutView — Màn hình thanh toán QR payOS 2 cột (`/thanh-toan`, `SVC-5`).
+ * BillingCheckoutView — Màn hình thanh toán QR payOS 2 cột (`/thanh-toan`).
  *
  * Bố cục thống nhất:
  * - Cột trái (`BillingQrCard`): Mã QR payOS thực, thông tin chuyển khoản kèm sao chép nhanh,
@@ -13,13 +13,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { AppIcon, CheckIcon } from '@/components/icons';
 import { BackButton, InlineAlert } from '@/components/ui';
+import { UserPageHeader } from '@/components/user';
 import { DEFAULT_SUBSCRIPTION_PLANS } from '@/features/billing/constants/billingPlans';
-import {
-  CLIENT_BILLING_CONTAINER_CLASS,
-  CLIENT_BILLING_EYEBROW_CLASS,
-  CLIENT_BILLING_PAGE_TITLE_CLASS,
-} from '@/features/billing/constants/clientLayout';
+import { CLIENT_BILLING_CONTAINER_CLASS } from '@/features/billing/constants/clientLayout';
 import {
   clearBillingError,
   clearCheckoutVoucher,
@@ -296,6 +294,8 @@ const resolveOrderPricing = (
     planName: snapshot.planName,
     planTier: snapshot.tier,
     billingCycleDays: snapshot.billingCycleDays,
+    bonusCoins: snapshot.features.bonusCoins,
+    features: snapshot.features,
     originalAmount,
     discountAmount,
     vatRate: resolvedVatRate,
@@ -342,6 +342,8 @@ const resolveCheckoutPricing = (options: {
     planName: options.selectedPlan.name,
     planTier: options.selectedPlan.tier,
     billingCycleDays: options.selectedPlan.billingCycleDays,
+    bonusCoins: options.selectedPlan.features.bonusCoins,
+    features: options.selectedPlan.features,
     originalAmount,
     discountAmount,
     vatRate: computed.vatRate,
@@ -468,7 +470,41 @@ const VerifiedSubscriptionSyncTrigger = (props: { onSync: () => void }) => {
 };
 
 /**
- * Maps `SVC-5` checkout error codes into an actionable inline error alert.
+ * Renders the 3-step horizontal checkout progress stepper pills.
+ *
+ * @param props - Whether payment verification has completed step 3.
+ * @returns Accessible horizontal stepper indicator.
+ */
+const CheckoutStepper = (props: { isVerified: boolean }) => (
+  <nav aria-label="Tiến trình thanh toán" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-gm-outline bg-gm-surface px-3 py-1.5 text-xs font-semibold text-gm-ink-secondary">
+      <CheckIcon size={13} strokeWidth={2.5} className="shrink-0 text-gm-success" />
+      <span>1. Chọn gói</span>
+    </span>
+
+    <AppIcon name="chevron-right" size={14} className="shrink-0 text-gm-ink-muted" />
+
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-gm-primary-soft px-3 py-1.5 text-xs font-bold text-gm-primary-ink">
+      <span>2. Quét mã VietQR</span>
+    </span>
+
+    <AppIcon name="chevron-right" size={14} className="shrink-0 text-gm-ink-muted" />
+
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ${
+        props.isVerified
+          ? 'bg-gm-success-soft font-bold text-gm-success'
+          : 'bg-gm-surface-muted font-semibold text-gm-ink-muted'
+      }`}
+    >
+      {props.isVerified && <CheckIcon size={13} strokeWidth={2.5} className="shrink-0" />}
+      <span>3. Kích hoạt</span>
+    </span>
+  </nav>
+);
+
+/**
+ * Maps billing checkout error codes into an actionable inline error alert.
  *
  * @param props - Error code, fallback message, and recovery callbacks.
  * @returns `InlineAlert` when an error is present, otherwise `null`.
@@ -934,12 +970,15 @@ export const BillingCheckoutView = (props: {
       {shouldAutoPoll && <OrderReconcilePoller onPoll={handleReconcileCurrentOrder} />}
 
       <div className={CLIENT_BILLING_CONTAINER_CLASS}>
-        <BackButton fallbackHref="/goi-cao-cap" label="Quay lại · Chọn gói" />
-
-        <div>
-          <span className={CLIENT_BILLING_EYEBROW_CLASS}>Thanh toán</span>
-          <h1 className={CLIENT_BILLING_PAGE_TITLE_CLASS}>Thanh toán gói Premium</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <BackButton fallbackHref="/goi-cao-cap" label="Quay lại · Chọn gói" />
+          <CheckoutStepper isVerified={verifiedSummary !== null} />
         </div>
+
+        <UserPageHeader
+          title={`Thanh toán ${selectedPlan.name}`}
+          description="Quét mã VietQR bằng ứng dụng ngân hàng bất kỳ — hệ thống tự động đối soát và kích hoạt ngay."
+        />
 
         <CheckoutStatusAlerts
           showActivePlanWarning={isSelectedPlanCurrentlyActive && !orderData}
@@ -964,8 +1003,8 @@ export const BillingCheckoutView = (props: {
             isPlanAlreadyActive={isSelectedPlanCurrentlyActive}
             copiedField={copiedField}
             onCopyText={handleCopyText}
-            onReconcileNow={handleReconcileCurrentOrder}
-            onRegenerateQr={handleRegenerateQr}
+            onManualReconcile={handleReconcileCurrentOrder}
+            onRegenerateOrder={handleRegenerateQr}
             onGoManageSubscription={() => {
               setIsManageModalOpen(true);
             }}

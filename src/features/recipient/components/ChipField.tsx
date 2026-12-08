@@ -16,7 +16,7 @@ export const ChipField = (props: {
   children: React.ReactNode;
 }) => (
   <fieldset className={`min-w-0 ${props.className ?? ''}`}>
-    <legend className="mb-2 text-sm text-gm-ink-secondary">
+    <legend className="mb-2 text-xs font-semibold text-gm-ink">
       {props.label}
       {props.required && ' *'}
     </legend>

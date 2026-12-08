@@ -4,10 +4,11 @@ import { UserBottomNav } from './UserBottomNav';
 import { UserFooter } from './UserFooter';
 import { UserHeader } from './UserHeader';
 import type { UserNavSection } from './userNav';
+import { UserPageContainer } from './UserPageContainer';
 
 /**
- * Standard user layout component wrapping AuthGuard, UserHeader, page contents,
- * UserFooter, and UserBottomNav.
+ * Standard user layout component wrapping AuthGuard, UserHeader, standardized page container,
+ * optional UserFooter, and UserBottomNav.
  *
  * @param props - Component layout configuration.
  * @returns Master Client User layout tree.
@@ -17,9 +18,12 @@ export const UserLayout = (props: {
   activeNav?: UserNavSection;
   coinBalance?: number;
   className?: string;
+  containerClassName?: string;
+  contained?: boolean;
   showFooter?: boolean;
 }) => {
   const showFooter = props.showFooter ?? false;
+  const contained = props.contained ?? true;
 
   return (
     <AuthGuard>
@@ -29,10 +33,14 @@ export const UserLayout = (props: {
         <UserHeader activeNav={props.activeNav} coinBalance={props.coinBalance} />
 
         {/* 2. Main Page Content */}
-        <main
-          className={`flex-1 ${showFooter ? 'pb-24 lg:pb-12' : 'pb-24 lg:pb-8'} ${props.className ?? ''}`}
-        >
-          {props.children}
+        <main className={`flex-1 pb-24 lg:pb-12 ${props.className ?? ''}`}>
+          {contained ? (
+            <UserPageContainer className={props.containerClassName}>
+              {props.children}
+            </UserPageContainer>
+          ) : (
+            props.children
+          )}
         </main>
 
         {/* 3. Footer */}

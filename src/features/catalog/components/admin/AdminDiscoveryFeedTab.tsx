@@ -241,7 +241,7 @@ export const AdminDiscoveryFeedTab = () => {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1168px] flex-col gap-5 pb-12">
+    <div className="flex w-full flex-col gap-5 pb-12">
       {/* Header chuẩn Figma 115:2457 */}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight text-gm-ink">

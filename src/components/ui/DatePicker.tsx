@@ -20,8 +20,8 @@ export type DatePickerProps = {
   disableFuture?: boolean;
   minYear?: number;
   maxYear?: number;
-  /** `pill`: ô bo tròn cao 48px giống `TextField`. Mặc định `boxed` cho form quản trị. */
-  variant?: 'boxed' | 'pill';
+  /** `pill`: ô bo tròn cao 48px; `rounded`: ô bo góc 12px cao 46px khớp Figma. Mặc định `boxed` cho form quản trị. */
+  variant?: 'boxed' | 'pill' | 'rounded';
 };
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -55,16 +55,19 @@ const formatDisplay = (value: string) => {
 };
 
 const resolveDatePickerClasses = (options: {
-  isPill: boolean;
+  variant: 'boxed' | 'pill' | 'rounded';
   isNavy: boolean;
   isInvalid?: boolean;
   isOpen: boolean;
   size?: 'sm' | 'md';
   hasValue: boolean;
 }) => {
-  const idleClass = options.isPill
-    ? 'border-[#C9C5BD] bg-gm-surface hover:border-gm-ink-muted'
-    : 'border-[#DAD6CE] bg-[#FAF9F5] hover:border-[#C9C5BD]';
+  let idleClass = 'border-[#DAD6CE] bg-[#FAF9F5] hover:border-[#C9C5BD]';
+  if (options.variant === 'pill') {
+    idleClass = 'border-[#C9C5BD] bg-gm-surface hover:border-gm-ink-muted';
+  } else if (options.variant === 'rounded') {
+    idleClass = 'border-gm-outline bg-gm-surface hover:border-gm-primary/60';
+  }
 
   let borderClass = `${idleClass} ${options.isOpen ? 'border-gm-primary! bg-gm-surface ring-4 ring-gm-primary/10' : ''}`;
   if (options.isInvalid) {
@@ -74,8 +77,10 @@ const resolveDatePickerClasses = (options: {
   }
 
   let shapeClass = 'h-11 rounded-xl border px-3.5 text-sm';
-  if (options.isPill) {
+  if (options.variant === 'pill') {
     shapeClass = 'h-12 rounded-full border-[1.5px] px-4.5 text-[15px]';
+  } else if (options.variant === 'rounded') {
+    shapeClass = 'h-[46px] rounded-xl border px-3.5 text-sm';
   } else if (options.size === 'sm') {
     shapeClass = 'h-9 rounded-lg border px-3 text-xs';
   }
@@ -165,7 +170,7 @@ export const DatePicker = (props: DatePickerProps) => {
   const isDisabled = Boolean(props.disabled);
   const isNavy = props.surface === 'navy';
   const { borderClass, shapeClass, valueTextClass } = resolveDatePickerClasses({
-    isPill: props.variant === 'pill',
+    variant: props.variant ?? 'boxed',
     isNavy,
     isInvalid: props.isInvalid,
     isOpen,

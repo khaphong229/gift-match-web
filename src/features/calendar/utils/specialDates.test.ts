@@ -49,36 +49,33 @@ describe('special calendar dates', () => {
       lunarDay: 15,
       lunarMonth: 8,
     });
-    expect(midAutumn?.title).toContain('Tết Trung thu');
+    expect(midAutumn.title).toContain('Tết Trung thu');
   });
 
-  it('includes New Year and Christmas on their correct solar dates', () => {
+  it('includes eleven focused Vietnamese gift occasions with a single Christmas date on Dec 24', () => {
     const dates = getSpecialDates(2026);
 
+    expect(dates).toHaveLength(11);
     expect(dates.find((date) => date.id === 'new-years-day-2026')).toMatchObject({
       day: 1,
       month: 1,
       title: 'Tết Dương lịch',
     });
-    expect(dates.find((date) => date.id === 'christmas-day-2026')).toMatchObject({
-      day: 25,
+    expect(dates.find((date) => date.id === 'christmas-2026')).toMatchObject({
+      day: 24,
       month: 12,
-      title: 'Lễ Giáng sinh',
+      title: 'Giáng sinh',
     });
-    expect(new Set(dates.map((date) => date.month))).toStrictEqual(
-      new Set(Array.from({ length: 12 }, (_, index) => index + 1)),
-    );
+    expect(dates.filter((date) => date.month === 12)).toHaveLength(1);
   });
 
-  it('resolves Vietnamese lunar holidays to the requested lunar dates', () => {
+  it('resolves Vietnamese lunar gift holidays to the requested lunar dates', () => {
     const dates = getSpecialDates(2026);
-    const lunarHolidays = [
+    const lunarHolidays: [string, number, number][] = [
       ['lunar-new-year-2026', 1, 1],
-      ['hung-kings-day-2026', 10, 3],
-      ['vesak-2026', 15, 4],
       ['vu-lan-2026', 15, 7],
       ['mid-autumn-2026', 15, 8],
-    ] as const;
+    ];
 
     for (const [id, lunarDay, lunarMonth] of lunarHolidays) {
       const date = dates.find((item) => item.id === id);

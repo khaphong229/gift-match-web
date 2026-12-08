@@ -1,9 +1,8 @@
-import { Hello } from '@/components/Hello';
+import { redirect } from 'next/navigation';
 
-export default function DashboardPage() {
-  return (
-    <div className="py-5 [&_p]:my-6">
-      <Hello />
-    </div>
-  );
+/**
+ * Chuyển hướng đường dẫn `/dashboard` cũ sang trang chủ người dùng `/trang-chu`.
+ */
+export default function DashboardPage(): never {
+  redirect('/trang-chu');
 }

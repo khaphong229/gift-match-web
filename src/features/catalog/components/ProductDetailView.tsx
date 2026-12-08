@@ -363,7 +363,7 @@ export const ProductDetailView = (props: { productId: string }) => {
 
   if (detailStatus === 'loading') {
     return (
-      <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-6 px-4 pt-7 pb-12 sm:px-6">
+      <div className="flex w-full flex-col gap-6">
         <div className="h-9 w-64 animate-pulse rounded-full bg-gm-surface-muted" />
         <div className="h-[520px] animate-pulse rounded-[24px] border border-gm-outline bg-white" />
       </div>
@@ -454,7 +454,7 @@ export const ProductDetailView = (props: { productId: string }) => {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-6 px-4 pt-7 pb-24 sm:px-6 lg:pb-12">
+    <div className="flex w-full flex-col gap-6">
       {/* Thanh đầu trang: Nút Quay lại + Breadcrumb (Figma 10:3138) */}
       <div className="flex flex-wrap items-center gap-4">
         <BackButton fallbackHref="/kho-qua" label="Quay lại" />

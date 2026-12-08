@@ -6,10 +6,9 @@
 
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { toast } from '@/components/ui';
+import { Button, QuestCard, toast } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import { LuckySpinModal } from '@/features/wallet/components/lucky-spin/LuckySpinModal';
 import { fetchLuckySpinConfig } from '@/features/wallet/slices/luckySpinSlice';
@@ -154,33 +153,15 @@ const DailyCheckinHomeCard = (props: {
   isSubmitting: boolean;
   onCheckin: () => void;
 }) => (
-  <div className="flex flex-col justify-between gap-5 rounded-[24px] border border-[#ECE6DA] bg-white px-6 py-5 shadow-[0_2px_10px_rgba(35,39,45,0.03)]">
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3.5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8E1] text-[#EF6B5B]">
-          <AppIcon name="fire" size={22} strokeWidth={1.9} />
-        </div>
-        <div className="min-w-0">
-          <h3 className="text-base font-extrabold text-[#23272D]">Điểm danh mỗi ngày</h3>
-          <p className="mt-0.5 text-sm font-medium text-[#7D828A]">
-            {`Giữ chuỗi ${props.model.milestoneDays} ngày nhận rương quà ${formatCoinAmount(props.model.milestoneCoins)} xu`}
-          </p>
-        </div>
-      </div>
-
-      {props.isInitialLoading ? (
-        <span
-          aria-hidden="true"
-          className="h-7 w-16 shrink-0 animate-pulse rounded-full bg-[#F3EFE6]"
-        />
-      ) : (
-        <span className="shrink-0 rounded-full bg-[#F3EFE6] px-3.5 py-1.5 text-xs font-bold text-[#4B5058]">
-          {`+${formatCoinAmount(props.model.todayRewardCoins)} Xu`}
-        </span>
-      )}
-    </div>
-
-    <div className="flex flex-wrap items-center justify-between gap-3">
+  <QuestCard
+    icon={<AppIcon name="fire" size={22} strokeWidth={1.9} />}
+    title="Điểm danh mỗi ngày"
+    description={`Giữ chuỗi ${props.model.milestoneDays} ngày nhận rương quà ${formatCoinAmount(props.model.milestoneCoins)} xu`}
+    rewardLabel={
+      props.isInitialLoading ? undefined : `+${formatCoinAmount(props.model.todayRewardCoins)} Xu`
+    }
+    rewardTone="neutral"
+    footerLeft={
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-1.5" aria-label={props.model.streakLabel}>
           {props.model.streakSlots.map((slot) => {
@@ -191,37 +172,41 @@ const DailyCheckinHomeCard = (props: {
                 key={slot.streakDay}
                 title={`Ngày ${slot.streakDay}: +${formatCoinAmount(slot.coins)} xu`}
                 className={`h-2.5 w-2.5 rounded-full transition-colors ${
-                  isCompleted ? 'bg-[#EF6B5B]' : 'bg-[#EFEAE0]'
+                  isCompleted ? 'bg-gm-primary' : 'bg-[#EFEAE0]'
                 }`}
               />
             );
           })}
         </div>
-        <span className="text-sm font-bold text-[#23272D]">
+        <span className="text-sm font-bold text-gm-ink">
           {props.isInitialLoading ? 'Đang tải chuỗi...' : props.model.streakLabel}
         </span>
       </div>
-
-      {props.model.todayCheckedIn ? (
-        <Link
+    }
+    footerRight={
+      props.model.todayCheckedIn ? (
+        <Button
           href="/vi-xu?modal=checkin"
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#FDE8E1] px-4 text-xs font-bold text-[#D95D4C] transition-colors hover:bg-[#FAD6CB]"
+          variant="accent"
+          size="sm"
+          leftIcon={<AppIcon name="check" size={14} strokeWidth={2.4} />}
+          className="h-10 px-4 text-xs font-bold"
         >
-          <AppIcon name="check" size={14} strokeWidth={2.4} />
-          <span>Đã nhận hôm nay</span>
-        </Link>
+          Đã nhận hôm nay
+        </Button>
       ) : (
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="sm"
           disabled={props.isInitialLoading || props.isSubmitting}
           onClick={props.onCheckin}
-          className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#EF6B5B] bg-[#EF6B5B] px-4 text-xs font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all duration-150 hover:bg-[#D95D4C] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-10 px-4 text-xs font-bold"
         >
-          <span>{props.isSubmitting ? 'Đang điểm danh...' : 'Điểm danh ngay'}</span>
-        </button>
-      )}
-    </div>
-  </div>
+          {props.isSubmitting ? 'Đang điểm danh...' : 'Điểm danh ngay'}
+        </Button>
+      )
+    }
+  />
 );
 
 /**
@@ -256,43 +241,27 @@ const LuckySpinHomeCard = (props: {
   }
 
   return (
-    <div className="flex flex-col justify-between gap-5 rounded-[24px] border border-[#ECE6DA] bg-white px-6 py-5 shadow-[0_2px_10px_rgba(35,39,45,0.03)]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FDE8E1] text-[#EF6B5B]">
-            <AppIcon name="wheel" size={22} strokeWidth={1.9} />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-base font-extrabold text-[#23272D]">Vòng quay may mắn</h3>
-            <p className="mt-0.5 text-sm font-medium text-[#7D828A]">{subtitle}</p>
-          </div>
-        </div>
-
-        {props.isInitialLoading ? (
-          <span
-            aria-hidden="true"
-            className="h-7 w-24 shrink-0 animate-pulse rounded-full bg-[#F3EFE6]"
-          />
-        ) : (
-          <span className="shrink-0 rounded-full bg-[#F3EFE6] px-3.5 py-1.5 text-xs font-bold text-[#4B5058]">
-            {badgeLabel}
-          </span>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm font-medium text-[#7D828A]">{footerNote}</span>
-
-        <button
-          type="button"
+    <QuestCard
+      icon={<AppIcon name="wheel" size={22} strokeWidth={1.9} />}
+      title="Vòng quay may mắn"
+      description={subtitle}
+      rewardLabel={props.isInitialLoading ? undefined : badgeLabel}
+      rewardTone="neutral"
+      footerLeft={
+        <span className="text-xs font-medium text-gm-ink-muted sm:text-sm">{footerNote}</span>
+      }
+      footerRight={
+        <Button
+          variant="primary"
+          size="sm"
+          rightIcon={<AppIcon name="arrow-right" size={15} strokeWidth={2.2} />}
           onClick={props.onOpenSpinModal}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[#EF6B5B] bg-[#EF6B5B] px-5 text-sm font-bold text-white shadow-[0_1px_2px_rgba(28,31,38,0.06),0_4px_14px_rgba(28,31,38,0.06)] transition-all duration-150 hover:bg-[#D95D4C] active:scale-[0.98]"
+          className="h-10 px-4 text-xs font-bold"
         >
-          <span>Quay ngay</span>
-          <AppIcon name="arrow-right" size={15} strokeWidth={2.2} />
-        </button>
-      </div>
-    </div>
+          Quay ngay
+        </Button>
+      }
+    />
   );
 };
 
