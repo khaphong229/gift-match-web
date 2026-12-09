@@ -292,7 +292,7 @@ export const createAxiosClient = (options?: CreateAxiosClientOptions): AxiosInst
   const baseURL = normalizeBaseUrl(options?.baseURL ?? Env.NEXT_PUBLIC_API_GATEWAY_URL);
   const instance = create({
     baseURL,
-    timeout: options?.timeout ?? 15_000,
+    timeout: options?.timeout ?? 18_000,
     headers: {
       'Content-Type': 'application/json',
       Accept: 'application/json',

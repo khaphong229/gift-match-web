@@ -236,12 +236,16 @@ export const MatchingWizard = () => {
           dispatch(setActiveStep('results'));
         }, 750);
       } else {
+        const errorDetail =
+          typeof resultAction.payload === 'string' && resultAction.payload.trim().length > 0
+            ? ` (${resultAction.payload.trim()})`
+            : '';
         setMessages((prev) => [
           ...prev,
           {
             id: nextMessageId('msg'),
             sender: 'gigi',
-            text: 'Rất tiếc, đã có lỗi khi tìm quà. Bạn vui lòng thử lại nhé!',
+            text: `Rất tiếc, đã có lỗi khi tìm quà${errorDetail}. Bạn vui lòng thử lại nhé!`,
             step: 'results',
           },
         ]);
