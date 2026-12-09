@@ -99,6 +99,7 @@ const buildProductListQuery = (params?: CatalogFilterParams): Record<string, str
   addTextParam(query, 'ageGroup', params.ageGroup);
   addTextParam(query, 'occasion', params.occasion);
   addTextParam(query, 'productType', params.productType);
+  addTextParam(query, 'location', params.location);
   addTextParam(query, 'meaning', params.meaning);
   addTextParam(query, 'merchantSource', params.merchantSource, true);
   if (typeof params.minPrice === 'number' && params.minPrice >= 0) {

@@ -28,6 +28,7 @@ describe('catalogHelpers', () => {
     expect(formatMerchantDisplayName('SHOPEE')).toBe('Shopee Mall');
     expect(formatMerchantDisplayName('tiktok')).toBe('TikTok Shop');
     expect(formatMerchantDisplayName('LAZADA')).toBe('Lazada Mall');
+    expect(formatMerchantDisplayName('WEBSITE')).toBe('Website Chính hãng');
   });
 
   it('computes rounded discount percentages only when original price is higher', () => {

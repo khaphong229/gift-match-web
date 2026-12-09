@@ -237,8 +237,10 @@ export const AdminProductsTab = (props: {
   const merchantPills = [
     { id: 'ALL', label: `Tất cả (${props.products.length})` },
     { id: 'SHOPEE', label: 'Shopee' },
-    { id: 'TIKTOK', label: 'TikTok Shop' },
     { id: 'LAZADA', label: 'Lazada' },
+    { id: 'WEBSITE', label: 'Website hãng' },
+    { id: 'TIKTOK', label: 'TikTok Shop' },
+    { id: 'TIKI', label: 'Tiki' },
   ];
 
   return (

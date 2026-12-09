@@ -151,19 +151,23 @@ export const CatalogFilterBar = (props: {
   onFilterChange: (patch: Partial<CatalogFilterParams>) => void;
   onReset: () => void;
 }) => {
-  const budgetPresets: { id: string; label: string; maxPrice?: number }[] = [
-    { id: 'all', label: t('budget_all'), maxPrice: undefined },
-    { id: '100k', label: t('budget_under_100k'), maxPrice: 100_000 },
-    { id: '300k', label: t('budget_under_300k'), maxPrice: 300_000 },
-    { id: '500k', label: t('budget_under_500k'), maxPrice: 500_000 },
-    { id: '1m', label: t('budget_under_1m'), maxPrice: 1_000_000 },
+  const budgetPresets: { id: string; label: string; minPrice?: number; maxPrice?: number }[] = [
+    { id: 'all', label: t('budget_all'), minPrice: undefined, maxPrice: undefined },
+    { id: '100k', label: t('budget_under_100k'), minPrice: undefined, maxPrice: 100_000 },
+    { id: '300k', label: t('budget_under_300k'), minPrice: undefined, maxPrice: 300_000 },
+    { id: '500k', label: t('budget_under_500k'), minPrice: undefined, maxPrice: 500_000 },
+    { id: '1m', label: t('budget_under_1m'), minPrice: undefined, maxPrice: 1_000_000 },
+    { id: '1m-3m', label: t('budget_1m_to_3m'), minPrice: 1_000_000, maxPrice: 3_000_000 },
+    { id: 'over-3m', label: t('budget_over_3m'), minPrice: 3_000_000, maxPrice: undefined },
   ];
 
   const merchantOptions: { value: string; label: string }[] = [
     { value: '', label: t('merchant_all') },
     { value: 'SHOPEE', label: t('merchant_shopee') },
-    { value: 'TIKTOK', label: t('merchant_tiktok') },
     { value: 'LAZADA', label: t('merchant_lazada') },
+    { value: 'WEBSITE', label: t('merchant_website') },
+    { value: 'TIKTOK', label: t('merchant_tiktok') },
+    { value: 'TIKI', label: t('merchant_tiki') },
   ];
 
   const sortOptions: SelectOption<ProductSortOption>[] = [
@@ -182,9 +186,11 @@ export const CatalogFilterBar = (props: {
   );
   const occasionTags = props.tags.filter((tag) => tag.category.toUpperCase() === 'OCCASION');
   const productTypeTags = props.tags.filter((tag) => tag.category.toUpperCase() === 'INTEREST');
+  const locationTags = props.tags.filter((tag) => tag.category.toUpperCase() === 'LOCATION');
 
   const activeFilterCount = [
     props.filters.q,
+    props.filters.minPrice,
     props.filters.maxPrice,
     props.filters.meaning,
     props.filters.tag,
@@ -192,6 +198,7 @@ export const CatalogFilterBar = (props: {
     props.filters.ageGroup,
     props.filters.occasion,
     props.filters.productType,
+    props.filters.location,
     props.filters.merchantSource,
   ].filter(Boolean).length;
 
@@ -203,16 +210,17 @@ export const CatalogFilterBar = (props: {
     props.filters.ageGroup,
     props.filters.occasion,
     props.filters.productType,
+    props.filters.location,
   ].filter(Boolean).length;
 
   const [mobileAdvancedOpen, setMobileAdvancedOpen] = useState(() => advancedFilterCount > 0);
   const showAdvancedGroups = !props.collapsibleOnMobile || mobileAdvancedOpen;
   const advancedToggleLabel = mobileAdvancedOpen
     ? 'Thu gọn tiêu chí lọc'
-    : `Thêm tiêu chí lọc (Sàn, Ý nghĩa, Đối tượng...)${advancedFilterCount > 0 ? ` · ${advancedFilterCount}` : ''}`;
+    : `Thêm tiêu chí lọc (Sàn, Ý nghĩa, Khu vực...)${advancedFilterCount > 0 ? ` · ${advancedFilterCount}` : ''}`;
 
   const handleGroupTagChange = (
-    key: 'recipient' | 'ageGroup' | 'occasion' | 'productType',
+    key: 'recipient' | 'ageGroup' | 'occasion' | 'productType' | 'location',
     nextSlug: string | undefined,
   ) => {
     const patch: Partial<CatalogFilterParams> = { [key]: nextSlug };
@@ -311,14 +319,19 @@ export const CatalogFilterBar = (props: {
         <span className="text-xs font-bold text-gm-ink-secondary">Ngân sách</span>
         <div className="flex flex-wrap gap-1.5">
           {budgetPresets.map((preset) => {
-            const isActive = (props.filters.maxPrice ?? undefined) === preset.maxPrice;
+            const isActive =
+              (props.filters.minPrice ?? undefined) === preset.minPrice &&
+              (props.filters.maxPrice ?? undefined) === preset.maxPrice;
             return (
               <button
                 key={preset.id}
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => {
-                  props.onFilterChange({ maxPrice: preset.maxPrice });
+                  props.onFilterChange({
+                    minPrice: preset.minPrice,
+                    maxPrice: preset.maxPrice,
+                  });
                 }}
                 className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
                   isActive
@@ -462,6 +475,17 @@ export const CatalogFilterBar = (props: {
           collapsibleLimit={MAX_COLLAPSED_PRODUCT_TYPE_CHIPS}
           onSelect={(slug) => {
             handleGroupTagChange('productType', slug);
+          }}
+        />
+
+        <CatalogTagChipGroup
+          title="Khu vực & Địa điểm"
+          items={locationTags}
+          selectedSlug={props.filters.location}
+          legacyTagSlug={props.filters.tag}
+          collapsibleLimit={6}
+          onSelect={(slug) => {
+            handleGroupTagChange('location', slug);
           }}
         />
       </div>
