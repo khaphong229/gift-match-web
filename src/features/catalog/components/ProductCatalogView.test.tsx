@@ -187,4 +187,31 @@ describe(ProductCatalogView, () => {
     expect(onFilterChange).toHaveBeenNthCalledWith(3, { occasion: 'giang-sinh' });
     expect(onFilterChange).toHaveBeenNthCalledWith(4, { productType: 'tra-thao-moc' });
   });
+
+  it('keeps header and search pinned above a scrollable desktop filter body', async () => {
+    const { container } = await render(
+      <div style={{ width: '300px' }}>
+        <CatalogFilterBar
+          filters={{ sort: 'popular' }}
+          searchText=""
+          tags={[{ id: 1, name: 'Hà Nội', slug: 'ha-noi', category: 'LOCATION' }]}
+          meanings={SIX_COMPOUND_MEANINGS}
+          totalCount={90}
+          onSearchTextChange={vi.fn<(value: string) => void>()}
+          onSearchSubmit={vi.fn<() => void>()}
+          onFilterChange={vi.fn<(patch: Partial<CatalogFilterParams>) => void>()}
+          onReset={vi.fn<() => void>()}
+        />
+      </div>,
+    );
+
+    const aside = container.querySelector('aside');
+    const scrollBody = container.querySelector('[data-testid="catalog-filter-scroll-body"]');
+
+    expect(aside?.className).toContain('lg:overflow-hidden');
+    expect(aside?.className).toContain('lg:max-h-[min(calc(100dvh-7.5rem),78rem)]');
+    expect(scrollBody?.className).toContain('lg:overflow-y-auto');
+    expect(scrollBody?.className).toContain('notification-settings-scrollbar');
+    expect(scrollBody?.querySelector('input[type="text"]')).toBeNull();
+  });
 });
