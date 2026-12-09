@@ -18,6 +18,7 @@ export { GlobalToastListener } from './GlobalToastListener';
 export { IconButton } from './IconButton';
 export { InitialsAvatar } from './InitialsAvatar';
 export { InlineAlert } from './InlineAlert';
+export { JsonLd } from './JsonLd';
 export { Modal } from './Modal';
 export type { ModalProps, ModalSize, ModalSurfaceVariant } from './Modal';
 export { OccasionCard } from './OccasionCard';

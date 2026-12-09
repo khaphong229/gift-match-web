@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { PasswordChangeCard } from '@/features/auth/components';
+import { buildPageMetadata } from '@/utils/Seo';
 
 export function generateMetadata(): Metadata {
-  return {
+  return buildPageMetadata({
     title: 'Đặt lại mật khẩu',
     description: 'Tạo mật khẩu mới cho tài khoản GiftMatch của bạn.',
-  };
+    path: '/password-change',
+    noIndex: true,
+  });
 }
 
 // Trang Đặt lại mật khẩu GiftMatch (PasswordChangePage tại route /password-change).
