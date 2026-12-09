@@ -363,21 +363,21 @@ const StatCards: React.FC<StatCardsProps> = (props) => (
       </div>
     </div>
 
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FDE8E1] p-5">
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-xs">
       <div className="text-xs font-medium text-[#7D828A]">Gửi kèm gợi ý quà</div>
-      <div className="mt-1 text-3xl font-extrabold text-[#D95D4C] tabular-nums">
+      <div className="mt-1 text-3xl font-extrabold text-[#23272D] tabular-nums">
         {props.giftPercentage}
       </div>
     </div>
 
-    <div className="rounded-2xl border border-[#ECE6DA] bg-[#FDF3D8] p-5">
-      <div className="text-xs font-medium text-[#7A5300]">Fallback (Catalog tắt)</div>
-      <div className="mt-1 text-3xl font-extrabold text-[#7A5300]">{props.fallbackCount}</div>
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-xs">
+      <div className="text-xs font-medium text-[#7D828A]">Fallback (Catalog tắt)</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#23272D]">{props.fallbackCount}</div>
     </div>
 
-    <div className="rounded-2xl border border-[#C83E3B] bg-[#FEF2F2] p-5">
-      <div className="text-xs font-medium text-[#C83E3B]">Lỗi gửi</div>
-      <div className="mt-1 text-3xl font-extrabold text-[#C83E3B]">{props.failedCount}</div>
+    <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-xs">
+      <div className="text-xs font-medium text-[#7D828A]">Lỗi gửi</div>
+      <div className="mt-1 text-3xl font-extrabold text-[#23272D]">{props.failedCount}</div>
     </div>
   </div>
 );
@@ -1563,11 +1563,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                   void handleSubscribeWebPush();
                 }}
                 disabled={isSubscribing}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
-                  isSubscribed
-                    ? 'border-[#EF6B5B] bg-[#FDE8E1] text-[#EF6B5B]'
-                    : 'border-[#ECE6DA] bg-white text-[#23272D] hover:bg-[#FCF9F2]'
-                }`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span>{getSubscribeButtonLabel(isSubscribing, isSubscribed)}</span>
               </button>
@@ -1578,7 +1574,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                   void handleTriggerCron();
                 }}
                 disabled={isLoading}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-[#FDE8E1] px-3.5 py-1.5 text-xs font-semibold text-[#EF6B5B] shadow-xs transition-colors hover:bg-[#FDE8E1]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span>Quét lịch nhắc ngay (Cron)</span>
               </button>
