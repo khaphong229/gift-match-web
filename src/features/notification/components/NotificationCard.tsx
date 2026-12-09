@@ -1,7 +1,7 @@
 'use client';
 
-import type { AppIconName } from '@/components/icons';
-import { AppIcon } from '@/components/icons';
+import type { FeatureIconName } from '@/components/icons';
+import { FeatureIcon } from '@/components/icons';
 import { Badge, Button, IconButton } from '@/components/ui';
 import { useNow } from '@/features/calendar/hooks/useNow';
 import type { NotificationItem } from '../types';
@@ -54,24 +54,22 @@ const formatRelativeTime = (isoString: string | undefined, nowMs: number): strin
 const resolveCategoryBadge = (
   category: NotificationItem['category'],
   isUnread: boolean,
-): { icon: AppIconName; boxClass: string } => {
+): { icon: FeatureIconName; boxClass: string } => {
   if (category === 'REMINDER') {
     return {
-      icon: 'calendar',
-      boxClass: isUnread ? 'bg-white text-gm-primary' : 'bg-gm-primary-soft text-gm-primary',
+      icon: 'reminder',
+      boxClass: isUnread ? 'border-gm-outline/80 bg-white' : 'border-[#F2DEC0] bg-[#FFF8E8]',
     };
   }
   if (category === 'COIN') {
     return {
       icon: 'coin',
-      boxClass: 'bg-gm-coin-soft text-gm-coin-ink',
+      boxClass: isUnread ? 'border-gm-outline/80 bg-white' : 'border-[#F2DEC0] bg-[#FFF8E8]',
     };
   }
   return {
-    icon: 'sparkle',
-    boxClass: isUnread
-      ? 'bg-white text-gm-ink-secondary'
-      : 'bg-gm-surface-muted text-gm-ink-secondary',
+    icon: 'ai-sparkle',
+    boxClass: isUnread ? 'border-gm-outline/80 bg-white' : 'border-[#F5D0C8] bg-[#FFF0EC]',
   };
 };
 
@@ -116,9 +114,9 @@ export const NotificationCard = (props: NotificationCardProps) => {
       >
         <span
           aria-hidden="true"
-          className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${badge.boxClass}`}
+          className={`mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${badge.boxClass}`}
         >
-          <AppIcon name={badge.icon} size={18} />
+          <FeatureIcon name={badge.icon} size={26} />
         </span>
 
         <span className="flex min-w-0 flex-1 flex-col gap-1">

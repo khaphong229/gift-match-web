@@ -552,26 +552,35 @@ const BankPresetPickerSection = (props: {
 const BankLookupFeedback = (props: {
   bankLookupResult?: LookupBankAccountResponseDto | null;
   bankLookupError?: string | null;
-}) => (
-  <>
-    {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
-      <p className="mt-1.5 text-xs font-semibold text-gm-success">
-        {`Đã tìm thấy chủ tài khoản: ${props.bankLookupResult.accountName}`}
-      </p>
-    )}
-    {props.bankLookupResult && !props.bankLookupResult.found && (
-      <output className="mt-1.5 block text-xs font-semibold text-gm-coin-ink">
-        {props.bankLookupResult.message ??
-          'Không tra cứu được tên chủ tài khoản. Bạn có thể tự nhập thủ công.'}
-      </output>
-    )}
-    {props.bankLookupError && (
-      <p className="mt-1.5 text-xs font-semibold text-gm-error" role="alert">
-        {props.bankLookupError}
-      </p>
-    )}
-  </>
-);
+}) => {
+  const isManualEntryNotice = Boolean(
+    props.bankLookupError && /nhập trực tiếp|tự nhập thủ công/iu.test(props.bankLookupError),
+  );
+
+  return (
+    <>
+      {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
+        <p className="mt-1.5 text-xs font-semibold text-gm-success">
+          {`Đã tìm thấy chủ tài khoản: ${props.bankLookupResult.accountName}`}
+        </p>
+      )}
+      {props.bankLookupResult && !props.bankLookupResult.found && (
+        <output className="mt-1.5 block text-xs font-semibold text-gm-coin-ink">
+          {props.bankLookupResult.message ??
+            'Không tra cứu được tên chủ tài khoản. Bạn có thể tự nhập thủ công.'}
+        </output>
+      )}
+      {props.bankLookupError && (
+        <p
+          className={`mt-1.5 text-xs font-semibold ${isManualEntryNotice ? 'text-gm-coin-ink' : 'text-gm-error'}`}
+          role="alert"
+        >
+          {props.bankLookupError}
+        </p>
+      )}
+    </>
+  );
+};
 
 const canLookupBankAccount = (options: {
   hasLookupHandler: boolean;
@@ -673,7 +682,10 @@ const BankAccountCreateForm = (props: {
       if (normalized.length > 0) {
         form.setValue('accountName', normalized, { shouldValidate: true });
       }
+      return;
     }
+    const holderInput = document.querySelector<HTMLInputElement>('#wd-account-holder');
+    holderInput?.focus();
   };
 
   const errorText = resolveBankMutationErrorText({

@@ -3,7 +3,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { GiftIcon, HeartIcon, SparkleIcon, StarIcon } from '@/components/icons';
+import { normalizeProductImageSrc } from '@/features/catalog/utils/catalogHelpers';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { Badge } from './Badge';
 
@@ -17,27 +19,37 @@ const pastelBgList = [
 
 const isExternalHttpUrl = (href: string): boolean => /^https?:\/\//iu.test(href);
 
-const ProductThumbnailSurface = (props: { title: string; bgClass: string; imageUrl?: string }) => (
-  <div
-    aria-label={props.title}
-    className={`h-[196px] ${props.bgClass} relative flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]`}
-  >
-    {props.imageUrl ? (
-      <Image
-        src={props.imageUrl}
-        alt={props.title}
-        fill
-        sizes="(max-width: 768px) 100vw, 300px"
-        className="object-cover object-center"
-        unoptimized
-      />
-    ) : (
-      <div className="flex flex-col items-center justify-center gap-2 text-[#7D828A]">
-        <GiftIcon size={48} className="stroke-[1.5] opacity-70" />
-      </div>
-    )}
-  </div>
-);
+const ProductThumbnailSurface = (props: { title: string; bgClass: string; imageUrl?: string }) => {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const resolvedSrc = normalizeProductImageSrc(props.imageUrl);
+  const showImage = resolvedSrc.length > 0 && failedSrc !== resolvedSrc;
+
+  return (
+    <div
+      aria-label={props.title}
+      className={`h-[196px] ${props.bgClass} relative flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]`}
+    >
+      {showImage ? (
+        <Image
+          src={resolvedSrc}
+          alt={props.title}
+          fill
+          sizes="(max-width: 768px) 100vw, 300px"
+          referrerPolicy="no-referrer"
+          className="object-cover object-center"
+          unoptimized
+          onError={() => {
+            setFailedSrc(resolvedSrc);
+          }}
+        />
+      ) : (
+        <div className="flex flex-col items-center justify-center gap-2 text-[#7D828A]">
+          <GiftIcon size={48} className="stroke-[1.5] opacity-70" />
+        </div>
+      )}
+    </div>
+  );
+};
 
 const ProductThumbnail = (props: {
   title: string;

@@ -20,13 +20,39 @@ import type {
   ProductStatus,
   UpdateProductPayload,
 } from '../../types';
-import { formatMerchantDisplayName } from '../../utils/catalogHelpers';
+import { formatMerchantDisplayName, normalizeProductImageSrc } from '../../utils/catalogHelpers';
 import { createCatalogTranslator } from '../../utils/catalogText';
 import { AdminProductDrawer } from './AdminProductDrawer';
 
 const t = createCatalogTranslator('AdminCatalog');
 
 const PAGE_SIZE = 10;
+
+const AdminProductRowThumb = (props: { src: string; name: string }) => {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const resolvedSrc = normalizeProductImageSrc(props.src);
+  const showImage = resolvedSrc.length > 0 && failedSrc !== resolvedSrc;
+
+  return (
+    <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gm-outline bg-gm-canvas">
+      {showImage ? (
+        <Image
+          src={resolvedSrc}
+          alt={props.name}
+          fill
+          referrerPolicy="no-referrer"
+          className="object-cover"
+          unoptimized
+          onError={() => {
+            setFailedSrc(resolvedSrc);
+          }}
+        />
+      ) : (
+        <GiftIcon size={18} className="text-gm-ink-muted" />
+      )}
+    </div>
+  );
+};
 
 const STATUS_STYLE_MAP: Record<ProductStatus, string> = {
   ACTIVE: 'bg-gm-success-soft text-gm-success',
@@ -81,19 +107,7 @@ const AdminProductsTableBody = (props: {
         <tr key={product.id} className="transition-colors hover:bg-gm-canvas/70">
           <td aria-label={product.name} className="px-[18px] py-3">
             <div className="flex items-center gap-3">
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gm-outline bg-gm-canvas">
-                {product.thumbnailUrl ? (
-                  <Image
-                    src={product.thumbnailUrl}
-                    alt={product.name}
-                    fill
-                    className="object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <GiftIcon size={18} className="text-gm-ink-muted" />
-                )}
-              </div>
+              <AdminProductRowThumb src={product.thumbnailUrl} name={product.name} />
               <div className="max-w-[260px] min-w-0">
                 <p className="truncate text-sm font-medium text-gm-ink">{product.name}</p>
                 <p className="truncate font-mono text-[11px] text-gm-ink-muted">{product.sku}</p>

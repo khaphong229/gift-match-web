@@ -50,12 +50,17 @@ const baseConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'cf.shopee.vn' },
-      { protocol: 'https', hostname: '*.shopee.vn' },
+      { protocol: 'https', hostname: '**.shopee.vn' },
+      { protocol: 'https', hostname: '**.susercontent.com' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: '*.tiktokcdn.com' },
-      { protocol: 'https', hostname: '*.byteoversea.com' },
-      { protocol: 'https', hostname: '*.lazada.vn' },
-      { protocol: 'https', hostname: '*.googleusercontent.com' },
+      { protocol: 'https', hostname: '**.tiktokcdn.com' },
+      { protocol: 'https', hostname: '**.byteoversea.com' },
+      { protocol: 'https', hostname: '**.lazada.vn' },
+      { protocol: 'https', hostname: '**.slatic.net' },
+      { protocol: 'https', hostname: '**.lazcdn.com' },
+      { protocol: 'https', hostname: '**.lazada.com.my' },
+      { protocol: 'https', hostname: '**.tikicdn.com' },
+      { protocol: 'https', hostname: '**.googleusercontent.com' },
     ],
   },
 };

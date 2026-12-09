@@ -2,14 +2,16 @@
  * Section 2 — 3 Trụ cột cốt lõi trên Landing Page (Figma 121:3013).
  */
 
-import { CalendarIcon, CoinIcon, SparkleIcon } from '@/components/icons';
+import type { FeatureIconName } from '@/components/icons';
+import { FeatureIcon } from '@/components/icons';
 import { ScrollReveal } from './ScrollReveal';
 
 type PillarItem = {
   id: string;
   title: string;
   description: string;
-  icon: 'sparkle' | 'calendar' | 'coin';
+  icon: FeatureIconName;
+  iconTileClass: string;
 };
 
 const PILLARS: readonly PillarItem[] = [
@@ -18,7 +20,8 @@ const PILLARS: readonly PillarItem[] = [
     title: 'Gợi ý quà 2 tầng bằng GiGi AI',
     description:
       'Phân tích sở thích, dịp tặng, mối quan hệ và ngân sách để chấm điểm, giải thích rõ lý do từng món quà.',
-    icon: 'sparkle',
+    icon: 'ai-sparkle',
+    iconTileClass: 'border-[#F5D0C8] bg-[#FFF0EC]',
   },
   {
     id: 'crm-reminder',
@@ -26,25 +29,17 @@ const PILLARS: readonly PillarItem[] = [
     description:
       'Lưu sở thích, kích cỡ, điều cần tránh; tự động nhắc trước 7, 3 và 1 ngày kèm sẵn 3–5 món quà gợi ý.',
     icon: 'calendar',
+    iconTileClass: 'border-[#C9E5D4] bg-[#EEF8F2]',
   },
   {
     id: 'gift-coin',
     title: 'Tích Gift Coin đổi Voucher mua sắm',
     description:
       'Điểm danh hằng ngày, quay Vòng quay may mắn và hoàn thiện hồ sơ để tích lũy Gift Coin đổi voucher thật.',
-    icon: 'coin',
+    icon: 'coin-voucher',
+    iconTileClass: 'border-[#F2DEC0] bg-[#FFF8E8]',
   },
 ];
-
-const renderPillarIcon = (kind: PillarItem['icon']) => {
-  if (kind === 'calendar') {
-    return <CalendarIcon size={20} className="text-gm-primary-ink" />;
-  }
-  if (kind === 'coin') {
-    return <CoinIcon size={20} className="text-gm-primary-ink" />;
-  }
-  return <SparkleIcon size={20} className="text-gm-primary-ink" />;
-};
 
 /**
  * Hiển thị khối 3 trụ cột giá trị cốt lõi của GiftMatch.
@@ -75,9 +70,11 @@ export const WhyGiftMatchSection = (props: { className?: string }) => (
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {PILLARS.map((pillar, idx) => (
           <ScrollReveal key={pillar.id} variant="up" delayMs={idx * 90} className="h-full">
-            <article className="flex h-full flex-col gap-3 rounded-[20px] border border-gm-outline bg-white p-6">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gm-primary-soft">
-                {renderPillarIcon(pillar.icon)}
+            <article className="group flex h-full flex-col gap-3 rounded-[20px] border border-gm-outline bg-white p-6">
+              <div
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] border transition-transform duration-200 group-hover:scale-105 ${pillar.iconTileClass}`}
+              >
+                <FeatureIcon name={pillar.icon} size={34} />
               </div>
               <h3 className="text-base leading-snug font-bold text-pretty text-gm-ink">
                 {pillar.title}

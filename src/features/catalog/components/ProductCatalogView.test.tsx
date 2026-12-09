@@ -152,4 +152,39 @@ describe(ProductCatalogView, () => {
 
     expect(onFilterChange).toHaveBeenCalledWith({ sort: 'price_asc' });
   });
+
+  it('separates recipient, age group, occasion and product type tag filters independently', async () => {
+    const onFilterChange = vi.fn<(patch: Partial<CatalogFilterParams>) => void>();
+
+    await render(
+      <div style={{ width: '300px' }}>
+        <CatalogFilterBar
+          filters={{ sort: 'popular' }}
+          searchText=""
+          tags={[
+            { id: 1, name: 'Mẹ', slug: 'me', category: 'RELATIONSHIP' },
+            { id: 2, name: '26-35 tuổi', slug: '26_35', category: 'AGE_GROUP' },
+            { id: 3, name: 'Giáng sinh', slug: 'giang-sinh', category: 'OCCASION' },
+            { id: 4, name: 'Trà thảo mộc', slug: 'tra-thao-moc', category: 'INTEREST' },
+          ]}
+          meanings={[]}
+          totalCount={42}
+          onSearchTextChange={vi.fn<(value: string) => void>()}
+          onSearchSubmit={vi.fn<() => void>()}
+          onFilterChange={onFilterChange}
+          onReset={vi.fn<() => void>()}
+        />
+      </div>,
+    );
+
+    await page.getByRole('button', { name: 'Mẹ', exact: true }).click();
+    await page.getByRole('button', { name: '26-35 tuổi', exact: true }).click();
+    await page.getByRole('button', { name: 'Giáng sinh', exact: true }).click();
+    await page.getByRole('button', { name: 'Trà thảo mộc', exact: true }).click();
+
+    expect(onFilterChange).toHaveBeenNthCalledWith(1, { recipient: 'me' });
+    expect(onFilterChange).toHaveBeenNthCalledWith(2, { ageGroup: '26_35' });
+    expect(onFilterChange).toHaveBeenNthCalledWith(3, { occasion: 'giang-sinh' });
+    expect(onFilterChange).toHaveBeenNthCalledWith(4, { productType: 'tra-thao-moc' });
+  });
 });

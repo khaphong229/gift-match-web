@@ -4,6 +4,11 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { ArrowRightIcon, CheckIcon, GiftIcon, SparkleIcon, StarIcon } from '@/components/icons';
 import { Badge, Button, Modal, SaveActionButton } from '@/components/ui';
+import { catalogApi } from '@/features/catalog/services/catalogApi';
+import {
+  normalizeProductImageSrc,
+  resolveMarketplaceProductUrl,
+} from '@/features/catalog/utils/catalogHelpers';
 import { SaveForRecipientModal } from '@/features/recipient/components/SaveForRecipientModal';
 import { useProductRecipientGifts } from '@/features/recipient/hooks/useProductRecipientGifts';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
@@ -26,6 +31,9 @@ const SCORE_BREAKDOWN_LABELS: Record<string, string> = {
 };
 
 const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const resolvedImageSrc = normalizeProductImageSrc(product.imageUrl);
+  const showImage = resolvedImageSrc.length > 0 && failedSrc !== resolvedImageSrc;
   const hasDiscount = Boolean(product.discountPercent && product.discountPercent > 0);
   const hasOriginalPrice = Boolean(product.originalPrice && product.originalPrice > product.price);
   const breakdownEntries = Object.entries(product.scoreBreakdown ?? {}).filter(
@@ -36,14 +44,18 @@ const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-12 sm:items-start">
       {/* Khung ảnh canvas vuông sạch giống Figma 11:2355 */}
       <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[16px] bg-gm-canvas sm:col-span-5">
-        {product.imageUrl ? (
+        {showImage ? (
           <Image
-            src={product.imageUrl}
+            src={resolvedImageSrc}
             alt={product.title}
             fill
             sizes="(max-width: 640px) 100vw, 260px"
+            referrerPolicy="no-referrer"
             className="object-cover object-center"
             unoptimized
+            onError={() => {
+              setFailedSrc(resolvedImageSrc);
+            }}
           />
         ) : (
           <div className="flex flex-col items-center gap-2 text-gm-ink-muted">
@@ -161,15 +173,42 @@ const MatchingProductDetailContent = (props: {
   onToggleWishlist: MatchingProductDetailModalProps['onToggleWishlist'];
 }) => {
   const [isSaveForRecipientOpen, setIsSaveForRecipientOpen] = useState(false);
+  const [openingBuy, setOpeningBuy] = useState(false);
   const productId = Number(props.product.id);
   const recipientGifts = useProductRecipientGifts(productId);
   const canSaveForRecipient = Number.isInteger(productId) && productId > 0;
 
-  const buyUrl =
-    props.product.affiliateUrl ??
-    (props.product.merchantName === 'TikTok Shop'
-      ? 'https://shop.tiktok.com'
-      : 'https://shopee.vn');
+  const fallbackBuyUrl = resolveMarketplaceProductUrl({
+    affiliateUrl: props.product.affiliateUrl,
+    merchantName: props.product.merchantName,
+    productTitle: props.product.title,
+  });
+
+  const handleOpenBuy = async () => {
+    if (openingBuy) {
+      return;
+    }
+    if (!canSaveForRecipient) {
+      window.open(fallbackBuyUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setOpeningBuy(true);
+    try {
+      const clickResult = await catalogApi.recordAffiliateClick(productId, {
+        sourceScreen: 'GIFT_MATCHING',
+      });
+      const resolvedUrl = resolveMarketplaceProductUrl({
+        affiliateUrl: clickResult.redirectUrl,
+        merchantName: props.product.merchantName,
+        productTitle: props.product.title,
+      });
+      window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
+    } catch {
+      window.open(fallbackBuyUrl, '_blank', 'noopener,noreferrer');
+    } finally {
+      setOpeningBuy(false);
+    }
+  };
 
   if (isSaveForRecipientOpen) {
     return (
@@ -220,9 +259,10 @@ const MatchingProductDetailContent = (props: {
           <Button
             variant="primary"
             size="md"
+            isLoading={openingBuy}
             rightIcon={<ArrowRightIcon size={15} strokeWidth={2.4} />}
             onClick={() => {
-              window.open(buyUrl, '_blank', 'noopener,noreferrer');
+              void handleOpenBuy();
             }}
           >
             Xem trên {props.product.merchantName}

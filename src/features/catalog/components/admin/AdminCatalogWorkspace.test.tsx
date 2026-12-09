@@ -86,4 +86,22 @@ describe(AdminCatalogWorkspace, () => {
       status: 'ACTIVE',
     });
   });
+
+  it('displays specific Vietnamese per-field validation messages when creating a product with missing required fields', async () => {
+    vi.spyOn(catalogApi, 'listAdminProducts').mockResolvedValue([]);
+    vi.spyOn(catalogApi, 'listAdminTags').mockResolvedValue([]);
+    vi.spyOn(catalogApi, 'listAdminMeanings').mockResolvedValue([]);
+
+    await render(<AdminCatalogWorkspace />);
+
+    await page.getByRole('button', { name: /Thêm sản phẩm/u }).click();
+    await page.getByRole('button', { name: 'Tạo sản phẩm', exact: true }).click();
+
+    await expect.element(page.getByText('Mã SKU cần tối thiểu 2 ký tự.').first()).toBeVisible();
+    await expect.element(page.getByText('Tên sản phẩm cần tối thiểu 2 ký tự.')).toBeVisible();
+    await expect.element(page.getByText('Đường dẫn Affiliate bắt buộc có.')).toBeVisible();
+    await expect
+      .element(page.getByText('Thông điệp ý nghĩa món quà là trường bắt buộc.'))
+      .toBeVisible();
+  });
 });

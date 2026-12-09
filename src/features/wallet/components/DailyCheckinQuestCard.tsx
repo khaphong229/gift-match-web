@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckIcon } from '@/components/icons';
+import { CheckIcon, FeatureIcon } from '@/components/icons';
 import { Button, Card } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import type {
@@ -85,9 +85,14 @@ export const DailyCheckinQuestCard = (props: {
   return (
     <Card radius="lg" padding="md" className={`flex flex-col gap-4 ${props.className ?? ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-gm-ink">
-          {`Chuỗi điểm danh tuần này (${props.currentStreak}/7 ngày)`}
-        </h2>
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F2DEC0] bg-[#FFF8E8]">
+            <FeatureIcon name="streak" size={24} />
+          </span>
+          <h2 className="text-lg font-bold text-gm-ink">
+            {`Chuỗi điểm danh tuần này (${props.currentStreak}/7 ngày)`}
+          </h2>
+        </div>
 
         {props.todayCheckedIn ? (
           <Button

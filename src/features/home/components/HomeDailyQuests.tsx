@@ -7,7 +7,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AppIcon } from '@/components/icons';
+import { AppIcon, FeatureIcon } from '@/components/icons';
 import { Button, QuestCard, toast } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import { LuckySpinModal } from '@/features/wallet/components/lucky-spin/LuckySpinModal';
@@ -155,7 +155,8 @@ const DailyCheckinHomeCard = (props: {
 }) => (
   <QuestCard
     className="h-full"
-    icon={<AppIcon name="fire" size={20} strokeWidth={1.9} />}
+    iconTone="amber"
+    icon={<FeatureIcon name="streak" size={32} />}
     title="Điểm danh mỗi ngày"
     description={`Giữ chuỗi ${props.model.milestoneDays} ngày nhận rương quà ${formatCoinAmount(props.model.milestoneCoins)} xu`}
     rewardLabel={
@@ -244,7 +245,8 @@ const LuckySpinHomeCard = (props: {
   return (
     <QuestCard
       className="h-full"
-      icon={<AppIcon name="wheel" size={20} strokeWidth={1.9} />}
+      iconTone="sky"
+      icon={<FeatureIcon name="lucky-spin" size={32} />}
       title="Vòng quay may mắn"
       description={subtitle}
       rewardLabel={props.isInitialLoading ? undefined : badgeLabel}

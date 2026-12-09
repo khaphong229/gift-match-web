@@ -3,6 +3,8 @@ import { Card } from './Card';
 
 export type QuestRewardTone = 'neutral' | 'primary' | 'coin' | 'success' | 'navy';
 
+export type QuestIconTone = 'coral' | 'amber' | 'mint' | 'sky' | 'lavender';
+
 const REWARD_TONE_CLASSES: Record<QuestRewardTone, string> = {
   neutral: 'bg-gm-surface-muted text-gm-ink-secondary',
   primary: 'bg-gm-primary-soft text-gm-primary-ink',
@@ -11,8 +13,17 @@ const REWARD_TONE_CLASSES: Record<QuestRewardTone, string> = {
   navy: 'bg-gm-ink text-gm-coin',
 };
 
+const QUEST_ICON_TONE_CLASSES: Record<QuestIconTone, string> = {
+  coral: 'border-[#F5D0C8] bg-[#FFF0EC] text-gm-primary-ink',
+  amber: 'border-[#F2DEC0] bg-[#FFF8E8] text-gm-coin-ink',
+  mint: 'border-[#C9E5D4] bg-[#EEF8F2] text-gm-success',
+  sky: 'border-[#CDE0F5] bg-[#EFF6FD] text-[#2F6FB3]',
+  lavender: 'border-[#DDD3F5] bg-[#F5F1FD] text-[#6949B8]',
+};
+
 export type QuestCardProps = {
   icon: ReactNode;
+  iconTone?: QuestIconTone;
   title: string;
   description: string;
   rewardLabel?: string;
@@ -25,21 +36,25 @@ export type QuestCardProps = {
 /**
  * Thẻ nhiệm vụ hằng ngày tách biệt (Figma: `HomeDailyQuests` card).
  *
- * @param props - Icon nét mảnh, tiêu đề, mô tả, nhãn thưởng và hai vùng chân thẻ.
+ * @param props - Icon tính năng màu, tông nền khung icon, tiêu đề, mô tả, nhãn thưởng và hai vùng chân thẻ.
  * @returns Thẻ nhiệm vụ gọn gàng với khoảng thở chuẩn Figma.
  */
 export const QuestCard = (props: QuestCardProps) => {
   const rewardToneClass = REWARD_TONE_CLASSES[props.rewardTone ?? 'neutral'];
+  const iconToneClass = QUEST_ICON_TONE_CLASSES[props.iconTone ?? 'coral'];
 
   return (
     <Card
       variant="default"
       padding="none"
-      className={`flex flex-col justify-between gap-3 px-5 py-4.5 ${props.className ?? ''}`}
+      className={`group flex flex-col justify-between gap-3 px-5 py-4.5 ${props.className ?? ''}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-gm-primary-soft text-gm-primary-ink">
+          <div
+            data-slot="quest-card-icon"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border transition-transform duration-200 group-hover:scale-105 ${iconToneClass}`}
+          >
             {props.icon}
           </div>
           <div className="min-w-0">
