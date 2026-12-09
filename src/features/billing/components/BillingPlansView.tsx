@@ -94,7 +94,7 @@ const buildEffectiveEntitlement = (options: {
   }
 
   const defaultFeatures = options.freePlan?.features ?? {
-    maxRecipients: 5,
+    maxRecipients: 3,
     dailyFreeSpins: 1,
     bonusCoins: 0,
   };
@@ -323,7 +323,7 @@ const CurrentEntitlementBanner = (props: {
  *
  * @returns Muted trust bar element below the pricing cards grid.
  */
-const BillingTrustStrip = () => (
+export const BillingTrustStrip = () => (
   <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gm-outline bg-gm-surface-muted px-6 py-4 text-[13px] font-semibold text-gm-ink-secondary">
     <div className="flex items-center gap-2.5">
       <AppIcon name="lock" size={16} className="shrink-0 text-gm-primary-ink" />
@@ -482,7 +482,7 @@ export const BillingPlansView = () => {
   );
 
   const [isTrialModalOpen, setIsTrialModalOpen] = useState(false);
-  const [trialModalPlanCode, setTrialModalPlanCode] = useState('PLUS_MONTHLY');
+  const [trialModalPlanCode, setTrialModalPlanCode] = useState('PRO_MONTHLY');
   const [trialIdempotencyKey, setTrialIdempotencyKey] = useState('');
   const [isComparisonOpen, setIsComparisonOpen] = useState(false);
   const [isManageModalOpen, setIsManageModalOpen] = useState(false);
@@ -516,7 +516,8 @@ export const BillingPlansView = () => {
   const fallbackTier = resolveFallbackTier(auth.user?.subscriptionTier ?? auth.user?.tier);
   const freePlan = plans.find((plan) => plan.tier === 'FREE');
   const paidPlans = plans.filter((plan) => plan.tier !== 'FREE' && plan.price > 0);
-  const highlightedPlan = paidPlans.find((plan) => plan.tier === 'PLUS') ?? paidPlans[0];
+  const highlightedPlan =
+    paidPlans.find((plan) => plan.billingCycleDays === 30 || plan.tier === 'PLUS') ?? paidPlans[0];
 
   const effectiveEntitlement = buildEffectiveEntitlement({
     mySubscription,

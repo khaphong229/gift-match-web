@@ -45,7 +45,7 @@ export default function LandingPage() {
       <GiftCrmTimelineSection />
 
       {/* 5. Bảng giá thành viên FREE / PLUS / PRO (Figma 121:3178) */}
-      <LandingPricingSection />
+      <LandingPricingSection syncLivePlans />
 
       {/* 6. Final CTA Banner (Figma 121:3283) */}
       <FinalCtaSection />
