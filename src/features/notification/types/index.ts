@@ -15,6 +15,13 @@ export type NotificationItem = {
   id: number;
   userId: number;
   eventId?: number | null;
+  eventTitle?: string | null;
+  recipientName?: string | null;
+  eventDate?: string | null;
+  occurrenceDate?: string | null;
+  daysBefore?: number | null;
+  scheduledAt?: string | null;
+  userNote?: string | null;
   title: string;
   body: string;
   category: 'REMINDER' | 'COIN' | 'SYSTEM';

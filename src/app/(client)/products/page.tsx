@@ -40,7 +40,11 @@ export default async function ProductsPage(props: {
       <ProductCatalogView
         initialQ={pickFirst(sp.q)}
         initialMeaning={pickFirst(sp.meaning)}
-        initialTag={pickFirst(sp.tag) ?? pickFirst(sp.occasion)}
+        initialTag={pickFirst(sp.tag)}
+        initialRecipient={pickFirst(sp.recipient)}
+        initialAgeGroup={pickFirst(sp.ageGroup)}
+        initialOccasion={pickFirst(sp.occasion)}
+        initialProductType={pickFirst(sp.productType)}
         initialMerchant={pickFirst(sp.merchantSource)}
         initialMaxPrice={initialMaxPrice}
         initialSort={pickFirst(sp.sort)}

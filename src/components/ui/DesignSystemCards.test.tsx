@@ -17,7 +17,7 @@ describe('GiftMatch Design System Cards', () => {
   });
 
   it('renders DateTile in sm and md sizes with default and accent tones', async () => {
-    await render(
+    const { container } = await render(
       <div>
         <DateTile day="13" month="TH11" size="sm" />
         <DateTile day="24" month="THÁNG 12" size="md" tone="accent" />
@@ -28,6 +28,7 @@ describe('GiftMatch Design System Cards', () => {
     await expect.element(page.getByText('13')).toBeVisible();
     await expect.element(page.getByText('THÁNG 12')).toBeVisible();
     await expect.element(page.getByText('24')).toBeVisible();
+    expect(container.querySelector('.bg-gm-primary-soft')).toBeNull();
   });
 
   it('renders OccasionCard for upcoming and regular occasions', async () => {
@@ -104,7 +105,7 @@ describe('GiftMatch Design System Cards', () => {
   it('renders upgraded ProductCard with discount, score, quote box, and embedded option', async () => {
     const onSelect = vi.fn<(id: string) => void>();
 
-    await render(
+    const { container } = await render(
       <ProductCard
         embedded
         id="p-1"
@@ -115,6 +116,7 @@ describe('GiftMatch Design System Cards', () => {
         matchScore={9.8}
         meaningQuote="Lời chúc may mắn luôn đồng hành cùng em."
         merchantName="Shopee Mall"
+        deliveryBadge="4.9 ★"
         onSelect={onSelect}
       />,
     );
@@ -124,6 +126,7 @@ describe('GiftMatch Design System Cards', () => {
     await expect
       .element(page.getByText('“Lời chúc may mắn luôn đồng hành cùng em.”'))
       .toBeVisible();
+    expect(container.querySelector('.text-gm-coin')).not.toBeNull();
 
     await page.getByRole('button', { name: 'Dây Chuyền Bạc 925 Mặt Cỏ Bốn Lá' }).last().click();
     expect(onSelect).toHaveBeenCalledWith('p-1');

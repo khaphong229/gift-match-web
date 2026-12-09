@@ -55,6 +55,27 @@ type BackendRecipientItem = {
   relationship: string;
 };
 
+const CATALOG_MAX_LIST_LIMIT = 100;
+
+const clampCatalogLimit = (limit: number): number =>
+  Math.min(CATALOG_MAX_LIST_LIMIT, Math.max(1, Math.trunc(limit)));
+
+const sanitizeUpdateProductPayload = (payload: UpdateProductPayload): UpdateProductPayload => ({
+  ...(payload.name === undefined ? {} : { name: payload.name }),
+  ...(payload.price === undefined ? {} : { price: payload.price }),
+  ...(payload.originalPrice === undefined ? {} : { originalPrice: payload.originalPrice }),
+  ...(payload.thumbnailUrl === undefined ? {} : { thumbnailUrl: payload.thumbnailUrl }),
+  ...(payload.affiliateUrl === undefined ? {} : { affiliateUrl: payload.affiliateUrl }),
+  ...(payload.merchantSource === undefined ? {} : { merchantSource: payload.merchantSource }),
+  ...(payload.customMeaningText === undefined
+    ? {}
+    : { customMeaningText: payload.customMeaningText }),
+  ...(payload.description === undefined ? {} : { description: payload.description }),
+  ...(payload.tagSlugs === undefined ? {} : { tagSlugs: payload.tagSlugs }),
+  ...(payload.meaningSlugs === undefined ? {} : { meaningSlugs: payload.meaningSlugs }),
+  ...(payload.status === undefined ? {} : { status: payload.status }),
+});
+
 const addTextParam = (
   query: Record<string, string | number>,
   key: string,
@@ -74,6 +95,10 @@ const buildProductListQuery = (params?: CatalogFilterParams): Record<string, str
   }
   addTextParam(query, 'q', params.q);
   addTextParam(query, 'tag', params.tag);
+  addTextParam(query, 'recipient', params.recipient);
+  addTextParam(query, 'ageGroup', params.ageGroup);
+  addTextParam(query, 'occasion', params.occasion);
+  addTextParam(query, 'productType', params.productType);
   addTextParam(query, 'meaning', params.meaning);
   addTextParam(query, 'merchantSource', params.merchantSource, true);
   if (typeof params.minPrice === 'number' && params.minPrice >= 0) {
@@ -86,7 +111,7 @@ const buildProductListQuery = (params?: CatalogFilterParams): Record<string, str
     query.sort = params.sort;
   }
   if (typeof params.limit === 'number' && params.limit > 0) {
-    query.limit = params.limit;
+    query.limit = clampCatalogLimit(params.limit);
   }
   return query;
 };
@@ -280,7 +305,7 @@ export const catalogApi = {
     }
     addTextParam(query, 'q', params?.q);
     if (typeof params?.limit === 'number' && params.limit > 0) {
-      query.limit = params.limit;
+      query.limit = clampCatalogLimit(params.limit);
     }
     const response = await axiosClient.get<BackendCatalogProductItem[]>('/admin/products', {
       params: query,
@@ -311,7 +336,7 @@ export const catalogApi = {
   async updateProduct(id: number, payload: UpdateProductPayload): Promise<CatalogProductItem> {
     const response = await axiosClient.patch<BackendCatalogProductItem>(
       `/admin/products/${id}`,
-      payload,
+      sanitizeUpdateProductPayload(payload),
     );
     return normalizeCatalogProduct(response.data);
   },

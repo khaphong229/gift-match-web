@@ -764,10 +764,16 @@ const withdrawalSlice = createSlice({
       .addCase(lookupBankAccount.rejected, (state, action) => {
         state.bankLookupStatus = 'failed';
         state.bankLookupResult = null;
-        state.bankLookupError =
-          action.payload?.message ??
-          action.error.message ??
-          'Không thể tra cứu tên chủ tài khoản qua VietQR lúc này';
+        const rawMessage = action.payload?.message ?? action.error.message ?? '';
+        const errorCode = resolveWithdrawalErrorCode(action.payload);
+        const isUnconfiguredLookup =
+          errorCode === 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED' ||
+          /VIETQR_CLIENT_ID|VIETQR_API_KEY|BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED/iu.test(
+            rawMessage,
+          );
+        state.bankLookupError = isUnconfiguredLookup
+          ? 'Tính năng tra cứu tự động tên chủ tài khoản tạm thời chưa khả dụng. Vui lòng nhập trực tiếp tên chủ tài khoản in hoa không dấu ở ô bên dưới.'
+          : rawMessage || 'Không thể tra cứu tên chủ tài khoản qua VietQR lúc này';
       })
       .addCase(verifyBankAccount.pending, (state, action) => {
         state.verifyingBankAccountId = action.meta.arg.id.trim();

@@ -53,6 +53,10 @@ export const ProductCatalogView = (props: {
   initialQ?: string;
   initialMeaning?: string;
   initialTag?: string;
+  initialRecipient?: string;
+  initialAgeGroup?: string;
+  initialOccasion?: string;
+  initialProductType?: string;
   initialMerchant?: string;
   initialMaxPrice?: number;
   initialSort?: string;
@@ -69,9 +73,15 @@ export const ProductCatalogView = (props: {
   const errorMessage = useAppSelector((state) => state.catalog.errorMessage);
 
   const initialQ = props.initialQ ?? '';
-  const { initialMeaning } = props;
-  const { initialTag } = props;
-  const { initialMerchant } = props;
+  const {
+    initialMeaning,
+    initialTag,
+    initialRecipient,
+    initialAgeGroup,
+    initialOccasion,
+    initialProductType,
+    initialMerchant,
+  } = props;
   const parsedMaxPrice = props.initialMaxPrice;
   const initialSort = parseSortParam(props.initialSort ?? null);
 
@@ -85,6 +95,10 @@ export const ProductCatalogView = (props: {
       q: initialQ.trim() || undefined,
       meaning: initialMeaning,
       tag: initialTag,
+      recipient: initialRecipient,
+      ageGroup: initialAgeGroup,
+      occasion: initialOccasion,
+      productType: initialProductType,
       merchantSource: initialMerchant,
       maxPrice: parsedMaxPrice,
       sort: initialSort,
@@ -96,9 +110,13 @@ export const ProductCatalogView = (props: {
     void dispatch(fetchUserCatalogContext(userId));
   }, [
     dispatch,
+    initialAgeGroup,
     initialMeaning,
     initialMerchant,
+    initialOccasion,
+    initialProductType,
     initialQ,
+    initialRecipient,
     initialSort,
     initialTag,
     parsedMaxPrice,

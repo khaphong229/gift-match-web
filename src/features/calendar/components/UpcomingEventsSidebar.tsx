@@ -5,6 +5,7 @@ import { TrashIcon } from '@/components/icons';
 import { Badge, Button } from '@/components/ui';
 import type { Recipient } from '@/features/recipient/types';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { useNow } from '../hooks/useNow';
 import { deleteEventThunk, openCreateModal, openEditModal } from '../slices/calendarSlice';
 import type { ReminderEvent } from '../types';
 import { getRecipientBirthdayEvents } from '../utils/recipientBirthdayEvents';
@@ -151,6 +152,7 @@ export const UpcomingEventsSidebar = (props: {
   const recipients = useAppSelector((state) => state.recipient.items);
   const selectedMonth = useAppSelector((state) => state.calendar.selectedMonth);
   const selectedYear = useAppSelector((state) => state.calendar.selectedYear);
+  const todayYear = useNow(60_000).getFullYear();
 
   const [deletingEventIds, setDeletingEventIds] = useState<Set<number>>(() => new Set());
   const deletingEventIdsRef = useRef(new Set<number>());
@@ -191,15 +193,15 @@ export const UpcomingEventsSidebar = (props: {
     allUserEvents,
     selectedMonth,
     selectedYear,
-  ).map(({ event, daysLeft }) => ({
+  ).map(({ event, daysLeft, solarDay, solarMonth }) => ({
     kind: 'event',
     id: `event-${event.id}`,
     event,
     title: event.title,
     shortLabel: event.recipientNameSnapshot.trim() || event.title.trim(),
     recipientName: event.recipientNameSnapshot,
-    day: event.eventDay,
-    month: event.eventMonth,
+    day: solarDay,
+    month: solarMonth,
     daysLeft,
     repeatYearly: event.repeatYearly,
   }));
@@ -255,9 +257,16 @@ export const UpcomingEventsSidebar = (props: {
     <aside className="flex flex-col">
       <div className="flex flex-col gap-3.5 rounded-[24px] border border-gm-outline bg-white p-5 shadow-gm-card-sm sm:p-6">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg leading-6 font-bold tracking-tight text-gm-ink">
-            Sự kiện tháng {selectedMonth}
-          </h2>
+          <div className="flex items-baseline gap-1.5">
+            <h2 className="text-lg leading-6 font-bold tracking-tight text-gm-ink">
+              Sự kiện tháng {selectedMonth}
+            </h2>
+            {selectedYear !== todayYear && (
+              <span className="text-sm font-semibold text-gm-ink-muted tabular-nums">
+                ({selectedYear})
+              </span>
+            )}
+          </div>
           {items.length > 0 && <Badge variant="neutral">{`${items.length} dịp`}</Badge>}
         </div>
 

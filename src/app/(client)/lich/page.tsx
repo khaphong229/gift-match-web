@@ -4,7 +4,7 @@ import { CalendarPageClient } from '@/features/calendar/components/CalendarPageC
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'Lịch nhắc ngày đặc biệt — GiftMatch',
+    title: 'Lịch nhắc ngày đặc biệt',
     description: 'Theo dõi ngày kỷ niệm, sinh nhật và dịp lễ Âm/Dương để không bao giờ lỡ hẹn.',
   };
 }

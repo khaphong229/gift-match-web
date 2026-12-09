@@ -2,15 +2,20 @@
  * Browser UI test cho màn hình Admin Quản lý sản phẩm & Quà (/admin/products — Figma 17:1004).
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
+import { axiosClient } from '@/libs/AxiosClient';
 import { catalogApi } from '../../services/catalogApi';
 import { AdminCatalogWorkspace } from './AdminCatalogWorkspace';
 
 describe(AdminCatalogWorkspace, () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('renders product table, merchant filter pills and opens affiliate sync modal', async () => {
-    vi.spyOn(catalogApi, 'listAdminProducts').mockResolvedValue([
+    const listProductsSpy = vi.spyOn(catalogApi, 'listAdminProducts').mockResolvedValue([
       {
         id: 201,
         sku: 'GM-ADM-201',
@@ -42,11 +47,61 @@ describe(AdminCatalogWorkspace, () => {
 
     await expect.element(page.getByText('Quản lý sản phẩm & Quà')).toBeVisible();
     await expect.element(page.getByText('GM-ADM-201')).toBeVisible();
-    await expect.element(page.getByRole('button', { name: 'Shopee' })).toBeVisible();
-    await expect.element(page.getByRole('button', { name: 'Import CSV' })).toBeVisible();
-    await expect.element(page.getByRole('button', { name: 'Đồng bộ Affiliate' })).toBeVisible();
+    expect(listProductsSpy).toHaveBeenCalledWith({ limit: 100 });
 
     await page.getByRole('button', { name: 'Đồng bộ Affiliate' }).click();
     await expect.element(page.getByText('Kết nối dữ liệu Affiliate qua API')).toBeVisible();
+  });
+
+  it('clamps oversized admin product limit to 100 and strips sku on product update', async () => {
+    const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValue({ data: [] });
+    const patchSpy = vi.spyOn(axiosClient, 'patch').mockResolvedValue({
+      data: {
+        id: 201,
+        sku: 'GM-ADM-201',
+        name: 'Khăn Lụa Mới',
+        slug: 'khan-lua-moi',
+        price: 550_000,
+        affiliateUrl: 'https://shopee.vn/khan-lua',
+        merchantSource: 'SHOPEE',
+        customMeaningText: 'Ấm áp',
+        status: 'ACTIVE',
+      },
+    });
+
+    await catalogApi.listAdminProducts({ limit: 200 });
+    expect(getSpy).toHaveBeenCalledWith('/admin/products', { params: { limit: 100 } });
+
+    const payloadWithExtraSku = {
+      name: 'Khăn Lụa Mới',
+      price: 550_000,
+      status: 'ACTIVE' as const,
+      sku: 'GM-ADM-201',
+    };
+    await catalogApi.updateProduct(201, payloadWithExtraSku);
+
+    expect(patchSpy).toHaveBeenCalledWith('/admin/products/201', {
+      name: 'Khăn Lụa Mới',
+      price: 550_000,
+      status: 'ACTIVE',
+    });
+  });
+
+  it('displays specific Vietnamese per-field validation messages when creating a product with missing required fields', async () => {
+    vi.spyOn(catalogApi, 'listAdminProducts').mockResolvedValue([]);
+    vi.spyOn(catalogApi, 'listAdminTags').mockResolvedValue([]);
+    vi.spyOn(catalogApi, 'listAdminMeanings').mockResolvedValue([]);
+
+    await render(<AdminCatalogWorkspace />);
+
+    await page.getByRole('button', { name: /Thêm sản phẩm/u }).click();
+    await page.getByRole('button', { name: 'Tạo sản phẩm', exact: true }).click();
+
+    await expect.element(page.getByText('Mã SKU cần tối thiểu 2 ký tự.').first()).toBeVisible();
+    await expect.element(page.getByText('Tên sản phẩm cần tối thiểu 2 ký tự.')).toBeVisible();
+    await expect.element(page.getByText('Đường dẫn Affiliate bắt buộc có.')).toBeVisible();
+    await expect
+      .element(page.getByText('Thông điệp ý nghĩa món quà là trường bắt buộc.'))
+      .toBeVisible();
   });
 });

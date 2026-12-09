@@ -4,12 +4,15 @@
 
 import Link from 'next/link';
 import { ArrowRightIcon, CheckIcon, GigiMascot } from '@/components/icons';
+import type { DateTileTone } from '@/components/ui';
+import { DateTile } from '@/components/ui';
 import { ScrollReveal } from './ScrollReveal';
 
 type ReminderPreviewItem = {
   id: string;
   day: string;
   monthLabel: string;
+  dateTone: DateTileTone;
   title: string;
   subtitle: string;
   badgeText: string;
@@ -27,6 +30,7 @@ const UPCOMING_REMINDERS: readonly ReminderPreviewItem[] = [
     id: 'mom-birthday',
     day: '18',
     monthLabel: 'TH12',
+    dateTone: 'peach',
     title: 'Sinh nhật Mẹ (Dương lịch)',
     subtitle: 'Nhắc trước 7 ngày · Sẵn 5 gợi ý trà & sức khỏe',
     badgeText: 'Còn 12 ngày',
@@ -36,6 +40,7 @@ const UPCOMING_REMINDERS: readonly ReminderPreviewItem[] = [
     id: 'christmas-partner',
     day: '24',
     monthLabel: 'TH12',
+    dateTone: 'pine',
     title: 'Giáng sinh cùng Người yêu',
     subtitle: 'Ngân sách 300k–500k · Nến thơm & Trang sức',
     badgeText: 'Còn 18 ngày',
@@ -45,6 +50,7 @@ const UPCOMING_REMINDERS: readonly ReminderPreviewItem[] = [
     id: 'lunar-new-year',
     day: '01',
     monthLabel: 'TH01 ÂL',
+    dateTone: 'gold',
     title: 'Tết Nguyên Đán (Âm lịch)',
     subtitle: 'Hộp quà Tết Bố Mẹ & Đối tác',
     badgeText: 'Âm lịch',
@@ -130,7 +136,7 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => (
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-gm-primary-soft px-3 py-1 text-xs font-bold text-gm-primary-ink">
+            <span className="shrink-0 rounded-full border border-gm-outline bg-white px-3 py-1 text-xs font-semibold text-gm-ink-secondary">
               Tự động nhắc
             </span>
           </div>
@@ -141,12 +147,12 @@ export const GiftCrmTimelineSection = (props: { className?: string }) => (
                 key={event.id}
                 className="flex items-center gap-4 rounded-2xl border border-gm-outline bg-white px-4 py-3.5 sm:px-5 sm:py-4"
               >
-                <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-gm-primary/25 bg-gm-primary-soft text-gm-primary-ink">
-                  <span className="text-lg leading-none font-bold tabular-nums">{event.day}</span>
-                  <span className="mt-1 text-[10px] leading-none font-bold tracking-wide uppercase">
-                    {event.monthLabel}
-                  </span>
-                </div>
+                <DateTile
+                  day={event.day}
+                  month={event.monthLabel}
+                  size="sm"
+                  tone={event.dateTone}
+                />
 
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] leading-snug font-bold text-gm-ink">{event.title}</p>

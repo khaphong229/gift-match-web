@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { AppIcon } from '@/components/icons';
+import { AppIcon, FeatureIcon } from '@/components/icons';
 import {
   Badge,
   Button,
@@ -114,8 +114,8 @@ const VaultSummaryCardsStrip = (props: {
           : 'border-gm-outline bg-gm-surface hover:border-gm-primary/45'
       }`}
     >
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
-        <AppIcon name="gift" size={20} />
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F5D0C8] bg-[#FFF0EC]">
+        <FeatureIcon name="coin-voucher" size={26} />
       </span>
       <div className="min-w-0">
         <span className="block truncate text-xs font-semibold text-gm-ink-muted">Tổng voucher</span>
@@ -134,8 +134,8 @@ const VaultSummaryCardsStrip = (props: {
           : 'border-gm-outline bg-gm-surface hover:border-gm-success/45'
       }`}
     >
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-success-soft text-gm-success">
-        <AppIcon name="check" size={20} />
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C9E5D4] bg-[#EEF8F2]">
+        <FeatureIcon name="voucher-check" size={26} />
       </span>
       <div className="min-w-0">
         <span className="block truncate text-xs font-semibold text-gm-ink-muted">
@@ -158,8 +158,8 @@ const VaultSummaryCardsStrip = (props: {
           : 'border-gm-outline bg-gm-surface hover:border-gm-border-gold'
       }`}
     >
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-coin-soft text-gm-coin-ink">
-        <AppIcon name="coin" size={20} />
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#F2DEC0] bg-[#FFF8E8]">
+        <FeatureIcon name="coin" size={26} />
       </span>
       <div className="min-w-0">
         <span className="block truncate text-xs font-semibold text-gm-ink-muted">
@@ -182,8 +182,8 @@ const VaultSummaryCardsStrip = (props: {
           : 'border-gm-outline bg-gm-surface hover:border-gm-primary/45'
       }`}
     >
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
-        <AppIcon name="sparkle" size={20} />
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#CDE0F5] bg-[#EFF6FD]">
+        <FeatureIcon name="lucky-spin" size={26} />
       </span>
       <div className="min-w-0">
         <span className="block truncate text-xs font-semibold text-gm-ink-muted">Trúng thưởng</span>

@@ -27,7 +27,7 @@ export type { PaginationProps, PaginationSurface, PaginationVariant } from './Pa
 export { ProductCard } from './ProductCard';
 export { QuestCard } from './QuestCard';
 export { SaveActionButton } from './SaveActionButton';
-export type { QuestCardProps, QuestRewardTone } from './QuestCard';
+export type { QuestCardProps, QuestIconTone, QuestRewardTone } from './QuestCard';
 export { SearchInput } from './SearchInput';
 export { Select } from './Select';
 export type { SelectOption, SelectProps } from './Select';

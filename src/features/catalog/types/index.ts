@@ -58,6 +58,10 @@ export type CatalogFilterParams = {
   minPrice?: number;
   maxPrice?: number;
   tag?: string;
+  recipient?: string;
+  ageGroup?: string;
+  occasion?: string;
+  productType?: string;
   meaning?: string;
   merchantSource?: string;
   sort?: ProductSortOption;

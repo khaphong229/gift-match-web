@@ -206,4 +206,28 @@ describe(HomeDailyQuests, () => {
       limit: 10,
     });
   });
+
+  it('renders distinct pastel icon tiles with colored SVG feature icons for daily quests', async () => {
+    vi.spyOn(walletService, 'getWallet').mockResolvedValue(MOCK_WALLET);
+    vi.spyOn(walletService, 'getCheckinStatus').mockResolvedValue(MOCK_CHECKIN_STATUS);
+    vi.spyOn(luckySpinService, 'getConfig').mockResolvedValue(MOCK_LUCKY_SPIN_CONFIG);
+
+    const { container } = await render(
+      <Provider store={buildStore()}>
+        <HomeDailyQuests />
+      </Provider>,
+    );
+
+    const questIconTiles = [...container.querySelectorAll('[data-slot="quest-card-icon"]')];
+    expect(
+      questIconTiles.map((tile) => ({
+        hasSvg: tile.querySelector('svg') !== null,
+        hasAmberTile: tile.className.includes('bg-[#FFF8E8]'),
+        hasSkyTile: tile.className.includes('bg-[#EFF6FD]'),
+      })),
+    ).toStrictEqual([
+      { hasSvg: true, hasAmberTile: true, hasSkyTile: false },
+      { hasSvg: true, hasAmberTile: false, hasSkyTile: true },
+    ]);
+  });
 });

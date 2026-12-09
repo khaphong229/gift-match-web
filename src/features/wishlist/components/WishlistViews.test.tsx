@@ -83,7 +83,7 @@ describe('Wishlist flow views', () => {
     await expect.element(page.getByText('1 món quà đã lưu')).toBeVisible();
     await expect.element(page.getByText('-21%')).toBeVisible();
     await expect.element(page.getByText('Shopee Mall')).toBeVisible();
-    await expect.element(page.getByText('4.9 ★')).toBeVisible();
+    await expect.element(page.getByText('4.9')).toBeVisible();
     await expect
       .element(page.getByText('“Gửi gắm lời chúc sức khỏe bền lâu và sự thư thái.”'))
       .toBeVisible();

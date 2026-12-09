@@ -14,6 +14,10 @@ export const defaultMockProducts: GiftProduct[] = [
     merchantName: 'TikTok Shop',
     deliveryBadge: '4.9 ★',
     badgeLabel: '-20%',
+    imageUrl:
+      'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=640&q=80',
+    affiliateUrl:
+      'https://www.tiktok.com/search?q=Set%20tr%C3%A0%20Shan%20Tuy%E1%BA%BFt%20c%E1%BB%95%20th%E1%BB%A5%20h%E1%BB%99p%20g%E1%BB%97',
     category: 'an-uong',
     bgIndex: 0,
     rating: 4.9,
@@ -32,6 +36,10 @@ export const defaultMockProducts: GiftProduct[] = [
     merchantName: 'Shopee',
     deliveryBadge: 'Giao 2h',
     badgeLabel: undefined,
+    imageUrl:
+      'https://images.unsplash.com/photo-1566907225472-514215c9e5cd?auto=format&fit=crop&w=640&q=80',
+    affiliateUrl:
+      'https://shopee.vn/search?keyword=Ch%E1%BA%ADu%20lan%20h%E1%BB%93%20%C4%91i%E1%BB%87p%20mini%20%C4%91%E1%BB%83%20b%C3%A0n',
     category: 'trang-tri',
     bgIndex: 1,
     rating: 4.9,
@@ -51,6 +59,10 @@ export const defaultMockProducts: GiftProduct[] = [
     merchantName: 'Shopee',
     deliveryBadge: 'Freeship',
     badgeLabel: 'HOT',
+    imageUrl:
+      'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=640&q=80',
+    affiliateUrl:
+      'https://shopee.vn/search?keyword=B%C3%ACnh%20g%E1%BB%91m%20men%20lam%20B%C3%A1t%20Tr%C3%A0ng%20v%E1%BA%BD%20tay',
     category: 'thu-cong',
     bgIndex: 2,
     rating: 4.8,
@@ -69,6 +81,10 @@ export const defaultMockProducts: GiftProduct[] = [
     merchantName: 'Shopee',
     deliveryBadge: 'Khắc tên miễn phí',
     badgeLabel: undefined,
+    imageUrl:
+      'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=640&q=80',
+    affiliateUrl:
+      'https://shopee.vn/search?keyword=S%E1%BB%95%20tay%20b%C3%ACa%20da%20kh%E1%BA%AFc%20t%C3%AAn%20cao%20c%E1%BA%A5p',
     category: 'do-dung',
     bgIndex: 2,
     rating: 4.7,
@@ -89,6 +105,10 @@ export const defaultMockProducts: GiftProduct[] = [
     merchantName: 'TikTok Shop',
     deliveryBadge: '4.8 ★',
     badgeLabel: undefined,
+    imageUrl:
+      'https://images.unsplash.com/photo-1508057198894-247b23fe5ade?auto=format&fit=crop&w=640&q=80',
+    affiliateUrl:
+      'https://www.tiktok.com/search?q=%C4%90%E1%BB%93ng%20h%E1%BB%93%20%C4%91%E1%BB%83%20b%C3%A0n%20g%E1%BB%97%20%C3%B3c%20ch%C3%B3%20th%E1%BB%A7%20c%C3%B4ng',
     category: 'trang-tri',
     bgIndex: 1,
     rating: 4.8,
@@ -108,6 +128,10 @@ export const defaultMockProducts: GiftProduct[] = [
     merchantName: 'TikTok Shop',
     deliveryBadge: 'Dưới 200K',
     badgeLabel: 'Quà dưới 200K',
+    imageUrl:
+      'https://images.unsplash.com/photo-1602874801007-bd458bb1b8b6?auto=format&fit=crop&w=640&q=80',
+    affiliateUrl:
+      'https://www.tiktok.com/search?q=N%E1%BA%BFn%20th%C6%A1m%20tinh%20d%E1%BA%A7u%20b%C6%B0%E1%BB%9Fi%20handmade',
     category: 'thu-cong',
     bgIndex: 3,
     rating: 4.7,
@@ -127,6 +151,10 @@ export const defaultMockProducts: GiftProduct[] = [
     merchantName: 'Shopee',
     deliveryBadge: 'Freeship',
     badgeLabel: 'Flash sale',
+    imageUrl:
+      'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=640&q=80',
+    affiliateUrl:
+      'https://shopee.vn/search?keyword=Kh%C4%83n%20l%E1%BB%A5a%20t%C6%A1%20t%E1%BA%B1m%20B%E1%BA%A3o%20L%E1%BB%99c',
     category: 'do-dung',
     bgIndex: 0,
     rating: 4.8,
@@ -146,6 +174,10 @@ export const defaultMockProducts: GiftProduct[] = [
     merchantName: 'Shopee',
     deliveryBadge: 'Có thiệp',
     badgeLabel: 'Mùa Tết',
+    imageUrl:
+      'https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&w=640&q=80',
+    affiliateUrl:
+      'https://shopee.vn/search?keyword=H%E1%BB%99p%20qu%C3%A0%20T%E1%BA%BFt%20an%20khang%206%20m%C3%B3n',
     category: 'an-uong',
     bgIndex: 3,
     rating: 4.9,

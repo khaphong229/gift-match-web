@@ -16,7 +16,9 @@ import {
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'GiftMatch — Tặng gì bây giờ? Hỏi GiGi là có',
+    title: {
+      absolute: 'GiftMatch — Tặng gì bây giờ? Hỏi GiGi là có',
+    },
     description:
       'Nền tảng gợi ý quà tặng có ý nghĩa cho người Việt. GiGi hiểu người nhận, nhắc lịch Âm/Dương tự động và tích Gift Coin đổi voucher thật.',
   };

@@ -23,7 +23,7 @@ const ADMIN_ROUTE_TITLES: { prefix: string; title: string }[] = [
   { prefix: '/admin/discovery', title: 'Quản lý Feed Trang chủ (Discovery)' },
   { prefix: '/admin/affiliate-stats', title: 'Thống kê Affiliate & Top Trending' },
   { prefix: '/admin/users', title: 'Quản lý người dùng' },
-  { prefix: '/admin/notification-logs', title: 'Cấu hình hệ thống & Nhật ký thông báo' },
+  { prefix: '/admin/notification-logs', title: 'Quản lý thông báo' },
   { prefix: '/admin/banks', title: 'Ngân hàng hỗ trợ' },
   { prefix: '/admin/subscription-plans', title: 'Quản lý gói dịch vụ (Free / Plus / Pro)' },
   { prefix: '/admin/payments', title: 'Giao dịch VietQR & Đối soát Webhook' },
@@ -403,7 +403,8 @@ export const AdminHeader = (props: AdminHeaderProps) => {
 
       <LogoutConfirmDialog
         isOpen={isLogoutConfirmOpen}
-        description="Bạn có chắc muốn đăng xuất khỏi trang quản trị?"
+        title="Đăng xuất khỏi trang quản trị?"
+        description="Phiên làm việc quản trị hiện tại sẽ kết thúc. Bạn cần đăng nhập lại để tiếp tục thao tác."
         onConfirm={handleLogout}
         onCancel={() => {
           setIsLogoutConfirmOpen(false);

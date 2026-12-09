@@ -13,7 +13,7 @@ import { MatchingContainer } from '@/features/matching/components';
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'Gợi ý quà tặng chuẩn ý | GiGi AI',
+    title: 'Gợi ý quà tặng chuẩn ý cùng GiGi AI',
     description:
       'Gợi ý quà tặng thông minh dựa trên tính cách, cung mệnh và ngân sách cùng trợ lý GiGi.',
   };

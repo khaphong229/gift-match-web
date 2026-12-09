@@ -4,7 +4,10 @@
 
 'use client';
 
+import { useState } from 'react';
 import { CloseIcon, SearchIcon } from '@/components/icons';
+import type { SelectOption } from '@/components/ui';
+import { Select } from '@/components/ui';
 import type {
   CatalogFilterParams,
   CatalogMeaningSummary,
@@ -15,11 +18,119 @@ import { createCatalogTranslator } from '../utils/catalogText';
 
 const t = createCatalogTranslator('Catalog');
 
-const parseSortOption = (raw: string): ProductSortOption => {
-  if (raw === 'price_asc' || raw === 'price_desc' || raw === 'rating' || raw === 'newest') {
-    return raw;
+const AGE_GROUP_RANK: Record<string, number> = {
+  under_18: 0,
+  '18_25': 1,
+  '26_35': 2,
+  '36_45': 3,
+  '46_60': 4,
+  over_60: 5,
+};
+const MAX_COLLAPSED_PRODUCT_TYPE_CHIPS = 10;
+
+const sortAgeGroupTags = (items: CatalogTagSummary[]): CatalogTagSummary[] =>
+  items.toSorted((a, b) => (AGE_GROUP_RANK[a.slug] ?? 99) - (AGE_GROUP_RANK[b.slug] ?? 99));
+
+const CatalogTagChipGroup = (props: {
+  title: string;
+  items: CatalogTagSummary[];
+  selectedSlug?: string;
+  legacyTagSlug?: string;
+  collapsibleLimit?: number;
+  onSelect: (slug?: string) => void;
+}) => {
+  const [expanded, setExpanded] = useState(false);
+
+  if (props.items.length === 0) {
+    return null;
   }
-  return 'popular';
+
+  const effectiveSelected =
+    props.selectedSlug ??
+    (props.legacyTagSlug && props.items.some((item) => item.slug === props.legacyTagSlug)
+      ? props.legacyTagSlug
+      : undefined);
+
+  const shouldCollapse =
+    typeof props.collapsibleLimit === 'number' &&
+    props.items.length > props.collapsibleLimit &&
+    !expanded;
+
+  const visibleItems = shouldCollapse
+    ? [
+        ...props.items.slice(0, props.collapsibleLimit),
+        ...props.items
+          .slice(props.collapsibleLimit)
+          .filter((item) => item.slug === effectiveSelected),
+      ]
+    : props.items;
+  const hiddenCount = Math.max(0, props.items.length - visibleItems.length);
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
+      <span className="text-xs font-bold text-gm-ink-secondary">{props.title}</span>
+      <fieldset aria-label={props.title} className="flex flex-wrap gap-1.5 border-0 p-0">
+        <button
+          type="button"
+          aria-pressed={!effectiveSelected}
+          onClick={() => {
+            props.onSelect();
+          }}
+          className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
+            effectiveSelected
+              ? 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
+              : 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+          }`}
+        >
+          Tất cả
+        </button>
+        {visibleItems.map((tag) => {
+          const isActive = effectiveSelected === tag.slug;
+          return (
+            <button
+              key={tag.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => {
+                props.onSelect(isActive ? undefined : tag.slug);
+              }}
+              className={`inline-flex h-[34px] max-w-full cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
+                isActive
+                  ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+                  : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
+              }`}
+            >
+              <span className="truncate">{tag.name}</span>
+            </button>
+          );
+        })}
+        {typeof props.collapsibleLimit === 'number' &&
+          props.items.length > props.collapsibleLimit && (
+            <button
+              type="button"
+              onClick={() => {
+                setExpanded((prev) => !prev);
+              }}
+              className="inline-flex h-[34px] cursor-pointer items-center rounded-full border border-dashed border-gm-outline bg-gm-canvas px-2.5 text-xs font-bold text-gm-primary-ink transition-colors hover:border-gm-primary hover:bg-gm-primary-soft/50"
+            >
+              {expanded ? 'Thu gọn' : `+${hiddenCount} xem thêm`}
+            </button>
+          )}
+      </fieldset>
+    </div>
+  );
+};
+
+/**
+ * Rút gọn tên ý nghĩa ghép ("Sức khỏe & Dồi dào" -> "Sức khỏe") để các chip lọc xếp gọn nhiều mục trên một hàng trong sidebar 300px.
+ *
+ * @param rawName - Tên đầy đủ của ý nghĩa món quà từ catalog API.
+ * @returns Nhãn ngắn gọn hiển thị trên chip lọc.
+ */
+const formatCompactMeaningLabel = (rawName: string): string => {
+  const trimmed = rawName.trim();
+  const [primarySegment] = trimmed.split(/\s*[&/]\s*/u);
+  return primarySegment && primarySegment.length > 0 ? primarySegment : trimmed;
 };
 
 /**
@@ -54,7 +165,7 @@ export const CatalogFilterBar = (props: {
     { value: 'LAZADA', label: t('merchant_lazada') },
   ];
 
-  const sortOptions: { value: ProductSortOption; label: string }[] = [
+  const sortOptions: SelectOption<ProductSortOption>[] = [
     { value: 'popular', label: t('sort_popular') },
     { value: 'price_asc', label: t('sort_price_asc') },
     { value: 'price_desc', label: t('sort_price_desc') },
@@ -62,13 +173,37 @@ export const CatalogFilterBar = (props: {
     { value: 'newest', label: t('sort_newest') },
   ];
 
+  const recipientTags = props.tags.filter((tag) =>
+    ['RELATIONSHIP', 'RECIPIENT'].includes(tag.category.toUpperCase()),
+  );
+  const ageGroupTags = sortAgeGroupTags(
+    props.tags.filter((tag) => tag.category.toUpperCase() === 'AGE_GROUP'),
+  );
+  const occasionTags = props.tags.filter((tag) => tag.category.toUpperCase() === 'OCCASION');
+  const productTypeTags = props.tags.filter((tag) => tag.category.toUpperCase() === 'INTEREST');
+
   const activeFilterCount = [
     props.filters.q,
     props.filters.maxPrice,
     props.filters.meaning,
     props.filters.tag,
+    props.filters.recipient,
+    props.filters.ageGroup,
+    props.filters.occasion,
+    props.filters.productType,
     props.filters.merchantSource,
   ].filter(Boolean).length;
+
+  const handleGroupTagChange = (
+    key: 'recipient' | 'ageGroup' | 'occasion' | 'productType',
+    nextSlug: string | undefined,
+  ) => {
+    const patch: Partial<CatalogFilterParams> = { [key]: nextSlug };
+    if (props.filters.tag) {
+      patch.tag = undefined;
+    }
+    props.onFilterChange(patch);
+  };
 
   return (
     <aside
@@ -140,21 +275,18 @@ export const CatalogFilterBar = (props: {
         <label htmlFor="catalog-sort-select" className="text-xs font-bold text-gm-ink-secondary">
           Sắp xếp
         </label>
-        <select
+        <Select
           id="catalog-sort-select"
-          aria-label={t('sort_aria')}
+          ariaLabel={t('sort_aria')}
+          fullWidth
+          size="md"
+          tone="surface"
           value={props.filters.sort ?? 'popular'}
-          onChange={(e) => {
-            props.onFilterChange({ sort: parseSortOption(e.target.value) });
+          options={sortOptions}
+          onChange={(nextSort) => {
+            props.onFilterChange({ sort: nextSort });
           }}
-          className="h-10 w-full cursor-pointer rounded-xl border border-gm-outline bg-gm-canvas px-3 text-xs font-bold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-        >
-          {sortOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       {/* Ngân sách */}
@@ -167,6 +299,7 @@ export const CatalogFilterBar = (props: {
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   props.onFilterChange({ maxPrice: preset.maxPrice });
                 }}
@@ -193,6 +326,7 @@ export const CatalogFilterBar = (props: {
               <button
                 key={merchant.value || 'all'}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   props.onFilterChange({ merchantSource: merchant.value || undefined });
                 }}
@@ -213,54 +347,88 @@ export const CatalogFilterBar = (props: {
       {props.meanings.length > 0 && (
         <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
           <span className="text-xs font-bold text-gm-ink-secondary">Ý nghĩa món quà</span>
-          <div className="flex flex-wrap gap-1.5">
+          <fieldset aria-label="Ý nghĩa món quà" className="flex flex-wrap gap-1.5 border-0 p-0">
+            <button
+              type="button"
+              aria-pressed={!props.filters.meaning}
+              onClick={() => {
+                props.onFilterChange({ meaning: undefined });
+              }}
+              className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
+                props.filters.meaning
+                  ? 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
+                  : 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+              }`}
+            >
+              Tất cả
+            </button>
             {props.meanings.map((meaning) => {
               const isActive = props.filters.meaning === meaning.slug;
+              const compactLabel = formatCompactMeaningLabel(meaning.name);
               return (
                 <button
                   key={meaning.id}
                   type="button"
+                  aria-pressed={isActive}
+                  title={meaning.name}
                   onClick={() => {
                     props.onFilterChange({ meaning: isActive ? undefined : meaning.slug });
                   }}
-                  className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
+                  className={`inline-flex h-[34px] max-w-full cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
                     isActive
                       ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
                       : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
                   }`}
                 >
-                  {meaning.name}
+                  <span className="truncate">{compactLabel}</span>
                 </button>
               );
             })}
-          </div>
+          </fieldset>
         </div>
       )}
 
-      {/* Chủ đề / Dịp tặng (tương thích URL query từ Quà theo dịp lễ) */}
-      {props.tags.length > 0 && (
-        <div className="flex flex-col gap-1.5 border-t border-gm-outline pt-3.5">
-          <label htmlFor="catalog-tag-select" className="text-xs font-bold text-gm-ink-secondary">
-            Chủ đề &amp; Dịp tặng
-          </label>
-          <select
-            id="catalog-tag-select"
-            aria-label={t('tag_filter_aria')}
-            value={props.filters.tag ?? ''}
-            onChange={(e) => {
-              props.onFilterChange({ tag: e.target.value || undefined });
-            }}
-            className="h-10 w-full cursor-pointer rounded-xl border border-gm-outline bg-gm-canvas px-3 text-xs font-bold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-          >
-            <option value="">{t('tag_all')}</option>
-            {props.tags.map((tag) => (
-              <option key={tag.id} value={tag.slug}>
-                {tag.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      {/* 4 nhóm tiêu chí tách biệt: Đối tượng, Độ tuổi, Mục đích & Dịp tặng, Loại sản phẩm */}
+      <CatalogTagChipGroup
+        title="Đối tượng nhận quà"
+        items={recipientTags}
+        selectedSlug={props.filters.recipient}
+        legacyTagSlug={props.filters.tag}
+        onSelect={(slug) => {
+          handleGroupTagChange('recipient', slug);
+        }}
+      />
+
+      <CatalogTagChipGroup
+        title="Độ tuổi"
+        items={ageGroupTags}
+        selectedSlug={props.filters.ageGroup}
+        legacyTagSlug={props.filters.tag}
+        onSelect={(slug) => {
+          handleGroupTagChange('ageGroup', slug);
+        }}
+      />
+
+      <CatalogTagChipGroup
+        title="Mục đích & Dịp tặng"
+        items={occasionTags}
+        selectedSlug={props.filters.occasion}
+        legacyTagSlug={props.filters.tag}
+        onSelect={(slug) => {
+          handleGroupTagChange('occasion', slug);
+        }}
+      />
+
+      <CatalogTagChipGroup
+        title="Loại sản phẩm"
+        items={productTypeTags}
+        selectedSlug={props.filters.productType}
+        legacyTagSlug={props.filters.tag}
+        collapsibleLimit={MAX_COLLAPSED_PRODUCT_TYPE_CHIPS}
+        onSelect={(slug) => {
+          handleGroupTagChange('productType', slug);
+        }}
+      />
     </aside>
   );
 };

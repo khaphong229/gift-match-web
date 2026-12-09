@@ -84,6 +84,108 @@ async function fetchVapidPublicKey(): Promise<string> {
   }
 }
 
+async function resolveSubscriptionState(registration: ServiceWorkerRegistration): Promise<{
+  subscription: PushSubscription | null;
+  permission: NotificationPermission;
+  error?: string;
+}> {
+  const { permission: browserPermission } = Notification;
+  let permission = browserPermission;
+  let subscription: PushSubscription | null;
+
+  try {
+    subscription = await registration.pushManager.getSubscription();
+  } catch (error: unknown) {
+    return {
+      subscription: null,
+      permission,
+      error: getErrorMessage(error, 'Không thể kiểm tra đăng ký Web Push hiện tại.'),
+    };
+  }
+
+  if (subscription && permission !== 'granted') {
+    return {
+      subscription,
+      permission,
+      error: 'Quyền thông báo của trình duyệt đã bị tắt. Hãy bật lại trong cài đặt trình duyệt.',
+    };
+  }
+
+  if (!subscription && permission !== 'granted') {
+    permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      return {
+        subscription: null,
+        permission,
+        error: 'Người dùng đã từ chối cấp quyền thông báo.',
+      };
+    }
+  }
+
+  return { subscription, permission };
+}
+
+/**
+ * Checks whether the subscription was created with the current VAPID public key.
+ * @param subscription - Existing browser subscription.
+ * @param vapidKey - Current VAPID public key (base64 URL-safe).
+ * @returns False only when the stored key is known and differs.
+ */
+function hasMatchingServerKey(subscription: PushSubscription, vapidKey: string) {
+  const storedKey = subscription.options?.applicationServerKey;
+  if (!storedKey) {
+    return true;
+  }
+  const stored = new Uint8Array(storedKey);
+  const current = urlBase64ToUint8Array(vapidKey);
+  return stored.length === current.length && stored.every((byte, i) => byte === current[i]);
+}
+
+/**
+ * Creates a fresh push subscription for the given VAPID key.
+ * @param registration - Active service worker registration.
+ * @param vapidKey - VAPID public key (base64 URL-safe).
+ * @returns The new subscription.
+ */
+async function createSubscription(registration: ServiceWorkerRegistration, vapidKey: string) {
+  return await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(vapidKey),
+  });
+}
+
+/**
+ * Sends the subscription to the reminder service.
+ * @param options - Subscription and owner identity.
+ * @returns The raw server response.
+ * @throws {Error} When the subscription is missing endpoint or keys.
+ */
+async function syncSubscription(options: {
+  subscription: PushSubscription;
+  userId: number;
+  email?: string;
+}) {
+  const subJson = options.subscription.toJSON();
+  if (!subJson.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {
+    throw new Error('Dữ liệu subscription không hợp lệ');
+  }
+
+  const emailParam = options.email ? `&email=${encodeURIComponent(options.email)}` : '';
+  return await fetch(
+    `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${options.userId}${emailParam}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        endpoint: subJson.endpoint,
+        keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
+        userAgent: navigator.userAgent,
+        email: options.email,
+      }),
+    },
+  );
+}
+
 // Đăng ký nhận Web Push Notification
 export async function subscribeToPushNotifications(
   userId = 1,
@@ -102,25 +204,25 @@ export async function subscribeToPushNotifications(
     };
   }
 
-  // 1. Yêu cầu cấp quyền
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') {
-    return {
-      success: false,
-      permission,
-      error: 'Người dùng đã từ chối cấp quyền thông báo.',
-    };
-  }
-
-  // 2. Đăng ký Service Worker
+  // 1. Get the browser-local subscription before asking for permission.
   const registration = await getOrRegisterServiceWorker();
   if (!registration) {
     return {
       success: false,
-      permission,
+      permission: Notification.permission,
       error: 'Không thể đăng ký Service Worker.',
     };
   }
+
+  const subscriptionState = await resolveSubscriptionState(registration);
+  if (subscriptionState.error) {
+    return {
+      success: false,
+      permission: subscriptionState.permission,
+      error: subscriptionState.error,
+    };
+  }
+  const { permission } = subscriptionState;
 
   // 3. Lấy VAPID public key
   const vapidKey = await fetchVapidPublicKey();
@@ -133,60 +235,45 @@ export async function subscribeToPushNotifications(
   }
 
   try {
-    const existingSubscription = await registration.pushManager.getSubscription();
-    if (existingSubscription) {
-      try {
-        await existingSubscription.unsubscribe();
-      } catch {
-        // bỏ qua lỗi nếu subscription cũ đã không còn hợp lệ
-      }
+    let { subscription } = subscriptionState;
+    let isNewSubscription = false;
+
+    // Subscription tạo bằng VAPID key khác sẽ bị push service từ chối (403) → tạo lại
+    if (subscription && !hasMatchingServerKey(subscription, vapidKey)) {
+      await subscription.unsubscribe().catch(() => false);
+      subscription = null;
     }
 
-    const convertedKey = urlBase64ToUint8Array(vapidKey);
-    const subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: convertedKey,
-    });
-
-    const subJson = subscription.toJSON();
-    if (!subJson.endpoint || !subJson.keys?.p256dh || !subJson.keys?.auth) {
-      throw new Error('Dữ liệu subscription không hợp lệ');
+    if (!subscription) {
+      subscription = await createSubscription(registration, vapidKey);
+      isNewSubscription = true;
     }
 
-    // 4. Đồng bộ về Backend Reminder Service
-    const emailParam = email ? `&email=${encodeURIComponent(email)}` : '';
-    const response = await fetch(
-      `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${userId}${emailParam}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          endpoint: subJson.endpoint,
-          keys: {
-            p256dh: subJson.keys.p256dh,
-            auth: subJson.keys.auth,
-          },
-          userAgent: navigator.userAgent,
-          email,
-        }),
-      },
-    );
+    let response = await syncSubscription({ subscription, userId, email });
+
+    // Server báo endpoint đã chết (410 Gone) → bỏ subscription cũ, tạo mới và đồng bộ lại
+    if (response.status === 410) {
+      await subscription.unsubscribe().catch(() => false);
+      subscription = await createSubscription(registration, vapidKey);
+      isNewSubscription = true;
+      response = await syncSubscription({ subscription, userId, email });
+    }
 
     if (!response.ok) {
       throw new Error(`Server trả về mã lỗi ${response.status}`);
     }
 
     // Hiển thị ngay thông báo xác nhận thành công trên màn hình desktop của người dùng
-    try {
-      await registration.showNotification('GiftMatch - Web Push Đã Kích Hoạt!', {
-        body: 'Bạn sẽ nhận được nhắc nhở ngày đặc biệt và gợi ý quà tặng đúng giờ hẹn.',
-        icon: '/favicon.ico',
-        badge: '/favicon.ico',
-      });
-    } catch {
-      // bỏ qua lỗi nếu môi trường không cho phép showNotification trực tiếp
+    if (isNewSubscription) {
+      try {
+        await registration.showNotification('GiftMatch - Web Push Đã Kích Hoạt!', {
+          body: 'Bạn sẽ nhận được nhắc nhở ngày đặc biệt và gợi ý quà tặng đúng giờ hẹn.',
+          icon: '/favicon.ico',
+          badge: '/favicon.ico',
+        });
+      } catch {
+        // Some browsers do not allow a page to show a confirmation notification.
+      }
     }
 
     return {
@@ -200,45 +287,6 @@ export async function subscribeToPushNotifications(
       success: false,
       permission: 'granted',
       error: errMsg,
-    };
-  }
-}
-
-// Hủy đăng ký nhận Web Push Notification
-export async function unsubscribeFromPushNotifications(): Promise<{
-  success: boolean;
-  message?: string;
-}> {
-  if (!isPushNotificationSupported()) {
-    return { success: false, message: 'Web Push không được hỗ trợ' };
-  }
-
-  try {
-    const registration = await navigator.serviceWorker.ready;
-    const subscription = await registration.pushManager.getSubscription();
-
-    if (subscription) {
-      const { endpoint } = subscription;
-      await subscription.unsubscribe();
-
-      // Thông báo server
-      await fetch(`${REMINDER_API_URL}/api/v1/notifications/push/unsubscribe`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint }),
-      }).catch(() => {
-        // bỏ qua lỗi nếu server offline
-      });
-    }
-
-    return {
-      success: true,
-      message: 'Đã hủy nhận thông báo Web Push thành công.',
-    };
-  } catch {
-    return {
-      success: false,
-      message: 'Lỗi khi hủy đăng ký thông báo.',
     };
   }
 }

@@ -4,12 +4,12 @@
 
 export const CATALOG_TEXT = {
   CatalogPage: {
-    meta_title: 'Kho quà tặng ý nghĩa | GiftMatch',
+    meta_title: 'Kho quà tặng ý nghĩa',
     meta_description:
       'Tìm kiếm và lọc hàng trăm món quà tặng kèm thông điệp ý nghĩa theo ngân sách, sàn TMĐT và đối tượng người nhận.',
   },
   ProductDetailPage: {
-    meta_title: 'Chi tiết món quà | GiftMatch',
+    meta_title: 'Chi tiết món quà',
     meta_description:
       'Xem thông điệp ý nghĩa, giá bán và liên kết mua quà chính hãng trên các sàn thương mại điện tử.',
   },

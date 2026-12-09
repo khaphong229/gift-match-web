@@ -2,14 +2,8 @@
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import {
-  BellIcon,
-  CalendarIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  CloseIcon,
-  PlusIcon,
-} from '@/components/icons';
+import { BellIcon, CheckIcon, ChevronDownIcon, CloseIcon, PlusIcon } from '@/components/icons';
+import { DatePicker, Select } from '@/components/ui';
 import type { AuthUser } from '@/features/auth/types';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
@@ -18,7 +12,12 @@ import {
 } from '@/features/notification/slices/notificationSlice';
 import type { NotificationSettings } from '@/features/notification/types';
 import { createRecipient } from '@/features/recipient/slices/recipientSlice';
-import type { RecipientRelationship } from '@/features/recipient/types';
+import {
+  getCustomRelationshipOptions,
+  getRelationshipLabel,
+  RELATIONSHIP_CODE_CATEGORY,
+  RELATIONSHIP_CODE_OPTIONS,
+} from '@/features/recipient/utils/recipientOptions';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { normalizeSearchText } from '@/utils/normalizeSearchText';
 import { useNow } from '../hooks/useNow';
@@ -33,31 +32,6 @@ import { getDaysUntilEvent, isEventDateInPast } from '../utils/eventDates';
 import { builtInEventTypes, findMatchingEventType, getEventTypeOptions } from '../utils/eventTypes';
 import type { EventTypeOption } from '../utils/eventTypes';
 import { convertLunarToSolar, getLunarDate } from '../utils/lunarCalendar';
-
-const relationshipLabels: Record<RecipientRelationship, string> = {
-  friend: 'Bạn bè',
-  family: 'Gia đình',
-  colleague: 'Đồng nghiệp',
-  teacher: 'Thầy / Cô',
-  other: 'Khác',
-};
-
-const defaultRelationshipOptions = [
-  'Gia đình',
-  'Bạn bè',
-  'Người yêu / Vợ chồng',
-  'Đồng nghiệp',
-  'Thầy / Cô',
-  'Sếp',
-  'Khác',
-];
-
-const relationshipCategories: Record<string, RecipientRelationship> = {
-  'Gia đình': 'family',
-  'Bạn bè': 'friend',
-  'Đồng nghiệp': 'colleague',
-  'Thầy / Cô': 'teacher',
-};
 
 const maxCustomEventTypeLength = 40;
 const getEventTypeLabel = (id: string, options: EventTypeOption[]) =>
@@ -288,6 +262,7 @@ const AVAILABLE_REMIND_HOURS = [
   '18:00',
   '19:00',
   '20:00',
+  '20:35',
   '21:00',
   '22:00',
 ];
@@ -443,7 +418,9 @@ const getCustomRelationship = (relation: string, customRelation: string) => {
   if (relation === 'Khác') {
     return customRelation.trim();
   }
-  return relationshipCategories[relation] ? undefined : relation;
+  return RELATIONSHIP_CODE_OPTIONS.some((option) => option.label === relation)
+    ? undefined
+    : relation;
 };
 
 /**
@@ -990,23 +967,15 @@ const NewRecipientForm = (props: {
       <div className="flex flex-1 items-center gap-2">
         <span className="shrink-0 text-[13px] font-medium text-[#23272D]">Mối quan hệ:</span>
         <div className="relative min-w-0 flex-1">
-          <select
+          <Select
+            fullWidth
+            ariaLabel="Mối quan hệ"
             value={props.newRecipientRelation}
-            onChange={(e) => {
-              props.onRelationChange(e.target.value);
+            options={props.relationshipOptions.map((rel) => ({ value: rel, label: rel }))}
+            maxVisibleOptions={5}
+            onChange={(value) => {
+              props.onRelationChange(value);
             }}
-            className="h-[38px] w-full appearance-none rounded-[10px] border border-[#ECE6DA] bg-white py-2 pr-10 pl-3 text-[13px] font-semibold text-[#23272D] outline-none focus:border-[#EF6B5B]"
-          >
-            {props.relationshipOptions.map((rel) => (
-              <option key={rel} value={rel}>
-                {rel}
-              </option>
-            ))}
-          </select>
-          <ChevronDownIcon
-            size={15}
-            className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[#7D828A]"
-            strokeWidth={2}
           />
         </div>
       </div>
@@ -1162,71 +1131,47 @@ const DateField = (props: {
   datePickerValue: string;
   onDateChange: (value: string) => void;
   onDatePicked: (value: string) => void;
-}) => {
-  const datePickerRef = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <span className="text-[13px] font-semibold text-[#23272D]">
-        Ngày <span className="text-[#C83E3B]">*</span>
-      </span>
-      <div
-        className={`flex h-[44px] items-center gap-2 rounded-[12px] border-[1.5px] bg-white px-3 focus-within:border-[#EF6B5B] ${
-          props.dateError ? 'border-[#EF6B5B]' : 'border-[#ECE6DA]'
-        }`}
-      >
-        <input
-          type="text"
-          id={props.inputId}
-          placeholder="dd/mm"
-          value={props.dateStr}
-          maxLength={5}
-          inputMode="numeric"
-          onChange={(e) => {
-            props.onDateChange(e.target.value);
-          }}
-          className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
-        />
-        <input
-          ref={datePickerRef}
-          type="date"
-          value={props.datePickerValue}
-          aria-label="Chọn ngày"
-          onChange={(e) => {
-            props.onDatePicked(e.target.value);
-          }}
-          className="sr-only"
-        />
-        <button
-          type="button"
-          aria-label="Mở lịch chọn ngày"
-          onClick={() => {
-            if (datePickerRef.current?.showPicker) {
-              datePickerRef.current.showPicker();
-            } else {
-              datePickerRef.current?.click();
-            }
-          }}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#7D828A] transition-colors hover:bg-[#FCF9F2] hover:text-[#EF6B5B]"
-        >
-          <CalendarIcon size={16} strokeWidth={2} />
-        </button>
-      </div>
-      {props.dateError && <ErrorText message={props.dateError} />}
-    </>
-  );
-};
+}) => (
+  <>
+    <span className="text-[13px] font-semibold text-[#23272D]">
+      Ngày <span className="text-[#C83E3B]">*</span>
+    </span>
+    <div
+      className={`relative flex h-[44px] items-center gap-2 rounded-[12px] border-[1.5px] bg-white px-3 focus-within:border-[#EF6B5B] ${
+        props.dateError ? 'border-[#EF6B5B]' : 'border-[#ECE6DA]'
+      }`}
+    >
+      <input
+        type="text"
+        id={props.inputId}
+        placeholder="dd/mm"
+        value={props.dateStr}
+        maxLength={5}
+        inputMode="numeric"
+        onChange={(e) => {
+          props.onDateChange(e.target.value);
+        }}
+        className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
+      />
+      <DatePicker
+        trigger="icon"
+        ariaLabel="Mở lịch chọn ngày"
+        value={props.datePickerValue}
+        onChange={props.onDatePicked}
+      />
+    </div>
+    {props.dateError && <ErrorText message={props.dateError} />}
+  </>
+);
 
 const YearField = (props: {
   inputId: string;
   yearStr: string;
   yearError: string | null;
-  isBirthday: boolean;
   onYearChange: (value: string) => void;
 }) => (
   <>
-    <span className="text-[13px] font-semibold text-[#23272D]">
-      {props.isBirthday ? 'Năm sinh (tuỳ chọn)' : 'Năm (tuỳ chọn)'}
-    </span>
+    <span className="text-[13px] font-semibold text-[#23272D]">Năm</span>
     <div
       className={`flex h-[44px] items-center rounded-[12px] border-[1.5px] bg-white px-3.5 focus-within:border-[#EF6B5B] ${
         props.yearError ? 'border-[#EF6B5B]' : 'border-[#ECE6DA]'
@@ -1331,29 +1276,20 @@ const ReminderSettings = (props: {
           Nhắc trước <span className="text-[#C83E3B]">*</span>
         </span>
         <div className="relative w-full min-w-0">
-          <select
-            value={props.remindOffset}
+          <Select
+            fullWidth
+            ariaLabel="Nhắc trước"
+            value={String(props.remindOffset)}
             disabled={props.isPastNonRecurringDate}
-            onChange={(e) => {
-              props.onRemindOffsetChange(Number(e.target.value));
+            options={reminderOptions.map((opt) => ({
+              value: String(opt.value),
+              label: `${opt.label}${props.getReminderOptionNote(opt.value)}`,
+              disabled: props.isReminderOptionDisabled(opt.value),
+            }))}
+            maxVisibleOptions={5}
+            onChange={(value) => {
+              props.onRemindOffsetChange(Number(value));
             }}
-            className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#23272D] outline-none focus:border-[#EF6B5B] disabled:cursor-not-allowed disabled:bg-[#FCF9F2] disabled:text-[#7D828A]"
-          >
-            {reminderOptions.map((opt) => (
-              <option
-                key={opt.value}
-                value={opt.value}
-                disabled={props.isReminderOptionDisabled(opt.value)}
-              >
-                {opt.label}
-                {props.getReminderOptionNote(opt.value)}
-              </option>
-            ))}
-          </select>
-          <ChevronDownIcon
-            size={16}
-            className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#7D828A]"
-            strokeWidth={2}
           />
         </div>
         {props.isPastNonRecurringDate && (
@@ -1369,33 +1305,27 @@ const ReminderSettings = (props: {
           Khung giờ gửi thông báo <span className="text-[#C83E3B]">*</span>
         </span>
         <div className="relative w-full min-w-0">
-          <select
-            value={props.remindTime}
+          <Select
+            fullWidth
+            ariaLabel="Khung giờ gửi thông báo"
+            value={hasAvailableHours ? props.remindTime : ''}
             disabled={props.isPastNonRecurringDate || isNoReminder || !hasAvailableHours}
-            onChange={(e) => {
-              props.onRemindTimeChange(e.target.value);
+            options={
+              hasAvailableHours
+                ? props.availableRemindHours.map((h) => ({
+                    value: h,
+                    label: `${h}${
+                      props.isFirstReminderToday && h <= props.currentTimeStr
+                        ? ' (giữ nguyên — giờ nhắc hôm nay đã qua)'
+                        : ''
+                    }`,
+                  }))
+                : [{ value: '', label: 'Không còn khung giờ hôm nay', disabled: true }]
+            }
+            maxVisibleOptions={5}
+            onChange={(value) => {
+              props.onRemindTimeChange(value);
             }}
-            className="h-[44px] w-full min-w-0 appearance-none rounded-[12px] border-[1.5px] border-[#ECE6DA] bg-white py-2 pr-12 pl-3.5 text-[14px] font-medium text-[#23272D] outline-none focus:border-[#EF6B5B] disabled:cursor-not-allowed disabled:bg-[#FCF9F2] disabled:text-[#7D828A]"
-          >
-            {hasAvailableHours ? (
-              props.availableRemindHours.map((h) => (
-                <option key={h} value={h}>
-                  {h}
-                  {props.isFirstReminderToday && h <= props.currentTimeStr
-                    ? ' (giữ nguyên — giờ nhắc hôm nay đã qua)'
-                    : ''}
-                </option>
-              ))
-            ) : (
-              <option value="" disabled>
-                Không còn khung giờ hôm nay
-              </option>
-            )}
-          </select>
-          <ChevronDownIcon
-            size={16}
-            className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[#7D828A]"
-            strokeWidth={2}
           />
         </div>
         <p className="text-[11px] font-medium text-[#7D828A]">
@@ -1593,23 +1523,24 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       recipientItems.map((recipient) => ({
         id: Number(recipient.id),
         name: recipient.name,
-        role: recipient.customRelationship ?? relationshipLabels[recipient.relationship],
+        role: getRelationshipLabel(recipient),
       })),
     [recipientItems],
   );
   const relationshipOptions = useMemo(() => {
     const optionsByNormalizedName = new Map<string, string>();
-    for (const option of [
-      ...defaultRelationshipOptions,
-      ...recipients.map((recipient) => recipient.role),
+    for (const optionLabel of [
+      ...RELATIONSHIP_CODE_OPTIONS.map((option) => option.label),
+      ...getCustomRelationshipOptions(recipientItems).map((option) => option.label),
+      'Khác',
     ]) {
-      const normalizedOption = normalizeSearchText(option);
+      const normalizedOption = normalizeSearchText(optionLabel);
       if (normalizedOption && !optionsByNormalizedName.has(normalizedOption)) {
-        optionsByNormalizedName.set(normalizedOption, option);
+        optionsByNormalizedName.set(normalizedOption, optionLabel);
       }
     }
     return [...optionsByNormalizedName.values()];
-  }, [recipients]);
+  }, [recipientItems]);
   const eventTypeOptions = useMemo(
     () => getEventTypeOptions(events.map((event) => event.eventType)),
     [events],
@@ -1623,7 +1554,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   // New recipient addition state
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newRecipientName, setNewRecipientName] = useState('');
-  const [newRecipientRelation, setNewRecipientRelation] = useState('Gia đình');
+  const [newRecipientRelation, setNewRecipientRelation] = useState('Bố');
   const [customRecipientRelation, setCustomRecipientRelation] = useState('');
   const [isCreatingRecipient, setIsCreatingRecipient] = useState(false);
   const isCreatingRecipientRef = useRef(false);
@@ -1712,7 +1643,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setIsSearchOpen(false);
     setIsAddingNew(false);
     setNewRecipientName('');
-    setNewRecipientRelation('Gia đình');
+    setNewRecipientRelation('Bố');
     setCustomRecipientRelation('');
     setCustomEventType('');
     setEventTypeQuery('');
@@ -1897,7 +1828,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
   const handleStartAddNew = (name: string) => {
     setNewRecipientName(name);
-    setNewRecipientRelation('Gia đình');
+    setNewRecipientRelation('Bố');
     setCustomRecipientRelation('');
     setIsAddingNew(true);
     setIsSearchOpen(false);
@@ -1913,6 +1844,9 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     }
 
     const customRelationship = getCustomRelationship(newRecipientRelation, customRecipientRelation);
+    const relationshipCode = RELATIONSHIP_CODE_OPTIONS.find(
+      (option) => option.label === newRecipientRelation,
+    )?.value;
     if (!customRelationship && newRecipientRelation === 'Khác') {
       reportValidationError('relationship', 'Vui lòng nhập mối quan hệ');
       return;
@@ -1934,7 +1868,8 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       const createdRecipient = await dispatch(
         createRecipient({
           name: trimmed,
-          relationship: relationshipCategories[newRecipientRelation] ?? 'other',
+          relationship: relationshipCode ? RELATIONSHIP_CODE_CATEGORY[relationshipCode] : 'other',
+          ...(relationshipCode ? { relationshipCode } : {}),
           ...(customRelationship ? { customRelationship } : {}),
         }),
       ).unwrap();
@@ -1946,8 +1881,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
       setSelectedRecipient({
         id: recipientId,
         name: createdRecipient.name,
-        role:
-          createdRecipient.customRelationship ?? relationshipLabels[createdRecipient.relationship],
+        role: getRelationshipLabel(createdRecipient),
         isNew: true,
       });
       setRecipientSearchText('');
@@ -2399,7 +2333,6 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
                   inputId={`${fieldIdPrefix}-year`}
                   yearStr={yearStr}
                   yearError={yearError}
-                  isBirthday={selectedEventType === 'BIRTHDAY'}
                   onYearChange={(value) => {
                     setYearStr(value.replaceAll(/\D/gu, '').slice(0, 4));
                     clearValidationError();

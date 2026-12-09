@@ -552,26 +552,35 @@ const BankPresetPickerSection = (props: {
 const BankLookupFeedback = (props: {
   bankLookupResult?: LookupBankAccountResponseDto | null;
   bankLookupError?: string | null;
-}) => (
-  <>
-    {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
-      <p className="mt-1.5 text-xs font-semibold text-gm-success">
-        {`Đã tìm thấy chủ tài khoản: ${props.bankLookupResult.accountName}`}
-      </p>
-    )}
-    {props.bankLookupResult && !props.bankLookupResult.found && (
-      <output className="mt-1.5 block text-xs font-semibold text-gm-coin-ink">
-        {props.bankLookupResult.message ??
-          'Không tra cứu được tên chủ tài khoản. Bạn có thể tự nhập thủ công.'}
-      </output>
-    )}
-    {props.bankLookupError && (
-      <p className="mt-1.5 text-xs font-semibold text-gm-error" role="alert">
-        {props.bankLookupError}
-      </p>
-    )}
-  </>
-);
+}) => {
+  const isManualEntryNotice = Boolean(
+    props.bankLookupError && /nhập trực tiếp|tự nhập thủ công/iu.test(props.bankLookupError),
+  );
+
+  return (
+    <>
+      {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
+        <p className="mt-1.5 text-xs font-semibold text-gm-success">
+          {`Đã tìm thấy chủ tài khoản: ${props.bankLookupResult.accountName}`}
+        </p>
+      )}
+      {props.bankLookupResult && !props.bankLookupResult.found && (
+        <output className="mt-1.5 block text-xs font-semibold text-gm-coin-ink">
+          {props.bankLookupResult.message ??
+            'Không tra cứu được tên chủ tài khoản. Bạn có thể tự nhập thủ công.'}
+        </output>
+      )}
+      {props.bankLookupError && (
+        <p
+          className={`mt-1.5 text-xs font-semibold ${isManualEntryNotice ? 'text-gm-coin-ink' : 'text-gm-error'}`}
+          role="alert"
+        >
+          {props.bankLookupError}
+        </p>
+      )}
+    </>
+  );
+};
 
 const canLookupBankAccount = (options: {
   hasLookupHandler: boolean;
@@ -673,7 +682,10 @@ const BankAccountCreateForm = (props: {
       if (normalized.length > 0) {
         form.setValue('accountName', normalized, { shouldValidate: true });
       }
+      return;
     }
+    const holderInput = document.querySelector<HTMLInputElement>('#wd-account-holder');
+    holderInput?.focus();
   };
 
   const errorText = resolveBankMutationErrorText({
@@ -838,6 +850,7 @@ const BankAccountsListContent = (props: {
   isLoading: boolean;
   items: BankAccountItemDto[];
   supportedBanks: readonly PopularVietnamBankOption[];
+  maxAllowed: number;
   quotaReached: boolean;
   confirmDeleteId: string | null;
   deletingBankAccountId: string | null;
@@ -862,12 +875,17 @@ const BankAccountsListContent = (props: {
   }
 
   if (props.items.length === 0) {
+    const emptyDescription =
+      props.maxAllowed > 0
+        ? `Liên kết tối đa ${props.maxAllowed} tài khoản ngân hàng chính chủ để nhận tiền chi trả nhanh chóng khi rút xu.`
+        : 'Lưu sẵn tài khoản ngân hàng chính chủ để nhận tiền chi trả nhanh chóng khi rút xu.';
+
     return (
       <EmptyState
         mascotVariant="coin"
         mascotSize={84}
         title="Chưa liên kết ngân hàng thụ hưởng"
-        description="Lưu sẵn tài khoản ngân hàng để nhận tiền chi trả nhanh chóng khi rút xu."
+        description={emptyDescription}
         actionLabel={props.quotaReached ? undefined : 'Thêm ngân hàng'}
         onActionClick={props.quotaReached ? undefined : props.onOpenAddForm}
       />
@@ -1007,24 +1025,27 @@ export const WithdrawalBankAccountsStep = (props: {
   }
 
   const quotaReached = props.activeCount >= props.maxAllowed && props.maxAllowed > 0;
+  const showQuotaHeader = props.isLoading || props.items.length > 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-gm-tile border border-gm-outline bg-gm-canvas px-4 py-3">
-        <Badge variant="success">
-          {`Đang hoạt động: ${props.activeCount}/${props.maxAllowed} tài khoản`}
-        </Badge>
+      {showQuotaHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-gm-tile border border-gm-outline bg-gm-canvas px-4 py-3">
+          <Badge variant="success">
+            {`Đang hoạt động: ${props.activeCount}/${props.maxAllowed} tài khoản`}
+          </Badge>
 
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={quotaReached}
-          leftIcon={<AppIcon name="plus" size={15} />}
-          onClick={props.onOpenAddForm}
-        >
-          Thêm ngân hàng
-        </Button>
-      </div>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={quotaReached}
+            leftIcon={<AppIcon name="plus" size={15} />}
+            onClick={props.onOpenAddForm}
+          >
+            Thêm ngân hàng
+          </Button>
+        </div>
+      )}
 
       {quotaReached && (
         <p className="text-xs font-semibold text-gm-coin-ink">
@@ -1047,6 +1068,7 @@ export const WithdrawalBankAccountsStep = (props: {
         isLoading={props.isLoading}
         items={props.items}
         supportedBanks={resolvedBanks}
+        maxAllowed={props.maxAllowed}
         quotaReached={quotaReached}
         confirmDeleteId={confirmDeleteId}
         deletingBankAccountId={props.deletingBankAccountId}

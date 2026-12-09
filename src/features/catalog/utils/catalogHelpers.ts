@@ -47,6 +47,8 @@ const ERROR_CODE_VI_MAP: Record<string, string> = {
   MISSING_PRODUCT_MEANING: 'Thông điệp ý nghĩa món quà là trường bắt buộc (tối đa 300 ký tự).',
   INVALID_PRODUCT_URL: 'Đường dẫn sản phẩm và ảnh đại diện bắt buộc sử dụng giao thức https://.',
   DUPLICATE_SKU: 'Mã SKU hoặc đường dẫn sản phẩm đã tồn tại trong kho (kể cả bản đã xóa mềm).',
+  DUPLICATE_TAG_SLUG: 'Tag phân loại này (hoặc slug tương ứng) đã tồn tại trong hệ thống.',
+  DUPLICATE_MEANING_SLUG: 'Ý nghĩa món quà này (hoặc slug tương ứng) đã tồn tại trong hệ thống.',
   INVALID_CSV_FORMAT:
     'Định dạng CSV chưa hợp lệ. Vui lòng kiểm tra cột bắt buộc và dữ liệu từng dòng.',
   FORBIDDEN_ADMIN_ONLY:
@@ -54,6 +56,104 @@ const ERROR_CODE_VI_MAP: Record<string, string> = {
   UNAUTHORIZED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại bằng tài khoản Admin.',
   PRODUCT_NOT_FOUND: 'Không tìm thấy sản phẩm trong kho quà tặng.',
   WISHLIST_ITEM_ALREADY_EXISTS: 'Món quà này đã có sẵn trong Danh sách ước của bạn.',
+};
+
+const SHOPEE_LEGACY_CDN_PATTERN = /^https?:\/\/cf\.shopee\.vn\/file\/(.+)$/iu;
+const MARKETPLACE_HTTP_IMAGE_PATTERN =
+  /^http:\/\/((?:[^/]+\.)?(?:susercontent\.com|slatic\.net|lazcdn\.com|lazada\.com\.my|tikicdn\.com|shopee\.vn|lazada\.vn)\/.+)$/iu;
+const SHOPEE_LEGACY_PRODUCT_URL_PATTERN =
+  /^https?:\/\/(?:www\.)?shopee\.vn\/product\/(\d+)\/(\d+)\/?(\?.*)?$/iu;
+const LAZADA_LEGACY_PRODUCT_URL_PATTERN =
+  /^https?:\/\/(?:www\.)?lazada\.vn\/products\/pdp-i(\d+)\.html(\?.*)?$/iu;
+
+const VALIDATION_FIELD_VI_MAP: Record<string, string> = {
+  sku: 'Mã SKU',
+  name: 'Tên',
+  price: 'Giá bán',
+  originalPrice: 'Giá gốc',
+  affiliateUrl: 'Đường dẫn mua hàng (Affiliate URL)',
+  thumbnailUrl: 'Ảnh đại diện',
+  customMeaningText: 'Thông điệp ý nghĩa món quà',
+  description: 'Mô tả',
+  category: 'Nhóm phân loại',
+  defaultQuote: 'Câu chúc mẫu',
+  slug: 'Đường dẫn (slug)',
+  merchantSource: 'Sàn TMĐT',
+  status: 'Trạng thái',
+};
+
+const toUrlSlug = (text?: string | null): string => {
+  const normalized = (text ?? '')
+    .replaceAll('đ', 'd')
+    .replaceAll('Đ', 'd')
+    .normalize('NFD')
+    .replaceAll(/[\u0300-\u036F]/gu, '')
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/gu, '-')
+    .replaceAll(/^-+|-+$/gu, '')
+    .slice(0, 80);
+  return normalized || 'san-pham-giftmatch';
+};
+
+/**
+ * Chuẩn hóa URL ảnh sản phẩm TMĐT: đổi host Shopee CDN cũ `cf.shopee.vn/file/...` sang `down-vn.img.susercontent.com/file/...`
+ * và nâng cấp `http://` sang `https://` cho các CDN TMĐT quen thuộc.
+ *
+ * @param rawUrl - Đường dẫn ảnh gốc.
+ * @returns Đường dẫn ảnh đã chuẩn hóa hoặc chuỗi rỗng.
+ */
+export const normalizeProductImageSrc = (rawUrl?: string | null): string => {
+  const trimmed = rawUrl?.trim() ?? '';
+  if (trimmed.length === 0) {
+    return '';
+  }
+  const shopeeMatch = SHOPEE_LEGACY_CDN_PATTERN.exec(trimmed);
+  if (shopeeMatch?.[1]) {
+    return `https://down-vn.img.susercontent.com/file/${shopeeMatch[1]}`;
+  }
+  const httpMarketplaceMatch = MARKETPLACE_HTTP_IMAGE_PATTERN.exec(trimmed);
+  if (httpMarketplaceMatch?.[1]) {
+    return `https://${httpMarketplaceMatch[1]}`;
+  }
+  return trimmed;
+};
+
+const buildMarketplaceSearchFallbackUrl = (
+  merchantName?: string | null,
+  productTitle?: string | null,
+): string => {
+  const keyword = encodeURIComponent((productTitle ?? '').trim() || 'qua tang');
+  const merchant = (merchantName ?? '').trim().toUpperCase();
+  if (merchant.includes('TIKTOK')) {
+    return `https://www.tiktok.com/search?q=${keyword}`;
+  }
+  if (merchant.includes('LAZADA')) {
+    return `https://www.lazada.vn/catalog/?q=${keyword}`;
+  }
+  if (merchant.includes('TIKI')) {
+    return `https://tiki.vn/search?q=${keyword}`;
+  }
+  return `https://shopee.vn/search?keyword=${keyword}`;
+};
+
+/**
+ * Kiểm tra xem URL có phải chỉ trỏ về trang chủ sàn (không có đường dẫn sản phẩm hay query tìm kiếm) hay không.
+ *
+ * @param rawUrl - Chuỗi URL cần kiểm tra.
+ * @returns `true` nếu là đường dẫn trang chủ trống.
+ */
+export const isBareMarketplaceHomepageUrl = (rawUrl?: string | null): boolean => {
+  const trimmed = rawUrl?.trim() ?? '';
+  if (trimmed.length === 0) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const normalizedPath = parsed.pathname.replaceAll(/\/+$/gu, '');
+    return normalizedPath.length === 0 && parsed.search.length === 0;
+  } catch {
+    return true;
+  }
 };
 
 /**
@@ -72,6 +172,79 @@ export const isSafeHttpsUrl = (rawUrl?: string | null): boolean => {
   } catch {
     return false;
   }
+};
+
+/**
+ * Chuẩn hóa URL mua hàng sản phẩm sang định dạng PDP chuẩn của Shopee/Lazada và
+ * tránh mở trang chủ trống của sàn bằng liên kết tìm kiếm theo đúng tên sản phẩm.
+ *
+ * @param options - URL affiliate gốc, tên sàn TMĐT và tên sản phẩm.
+ * @returns URL https:// an toàn trỏ thẳng tới sản phẩm hoặc kết quả sản phẩm trên sàn.
+ */
+export const resolveMarketplaceProductUrl = (options: {
+  affiliateUrl?: string | null;
+  merchantName?: string | null;
+  productTitle?: string | null;
+}): string => {
+  const trimmed = options.affiliateUrl?.trim() ?? '';
+  if (!isSafeHttpsUrl(trimmed) || isBareMarketplaceHomepageUrl(trimmed)) {
+    return buildMarketplaceSearchFallbackUrl(options.merchantName, options.productTitle);
+  }
+
+  const safeSlug = toUrlSlug(options.productTitle);
+  const shopeeMatch = SHOPEE_LEGACY_PRODUCT_URL_PATTERN.exec(trimmed);
+  if (shopeeMatch?.[1] && shopeeMatch[2]) {
+    return `https://shopee.vn/${safeSlug}-i.${shopeeMatch[1]}.${shopeeMatch[2]}${shopeeMatch[3] ?? ''}`;
+  }
+
+  const lazadaMatch = LAZADA_LEGACY_PRODUCT_URL_PATTERN.exec(trimmed);
+  if (lazadaMatch?.[1]) {
+    return `https://www.lazada.vn/products/${safeSlug}-i${lazadaMatch[1]}.html${lazadaMatch[2] ?? ''}`;
+  }
+
+  return trimmed;
+};
+
+const translateValidationDetail = (detail: string): string => {
+  const trimmed = detail.trim();
+  if (trimmed.length === 0) {
+    return '';
+  }
+  // Nếu backend đã trả sẵn thông điệp tiếng Việt có dấu thì giữ nguyên
+  if (/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/iu.test(trimmed)) {
+    return trimmed;
+  }
+  const match = /^([a-zA-Z0-9_]+)\s+(.+)$/u.exec(trimmed);
+  if (!match?.[1] || !match[2]) {
+    return trimmed;
+  }
+  const fieldLabel = VALIDATION_FIELD_VI_MAP[match[1]] ?? match[1];
+  const ruleText = match[2].toLowerCase();
+  if (ruleText.includes('should not be empty')) {
+    return `${fieldLabel} không được để trống.`;
+  }
+  if (ruleText.includes('must be a number')) {
+    return `${fieldLabel} phải là số hợp lệ.`;
+  }
+  if (ruleText.includes('shorter than or equal to')) {
+    return `${fieldLabel} vượt quá độ dài tối đa cho phép.`;
+  }
+  if (ruleText.includes('must be a string')) {
+    return `${fieldLabel} phải là chuỗi ký tự hợp lệ.`;
+  }
+  return `${fieldLabel}: ${match[2]}`;
+};
+
+const extractValidationDetails = (details: unknown): string[] => {
+  if (Array.isArray(details)) {
+    return details
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((item) => translateValidationDetail(item));
+  }
+  if (typeof details === 'object' && details !== null && 'details' in details) {
+    return extractValidationDetails((details as { details?: unknown }).details);
+  }
+  return [];
 };
 
 /**
@@ -121,26 +294,33 @@ export const computeDiscountPercent = (
  * @param raw - Sản phẩm thô từ backend.
  * @returns Sản phẩm đầy đủ trường, mảng rỗng thay cho danh sách bị thiếu.
  */
-export const normalizeCatalogProduct = (raw: BackendCatalogProductItem): CatalogProductItem => ({
-  ...raw,
-  sku: raw.sku ?? '',
-  slug: raw.slug ?? '',
-  description: raw.description ?? null,
-  originalPrice: raw.originalPrice ?? null,
-  thumbnailUrl: raw.thumbnailUrl ?? '',
-  images: raw.images ?? [],
-  affiliateUrl: raw.affiliateUrl ?? '',
-  merchantSource: raw.merchantSource ?? '',
-  externalItemId: raw.externalItemId ?? null,
-  customMeaningText: raw.customMeaningText ?? '',
-  rating: raw.rating ?? 0,
-  reviewCount: raw.reviewCount ?? 0,
-  clickCount: raw.clickCount ?? 0,
-  tagSlugs: raw.tagSlugs ?? [],
-  meaningSlugs: raw.meaningSlugs ?? [],
-  tags: raw.tags ?? [],
-  meanings: raw.meanings ?? [],
-});
+export const normalizeCatalogProduct = (raw: BackendCatalogProductItem): CatalogProductItem => {
+  const thumbnailUrl = normalizeProductImageSrc(raw.thumbnailUrl);
+  const images = (raw.images ?? [])
+    .map((img) => normalizeProductImageSrc(img))
+    .filter((img) => img.length > 0);
+  const fallbackImages = thumbnailUrl ? [thumbnailUrl] : [];
+  return {
+    ...raw,
+    sku: raw.sku ?? '',
+    slug: raw.slug ?? '',
+    description: raw.description ?? null,
+    originalPrice: raw.originalPrice ?? null,
+    thumbnailUrl,
+    images: images.length > 0 ? images : fallbackImages,
+    affiliateUrl: raw.affiliateUrl ?? '',
+    merchantSource: raw.merchantSource ?? '',
+    externalItemId: raw.externalItemId ?? null,
+    customMeaningText: raw.customMeaningText ?? '',
+    rating: raw.rating ?? 0,
+    reviewCount: raw.reviewCount ?? 0,
+    clickCount: raw.clickCount ?? 0,
+    tagSlugs: raw.tagSlugs ?? [],
+    meaningSlugs: raw.meaningSlugs ?? [],
+    tags: raw.tags ?? [],
+    meanings: raw.meanings ?? [],
+  };
+};
 
 const normalizeProducts = (items?: BackendCatalogProductItem[]): CatalogProductItem[] =>
   (items ?? []).map((item) => normalizeCatalogProduct(item));
@@ -219,6 +399,13 @@ export const resolveCatalogErrorMessage = (
   fallback: string,
 ): { message: string; code?: string } => {
   if (error instanceof ApiError) {
+    const validationDetails = extractValidationDetails(error.details);
+    if (validationDetails.length > 0) {
+      return {
+        message: validationDetails.slice(0, 3).join(' '),
+        code: error.code,
+      };
+    }
     const mappedMessage = error.code ? ERROR_CODE_VI_MAP[error.code] : undefined;
     const message = error.message.trim().length > 0 ? error.message : (mappedMessage ?? fallback);
     return {

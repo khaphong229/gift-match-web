@@ -18,7 +18,7 @@ import {
 } from '@/features/home/components';
 
 export const metadata: Metadata = {
-  title: 'Trang chủ | GiftMatch',
+  title: 'Trang chủ',
   description: 'Trợ lý gợi ý quà tặng thông minh chuẩn ý, lịch nhắc sự kiện và ví xu quà tặng.',
 };
 
@@ -31,9 +31,10 @@ export default function TrangChuPage() {
   return (
     <UserLayout>
       <div className="flex w-full flex-col gap-7 lg:gap-8">
-        <HomeHeroBanner />
-
-        <HomeDailyQuests />
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3">
+          <HomeHeroBanner className="lg:col-span-2" />
+          <HomeDailyQuests className="lg:col-span-1" />
+        </div>
 
         <HomeUpcomingOccasions />
 

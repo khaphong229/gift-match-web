@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin';
-import { CoinIcon, GiftIcon, SparkleIcon, UsersIcon } from '@/components/icons';
+import { CoinIcon, GiftIcon, SparkleIcon, StarIcon, UsersIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
 import { adminBillingService } from '@/features/admin-billing/services/adminBillingService';
 import { adminMatchingApi } from '@/features/admin-matching/services/adminMatchingApi';
@@ -224,7 +224,10 @@ export const AdminOverviewDashboardClient = () => {
                       {formatCurrencyVnd(gift.price)}
                     </td>
                     <td className="px-2 py-3.5 text-right font-semibold text-[#23272D] tabular-nums">
-                      {gift.rating.toFixed(1)} ★
+                      <span className="inline-flex items-center justify-end gap-1">
+                        <span>{gift.rating.toFixed(1)}</span>
+                        <StarIcon size={13} className="shrink-0 fill-current text-gm-coin" />
+                      </span>
                     </td>
                     <td className="px-2 py-3.5 text-right font-black text-[#EF6B5B] tabular-nums">
                       {gift.clickCount.toLocaleString('vi-VN')}

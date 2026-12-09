@@ -9,7 +9,8 @@
 import { useEffect, useState } from 'react';
 import { AdminPageHeader } from '@/components/admin';
 import { CloseIcon, PlusIcon, TrashIcon } from '@/components/icons';
-import { InlineAlert, Modal } from '@/components/ui';
+import type { SelectOption } from '@/components/ui';
+import { InlineAlert, Modal, Select } from '@/components/ui';
 import { MeaningFormSchema, TagFormSchema } from '@/validations/CatalogValidation';
 import { catalogApi } from '../../services/catalogApi';
 import type { CatalogMeaningSummary, CatalogProductItem, CatalogTagSummary } from '../../types';
@@ -18,15 +19,26 @@ import { createCatalogTranslator } from '../../utils/catalogText';
 
 const t = createCatalogTranslator('AdminCatalog');
 
-const TAG_CATEGORIES = ['INTEREST', 'OCCASION', 'RECIPIENT', 'AGE_GROUP'] as const;
+type TagCategory = 'INTEREST' | 'OCCASION' | 'RELATIONSHIP' | 'AGE_GROUP';
 
-type TagCategory = (typeof TAG_CATEGORIES)[number];
+const TAG_CATEGORY_OPTIONS: SelectOption<TagCategory>[] = [
+  { value: 'INTEREST', label: 'Sở thích & Loại quà (INTEREST)' },
+  { value: 'OCCASION', label: 'Mục đích & Dịp tặng (OCCASION)' },
+  { value: 'RELATIONSHIP', label: 'Đối tượng & Mối quan hệ (RELATIONSHIP)' },
+  { value: 'AGE_GROUP', label: 'Độ tuổi (AGE_GROUP)' },
+];
 
-const parseTagCategory = (raw: string): TagCategory => {
-  if (raw === 'OCCASION' || raw === 'RECIPIENT' || raw === 'AGE_GROUP') {
-    return raw;
+const collectIssueMap = (
+  issues: readonly { path: readonly PropertyKey[]; message: string }[],
+): Record<string, string> => {
+  const map: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = String(issue.path[0] ?? '');
+    if (key && !map[key]) {
+      map[key] = issue.message;
+    }
   }
-  return 'INTEREST';
+  return map;
 };
 
 const CATEGORY_GROUP_META: {
@@ -77,6 +89,207 @@ const countProductsByMeaning = (products: CatalogProductItem[]): Record<string, 
   return counts;
 };
 
+const getTaxonomyInputClass = (hasError: boolean): string =>
+  hasError ? 'border-gm-error bg-gm-error-soft/40' : 'border-gm-outline';
+
+const AddTagModal = (props: {
+  isOpen: boolean;
+  busy: boolean;
+  tagName: string;
+  tagCategory: TagCategory;
+  modalError: string | null;
+  fieldErrors: Record<string, string>;
+  onClose: () => void;
+  onChangeName: (value: string) => void;
+  onChangeCategory: (value: TagCategory) => void;
+  onSubmit: (e: React.SyntheticEvent<HTMLFormElement>) => void;
+}) => (
+  <Modal isOpen={props.isOpen} onClose={props.onClose} title="Thêm Tag phân loại mới" size="sm">
+    <form onSubmit={props.onSubmit} noValidate className="flex flex-col gap-4">
+      {props.modalError && <InlineAlert variant="error" message={props.modalError} />}
+
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <label htmlFor="modal-tag-name" className="text-xs font-bold text-gm-ink-secondary">
+            Tên Tag <span className="text-gm-error">*</span>
+          </label>
+          <span className="text-[11px] font-semibold text-gm-ink-muted">
+            {props.tagName.length}/100
+          </span>
+        </div>
+        <input
+          id="modal-tag-name"
+          type="text"
+          maxLength={100}
+          value={props.tagName}
+          onChange={(e) => {
+            props.onChangeName(e.target.value);
+          }}
+          placeholder={t('taxonomy_tag_placeholder')}
+          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white ${getTaxonomyInputClass(Boolean(props.fieldErrors.name))}`}
+        />
+        {props.fieldErrors.name && (
+          <p className="text-xs font-semibold text-gm-error" role="alert">
+            {props.fieldErrors.name}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="modal-tag-cat" className="text-xs font-bold text-gm-ink-secondary">
+          Nhóm phân loại <span className="text-gm-error">*</span>
+        </label>
+        <Select
+          id="modal-tag-cat"
+          ariaLabel="Nhóm phân loại Tag"
+          fullWidth
+          size="md"
+          tone="surface"
+          value={props.tagCategory}
+          options={TAG_CATEGORY_OPTIONS}
+          onChange={props.onChangeCategory}
+        />
+      </div>
+
+      <div className="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onClick={props.onClose}
+          className="h-10 cursor-pointer rounded-full border border-gm-outline bg-white px-5 text-xs font-bold text-gm-ink hover:bg-gm-canvas"
+        >
+          Hủy
+        </button>
+        <button
+          type="submit"
+          disabled={props.busy}
+          className="h-10 cursor-pointer rounded-full bg-gm-primary px-6 text-xs font-bold text-white hover:bg-gm-primary-hover disabled:opacity-50"
+        >
+          {props.busy ? t('saving_button') : 'Tạo Tag'}
+        </button>
+      </div>
+    </form>
+  </Modal>
+);
+
+const AddMeaningModal = (props: {
+  isOpen: boolean;
+  busy: boolean;
+  meaningName: string;
+  meaningDesc: string;
+  meaningQuote: string;
+  modalError: string | null;
+  fieldErrors: Record<string, string>;
+  onClose: () => void;
+  onChangeName: (value: string) => void;
+  onChangeDesc: (value: string) => void;
+  onChangeQuote: (value: string) => void;
+  onSubmit: (e: React.SyntheticEvent<HTMLFormElement>) => void;
+}) => (
+  <Modal isOpen={props.isOpen} onClose={props.onClose} title="Thêm Ý nghĩa món quà mới" size="md">
+    <form onSubmit={props.onSubmit} noValidate className="flex flex-col gap-4">
+      {props.modalError && <InlineAlert variant="error" message={props.modalError} />}
+
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <label htmlFor="modal-meaning-name" className="text-xs font-bold text-gm-ink-secondary">
+            Tên ý nghĩa <span className="text-gm-error">*</span>
+          </label>
+          <span className="text-[11px] font-semibold text-gm-ink-muted">
+            {props.meaningName.length}/100
+          </span>
+        </div>
+        <input
+          id="modal-meaning-name"
+          type="text"
+          maxLength={100}
+          value={props.meaningName}
+          onChange={(e) => {
+            props.onChangeName(e.target.value);
+          }}
+          placeholder={t('taxonomy_meaning_name_placeholder')}
+          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white ${getTaxonomyInputClass(Boolean(props.fieldErrors.name))}`}
+        />
+        {props.fieldErrors.name && (
+          <p className="text-xs font-semibold text-gm-error" role="alert">
+            {props.fieldErrors.name}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <label htmlFor="modal-meaning-desc" className="text-xs font-bold text-gm-ink-secondary">
+            Mô tả ý nghĩa <span className="text-gm-error">*</span>
+          </label>
+          <span className="text-[11px] font-semibold text-gm-ink-muted">
+            {props.meaningDesc.length}/500
+          </span>
+        </div>
+        <input
+          id="modal-meaning-desc"
+          type="text"
+          maxLength={500}
+          value={props.meaningDesc}
+          onChange={(e) => {
+            props.onChangeDesc(e.target.value);
+          }}
+          placeholder={t('taxonomy_meaning_desc_placeholder')}
+          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white ${getTaxonomyInputClass(Boolean(props.fieldErrors.description))}`}
+        />
+        {props.fieldErrors.description && (
+          <p className="text-xs font-semibold text-gm-error" role="alert">
+            {props.fieldErrors.description}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <label htmlFor="modal-meaning-quote" className="text-xs font-bold text-gm-ink-secondary">
+            Câu chúc mẫu mặc định
+          </label>
+          <span className="text-[11px] font-semibold text-gm-ink-muted">
+            {props.meaningQuote.length}/300
+          </span>
+        </div>
+        <textarea
+          id="modal-meaning-quote"
+          rows={3}
+          maxLength={300}
+          value={props.meaningQuote}
+          onChange={(e) => {
+            props.onChangeQuote(e.target.value);
+          }}
+          placeholder={t('taxonomy_meaning_quote_placeholder')}
+          className={`rounded-xl border bg-gm-canvas p-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white ${getTaxonomyInputClass(Boolean(props.fieldErrors.defaultQuote))}`}
+        />
+        {props.fieldErrors.defaultQuote && (
+          <p className="text-xs font-semibold text-gm-error" role="alert">
+            {props.fieldErrors.defaultQuote}
+          </p>
+        )}
+      </div>
+
+      <div className="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onClick={props.onClose}
+          className="h-10 cursor-pointer rounded-full border border-gm-outline bg-white px-5 text-xs font-bold text-gm-ink hover:bg-gm-canvas"
+        >
+          Hủy
+        </button>
+        <button
+          type="submit"
+          disabled={props.busy}
+          className="h-10 cursor-pointer rounded-full bg-gm-primary px-6 text-xs font-bold text-white hover:bg-gm-primary-hover disabled:opacity-50"
+        >
+          {props.busy ? t('saving_button') : 'Tạo Ý nghĩa'}
+        </button>
+      </div>
+    </form>
+  </Modal>
+);
+
 /**
  * Hiển thị màn hình Quản lý Tag & Ý nghĩa món quà 2 cột chuẩn Figma 115:2147.
  *
@@ -96,9 +309,14 @@ export const AdminTaxonomyTab = () => {
 
   const [tagName, setTagName] = useState('');
   const [tagCategory, setTagCategory] = useState<TagCategory>('INTEREST');
+  const [tagModalError, setTagModalError] = useState<string | null>(null);
+  const [tagFieldErrors, setTagFieldErrors] = useState<Record<string, string>>({});
+
   const [meaningName, setMeaningName] = useState('');
   const [meaningDesc, setMeaningDesc] = useState('');
   const [meaningQuote, setMeaningQuote] = useState('');
+  const [meaningModalError, setMeaningModalError] = useState<string | null>(null);
+  const [meaningFieldErrors, setMeaningFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let active = true;
@@ -107,7 +325,7 @@ export const AdminTaxonomyTab = () => {
         const [tagList, meaningList, prodList] = await Promise.all([
           catalogApi.listAdminTags(),
           catalogApi.listAdminMeanings(),
-          catalogApi.listAdminProducts({ limit: 200 }),
+          catalogApi.listAdminProducts({ limit: 100 }).catch((): CatalogProductItem[] => []),
         ]);
         if (!active) {
           return;
@@ -140,13 +358,16 @@ export const AdminTaxonomyTab = () => {
   const handleAddTag = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
+    setTagModalError(null);
+    setTagFieldErrors({});
     const parsed = TagFormSchema.safeParse({
       name: tagName,
       category: tagCategory,
       isActive: true,
     });
     if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? t('taxonomy_validation_error'));
+      setTagFieldErrors(collectIssueMap(parsed.error.issues));
+      setTagModalError(parsed.error.issues[0]?.message ?? t('taxonomy_validation_error'));
       return;
     }
     setBusy(true);
@@ -154,10 +375,12 @@ export const AdminTaxonomyTab = () => {
       const created = await catalogApi.createTag(parsed.data);
       setTags((prev) => [...prev, created]);
       setTagName('');
+      setTagModalError(null);
+      setTagFieldErrors({});
       setIsTagModalOpen(false);
       setNoticeText(t('notice_taxonomy_saved'));
     } catch (error) {
-      setErrorMsg(resolveCatalogErrorMessage(error, t('taxonomy_save_error')).message);
+      setTagModalError(resolveCatalogErrorMessage(error, t('taxonomy_save_error')).message);
     } finally {
       setBusy(false);
     }
@@ -184,6 +407,8 @@ export const AdminTaxonomyTab = () => {
   const handleAddMeaning = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg(null);
+    setMeaningModalError(null);
+    setMeaningFieldErrors({});
     const parsed = MeaningFormSchema.safeParse({
       name: meaningName,
       description: meaningDesc,
@@ -191,7 +416,8 @@ export const AdminTaxonomyTab = () => {
       isActive: true,
     });
     if (!parsed.success) {
-      setErrorMsg(parsed.error.issues[0]?.message ?? t('taxonomy_validation_error'));
+      setMeaningFieldErrors(collectIssueMap(parsed.error.issues));
+      setMeaningModalError(parsed.error.issues[0]?.message ?? t('taxonomy_validation_error'));
       return;
     }
     setBusy(true);
@@ -201,10 +427,12 @@ export const AdminTaxonomyTab = () => {
       setMeaningName('');
       setMeaningDesc('');
       setMeaningQuote('');
+      setMeaningModalError(null);
+      setMeaningFieldErrors({});
       setIsMeaningModalOpen(false);
       setNoticeText(t('notice_taxonomy_saved'));
     } catch (error) {
-      setErrorMsg(resolveCatalogErrorMessage(error, t('taxonomy_save_error')).message);
+      setMeaningModalError(resolveCatalogErrorMessage(error, t('taxonomy_save_error')).message);
     } finally {
       setBusy(false);
     }
@@ -241,6 +469,8 @@ export const AdminTaxonomyTab = () => {
               type="button"
               onClick={() => {
                 setErrorMsg(null);
+                setTagModalError(null);
+                setTagFieldErrors({});
                 setIsTagModalOpen(true);
               }}
               className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-gm-outline bg-white px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:bg-gm-canvas"
@@ -252,6 +482,8 @@ export const AdminTaxonomyTab = () => {
               type="button"
               onClick={() => {
                 setErrorMsg(null);
+                setMeaningModalError(null);
+                setMeaningFieldErrors({});
                 setIsMeaningModalOpen(true);
               }}
               className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-4 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
@@ -429,164 +661,61 @@ export const AdminTaxonomyTab = () => {
         </section>
       </div>
 
-      {/* Modal thêm Tag */}
-      <Modal
+      <AddTagModal
         isOpen={isTagModalOpen}
+        busy={busy}
+        tagName={tagName}
+        tagCategory={tagCategory}
+        modalError={tagModalError}
+        fieldErrors={tagFieldErrors}
         onClose={() => {
           setIsTagModalOpen(false);
         }}
-        title="Thêm Tag phân loại mới"
-        size="sm"
-      >
-        <form
-          onSubmit={(e) => {
-            void handleAddTag(e);
-          }}
-          className="flex flex-col gap-4"
-        >
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="modal-tag-name" className="text-xs font-bold text-gm-ink-secondary">
-              Tên Tag *
-            </label>
-            <input
-              id="modal-tag-name"
-              type="text"
-              value={tagName}
-              onChange={(e) => {
-                setTagName(e.target.value);
-              }}
-              placeholder={t('taxonomy_tag_placeholder')}
-              className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-            />
-          </div>
+        onChangeName={(val) => {
+          setTagName(val);
+          if (tagFieldErrors.name) {
+            setTagFieldErrors((prev) => ({ ...prev, name: '' }));
+          }
+        }}
+        onChangeCategory={setTagCategory}
+        onSubmit={(e) => {
+          void handleAddTag(e);
+        }}
+      />
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="modal-tag-cat" className="text-xs font-bold text-gm-ink-secondary">
-              Nhóm phân loại *
-            </label>
-            <select
-              id="modal-tag-cat"
-              value={tagCategory}
-              onChange={(e) => {
-                setTagCategory(parseTagCategory(e.target.value));
-              }}
-              className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 text-sm font-semibold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-            >
-              {TAG_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setIsTagModalOpen(false);
-              }}
-              className="h-10 cursor-pointer rounded-full border border-gm-outline bg-white px-5 text-xs font-bold text-gm-ink hover:bg-gm-canvas"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="h-10 cursor-pointer rounded-full bg-gm-primary px-6 text-xs font-bold text-white hover:bg-gm-primary-hover disabled:opacity-50"
-            >
-              {busy ? t('saving_button') : 'Tạo Tag'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Modal thêm Ý nghĩa món quà */}
-      <Modal
+      <AddMeaningModal
         isOpen={isMeaningModalOpen}
+        busy={busy}
+        meaningName={meaningName}
+        meaningDesc={meaningDesc}
+        meaningQuote={meaningQuote}
+        modalError={meaningModalError}
+        fieldErrors={meaningFieldErrors}
         onClose={() => {
           setIsMeaningModalOpen(false);
         }}
-        title="Thêm Ý nghĩa món quà mới"
-        size="md"
-      >
-        <form
-          onSubmit={(e) => {
-            void handleAddMeaning(e);
-          }}
-          className="flex flex-col gap-4"
-        >
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="modal-meaning-name" className="text-xs font-bold text-gm-ink-secondary">
-              Tên ý nghĩa *
-            </label>
-            <input
-              id="modal-meaning-name"
-              type="text"
-              value={meaningName}
-              onChange={(e) => {
-                setMeaningName(e.target.value);
-              }}
-              placeholder={t('taxonomy_meaning_name_placeholder')}
-              className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="modal-meaning-desc" className="text-xs font-bold text-gm-ink-secondary">
-              Mô tả ý nghĩa *
-            </label>
-            <input
-              id="modal-meaning-desc"
-              type="text"
-              value={meaningDesc}
-              onChange={(e) => {
-                setMeaningDesc(e.target.value);
-              }}
-              placeholder={t('taxonomy_meaning_desc_placeholder')}
-              className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="modal-meaning-quote"
-              className="text-xs font-bold text-gm-ink-secondary"
-            >
-              Câu chúc mẫu mặc định
-            </label>
-            <textarea
-              id="modal-meaning-quote"
-              rows={3}
-              value={meaningQuote}
-              onChange={(e) => {
-                setMeaningQuote(e.target.value);
-              }}
-              placeholder={t('taxonomy_meaning_quote_placeholder')}
-              className="rounded-xl border border-gm-outline bg-gm-canvas p-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setIsMeaningModalOpen(false);
-              }}
-              className="h-10 cursor-pointer rounded-full border border-gm-outline bg-white px-5 text-xs font-bold text-gm-ink hover:bg-gm-canvas"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={busy}
-              className="h-10 cursor-pointer rounded-full bg-gm-primary px-6 text-xs font-bold text-white hover:bg-gm-primary-hover disabled:opacity-50"
-            >
-              {busy ? t('saving_button') : 'Tạo Ý nghĩa'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+        onChangeName={(val) => {
+          setMeaningName(val);
+          if (meaningFieldErrors.name) {
+            setMeaningFieldErrors((prev) => ({ ...prev, name: '' }));
+          }
+        }}
+        onChangeDesc={(val) => {
+          setMeaningDesc(val);
+          if (meaningFieldErrors.description) {
+            setMeaningFieldErrors((prev) => ({ ...prev, description: '' }));
+          }
+        }}
+        onChangeQuote={(val) => {
+          setMeaningQuote(val);
+          if (meaningFieldErrors.defaultQuote) {
+            setMeaningFieldErrors((prev) => ({ ...prev, defaultQuote: '' }));
+          }
+        }}
+        onSubmit={(e) => {
+          void handleAddMeaning(e);
+        }}
+      />
     </div>
   );
 };

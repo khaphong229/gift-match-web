@@ -7,7 +7,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AppIcon } from '@/components/icons';
+import { AppIcon, FeatureIcon } from '@/components/icons';
 import { Button, QuestCard, toast } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
 import { LuckySpinModal } from '@/features/wallet/components/lucky-spin/LuckySpinModal';
@@ -154,16 +154,21 @@ const DailyCheckinHomeCard = (props: {
   onCheckin: () => void;
 }) => (
   <QuestCard
-    icon={<AppIcon name="fire" size={22} strokeWidth={1.9} />}
+    className="h-full"
+    iconTone="amber"
+    icon={<FeatureIcon name="streak" size={32} />}
     title="Điểm danh mỗi ngày"
     description={`Giữ chuỗi ${props.model.milestoneDays} ngày nhận rương quà ${formatCoinAmount(props.model.milestoneCoins)} xu`}
     rewardLabel={
       props.isInitialLoading ? undefined : `+${formatCoinAmount(props.model.todayRewardCoins)} Xu`
     }
-    rewardTone="neutral"
+    rewardTone="coin"
     footerLeft={
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1.5" aria-label={props.model.streakLabel}>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-xs font-bold text-gm-ink">
+          {props.isInitialLoading ? 'Đang tải chuỗi...' : props.model.streakLabel}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5" aria-label={props.model.streakLabel}>
           {props.model.streakSlots.map((slot) => {
             const isCompleted =
               !props.isInitialLoading && slot.streakDay <= props.model.currentStreak;
@@ -171,16 +176,13 @@ const DailyCheckinHomeCard = (props: {
               <span
                 key={slot.streakDay}
                 title={`Ngày ${slot.streakDay}: +${formatCoinAmount(slot.coins)} xu`}
-                className={`h-2.5 w-2.5 rounded-full transition-colors ${
+                className={`h-2 w-2 rounded-full transition-colors ${
                   isCompleted ? 'bg-gm-primary' : 'bg-[#EFEAE0]'
                 }`}
               />
             );
           })}
         </div>
-        <span className="text-sm font-bold text-gm-ink">
-          {props.isInitialLoading ? 'Đang tải chuỗi...' : props.model.streakLabel}
-        </span>
       </div>
     }
     footerRight={
@@ -190,7 +192,7 @@ const DailyCheckinHomeCard = (props: {
           variant="accent"
           size="sm"
           leftIcon={<AppIcon name="check" size={14} strokeWidth={2.4} />}
-          className="h-10 px-4 text-xs font-bold"
+          className="h-9 px-3.5 text-xs font-bold"
         >
           Đã nhận hôm nay
         </Button>
@@ -200,7 +202,7 @@ const DailyCheckinHomeCard = (props: {
           size="sm"
           disabled={props.isInitialLoading || props.isSubmitting}
           onClick={props.onCheckin}
-          className="h-10 px-4 text-xs font-bold"
+          className="h-9 px-3.5 text-xs font-bold"
         >
           {props.isSubmitting ? 'Đang điểm danh...' : 'Điểm danh ngay'}
         </Button>
@@ -242,13 +244,15 @@ const LuckySpinHomeCard = (props: {
 
   return (
     <QuestCard
-      icon={<AppIcon name="wheel" size={22} strokeWidth={1.9} />}
+      className="h-full"
+      iconTone="sky"
+      icon={<FeatureIcon name="lucky-spin" size={32} />}
       title="Vòng quay may mắn"
       description={subtitle}
       rewardLabel={props.isInitialLoading ? undefined : badgeLabel}
-      rewardTone="neutral"
+      rewardTone={isFreeSpinDisabled ? 'neutral' : 'primary'}
       footerLeft={
-        <span className="text-xs font-medium text-gm-ink-muted sm:text-sm">{footerNote}</span>
+        <span className="text-xs leading-4.5 font-medium text-gm-ink-muted">{footerNote}</span>
       }
       footerRight={
         <Button
@@ -256,7 +260,7 @@ const LuckySpinHomeCard = (props: {
           size="sm"
           rightIcon={<AppIcon name="arrow-right" size={15} strokeWidth={2.2} />}
           onClick={props.onOpenSpinModal}
-          className="h-10 px-4 text-xs font-bold"
+          className="h-9 px-3.5 text-xs font-bold"
         >
           Quay ngay
         </Button>
@@ -325,7 +329,9 @@ export const HomeDailyQuests = (props: { className?: string }) => {
 
   return (
     <>
-      <section className={`grid grid-cols-1 gap-5 md:grid-cols-2 ${props.className ?? ''}`}>
+      <section
+        className={`grid h-full grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1 ${props.className ?? ''}`}
+      >
         <DailyCheckinHomeCard
           model={checkinModel}
           isInitialLoading={isInitialCheckinLoading}

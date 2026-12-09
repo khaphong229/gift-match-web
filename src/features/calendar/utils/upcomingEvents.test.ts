@@ -63,4 +63,25 @@ describe('events in the selected calendar month', () => {
     expect(getCalendarMonthEvents([event], 11, 2026, today)).toHaveLength(1);
     expect(getCalendarMonthEvents([event], 11, 2025, today)).toHaveLength(0);
   });
+
+  it('projects recurring lunar events onto their solar dates across different years', () => {
+    const lunarEvent = createEvent({
+      id: 9,
+      title: 'Tết Trung thu gia đình',
+      calendarType: 'LUNAR',
+      eventDay: 15,
+      eventMonth: 8,
+      repeatYearly: true,
+      nextOccurrenceSolar: '2026-09-25',
+    });
+
+    const matches2026 = getCalendarMonthEvents([lunarEvent], 9, 2026, today);
+    const matches2027 = getCalendarMonthEvents([lunarEvent], 9, 2027, today);
+
+    expect(matches2026).toHaveLength(1);
+    expect(matches2026[0]?.solarDay).toBe(25);
+    expect(matches2027).toHaveLength(1);
+    expect(matches2027[0]?.solarDay).toBe(15);
+    expect(matches2027[0]?.solarMonth).toBe(9);
+  });
 });

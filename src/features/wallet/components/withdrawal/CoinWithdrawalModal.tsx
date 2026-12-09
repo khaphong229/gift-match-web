@@ -10,7 +10,8 @@
  * - Bước con 3 (`timeline-detail`): Chi tiết đơn rút & đối soát trục thời gian `timeline`.
  */
 
-import { useEffect } from 'react';
+import type * as React from 'react';
+import { useEffect, useRef } from 'react';
 import { CoinBadge, Modal } from '@/components/ui';
 import {
   addBankAccount,
@@ -64,72 +65,115 @@ const buildWithdrawalsQuery = (
   return { page: filters.page, limit: filters.limit, status: filters.status };
 };
 
+const WITHDRAWAL_TAB_ITEMS: readonly { id: WithdrawalModalTab; label: string }[] = [
+  { id: 'convert', label: 'Quy đổi & rút tiền' },
+  { id: 'banks', label: 'Ngân hàng nhận tiền' },
+  { id: 'history', label: 'Lịch sử rút tiền' },
+];
+
+const resolveNextTabIndex = (key: string, currentIndex: number, total: number): number | null => {
+  if (key === 'ArrowRight') {
+    return (currentIndex + 1) % total;
+  }
+  if (key === 'ArrowLeft') {
+    return (currentIndex - 1 + total) % total;
+  }
+  if (key === 'Home') {
+    return 0;
+  }
+  if (key === 'End') {
+    return total - 1;
+  }
+  return null;
+};
+
 /**
- * Renders the 3-tab segmented switcher at the top of `CoinWithdrawalModal` root view.
+ * Renders the sticky WAI-ARIA underline tab bar for `CoinWithdrawalModal` root view.
  *
  * @param props - Active tab, bank active count, history total count, and tab change callback.
- * @returns Segmented tab switcher bar.
+ * @returns Underline tablist with keyboard arrow navigation and unified count badges.
  */
 const WithdrawalTabSwitcher = (props: {
   activeTab: WithdrawalModalTab;
   bankActiveCount: number;
   historyTotal: number;
   onSelectTab: (tab: WithdrawalModalTab) => void;
-}) => (
-  <div className="flex flex-wrap gap-1 rounded-gm-tile border border-gm-outline bg-gm-canvas p-1 sm:inline-flex sm:rounded-full">
-    <button
-      type="button"
-      onClick={() => {
-        props.onSelectTab('convert');
-      }}
-      className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
-        props.activeTab === 'convert'
-          ? 'bg-gm-surface text-gm-ink shadow-gm-card-sm'
-          : 'text-gm-ink-muted hover:text-gm-ink'
-      }`}
-    >
-      Quy đổi & rút tiền
-    </button>
+}) => {
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-    <button
-      type="button"
-      onClick={() => {
-        props.onSelectTab('banks');
-      }}
-      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
-        props.activeTab === 'banks'
-          ? 'bg-gm-surface text-gm-ink shadow-gm-card-sm'
-          : 'text-gm-ink-muted hover:text-gm-ink'
-      }`}
-    >
-      <span>Ngân hàng nhận tiền</span>
-      {props.bankActiveCount > 0 && (
-        <span className="rounded-full bg-gm-success-soft px-2 py-0.5 text-xs font-semibold text-gm-success tabular-nums">
-          {props.bankActiveCount}
-        </span>
-      )}
-    </button>
+  const resolveTabCount = (tabId: WithdrawalModalTab): number => {
+    if (tabId === 'banks') {
+      return props.bankActiveCount;
+    }
+    if (tabId === 'history') {
+      return props.historyTotal;
+    }
+    return 0;
+  };
 
-    <button
-      type="button"
-      onClick={() => {
-        props.onSelectTab('history');
-      }}
-      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
-        props.activeTab === 'history'
-          ? 'bg-gm-surface text-gm-ink shadow-gm-card-sm'
-          : 'text-gm-ink-muted hover:text-gm-ink'
-      }`}
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    const nextIndex = resolveNextTabIndex(event.key, currentIndex, WITHDRAWAL_TAB_ITEMS.length);
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    const nextTab = WITHDRAWAL_TAB_ITEMS[nextIndex];
+    if (nextTab) {
+      props.onSelectTab(nextTab.id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Các mục rút thưởng Ví Gift Coin"
+      className="flex [scrollbar-width:none] items-center gap-5 overflow-x-auto sm:gap-7 [&::-webkit-scrollbar]:hidden"
     >
-      <span>Lịch sử rút tiền</span>
-      {props.historyTotal > 0 && (
-        <span className="rounded-full bg-gm-coin-soft px-2 py-0.5 text-xs font-semibold text-gm-coin-ink tabular-nums">
-          {props.historyTotal}
-        </span>
-      )}
-    </button>
-  </div>
-);
+      {WITHDRAWAL_TAB_ITEMS.map((tab, index) => {
+        const isSelected = props.activeTab === tab.id;
+        const count = resolveTabCount(tab.id);
+
+        return (
+          <button
+            key={tab.id}
+            ref={(node) => {
+              tabRefs.current[index] = node;
+            }}
+            type="button"
+            role="tab"
+            aria-selected={isSelected}
+            tabIndex={isSelected ? 0 : -1}
+            onClick={() => {
+              props.onSelectTab(tab.id);
+            }}
+            onKeyDown={(event) => {
+              handleKeyDown(event, index);
+            }}
+            className={`relative inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 text-sm font-semibold whitespace-nowrap transition-colors outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-t-full focus-visible:text-gm-ink ${
+              isSelected
+                ? 'text-gm-ink after:bg-gm-primary'
+                : 'text-gm-ink-muted after:bg-transparent hover:text-gm-ink'
+            }`}
+          >
+            <span>{tab.label}</span>
+            {count > 0 && (
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[11px] leading-4 font-bold tabular-nums ${
+                  isSelected
+                    ? 'border-gm-primary/30 bg-gm-primary-soft text-gm-primary-ink'
+                    : 'border-gm-outline bg-gm-canvas text-gm-ink-secondary'
+                }`}
+              >
+                {count}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 /**
  * Resolves header `title`, `subtitle`, and `backLabel` according to the active step inside `CoinWithdrawalModal`.
@@ -324,8 +368,10 @@ export const CoinWithdrawalModal = (props: {
 
   const isSubStep = step.mode !== 'tabs';
   const displayedWithdrawableCoin = conversionRate?.withdrawableCoinBalance ?? 0;
+  const showHeaderBalance = !(step.mode === 'tabs' && activeTab === 'convert');
 
-  const showHistoryFooter = step.mode === 'tabs' && activeTab === 'history';
+  const showHistoryFooter =
+    step.mode === 'tabs' && activeTab === 'history' && withdrawalMeta.total > withdrawalMeta.limit;
   const modalFooter = showHistoryFooter ? (
     <WithdrawalPaginationFooter
       meta={withdrawalMeta}
@@ -350,18 +396,19 @@ export const CoinWithdrawalModal = (props: {
       }
       backLabel={headerCopy.backLabel}
       size="lg"
+      alignTop
       title={headerCopy.title}
       subtitle={headerCopy.subtitle}
       headerExtra={
-        <div className="hidden items-center gap-1.5 sm:flex">
-          <span className="text-xs font-semibold text-gm-ink-muted">Được phép rút</span>
-          <CoinBadge amount={displayedWithdrawableCoin} size="sm" />
-        </div>
+        showHeaderBalance ? (
+          <div className="hidden items-center gap-1.5 sm:flex">
+            <span className="text-xs font-semibold text-gm-ink-muted">Được phép rút</span>
+            <CoinBadge amount={displayedWithdrawableCoin} size="sm" />
+          </div>
+        ) : undefined
       }
-      footer={modalFooter}
-    >
-      <div className="flex flex-col gap-5">
-        {step.mode === 'tabs' && (
+      subHeader={
+        step.mode === 'tabs' ? (
           <WithdrawalTabSwitcher
             activeTab={activeTab}
             bankActiveCount={bankActiveCount}
@@ -370,8 +417,11 @@ export const CoinWithdrawalModal = (props: {
               dispatch(setWithdrawalTab(tab));
             }}
           />
-        )}
-
+        ) : undefined
+      }
+      footer={modalFooter}
+    >
+      <div className="flex flex-col gap-4">
         {step.mode === 'quote-confirm' && activeQuote && (
           <WithdrawalQuoteConfirmStep
             key={activeQuote.quoteId}

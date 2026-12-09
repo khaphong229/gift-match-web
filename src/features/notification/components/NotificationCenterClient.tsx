@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Button, Card, Chip, EmptyState } from '@/components/ui';
 import { UserPageHeader } from '@/components/user';
@@ -17,8 +17,9 @@ import {
   openSettingsModal,
   setCategoryFilter,
 } from '../slices/notificationSlice';
-import type { NotificationCategory } from '../types';
+import type { NotificationCategory, NotificationItem } from '../types';
 import { NotificationCard } from './NotificationCard';
+import { NotificationDetailModal } from './NotificationDetailModal';
 
 const CATEGORY_TABS: { id: NotificationCategory; label: string }[] = [
   { id: 'ALL', label: 'Tất cả' },
@@ -38,6 +39,8 @@ export const NotificationCenterClient = () => {
   const { user } = useAuth();
   const currentUserId = user?.id ? Number(user.id) : 5;
   const currentUserEmail = user?.email;
+  const [selectedNotification, setSelectedNotification] = useState<NotificationItem | null>(null);
+  const handledPushNotificationId = useRef<string | null>(null);
 
   const { items, unreadCount, categoryCounts, selectedCategory, settings } = useAppSelector(
     (state) => state.notification,
@@ -46,13 +49,14 @@ export const NotificationCenterClient = () => {
   // Tự đồng bộ lại push subscription khi đổi tài khoản nếu trình duyệt đã cấp quyền
   useEffect(() => {
     if (
+      settings.channelWebPush &&
       typeof window !== 'undefined' &&
       'Notification' in window &&
       Notification.permission === 'granted'
     ) {
       void subscribeToPushNotifications(currentUserId, currentUserEmail);
     }
-  }, [currentUserId, currentUserEmail]);
+  }, [currentUserId, currentUserEmail, settings.channelWebPush]);
 
   useEffect(() => {
     void dispatch(fetchNotificationSettings());
@@ -67,6 +71,27 @@ export const NotificationCenterClient = () => {
       }),
     );
   }, [dispatch, selectedCategory, currentUserId, settings]);
+
+  // Mở chi tiết thông báo khi người dùng bấm trực tiếp từ Web Push (?notificationId=...)
+  useEffect(() => {
+    const notificationId = new URLSearchParams(window.location.search).get('notificationId');
+    if (!notificationId || handledPushNotificationId.current === notificationId) {
+      return;
+    }
+
+    const notification = items.find((item) => String(item.id) === notificationId);
+    if (!notification) {
+      return;
+    }
+
+    handledPushNotificationId.current = notificationId;
+    if (!notification.isRead) {
+      void dispatch(markAsReadThunk({ id: notification.id, userId: currentUserId }));
+    }
+    // oxlint-disable-next-line react/react-compiler
+    setSelectedNotification(notification);
+    router.replace('/thong-bao', { scroll: false });
+  }, [currentUserId, dispatch, items, router]);
 
   const handleTabChange = (category: NotificationCategory) => {
     dispatch(setCategoryFilter(category));
@@ -158,11 +183,19 @@ export const NotificationCenterClient = () => {
               key={item.id}
               notification={item}
               onMarkAsRead={handleMarkAsRead}
+              onOpenDetails={setSelectedNotification}
               onDelete={handleDelete}
             />
           ))
         )}
       </Card>
+
+      <NotificationDetailModal
+        notification={selectedNotification}
+        onClose={() => {
+          setSelectedNotification(null);
+        }}
+      />
     </div>
   );
 };

@@ -78,6 +78,15 @@ const HomeNavIcon = (props: IconComponentProps) => (
   />
 );
 
+const NotificationNavIcon = (props: IconComponentProps) => (
+  <AppIcon
+    name="bell"
+    size={props.size}
+    className={props.className}
+    strokeWidth={props.strokeWidth}
+  />
+);
+
 /**
  * Checks whether the current pathname matches a sidebar navigation route.
  *
@@ -505,6 +514,12 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
       label: 'Quản lý người dùng',
       href: '/admin/users',
       icon: UsersIcon,
+    },
+    {
+      kind: 'link',
+      label: 'Quản lý thông báo',
+      href: '/admin/notification-logs',
+      icon: NotificationNavIcon,
     },
     paymentsGroup,
     campaignsGroup,

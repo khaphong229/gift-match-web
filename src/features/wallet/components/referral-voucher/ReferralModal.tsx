@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { AppIcon, GigiMascot } from '@/components/icons';
+import { AppIcon, FeatureIcon, GigiMascot } from '@/components/icons';
 import {
   Badge,
   Button,
@@ -119,8 +119,8 @@ const ReferralMintHeroCard = (props: {
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="max-w-lg space-y-2">
         <div className="inline-flex items-center gap-2.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gm-primary-soft text-gm-primary-ink">
-            <AppIcon name="users" size={20} />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gm-border-success bg-white">
+            <FeatureIcon name="referral" size={30} />
           </div>
           <Badge variant="success">Chương trình thưởng đôi</Badge>
         </div>

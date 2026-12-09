@@ -10,7 +10,7 @@ import { VoucherCenterView } from '@/features/wallet/components/referral-voucher
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'Đổi Voucher bằng Xu — GiftMatch',
+    title: 'Đổi Voucher bằng Xu',
     description:
       'Đổi Gift Coin lấy voucher ưu đãi GiftMatch & Đối tác và quản lý kho voucher cá nhân của bạn.',
   };

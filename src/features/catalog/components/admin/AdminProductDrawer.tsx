@@ -6,7 +6,8 @@
 
 import { useState } from 'react';
 import { CheckIcon, CloseIcon, SparkleIcon } from '@/components/icons';
-import { InlineAlert, ProductCard } from '@/components/ui';
+import type { SelectOption } from '@/components/ui';
+import { InlineAlert, ProductCard, Select } from '@/components/ui';
 import { ProductFormSchema } from '@/validations/CatalogValidation';
 import type {
   CatalogMeaningSummary,
@@ -20,6 +21,7 @@ import type {
 import {
   computeDiscountPercent,
   formatMerchantDisplayName,
+  isBareMarketplaceHomepageUrl,
   isSafeHttpsUrl,
   resolveCatalogErrorMessage,
 } from '../../utils/catalogHelpers';
@@ -27,8 +29,30 @@ import { createCatalogTranslator } from '../../utils/catalogText';
 
 const t = createCatalogTranslator('AdminCatalog');
 
-const MERCHANT_CHOICES: MerchantSource[] = ['SHOPEE', 'TIKI', 'TIKTOK', 'LAZADA'];
-const STATUS_CHOICES: ProductStatus[] = ['ACTIVE', 'OUT_OF_STOCK', 'HIDDEN'];
+const MERCHANT_SELECT_OPTIONS: SelectOption<MerchantSource>[] = [
+  { value: 'SHOPEE', label: formatMerchantDisplayName('SHOPEE') },
+  { value: 'TIKI', label: formatMerchantDisplayName('TIKI') },
+  { value: 'TIKTOK', label: formatMerchantDisplayName('TIKTOK') },
+  { value: 'LAZADA', label: formatMerchantDisplayName('LAZADA') },
+];
+
+const STATUS_SELECT_OPTIONS: SelectOption<ProductStatus>[] = [
+  { value: 'ACTIVE', label: 'Đang bán (ACTIVE)' },
+  { value: 'OUT_OF_STOCK', label: 'Tạm hết hàng (OUT_OF_STOCK)' },
+  { value: 'HIDDEN', label: 'Đang ẩn (HIDDEN)' },
+];
+
+const getInputBorderClass = (hasError: boolean): string =>
+  hasError
+    ? 'border-gm-error bg-gm-error-soft/40 focus:border-gm-error focus:bg-white'
+    : 'border-[#ECE6DA] bg-[#FCF9F2] focus:border-[#EF6B5B] focus:bg-white';
+
+const FieldErrorText = (props: { message?: string }) =>
+  props.message ? (
+    <p className="text-[11px] font-semibold text-gm-error" role="alert">
+      {props.message}
+    </p>
+  ) : null;
 
 type ProductDraftState = {
   sku: string;
@@ -56,20 +80,13 @@ const parseMerchantSource = (raw?: string): MerchantSource => {
   return 'SHOPEE';
 };
 
-const parseProductStatus = (raw: string): ProductStatus => {
-  if (raw === 'OUT_OF_STOCK' || raw === 'HIDDEN') {
-    return raw;
-  }
-  return 'ACTIVE';
-};
-
 const DEFAULT_PRODUCT_DRAFT: ProductDraftState = {
   sku: '',
   name: '',
   priceText: '290000',
   originalPriceText: '350000',
   merchantSource: 'SHOPEE',
-  affiliateUrl: 'https://shopee.vn/',
+  affiliateUrl: '',
   thumbnailUrl: '',
   customMeaningText: '',
   description: '',
@@ -98,6 +115,23 @@ const buildInitialDraft = (editing: CatalogProductItem | null): ProductDraftStat
   };
 };
 
+const toUpdateProductPayload = (
+  data: CreateProductPayload,
+  status: ProductStatus,
+): UpdateProductPayload => ({
+  name: data.name,
+  price: data.price,
+  originalPrice: data.originalPrice,
+  thumbnailUrl: data.thumbnailUrl,
+  affiliateUrl: data.affiliateUrl,
+  merchantSource: data.merchantSource,
+  customMeaningText: data.customMeaningText,
+  description: data.description,
+  tagSlugs: data.tagSlugs,
+  meaningSlugs: data.meaningSlugs,
+  status,
+});
+
 const resolveSubmitLabel = (options: {
   submitting: boolean;
   isEditing: boolean;
@@ -121,8 +155,11 @@ const AdminProductPreviewColumn = (props: {
     props.draft.originalPriceText.trim().length > 0
       ? Number(props.draft.originalPriceText)
       : undefined;
-  const priceValid = Number.isInteger(parsedPrice) && parsedPrice > 0;
-  const urlValid = isSafeHttpsUrl(props.draft.affiliateUrl);
+  const priceValid =
+    props.draft.priceText.trim().length > 0 && Number.isInteger(parsedPrice) && parsedPrice > 0;
+  const urlValid =
+    isSafeHttpsUrl(props.draft.affiliateUrl) &&
+    !isBareMarketplaceHomepageUrl(props.draft.affiliateUrl);
   const meaningValid =
     props.draft.customMeaningText.trim().length > 0 &&
     props.draft.customMeaningText.trim().length <= 300;
@@ -200,20 +237,25 @@ const AdminProductFormFields = (props: {
   tags: CatalogTagSummary[];
   meanings: CatalogMeaningSummary[];
   formError: string | null;
+  fieldErrors: Partial<Record<string, string>>;
   onPatch: (patch: Partial<ProductDraftState>) => void;
   onSubmit: (e: React.SyntheticEvent<HTMLFormElement>) => void;
 }) => (
   <form
     id="admin-product-drawer-form"
     onSubmit={props.onSubmit}
+    noValidate
     className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-5 lg:col-span-7"
   >
     {props.formError && <InlineAlert variant="error" message={props.formError} />}
 
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_sku')}</span>
+      <div className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <label htmlFor="admin-product-sku-input">
+          {t('field_sku')} <span className="text-gm-error">*</span>
+        </label>
         <input
+          id="admin-product-sku-input"
           type="text"
           value={props.draft.sku}
           disabled={props.isEditing}
@@ -221,98 +263,118 @@ const AdminProductFormFields = (props: {
             props.onPatch({ sku: e.target.value });
           }}
           placeholder="GM-TEA-2026"
-          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white disabled:opacity-60"
+          className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none disabled:opacity-60 ${getInputBorderClass(Boolean(props.fieldErrors.sku))}`}
         />
-      </label>
+        <FieldErrorText message={props.fieldErrors.sku} />
+      </div>
 
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_merchant')}</span>
-        <select
+      <div className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <label htmlFor="admin-product-merchant-select">
+          {t('field_merchant')} <span className="text-gm-error">*</span>
+        </label>
+        <Select
+          id="admin-product-merchant-select"
+          ariaLabel={t('field_merchant')}
+          fullWidth
+          size="md"
+          tone="surface"
           value={props.draft.merchantSource}
-          onChange={(e) => {
-            props.onPatch({ merchantSource: parseMerchantSource(e.target.value) });
+          options={MERCHANT_SELECT_OPTIONS}
+          onChange={(nextMerchant) => {
+            props.onPatch({ merchantSource: nextMerchant });
           }}
-          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-semibold outline-none focus:border-[#EF6B5B] focus:bg-white"
-        >
-          {MERCHANT_CHOICES.map((choice) => (
-            <option key={choice} value={choice}>
-              {formatMerchantDisplayName(choice)}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
     </div>
 
-    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-      <span>{t('field_name')}</span>
+    <div className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <label htmlFor="admin-product-name-input">
+        {t('field_name')} <span className="text-gm-error">*</span>
+      </label>
       <input
+        id="admin-product-name-input"
         type="text"
         value={props.draft.name}
         onChange={(e) => {
           props.onPatch({ name: e.target.value });
         }}
         placeholder={t('field_name_placeholder')}
-        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+        className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.name))}`}
       />
-    </label>
+      <FieldErrorText message={props.fieldErrors.name} />
+    </div>
 
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_price')}</span>
+      <div className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <label htmlFor="admin-product-price-input">
+          {t('field_price')} <span className="text-gm-error">*</span>
+        </label>
         <input
+          id="admin-product-price-input"
           type="number"
           min={1}
           value={props.draft.priceText}
           onChange={(e) => {
             props.onPatch({ priceText: e.target.value });
           }}
-          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+          className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.price))}`}
         />
-      </label>
+        <FieldErrorText message={props.fieldErrors.price} />
+      </div>
 
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_original_price')}</span>
+      <div className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <label htmlFor="admin-product-original-price-input">{t('field_original_price')}</label>
         <input
+          id="admin-product-original-price-input"
           type="number"
           min={0}
           value={props.draft.originalPriceText}
           onChange={(e) => {
             props.onPatch({ originalPriceText: e.target.value });
           }}
-          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+          className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.originalPrice))}`}
         />
-      </label>
+        <FieldErrorText message={props.fieldErrors.originalPrice} />
+      </div>
     </div>
 
-    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-      <span>{t('field_affiliate_url')}</span>
+    <div className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <label htmlFor="admin-product-affiliate-input">
+        {t('field_affiliate_url')} <span className="text-gm-error">*</span>
+      </label>
       <input
+        id="admin-product-affiliate-input"
         type="url"
         value={props.draft.affiliateUrl}
         onChange={(e) => {
           props.onPatch({ affiliateUrl: e.target.value });
         }}
-        placeholder="https://shopee.vn/..."
-        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+        placeholder="https://shopee.vn/ten-san-pham-i.12345.67890"
+        className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.affiliateUrl))}`}
       />
-    </label>
+      <FieldErrorText message={props.fieldErrors.affiliateUrl} />
+    </div>
 
-    <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-      <span>{t('field_thumbnail_url')}</span>
+    <div className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+      <label htmlFor="admin-product-thumbnail-input">{t('field_thumbnail_url')}</label>
       <input
+        id="admin-product-thumbnail-input"
         type="url"
         value={props.draft.thumbnailUrl}
         onChange={(e) => {
           props.onPatch({ thumbnailUrl: e.target.value });
         }}
         placeholder="https://images.unsplash.com/..."
-        className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+        className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.thumbnailUrl))}`}
       />
-    </label>
+      <FieldErrorText message={props.fieldErrors.thumbnailUrl} />
+    </div>
 
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between text-xs font-bold text-[#23272D]">
-        <label htmlFor="admin-product-meaning-input">{t('field_meaning_text')}</label>
+        <label htmlFor="admin-product-meaning-input">
+          {t('field_meaning_text')} <span className="text-gm-error">*</span>
+        </label>
         <span className="text-[11px] font-semibold text-[#7D828A]">
           {props.draft.customMeaningText.length}/300
         </span>
@@ -325,27 +387,27 @@ const AdminProductFormFields = (props: {
           props.onPatch({ customMeaningText: e.target.value });
         }}
         placeholder={t('field_meaning_placeholder')}
-        className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+        className={`rounded-xl border p-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.customMeaningText))}`}
       />
+      <FieldErrorText message={props.fieldErrors.customMeaningText} />
     </div>
 
     {props.isEditing && (
-      <label className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
-        <span>{t('field_status')}</span>
-        <select
+      <div className="flex flex-col gap-1.5 text-xs font-bold text-[#23272D]">
+        <label htmlFor="admin-product-status-select">{t('field_status')}</label>
+        <Select
+          id="admin-product-status-select"
+          ariaLabel={t('field_status')}
+          fullWidth
+          size="md"
+          tone="surface"
           value={props.draft.status}
-          onChange={(e) => {
-            props.onPatch({ status: parseProductStatus(e.target.value) });
+          options={STATUS_SELECT_OPTIONS}
+          onChange={(nextStatus) => {
+            props.onPatch({ status: nextStatus });
           }}
-          className="h-10 rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 text-sm font-semibold outline-none focus:border-[#EF6B5B] focus:bg-white"
-        >
-          {STATUS_CHOICES.map((st) => (
-            <option key={st} value={st}>
-              {st}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
     )}
 
     <div className="flex flex-col gap-1.5">
@@ -431,21 +493,54 @@ export const AdminProductDrawer = (props: {
   const [draft, setDraft] = useState<ProductDraftState>(() => buildInitialDraft(editing));
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<string, string>>>({});
 
   const handlePatch = (patch: Partial<ProductDraftState>) => {
     setDraft((prev) => ({ ...prev, ...patch }));
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      if ('sku' in patch) {
+        delete next.sku;
+      }
+      if ('name' in patch) {
+        delete next.name;
+      }
+      if ('priceText' in patch) {
+        delete next.price;
+      }
+      if ('originalPriceText' in patch) {
+        delete next.originalPrice;
+      }
+      if ('affiliateUrl' in patch) {
+        delete next.affiliateUrl;
+      }
+      if ('thumbnailUrl' in patch) {
+        delete next.thumbnailUrl;
+      }
+      if ('customMeaningText' in patch) {
+        delete next.customMeaningText;
+      }
+      return next;
+    });
   };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
+    setFieldErrors({});
+
+    const parsedPrice =
+      draft.priceText.trim().length > 0 ? Number(draft.priceText.trim()) : Number.NaN;
+    const parsedOriginalPrice =
+      draft.originalPriceText.trim().length > 0
+        ? Number(draft.originalPriceText.trim())
+        : undefined;
 
     const parsed = ProductFormSchema.safeParse({
       sku: editing ? editing.sku : draft.sku,
       name: draft.name,
-      price: Number(draft.priceText),
-      originalPrice:
-        draft.originalPriceText.trim().length > 0 ? Number(draft.originalPriceText) : undefined,
+      price: parsedPrice,
+      originalPrice: parsedOriginalPrice,
       merchantSource: draft.merchantSource,
       affiliateUrl: draft.affiliateUrl,
       thumbnailUrl: draft.thumbnailUrl.trim() || undefined,
@@ -456,14 +551,29 @@ export const AdminProductDrawer = (props: {
     });
 
     if (!parsed.success) {
-      setFormError(parsed.error.issues[0]?.message ?? t('drawer_validation_error'));
+      const nextErrors: Partial<Record<string, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? '');
+        if (key && !nextErrors[key]) {
+          nextErrors[key] =
+            key === 'price' && draft.priceText.trim().length === 0
+              ? 'Vui lòng nhập giá bán sản phẩm (VNĐ).'
+              : issue.message;
+        }
+      }
+      setFieldErrors(nextErrors);
+      const firstMessage =
+        Object.values(nextErrors)[0] ??
+        parsed.error.issues[0]?.message ??
+        t('drawer_validation_error');
+      setFormError(firstMessage);
       return;
     }
 
     setSubmitting(true);
     try {
       await (editing
-        ? props.onUpdate(editing.id, { ...parsed.data, status: draft.status })
+        ? props.onUpdate(editing.id, toUpdateProductPayload(parsed.data, draft.status))
         : props.onCreate(parsed.data));
       props.onClose();
     } catch (error) {
@@ -512,6 +622,7 @@ export const AdminProductDrawer = (props: {
             tags={props.tags}
             meanings={props.meanings}
             formError={formError}
+            fieldErrors={fieldErrors}
             onPatch={handlePatch}
             onSubmit={(e) => {
               void handleSubmit(e);

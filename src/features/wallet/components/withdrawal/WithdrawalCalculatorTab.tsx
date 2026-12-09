@@ -41,7 +41,7 @@ const ConversionBalancesCard = (props: { rate: ConversionRateResponseDto }) => {
       variant="muted"
       padding="md"
       radius="lg"
-      className="border-gm-border-gold bg-gm-coin-soft"
+      className="border-gm-border-gold/75 bg-gm-coin-soft/85"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -52,41 +52,46 @@ const ConversionBalancesCard = (props: { rate: ConversionRateResponseDto }) => {
             <CoinBadge
               amount={props.rate.withdrawableCoinBalance}
               size="lg"
-              className="border-gm-outline bg-gm-surface px-3.5 py-1.5 text-xl font-semibold"
+              className="border-gm-outline bg-gm-surface px-3.5 py-1 text-xl font-bold"
             />
-            <span className="text-sm font-semibold text-gm-primary-ink tabular-nums sm:text-base">
+            <span
+              className={`text-sm font-bold tabular-nums sm:text-base ${
+                maxGrossEstimate > 0 ? 'text-gm-primary-ink' : 'text-gm-ink-secondary'
+              }`}
+            >
               ≈ {formatCurrencyVnd(maxGrossEstimate)}
             </span>
           </div>
         </div>
 
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gm-surface text-gm-coin-ink">
-          <AppIcon name="coin" size={20} />
-        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-gm-border-gold/75 bg-white/90 px-3 py-1.5 text-xs font-bold text-gm-coin-ink tabular-nums">
+          <AppIcon name="coin" size={14} />
+          <span>{`Tỷ giá: ${formatCoinAmount(props.rate.coinUnit)} xu = ${formatCurrencyVnd(props.rate.vndUnit)}`}</span>
+        </span>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        <div className="rounded-gm-tile bg-gm-surface/85 px-3 py-2">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="rounded-xl border border-gm-border-gold/35 bg-white/90 px-3 py-2">
           <p className="text-xs font-semibold text-gm-ink-muted">Số dư khả dụng</p>
-          <p className="mt-0.5 text-sm font-semibold text-gm-ink tabular-nums">
+          <p className="mt-0.5 text-sm font-bold text-gm-ink tabular-nums">
             {`${formatCoinAmount(props.rate.availableCoin)} xu`}
           </p>
         </div>
 
-        <div className="rounded-gm-tile bg-gm-surface/85 px-3 py-2">
+        <div className="rounded-xl border border-gm-border-gold/35 bg-white/90 px-3 py-2">
           <p className="text-xs font-semibold text-gm-ink-muted">Xu đang tạm khóa</p>
-          <p className="mt-0.5 text-sm font-semibold text-gm-coin-ink tabular-nums">
+          <p className="mt-0.5 text-sm font-bold text-gm-coin-ink tabular-nums">
             {`${formatCoinAmount(props.rate.lockedCoin)} xu`}
           </p>
         </div>
 
-        <div className="col-span-2 rounded-gm-tile bg-gm-surface/85 px-3 py-2 sm:col-span-1">
+        <div className="rounded-xl border border-gm-border-gold/35 bg-white/90 px-3 py-2">
           <p className="text-xs font-semibold text-gm-ink-muted">
             {props.rate.allowPromoCashout
               ? 'Xu không thuộc nguồn rút'
               : 'Xu khuyến mãi (không rút)'}
           </p>
-          <p className="mt-0.5 text-sm font-semibold text-gm-ink-muted tabular-nums">
+          <p className="mt-0.5 text-sm font-bold text-gm-ink-secondary tabular-nums">
             {`${formatCoinAmount(nonCashoutCoins)} xu`}
           </p>
         </div>
@@ -234,140 +239,141 @@ const ConversionCalculatorLoadedBody = (props: {
         />
       )}
 
-      <Card
-        variant="muted"
-        padding="sm"
-        className="grid grid-cols-2 gap-2.5 bg-gm-canvas text-xs sm:grid-cols-4"
-      >
-        <div>
-          <p className="font-semibold text-gm-ink-muted">Tỷ giá áp dụng</p>
-          <p className="mt-0.5 font-semibold text-gm-ink tabular-nums">
-            {`${formatCoinAmount(props.rate.coinUnit)} xu = ${formatCurrencyVnd(props.rate.vndUnit)}`}
-          </p>
-        </div>
-
-        <div>
-          <p className="font-semibold text-gm-ink-muted">Biểu phí rút</p>
-          <p className="mt-0.5 font-semibold text-gm-ink tabular-nums">{resolveFeePolicyText()}</p>
-        </div>
-
-        <div>
-          <p className="font-semibold text-gm-ink-muted">Hạn mức mỗi lần</p>
-          <p className="mt-0.5 font-semibold text-gm-ink tabular-nums">
-            {`${formatCoinAmount(props.rate.minCoinAmount)} – ${formatCoinAmount(props.rate.maxCoinAmount)} xu`}
-          </p>
-        </div>
-
-        <div>
-          <p className="font-semibold text-gm-ink-muted">Thực nhận tối thiểu</p>
-          <p className="mt-0.5 font-semibold text-gm-primary-ink tabular-nums">
-            {formatCurrencyVnd(props.rate.minNetVnd)}
-          </p>
-        </div>
-      </Card>
-
       <Card variant="default" padding="md" radius="lg" className="shadow-none">
-        <TextField
-          id="wd-coin-amount-input"
-          label="Số xu muốn quy đổi"
-          inputMode="numeric"
-          placeholder={`Tối thiểu ${formatCoinAmount(props.rate.minCoinAmount)} xu`}
-          disabled={policyBlocked || props.isRequestingQuote}
-          value={props.coinAmountDraft}
-          onChange={(event) => {
-            props.onChangeDraft(event.target.value);
-          }}
-          leftIcon={<AppIcon name="coin" size={18} className="text-gm-coin-ink" />}
-          rightSlot={<span className="text-xs font-semibold text-gm-ink-muted">Xu</span>}
-          error={inputErrorHint ?? undefined}
-          inputClassName="text-lg font-semibold tabular-nums"
-        />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-12">
+          <div className="flex flex-col justify-between gap-3.5 sm:col-span-7">
+            <div>
+              <TextField
+                id="wd-coin-amount-input"
+                label="Số xu muốn quy đổi"
+                inputMode="numeric"
+                placeholder={`Tối thiểu ${formatCoinAmount(props.rate.minCoinAmount)} xu`}
+                disabled={policyBlocked || props.isRequestingQuote}
+                value={props.coinAmountDraft}
+                onChange={(event) => {
+                  props.onChangeDraft(event.target.value);
+                }}
+                leftIcon={<AppIcon name="coin" size={18} className="text-gm-coin-ink" />}
+                rightSlot={<span className="text-xs font-semibold text-gm-ink-muted">Xu</span>}
+                error={inputErrorHint ?? undefined}
+                inputClassName="text-lg font-semibold tabular-nums"
+              />
 
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <Chip
-            isSelected={parsedCoins === props.rate.minCoinAmount}
-            onClick={() => {
-              if (!policyBlocked) {
-                props.onChangeDraft(String(props.rate.minCoinAmount));
-              }
-            }}
-            className={policyBlocked ? 'pointer-events-none opacity-50' : undefined}
-          >
-            Tối thiểu
-          </Chip>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <Chip
+                  tone="filter"
+                  disabled={policyBlocked}
+                  isSelected={parsedCoins === props.rate.minCoinAmount}
+                  onClick={() => {
+                    props.onChangeDraft(String(props.rate.minCoinAmount));
+                  }}
+                >
+                  {`Tối thiểu (${formatCoinAmount(props.rate.minCoinAmount)} xu)`}
+                </Chip>
 
-          {halfCoins > props.rate.minCoinAmount && (
-            <Chip
-              isSelected={parsedCoins === halfCoins}
+                {halfCoins > props.rate.minCoinAmount && (
+                  <Chip
+                    tone="filter"
+                    disabled={policyBlocked}
+                    isSelected={parsedCoins === halfCoins}
+                    onClick={() => {
+                      props.onChangeDraft(String(halfCoins));
+                    }}
+                  >
+                    50% số dư
+                  </Chip>
+                )}
+
+                {maxAllowedCoins >= props.rate.minCoinAmount && (
+                  <Chip
+                    tone="filter"
+                    disabled={policyBlocked}
+                    isSelected={parsedCoins === maxAllowedCoins}
+                    onClick={() => {
+                      props.onChangeDraft(String(maxAllowedCoins));
+                    }}
+                  >
+                    Tối đa rút được
+                  </Chip>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-gm-outline/80 bg-gm-canvas/80 px-3 py-2.5 text-xs">
+              <div>
+                <p className="font-medium text-gm-ink-muted">Biểu phí rút</p>
+                <p className="mt-0.5 font-bold text-gm-ink tabular-nums">
+                  {resolveFeePolicyText()}
+                </p>
+              </div>
+
+              <div>
+                <p className="font-medium text-gm-ink-muted">Hạn mức / lần</p>
+                <p className="mt-0.5 font-bold text-gm-ink tabular-nums">
+                  {`${formatCoinAmount(props.rate.minCoinAmount)} – ${formatCoinAmount(props.rate.maxCoinAmount)} xu`}
+                </p>
+              </div>
+
+              <div>
+                <p className="font-medium text-gm-ink-muted">Nhận tối thiểu</p>
+                <p className="mt-0.5 font-bold text-gm-primary-ink tabular-nums">
+                  {formatCurrencyVnd(props.rate.minNetVnd)}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-gm-outline bg-gm-canvas p-4 sm:col-span-5">
+            <div className="space-y-2.5 text-xs sm:text-[13px]">
+              <p className="text-[11px] font-bold tracking-wider text-gm-ink-secondary uppercase">
+                Tạm tính quy đổi
+              </p>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-gm-ink-muted">Giá trị quy đổi</span>
+                <span className="font-semibold text-gm-ink tabular-nums">
+                  {formatCurrencyVnd(preview.grossVnd)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-gm-ink-muted">Phí dịch vụ dự kiến</span>
+                <span
+                  className={`font-semibold tabular-nums ${
+                    preview.feeVnd > 0 ? 'text-gm-error' : 'text-gm-success'
+                  }`}
+                >
+                  {preview.feeVnd > 0
+                    ? `−${formatCurrencyVnd(preview.feeVnd)}`
+                    : formatCurrencyVnd(0)}
+                </span>
+              </div>
+
+              <div className="flex items-baseline justify-between gap-2 border-t border-gm-outline pt-2.5">
+                <span className="font-bold text-gm-ink">Thực nhận ước tính</span>
+                <span className="text-lg font-extrabold text-gm-primary-ink tabular-nums">
+                  {formatCurrencyVnd(preview.netVnd)}
+                </span>
+              </div>
+            </div>
+
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              disabled={!canSubmitQuote}
+              isLoading={props.isRequestingQuote}
+              loadingText="Đang lấy báo giá..."
+              rightIcon={<AppIcon name="arrow-right" size={16} />}
               onClick={() => {
-                if (!policyBlocked) {
-                  props.onChangeDraft(String(halfCoins));
+                if (parsedCoins !== null) {
+                  props.onRequestQuote(parsedCoins);
                 }
               }}
-              className={policyBlocked ? 'pointer-events-none opacity-50' : undefined}
             >
-              50%
-            </Chip>
-          )}
-
-          {maxAllowedCoins >= props.rate.minCoinAmount && (
-            <Chip
-              isSelected={parsedCoins === maxAllowedCoins}
-              tone="coral"
-              onClick={() => {
-                if (!policyBlocked) {
-                  props.onChangeDraft(String(maxAllowedCoins));
-                }
-              }}
-              className={policyBlocked ? 'pointer-events-none opacity-50' : undefined}
-            >
-              Tối đa rút được
-            </Chip>
-          )}
-        </div>
-
-        <Card
-          variant="muted"
-          padding="sm"
-          className="mt-4 space-y-2 bg-gm-canvas text-xs sm:text-sm"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-gm-ink-muted">Giá trị quy đổi tạm tính</span>
-            <span className="font-semibold text-gm-ink tabular-nums">
-              {formatCurrencyVnd(preview.grossVnd)}
-            </span>
+              Tính tiền thực nhận
+            </Button>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-gm-ink-muted">Phí dịch vụ dự kiến</span>
-            <span className="font-semibold text-gm-error tabular-nums">
-              −{formatCurrencyVnd(preview.feeVnd)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 border-t border-gm-outline pt-2">
-            <span className="font-semibold text-gm-ink">Thực nhận ước tính</span>
-            <span className="text-base font-semibold text-gm-primary-ink tabular-nums">
-              {formatCurrencyVnd(preview.netVnd)}
-            </span>
-          </div>
-        </Card>
-
-        <div className="mt-4 flex justify-end">
-          <Button
-            variant="primary"
-            size="md"
-            fullWidth
-            disabled={!canSubmitQuote}
-            isLoading={props.isRequestingQuote}
-            loadingText="Đang lấy báo giá..."
-            leftIcon={<AppIcon name="arrow-right" size={16} />}
-            onClick={() => {
-              if (parsedCoins !== null) {
-                props.onRequestQuote(parsedCoins);
-              }
-            }}
-          >
-            Tính tiền thực nhận
-          </Button>
         </div>
       </Card>
     </div>

@@ -9,7 +9,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowRightIcon, GiftIcon, GigiMascot, SparkleIcon } from '@/components/icons';
+import { ArrowRightIcon, GiftIcon, GigiMascot, SparkleIcon, StarIcon } from '@/components/icons';
 import { BackButton, Badge, ProductCard, SaveActionButton, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { SaveForRecipientModal } from '@/features/recipient/components/SaveForRecipientModal';
@@ -29,6 +29,8 @@ import {
   computeDiscountPercent,
   formatMerchantDisplayName,
   isSafeHttpsUrl,
+  normalizeProductImageSrc,
+  resolveMarketplaceProductUrl,
 } from '../utils/catalogHelpers';
 import { createCatalogTranslator } from '../utils/catalogText';
 
@@ -54,53 +56,82 @@ const ProductGalleryBox = (props: {
   gallery: string[];
   isOutOfStock: boolean;
   onSelectImage: (url: string) => void;
-}) => (
-  <div className="flex flex-col gap-3 lg:col-span-5">
-    <div className="relative h-[320px] w-full overflow-hidden rounded-[16px] bg-gm-canvas sm:h-[420px]">
-      {props.activeImage ? (
-        <Image
-          src={props.activeImage}
-          alt={props.product.name}
-          fill
-          sizes="(max-width: 1024px) 100vw, 480px"
-          className={`object-cover object-center ${props.isOutOfStock ? 'opacity-70 grayscale-[35%]' : ''}`}
-          unoptimized
-        />
-      ) : (
-        <div className="flex h-full items-center justify-center text-gm-ink-muted">
-          <GiftIcon size={64} />
+}) => {
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const normalizedActive = normalizeProductImageSrc(props.activeImage);
+  const showActive = normalizedActive.length > 0 && !failedUrls.includes(normalizedActive);
+
+  const markUrlFailed = (url: string) => {
+    setFailedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
+  };
+
+  return (
+    <div className="flex flex-col gap-3 lg:col-span-5">
+      <div className="relative h-[320px] w-full overflow-hidden rounded-[16px] bg-gm-canvas sm:h-[420px]">
+        {showActive ? (
+          <Image
+            src={normalizedActive}
+            alt={props.product.name}
+            fill
+            sizes="(max-width: 1024px) 100vw, 480px"
+            referrerPolicy="no-referrer"
+            className={`object-cover object-center ${props.isOutOfStock ? 'opacity-70 grayscale-[35%]' : ''}`}
+            unoptimized
+            onError={() => {
+              markUrlFailed(normalizedActive);
+            }}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-gm-ink-muted">
+            <GiftIcon size={64} />
+          </div>
+        )}
+      </div>
+
+      {props.gallery.length > 1 && (
+        <div className="flex gap-2.5 overflow-x-auto pb-1">
+          {props.gallery.map((imgUrl, idx) => {
+            const normalizedThumb = normalizeProductImageSrc(imgUrl);
+            const thumbFailed =
+              normalizedThumb.length === 0 || failedUrls.includes(normalizedThumb);
+            return (
+              <button
+                key={`${imgUrl}-${idx}`}
+                type="button"
+                onClick={() => {
+                  props.onSelectImage(imgUrl);
+                }}
+                className={`relative h-[84px] w-[84px] shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 bg-gm-canvas transition-all ${
+                  props.activeImage === imgUrl
+                    ? 'border-gm-primary shadow-xs'
+                    : 'border-gm-outline opacity-75 hover:opacity-100'
+                }`}
+              >
+                {thumbFailed ? (
+                  <div className="flex h-full w-full items-center justify-center text-gm-ink-muted">
+                    <GiftIcon size={24} />
+                  </div>
+                ) : (
+                  <Image
+                    src={normalizedThumb}
+                    alt={`${props.product.name} ${idx + 1}`}
+                    fill
+                    referrerPolicy="no-referrer"
+                    className="object-cover"
+                    unoptimized
+                    onError={() => {
+                      markUrlFailed(normalizedThumb);
+                    }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
-
-    {props.gallery.length > 1 && (
-      <div className="flex gap-2.5 overflow-x-auto pb-1">
-        {props.gallery.map((imgUrl, idx) => (
-          <button
-            key={`${imgUrl}-${idx}`}
-            type="button"
-            onClick={() => {
-              props.onSelectImage(imgUrl);
-            }}
-            className={`relative h-[84px] w-[84px] shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 transition-all ${
-              props.activeImage === imgUrl
-                ? 'border-gm-primary shadow-xs'
-                : 'border-gm-outline opacity-75 hover:opacity-100'
-            }`}
-          >
-            <Image
-              src={imgUrl}
-              alt={`${props.product.name} ${idx + 1}`}
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          </button>
-        ))}
-      </div>
-    )}
-  </div>
-);
+  );
+};
 
 const ProductInfoColumn = (props: {
   product: CatalogProductItem;
@@ -142,10 +173,17 @@ const ProductInfoColumn = (props: {
       </div>
 
       {/* Dòng thông tin sàn TMĐT, đánh giá & lượt click */}
-      <p className="text-sm font-medium text-gm-ink-secondary">
-        {props.merchantLabel} • {props.product.rating.toFixed(1)} ★ ({props.product.reviewCount}{' '}
-        đánh giá) • {props.product.clickCount.toLocaleString('vi-VN')} lượt mở mua
-      </p>
+      <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-gm-ink-secondary">
+        <span>{props.merchantLabel}</span>
+        <span>•</span>
+        <span className="inline-flex items-center gap-1 font-semibold text-gm-ink tabular-nums">
+          <span>{props.product.rating.toFixed(1)}</span>
+          <StarIcon size={14} className="shrink-0 fill-current text-gm-coin" />
+        </span>
+        <span>({props.product.reviewCount} đánh giá)</span>
+        <span>•</span>
+        <span>{props.product.clickCount.toLocaleString('vi-VN')} lượt mở mua</span>
+      </div>
 
       {/* Hộp Ý nghĩa món quà nền hồng nhạt chuẩn Figma 10:3160 */}
       <div className="flex flex-col gap-1.5 rounded-[16px] border border-gm-primary/40 bg-gm-primary-soft px-[18px] py-4">
@@ -382,11 +420,16 @@ export const ProductDetailView = (props: { productId: string }) => {
     // oxlint-disable-next-line unicorn/prefer-regexp-test
     if (triggerAffiliateClick.fulfilled.match(result)) {
       const { redirectUrl } = result.payload;
-      if (!isSafeHttpsUrl(redirectUrl)) {
+      const targetUrl = resolveMarketplaceProductUrl({
+        affiliateUrl: redirectUrl,
+        merchantName: merchantLabel,
+        productTitle: product.name,
+      });
+      if (!isSafeHttpsUrl(targetUrl)) {
         toast.error(t('detail_unsafe_url'));
         return;
       }
-      window.open(redirectUrl, '_blank', 'noopener,noreferrer');
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
       toast.success(t('detail_affiliate_opened', { merchant: merchantLabel }));
     } else {
       toast.error(result.payload?.message ?? t('detail_affiliate_error'));

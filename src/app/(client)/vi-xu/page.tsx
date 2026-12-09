@@ -11,7 +11,7 @@ import { WalletHubView } from '@/features/wallet/components/WalletHubView';
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'Ví xu & Vòng quay may mắn — GiftMatch',
+    title: 'Ví xu & Vòng quay may mắn',
     description:
       'Quản lý Gift Coin, điểm danh chuỗi ngày nhận thưởng, quay vòng quay may mắn và đổi voucher ưu đãi.',
   };

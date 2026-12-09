@@ -23,7 +23,7 @@ const pickFirstParam = (value: string | string[] | undefined): string | undefine
  */
 export function generateMetadata(): Metadata {
   return {
-    title: 'Thanh toán gói Premium — GiftMatch',
+    title: 'Thanh toán gói Premium',
     description:
       'Hoàn tất nâng cấp hoặc gia hạn gói thành viên GiftMatch Premium qua mã VietQR payOS.',
   };

@@ -1,14 +1,15 @@
 'use client';
 
-import type { AppIconName } from '@/components/icons';
-import { AppIcon } from '@/components/icons';
-import type { QuestRewardTone } from '@/components/ui';
+import type { FeatureIconName } from '@/components/icons';
+import { FeatureIcon } from '@/components/icons';
+import type { QuestIconTone, QuestRewardTone } from '@/components/ui';
 import { Button, QuestCard } from '@/components/ui';
 import type { WalletModalType } from '@/features/wallet/types/wallet.types';
 
 type BonusQuestItem = {
   slug: WalletModalType;
-  icon: AppIconName;
+  icon: FeatureIconName;
+  iconTone: QuestIconTone;
   title: string;
   description: string;
   rewardLabel: string;
@@ -20,7 +21,8 @@ type BonusQuestItem = {
 const BONUS_QUEST_ITEMS: readonly BonusQuestItem[] = [
   {
     slug: 'swipe',
-    icon: 'gift',
+    icon: 'swipe',
+    iconTone: 'coral',
     title: 'Lướt quà nhận xu',
     description: 'Khám phá gợi ý quà tặng và tích lũy xu theo phiên xem.',
     rewardLabel: 'Nhiệm vụ tương tác',
@@ -29,7 +31,8 @@ const BONUS_QUEST_ITEMS: readonly BonusQuestItem[] = [
   },
   {
     slug: 'video',
-    icon: 'play',
+    icon: 'video',
+    iconTone: 'sky',
     title: 'Xem video nhận xu',
     description: 'Xem video từ đối tác để nhận thêm xu thưởng.',
     rewardLabel: 'Tối đa 5 lượt/ngày',
@@ -39,7 +42,8 @@ const BONUS_QUEST_ITEMS: readonly BonusQuestItem[] = [
   },
   {
     slug: 'referral',
-    icon: 'users',
+    icon: 'referral',
+    iconTone: 'mint',
     title: 'Mời bạn bè nhận xu',
     description: 'Mời bạn tham gia GiftMatch để cùng tích lũy xu thưởng.',
     rewardLabel: 'Thưởng đôi +50 Xu',
@@ -63,7 +67,8 @@ export const WalletQuestCardsGrid = (props: { onOpenModal: (slug: WalletModalTyp
       {BONUS_QUEST_ITEMS.map((quest) => (
         <QuestCard
           key={quest.slug}
-          icon={<AppIcon name={quest.icon} size={20} />}
+          iconTone={quest.iconTone}
+          icon={<FeatureIcon name={quest.icon} size={32} />}
           title={quest.title}
           description={quest.description}
           rewardLabel={quest.rewardLabel}

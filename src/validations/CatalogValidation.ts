@@ -15,6 +15,19 @@ const isValidHttpsUrl = (value: string): boolean => {
   }
 };
 
+const isSpecificProductHttpsUrl = (value: string): boolean => {
+  try {
+    const parsed = new URL(value.trim());
+    if (parsed.protocol !== 'https:') {
+      return false;
+    }
+    const cleanPath = parsed.pathname.replaceAll(/\/+$/gu, '');
+    return cleanPath.length > 0 || parsed.search.length > 0;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Schema kiểm tra dữ liệu tạo/cập nhật sản phẩm khớp quy tắc 4xx của SVC-2.
  */
@@ -50,6 +63,9 @@ export const ProductFormSchema = z.object({
     .min(1, { message: 'Đường dẫn Affiliate bắt buộc có.' })
     .refine(isValidHttpsUrl, {
       message: 'Đường dẫn Affiliate bắt buộc dùng giao thức https:// hợp lệ.',
+    })
+    .refine(isSpecificProductHttpsUrl, {
+      message: 'Vui lòng nhập đường dẫn chi tiết sản phẩm (không dùng trang chủ sàn).',
     }),
   thumbnailUrl: z
     .string()
@@ -79,7 +95,9 @@ export const TagFormSchema = z.object({
     .min(2, { message: 'Tên Tag cần tối thiểu 2 ký tự.' })
     .max(100, { message: 'Tên Tag tối đa 100 ký tự.' }),
   slug: z.string().trim().max(120).optional(),
-  category: z.enum(['INTEREST', 'OCCASION', 'RECIPIENT', 'AGE_GROUP']),
+  category: z
+    .enum(['INTEREST', 'OCCASION', 'RELATIONSHIP', 'RECIPIENT', 'AGE_GROUP'])
+    .transform((value) => (value === 'RECIPIENT' ? 'RELATIONSHIP' : value)),
   isActive: z.boolean(),
 });
 

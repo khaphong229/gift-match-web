@@ -3,7 +3,7 @@ import { UserLayout } from '@/components/user';
 import { RecipientList } from '@/features/recipient/components/RecipientList';
 
 export const metadata: Metadata = {
-  title: 'Người nhận quà | GiftMatch',
+  title: 'Người nhận quà',
   description: 'Quản lý danh sách người nhận quà, sở thích và dịp sắp tới của từng người.',
 };
 

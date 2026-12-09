@@ -6,7 +6,17 @@
  */
 
 import { AppIcon } from '@/components/icons';
-import { Badge, Button, Card, Chip, EmptyState, InlineAlert, Pagination } from '@/components/ui';
+import type { SelectOption } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  InlineAlert,
+  Pagination,
+  Select,
+} from '@/components/ui';
 import { formatCoinAmount, formatDateTimeVi } from '@/features/billing/utils/billingHttp';
 import type {
   WithdrawalHistoryFiltersState,
@@ -18,7 +28,14 @@ import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { WithdrawalStatusFilterSchema } from '@/validations/WithdrawalValidation';
 import { resolveWithdrawalStatusBadgeVariant } from './WithdrawalTimelineDetailStep';
 
-const HISTORY_STATUS_FILTERS: readonly ('ALL' | WithdrawalStatus)[] = [
+const QUICK_HISTORY_FILTERS: readonly ('ALL' | WithdrawalStatus)[] = [
+  'ALL',
+  'PENDING',
+  'PROCESSING_PAYOUT',
+  'PAID',
+];
+
+const ALL_HISTORY_STATUS_FILTERS: readonly ('ALL' | WithdrawalStatus)[] = [
   'ALL',
   'PENDING',
   'APPROVED',
@@ -64,18 +81,26 @@ const resolveFilterLabel = (status: 'ALL' | WithdrawalStatus): string => {
   return 'Đã hủy';
 };
 
+const ALL_HISTORY_FILTER_OPTIONS: SelectOption<'ALL' | WithdrawalStatus>[] =
+  ALL_HISTORY_STATUS_FILTERS.map((status) => ({
+    value: status,
+    label: status === 'ALL' ? 'Tất cả trạng thái' : resolveFilterLabel(status),
+  }));
+
 /**
  * Renders loading skeletons, empty state, or withdrawal history cards without nested ternaries.
  *
- * @param props - Loading flag, items, status label resolver, and selection/switch callbacks.
+ * @param props - Loading flag, active status filter, items, label resolver, and callbacks.
  * @returns Withdrawal history list content.
  */
 const WithdrawalHistoryListContent = (props: {
   isLoading: boolean;
+  activeFilter: 'ALL' | WithdrawalStatus;
   items: WithdrawalItemDto[];
   resolveStatusLabel: (status: WithdrawalStatus) => string;
   onSelectWithdrawal: (withdrawalId: string) => void;
   onGoToConvertTab: () => void;
+  onResetFilter: () => void;
 }) => {
   if (props.isLoading) {
     return (
@@ -91,6 +116,19 @@ const WithdrawalHistoryListContent = (props: {
   }
 
   if (props.items.length === 0) {
+    if (props.activeFilter !== 'ALL') {
+      return (
+        <EmptyState
+          mascotVariant="empty"
+          mascotSize={84}
+          title="Không có đơn rút tiền phù hợp"
+          description="Chưa có đơn rút tiền nào ở trạng thái đã chọn."
+          actionLabel="Xem tất cả trạng thái"
+          onActionClick={props.onResetFilter}
+        />
+      );
+    }
+
     return (
       <EmptyState
         mascotVariant="empty"
@@ -176,45 +214,67 @@ export const WithdrawalHistoryTab = (props: {
   onGoToConvertTab: () => void;
   onRetry: () => void;
   onDismissError?: () => void;
-}) => (
-  <div className="flex flex-col gap-4">
-    <div className="flex flex-wrap items-center gap-1.5">
-      {HISTORY_STATUS_FILTERS.map((option) => (
-        <Chip
-          key={option}
-          isSelected={props.filters.status === option}
-          onClick={() => {
-            const parsed = WithdrawalStatusFilterSchema.safeParse(option);
-            if (parsed.success) {
-              props.onSelectStatus(parsed.data);
-            }
-          }}
-        >
-          {resolveFilterLabel(option)}
-        </Chip>
-      ))}
-    </div>
+}) => {
+  const handleStatusChange = (nextStatus: 'ALL' | WithdrawalStatus) => {
+    const parsed = WithdrawalStatusFilterSchema.safeParse(nextStatus);
+    if (parsed.success) {
+      props.onSelectStatus(parsed.data);
+    }
+  };
 
-    {props.errorMessage && (
-      <InlineAlert
-        variant="error"
-        title="Không thể tải lịch sử rút tiền"
-        message={props.errorMessage}
-        actionLabel="Tải lại"
-        onActionClick={props.onRetry}
-        onClose={props.onDismissError}
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+          {QUICK_HISTORY_FILTERS.map((option) => (
+            <Chip
+              key={option}
+              tone="filter"
+              isSelected={props.filters.status === option}
+              onClick={() => {
+                handleStatusChange(option);
+              }}
+            >
+              {resolveFilterLabel(option)}
+            </Chip>
+          ))}
+        </div>
+
+        <Select
+          size="sm"
+          tone="canvas"
+          ariaLabel="Lọc trạng thái đơn rút"
+          value={props.filters.status}
+          options={ALL_HISTORY_FILTER_OPTIONS}
+          onChange={handleStatusChange}
+        />
+      </div>
+
+      {props.errorMessage && (
+        <InlineAlert
+          variant="error"
+          title="Không thể tải lịch sử rút tiền"
+          message={props.errorMessage}
+          actionLabel="Tải lại"
+          onActionClick={props.onRetry}
+          onClose={props.onDismissError}
+        />
+      )}
+
+      <WithdrawalHistoryListContent
+        isLoading={props.isLoading}
+        activeFilter={props.filters.status}
+        items={props.items}
+        resolveStatusLabel={resolveFilterLabel}
+        onSelectWithdrawal={props.onSelectWithdrawal}
+        onGoToConvertTab={props.onGoToConvertTab}
+        onResetFilter={() => {
+          props.onSelectStatus('ALL');
+        }}
       />
-    )}
-
-    <WithdrawalHistoryListContent
-      isLoading={props.isLoading}
-      items={props.items}
-      resolveStatusLabel={resolveFilterLabel}
-      onSelectWithdrawal={props.onSelectWithdrawal}
-      onGoToConvertTab={props.onGoToConvertTab}
-    />
-  </div>
-);
+    </div>
+  );
+};
 
 /**
  * Renders pagination controls for Tab 3 (`Lịch sử rút tiền`) in the `CoinWithdrawalModal` footer.
