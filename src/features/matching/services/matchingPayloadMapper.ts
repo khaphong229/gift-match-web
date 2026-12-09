@@ -1,3 +1,4 @@
+import type { CatalogMeaningSummary, CatalogTagSummary } from '@/features/catalog/types';
 import type { GiftProduct, MatchingCriteria, MerchantPlatform } from '../types';
 
 export type BackendMatchingRecommendation = {
@@ -47,6 +48,7 @@ const RELATIONSHIP_MAP: Record<string, string> = {
   mother: 'MOTHER',
   father: 'FATHER',
   child: 'CHILD',
+  teacher: 'TEACHER',
   relative: 'RELATIVE',
   other: 'OTHER',
 };
@@ -316,14 +318,80 @@ const SLUG_TOKEN_REGEX = new RegExp(
   'gu',
 );
 
+const dynamicInterestSlugByLabel = new Map<string, string>();
+const dynamicMeaningSlugByLabel = new Map<string, string>();
+const dynamicLabelBySlug = new Map<string, string>();
+
+const escapeRegExp = (value: string): string => value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+
+/**
+ * Đồng bộ bảng ánh xạ label ↔ slug động từ cấu hình Tags & Meanings trên Admin (`/admin/tags-meanings`).
+ *
+ * @param tags - Danh sách tag đang hoạt động từ `GET /products/tags`.
+ * @param meanings - Danh sách thông điệp đang hoạt động từ `GET /products/meanings`.
+ */
+export const registerDynamicCatalogOptions = (
+  tags: readonly CatalogTagSummary[],
+  meanings: readonly CatalogMeaningSummary[],
+): void => {
+  for (const tag of tags) {
+    if (tag.isActive === false) {
+      continue;
+    }
+    const name = tag.name.trim();
+    const slug = tag.slug.trim().toLowerCase();
+    if (!name || !slug) {
+      continue;
+    }
+    const category = tag.category.trim().toUpperCase();
+    if (category === 'INTEREST') {
+      dynamicInterestSlugByLabel.set(name, slug);
+      dynamicLabelBySlug.set(slug, name);
+    } else if (category === 'OCCASION') {
+      dynamicLabelBySlug.set(slug, name);
+    }
+  }
+
+  for (const meaning of meanings) {
+    if (meaning.isActive === false) {
+      continue;
+    }
+    const name = meaning.name.trim();
+    const slug = meaning.slug.trim().toLowerCase();
+    if (!name || !slug) {
+      continue;
+    }
+    dynamicMeaningSlugByLabel.set(name, slug);
+    dynamicLabelBySlug.set(slug, name);
+  }
+};
+
 /**
  * Chuyển các slug kỹ thuật trong chuỗi lý do gợi ý sang tiếng Việt có dấu tự nhiên cho người dùng cuối.
  *
  * @param reason - Chuỗi lý do gợi ý hoặc nhãn tiêu chí từ backend.
  * @returns Chuỗi tiếng Việt thân thiện, không còn slug thô.
  */
-export const humanizeMatchingText = (reason: string): string =>
-  reason.replaceAll(SLUG_TOKEN_REGEX, (matched) => SLUG_DISPLAY_LABELS[matched] ?? matched);
+export const humanizeMatchingText = (reason: string): string => {
+  if (dynamicLabelBySlug.size === 0) {
+    return reason.replaceAll(
+      SLUG_TOKEN_REGEX,
+      (matched) => SLUG_DISPLAY_LABELS[matched] ?? matched,
+    );
+  }
+  const combinedLabels: Record<string, string> = {
+    ...SLUG_DISPLAY_LABELS,
+    ...Object.fromEntries(dynamicLabelBySlug),
+  };
+  const dynamicRegex = new RegExp(
+    `(?<=^|[^a-z0-9-])(${Object.keys(combinedLabels)
+      .toSorted((a, b) => b.length - a.length)
+      .map(escapeRegExp)
+      .join('|')})(?=$|[^a-z0-9-])`,
+    'gu',
+  );
+  return reason.replaceAll(dynamicRegex, (matched) => combinedLabels[matched] ?? matched);
+};
 
 export const mapBackendRecommendationToGiftProduct = (
   rec: BackendMatchingRecommendation,
@@ -409,10 +477,10 @@ export const buildCreateSessionPayload = (criteria: MatchingCriteria, userId: nu
   const relationship = RELATIONSHIP_MAP[criteria.relationship] ?? 'PARTNER';
   const occasionSlug = resolveSemanticOccasionSlug(criteria.occasion, criteria.occasionSlug);
   const interestSlugs = criteria.interests
-    .map((it) => INTEREST_SLUG_MAP[it] ?? slugify(it))
+    .map((it) => dynamicInterestSlugByLabel.get(it) ?? INTEREST_SLUG_MAP[it] ?? slugify(it))
     .filter(Boolean);
   const meaningSlugs = criteria.meanings
-    .map((m) => MEANING_SLUG_MAP[m] ?? slugify(m))
+    .map((m) => dynamicMeaningSlugByLabel.get(m) ?? MEANING_SLUG_MAP[m] ?? slugify(m))
     .filter(Boolean);
   const avoidSlugs = resolveAvoidSlugs(criteria.avoidNotes);
 
@@ -446,6 +514,6 @@ export const buildCreateSessionPayload = (criteria: MatchingCriteria, userId: nu
     relationshipStage: criteria.relationshipStage
       ? criteria.relationshipStage.toUpperCase()
       : undefined,
-    useCoinBoost: false,
+    useCoinBoost: Boolean(criteria.useCoinBoost),
   };
 };
