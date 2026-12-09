@@ -385,4 +385,33 @@ describe(GiftSwipeModal, () => {
     });
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
+
+  it('shows a paused state without retrying when product-view reward policy is disabled', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    vi.spyOn(earnMediaService, 'getSwipeProducts').mockResolvedValueOnce({
+      items: catalogPageOne,
+      page: 1,
+      hasMore: false,
+    });
+    const startSpy = vi.spyOn(earnMediaService, 'startProductView').mockRejectedValueOnce(
+      new ApiError('Chính sách nhận thưởng xem sản phẩm chưa được kích hoạt.', {
+        status: 403,
+        code: 'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED',
+      }),
+    );
+
+    const store = makeStore();
+
+    await render(
+      <Provider store={store}>
+        <ModalHarness initialOpen />
+      </Provider>,
+    );
+
+    await expect.element(page.getByText('Tính năng lướt quà đang tạm dừng')).toBeVisible();
+    expect(startSpy).toHaveBeenCalledOnce();
+    expect(store.getState().earnMedia.swipe.startErrorCode).toBe(
+      'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED',
+    );
+  });
 });

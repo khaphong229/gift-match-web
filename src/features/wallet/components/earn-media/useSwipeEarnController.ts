@@ -78,16 +78,20 @@ export const resolveSwipeEarnFlags = (swipe: SwipeEarnState) => {
     swipe.products.findIndex((item) => item.productId === selectedProductId),
   );
   const activeProduct = swipe.products[activeIndex] ?? null;
+  const isPolicyDisabled =
+    swipe.startErrorCode === 'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED' ||
+    swipe.completeErrorCode === 'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED';
   const isCapReached = swipe.dailyRewardCap > 0 && swipe.remainingDailyRewards <= 0;
   const isActiveRewarded = isCapReached;
   const sessionId = session?.sessionId ?? null;
-  const canEarn = !isCapReached;
+  const canEarn = !isCapReached && !isPolicyDisabled;
   const isTimerEnabled = canEarn && completeStatus !== 'loading';
 
   return {
     activeIndex,
     activeProduct,
     sessionId,
+    isPolicyDisabled,
     isActiveRewarded,
     isCapReached,
     canEarn,
