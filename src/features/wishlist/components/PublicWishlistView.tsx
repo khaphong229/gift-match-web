@@ -3,6 +3,11 @@
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, EmptyState, InitialsAvatar, ProductCard, toast } from '@/components/ui';
+import {
+  buildTikTokMobileDeepLink,
+  openMarketplaceProductUrl,
+  resolveMarketplaceProductUrl,
+} from '@/features/catalog/utils/catalogHelpers';
 import { normalizeApiError } from '@/libs/AxiosClient';
 import { wishlistApi } from '../services/wishlistApi';
 import type { PublicWishlist } from '../types';
@@ -156,7 +161,13 @@ export const PublicWishlistView = (props: { token: string }) => {
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {wishlist.items.map((item, index) => {
             const merchantName = formatMerchantName(item.merchantSource);
-            const safeUrl = isSafeAffiliateUrl(item.affiliateUrl) ? item.affiliateUrl : null;
+            const safeUrl = isSafeAffiliateUrl(item.affiliateUrl)
+              ? resolveMarketplaceProductUrl({
+                  affiliateUrl: item.affiliateUrl,
+                  merchantName,
+                  productTitle: item.productName,
+                })
+              : null;
             const discount = resolveWishlistCardDiscount({
               currentPrice: item.currentPrice,
               catalogOriginalPrice: item.originalPrice,
@@ -171,6 +182,16 @@ export const PublicWishlistView = (props: { token: string }) => {
                 href={safeUrl}
                 target="_blank"
                 rel="noopener noreferrer sponsored"
+                onClick={(event) => {
+                  const deepLink = buildTikTokMobileDeepLink({
+                    targetUrl: safeUrl,
+                    userAgent: window.navigator.userAgent,
+                  });
+                  if (deepLink) {
+                    event.preventDefault();
+                    openMarketplaceProductUrl({ targetUrl: safeUrl });
+                  }
+                }}
                 className="inline-flex h-10 w-full items-center justify-center rounded-full bg-gm-primary-soft px-4 text-xs font-bold text-gm-primary-ink no-underline transition-colors hover:bg-gm-primary hover:text-white"
               >
                 {`Mua tặng trên ${merchantName ?? 'sàn'} →`}

@@ -95,6 +95,7 @@ export type GiftProduct = {
   badgeLabel?: string; // vd: HOT, Mùa Tết, Flash sale, Quà dưới 200K...
   category: string; // 'do-dung' | 'an-uong' | 'trang-tri' | 'trai-nghiem' | 'voucher' | 'thu-cong'
   imageUrl?: string;
+  images?: string[];
   bgIndex?: number;
   rating?: number; // vd: 4.9
   reviewCount?: number;

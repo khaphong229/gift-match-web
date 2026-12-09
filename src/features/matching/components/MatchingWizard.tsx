@@ -720,13 +720,11 @@ export const MatchingWizard = () => {
         </div>
       </section>
 
+      {/* Tạm ẩn tính năng phân tích sâu 10 Xu trên UI (bỏ truyền onToggleCoinBoost) */}
       <WizardSummarySidebar
         criteria={criteria}
         understandingPercent={understandingPercent}
         canShowResults={canShowResults}
-        onToggleCoinBoost={() => {
-          dispatch(setCriteria({ useCoinBoost: !criteria.useCoinBoost }));
-        }}
         onTriggerRecommendations={() => {
           ignorePromise(triggerMatchingRecommendations(criteria));
         }}

@@ -9,6 +9,7 @@ export type BackendMatchingRecommendation = {
   price: number;
   originalPrice?: number;
   thumbnailUrl?: string | null;
+  images?: string[];
   affiliateUrl?: string | null;
   matchScore: number;
   tierMatched: number;
@@ -413,6 +414,13 @@ export const mapBackendRecommendationToGiftProduct = (
       ? Math.round(((originalPrice - rec.price) / originalPrice) * 100)
       : undefined;
 
+  let resolvedImages: string[] | undefined;
+  if (Array.isArray(rec.images) && rec.images.length > 0) {
+    resolvedImages = rec.images;
+  } else if (rec.thumbnailUrl) {
+    resolvedImages = [rec.thumbnailUrl];
+  }
+
   return {
     id: String(rec.productId),
     title: rec.productName,
@@ -426,6 +434,7 @@ export const mapBackendRecommendationToGiftProduct = (
     badgeLabel,
     category: 'do-dung',
     imageUrl: rec.thumbnailUrl ?? undefined,
+    images: resolvedImages,
     bgIndex: index % 5,
     rating: rec.rating ?? 4.8,
     reviewCount: rec.reviewCount ?? 0,
