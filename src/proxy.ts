@@ -78,6 +78,15 @@ const isPublicWishlistRoute = (pathname: string): boolean =>
   normalizePathname(pathname).startsWith('/w/');
 
 /**
+ * Kiểm tra xem pathname có phải là ảnh Open Graph hay không, để crawler mạng xã hội tải được ảnh xem trước.
+ *
+ * @param pathname - Đường dẫn URL.
+ * @returns True nếu là route ảnh Open Graph.
+ */
+const isOpenGraphImageRoute = (pathname: string): boolean =>
+  normalizePathname(pathname).startsWith('/opengraph-image');
+
+/**
  * Middleware xử lý điều hướng và bảo vệ route.
  *
  * @param request - NextRequest từ client.
@@ -88,7 +97,11 @@ export default function proxy(request: NextRequest, _event?: NextFetchEvent) {
   const { pathname } = request.nextUrl;
 
   // Cho phép truy cập trang đặt lại mật khẩu (/password-change) công khai
-  if (isPasswordChangeRoute(pathname) || isPublicWishlistRoute(pathname)) {
+  if (
+    isPasswordChangeRoute(pathname) ||
+    isPublicWishlistRoute(pathname) ||
+    isOpenGraphImageRoute(pathname)
+  ) {
     return NextResponse.next();
   }
 
