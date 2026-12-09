@@ -81,14 +81,10 @@ describe('matchingApi service', () => {
     });
   });
 
-  it('should fallback gracefully to mock products when POST /matching/sessions fails', async () => {
+  it('should propagate error instead of returning mock products when POST /matching/sessions fails', async () => {
     vi.spyOn(axiosClient, 'post').mockRejectedValueOnce(new Error('Network error'));
 
-    const result = await matchingApi.getRecommendations(sampleCriteria);
-
-    expect(result.success).toBeTruthy();
-    expect(result.data.products.length).toBeGreaterThan(0);
-    expect(result.data.criteria.recipientName).toBe('Mẹ');
+    await expect(matchingApi.getRecommendations(sampleCriteria)).rejects.toThrow('Network error');
   });
 
   it('should call wishlist and saved-product APIs when toggleWishlist is true', async () => {

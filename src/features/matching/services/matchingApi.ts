@@ -15,7 +15,6 @@ import type {
   MatchingFilter,
 } from '../types';
 import { computeAstrologyInsight } from '../utils/astrology';
-import { defaultMockProducts } from './matchingMocks';
 import {
   buildCreateSessionPayload,
   computeUnderstandingScore,
@@ -41,45 +40,14 @@ export const matchingApi = {
     const userId = getStoredUserId();
     const payload = buildCreateSessionPayload(criteria, userId);
 
-    try {
-      const response = await axiosClient.post<
-        { data?: BackendMatchingSession } | BackendMatchingSession
-      >('/matching/sessions', payload);
+    const response = await axiosClient.post<
+      { data?: BackendMatchingSession } | BackendMatchingSession
+    >('/matching/sessions', payload);
 
-      const session = extractSessionFromResponse(response.data);
-
-      if (session?.recommendations && session.recommendations.length > 0) {
-        const products = session.recommendations.map((rec, idx) =>
-          mapBackendRecommendationToGiftProduct(rec, idx),
-        );
-
-        return {
-          success: true,
-          data: {
-            criteria,
-            understandingScore: computeUnderstandingScore(criteria),
-            astrologyInsight: computeAstrologyInsight(criteria),
-            totalMatched: products.length,
-            products,
-            sessionId: session.id,
-          },
-        };
-      }
-    } catch (error) {
-      console.warn(
-        '[matchingApi] Gọi POST /matching/sessions thất bại, kích hoạt cơ chế fallback dữ liệu chuẩn MVP:',
-        error,
-      );
-    }
-
-    // Mock Fallback thông minh: điều chỉnh điểm và số lượng dựa theo tiêu chí
-    const adjustedProducts = defaultMockProducts.map((p) => {
-      let score = p.matchScore;
-      if (p.price < criteria.budgetMin || p.price > criteria.budgetMax) {
-        score = Math.max(5, score - 2.5);
-      }
-      return { ...p, matchScore: Number(score.toFixed(1)) };
-    });
+    const session = extractSessionFromResponse(response.data);
+    const products = (session?.recommendations ?? []).map((rec, idx) =>
+      mapBackendRecommendationToGiftProduct(rec, idx),
+    );
 
     return {
       success: true,
@@ -87,8 +55,9 @@ export const matchingApi = {
         criteria,
         understandingScore: computeUnderstandingScore(criteria),
         astrologyInsight: computeAstrologyInsight(criteria),
-        totalMatched: adjustedProducts.length,
-        products: adjustedProducts,
+        totalMatched: products.length,
+        products,
+        sessionId: session?.id,
       },
     };
   },
