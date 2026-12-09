@@ -304,6 +304,21 @@ export type EarnMediaErrorCode =
 type EarnMediaAsyncStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
 
 /**
+ * Persistent client-side interaction timer snapshot for the active swipe-to-earn session.
+ * Stored in Redux so navigating to a product detail page and returning keeps exact progress.
+ *
+ * @public
+ */
+export type SwipeEarnTimerState = {
+  sessionId: string | null;
+  startedAtMs: number | null;
+  activeSeconds: number;
+  lastInteractionAtMs: number | null;
+  pauseReason: SwipePauseReason;
+  canComplete: boolean;
+};
+
+/**
  * Redux sub-state for the swipe-to-earn product view task.
  *
  * @public
@@ -317,7 +332,10 @@ export type SwipeEarnState = {
 
   selectedProductId: number | null;
   activeModalSessionId: number | null;
+  isModalOpen: boolean;
+  preservedForDetail: boolean;
   session: StartProductViewResponseDto | null;
+  timer: SwipeEarnTimerState;
   startStatus: EarnMediaAsyncStatus;
   startError: string | null;
   startErrorCode: EarnMediaErrorCode | null;

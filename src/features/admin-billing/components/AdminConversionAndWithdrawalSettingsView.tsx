@@ -151,8 +151,8 @@ const resolveSharedPolicyDefaults = (
     enabled: true,
     minCoinAmount: 50,
     maxCoinAmount: 10_000,
-    withdrawablePolicyEnabled: false,
-    allowPromoCashout: false,
+    withdrawablePolicyEnabled: true,
+    allowPromoCashout: true,
   };
 };
 
@@ -201,7 +201,7 @@ const extractQuotaDraft = (cfg: AdminWithdrawalSettingsDto | null, fallbackMaxCo
       dailyMaxCoin: String(Math.max(fallbackMaxCoin, 50_000)),
       dailyMaxCount: '10',
       cooldownSeconds: '0',
-      autoRejectEnabled: false,
+      autoRejectEnabled: true,
       pendingAutoRejectAfterHours: '72',
     };
   }
@@ -647,16 +647,10 @@ const UnifiedConversionAndWithdrawalForm = (props: {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <Card variant="default" padding="md" radius="lg" className="lg:col-span-2">
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gm-outline pb-3">
+          <div className="border-b border-gm-outline pb-3">
             <h2 className="text-base font-bold text-gm-ink">
               Cấu hình tỉ lệ đổi xu & hạn mức rút tiền
             </h2>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge variant="primary">{`Phiên bản đối chiếu: v${props.ruleLatestVersion}`}</Badge>
-              <Badge variant="neutral">
-                Hạn mức rút & tự động từ chối v{props.settingsLatestVersion}
-              </Badge>
-            </div>
           </div>
 
           {alertMessage && (

@@ -1,5 +1,6 @@
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { GlobalToastListener } from '@/components/ui';
+import { GiftSwipeFloatingTracker } from '@/features/wallet/components/earn-media/GiftSwipeFloatingTracker';
 import { UserBottomNav } from './UserBottomNav';
 import { UserFooter } from './UserFooter';
 import { UserHeader } from './UserHeader';
@@ -48,6 +49,9 @@ export const UserLayout = (props: {
 
         {/* 4. Mobile Bottom Navigation */}
         <UserBottomNav activeNav={props.activeNav} />
+
+        {/* 5. Floating Gift Swipe Earn Tracker (when browsing product detail from swipe) */}
+        <GiftSwipeFloatingTracker />
       </div>
     </AuthGuard>
   );
