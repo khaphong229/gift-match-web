@@ -260,14 +260,67 @@ export const computeUnderstandingScore = (criteria: MatchingCriteria): number =>
   return Number(Math.min(10, score).toFixed(1));
 };
 
+const SLUG_DISPLAY_LABELS: Record<string, string> = {
+  'tra-thao-moc': 'Trà thảo mộc',
+  'cham-soc-suc-khoe': 'Chăm sóc sức khỏe',
+  'khan-lua': 'Khăn lụa & Phụ kiện',
+  'nen-thom': 'Nến thơm thư giãn',
+  'my-pham': 'Mỹ phẩm & Làm đẹp',
+  'trang-suc': 'Trang sức tinh tế',
+  'do-cong-so': 'Đồ công sở & Bút ký',
+  'do-da': 'Đồ da cao cấp',
+  'do-gia-dung': 'Đồ gia dụng',
+  'do-an-vat': 'Đồ ăn vặt & Đặc sản',
+  'me-va-be': 'Mẹ và bé',
+  'thu-cong': 'Thủ công mỹ nghệ',
+  'thoi-trang': 'Thời trang',
+  'phu-kien': 'Phụ kiện thời trang',
+  'but-ky': 'Bút ký cao cấp',
+  'ky-hop-dong': 'Ký hợp đồng',
+  'sinh-nhat': 'Sinh nhật',
+  'ky-niem': 'Kỷ niệm',
+  '20-10': '20/10 (Phụ nữ VN)',
+  '8-3': '8/3 (Quốc tế Phụ nữ)',
+  '20-11': '20/11 (Nhà giáo VN)',
+  tet: 'Tết Nguyên Đán',
+  'giang-sinh': 'Giáng sinh',
+  'tan-gia': 'Tân gia',
+  valentine: 'Valentine (14/2)',
+  'tang-bat-ngo': 'Tặng bất ngờ',
+  'xin-loi': 'Xin lỗi & Làm hòa',
+  'trung-thu': 'Tết Trung thu',
+  'tot-nghiep': 'Lễ tốt nghiệp',
+  'thang-chuc': 'Mừng thăng chức',
+  'dam-cuoi': 'Mừng đám cưới',
+  'tham-om': 'Thăm hỏi sức khỏe',
+  'nghi-huu': 'Nghỉ hưu & Kỷ niệm',
+  'suc-khoe': 'Sức khỏe & Dồi dào',
+  'biet-on': 'Biết ơn & Trân quý',
+  'yeu-thuong': 'Yêu thương & Gắn kết',
+  'binh-an': 'Bình an & An yên',
+  'chuc-mung': 'Chúc mừng & Khởi sắc',
+  'thang-tien': 'Thăng tiến & Thành công',
+};
+
+const SLUG_TOKEN_REGEX = new RegExp(
+  `(?<=^|[^a-z0-9-])(${Object.keys(SLUG_DISPLAY_LABELS)
+    .toSorted((a, b) => b.length - a.length)
+    .join('|')})(?=$|[^a-z0-9-])`,
+  'gu',
+);
+
+const humanizeMatchReason = (reason: string): string =>
+  reason.replaceAll(SLUG_TOKEN_REGEX, (matched) => SLUG_DISPLAY_LABELS[matched] ?? matched);
+
 export const mapBackendRecommendationToGiftProduct = (
   rec: BackendMatchingRecommendation,
   index: number,
 ): GiftProduct => {
   const merchantName = mapMerchantFromUrl(rec.affiliateUrl);
+  const humanizedReasons = rec.matchReasons?.map(humanizeMatchReason);
   let badgeLabel: string | undefined;
-  if (rec.matchReasons && rec.matchReasons.length > 0) {
-    const [firstReason] = rec.matchReasons;
+  if (humanizedReasons && humanizedReasons.length > 0) {
+    const [firstReason] = humanizedReasons;
     badgeLabel = firstReason;
   } else if (rec.tierMatched === 1) {
     badgeLabel = 'GiGi chọn kỹ';
@@ -298,7 +351,7 @@ export const mapBackendRecommendationToGiftProduct = (
     isWishlisted: false,
     tier: rec.tierMatched === 1 ? 1 : 2,
     affiliateUrl: rec.affiliateUrl ?? undefined,
-    matchReasons: rec.matchReasons,
+    matchReasons: humanizedReasons,
     scoreBreakdown: rec.scoreBreakdown,
     psychologicalRole: rec.psychologicalRole,
     aiReason: rec.aiReason,
