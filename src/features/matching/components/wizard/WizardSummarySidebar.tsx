@@ -30,7 +30,7 @@ type WizardSummarySidebarProps = {
   criteria: MatchingCriteria;
   understandingPercent: number;
   canShowResults: boolean;
-  onToggleCoinBoost: () => void;
+  onToggleCoinBoost?: () => void;
   onTriggerRecommendations: () => void;
 };
 
@@ -109,30 +109,32 @@ export const WizardSummarySidebar = ({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-[12px] border border-gm-outline bg-gm-canvas px-3 py-2.5">
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-gm-ink">Ưu tiên phân tích sâu (10 Xu)</div>
-            <div className="text-[11px] text-gm-ink-muted">
-              Dùng 10 Xu để bật phiên gợi ý nâng cao (tự hoàn Xu nếu lỗi)
+        {onToggleCoinBoost && (
+          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-gm-outline bg-gm-canvas px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-gm-ink">Ưu tiên phân tích sâu (10 Xu)</div>
+              <div className="text-[11px] text-gm-ink-muted">
+                Dùng 10 Xu để bật phiên gợi ý nâng cao (tự hoàn Xu nếu lỗi)
+              </div>
             </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-label="Ưu tiên phân tích sâu 10 Xu"
-            aria-checked={Boolean(criteria.useCoinBoost)}
-            onClick={onToggleCoinBoost}
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-colors duration-200 focus:outline-hidden ${
-              criteria.useCoinBoost ? 'bg-gm-primary' : 'bg-gm-surface-muted'
-            }`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${
-                criteria.useCoinBoost ? 'translate-x-5' : 'translate-x-0'
+            <button
+              type="button"
+              role="switch"
+              aria-label="Ưu tiên phân tích sâu 10 Xu"
+              aria-checked={Boolean(criteria.useCoinBoost)}
+              onClick={onToggleCoinBoost}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-colors duration-200 focus:outline-hidden ${
+                criteria.useCoinBoost ? 'bg-gm-primary' : 'bg-gm-surface-muted'
               }`}
-            />
-          </button>
-        </div>
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${
+                  criteria.useCoinBoost ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        )}
       </Card>
 
       <Button
