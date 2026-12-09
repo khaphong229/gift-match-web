@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
-import { Badge, Card, InitialsAvatar } from '@/components/ui';
+import { Badge, Card } from '@/components/ui';
 import { UserPageHeader } from '@/components/user';
 import { LogoutConfirmDialog } from '@/features/auth/components/LogoutConfirmDialog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
@@ -18,6 +18,7 @@ import { BankAccountsManagerModal } from '@/features/wallet/components/withdrawa
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatTierLabel } from '../utils/profileFormatters';
 import { ChangePasswordModal } from './ChangePasswordModal';
+import { ProfileAvatarUploader } from './ProfileAvatarUploader';
 import { ProfilePersonalForm } from './ProfilePersonalForm';
 
 const SIDEBAR_ITEM_CLASS =
@@ -61,24 +62,14 @@ export const ProfileView = () => {
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Left Sidebar */}
         <Card radius="lg" padding="md" className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <InitialsAvatar
-              initials={user.initials}
-              imageUrl={user.avatarUrl}
-              alt={user.name}
-              size="md"
-              bgColor="#FDE8E1"
-              textColor="#D95D4C"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-gm-ink">{user.name}</p>
-              <div className="mt-1">
-                <Badge variant={user.tier === 'FREE' ? 'neutral' : 'success'}>
-                  Gói {formatTierLabel(user.tier)}
-                </Badge>
-              </div>
+          <ProfileAvatarUploader user={user}>
+            <p className="truncate text-sm font-bold text-gm-ink">{user.name}</p>
+            <div className="mt-1">
+              <Badge variant={user.tier === 'FREE' ? 'neutral' : 'success'}>
+                Gói {formatTierLabel(user.tier)}
+              </Badge>
             </div>
-          </div>
+          </ProfileAvatarUploader>
 
           <div className="grid grid-cols-2 gap-2">
             <Link
