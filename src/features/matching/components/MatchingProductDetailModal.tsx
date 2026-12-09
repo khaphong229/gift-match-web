@@ -7,6 +7,7 @@ import { Button, Modal, SaveActionButton } from '@/components/ui';
 import { catalogApi } from '@/features/catalog/services/catalogApi';
 import {
   normalizeProductImageSrc,
+  openMarketplaceProductUrl,
   resolveMarketplaceProductUrl,
 } from '@/features/catalog/utils/catalogHelpers';
 import { SaveForRecipientModal } from '@/features/recipient/components/SaveForRecipientModal';
@@ -20,33 +21,93 @@ export type MatchingProductDetailModalProps = {
   onToggleWishlist: (productId: string, currentWishlisted?: boolean) => void;
 };
 
-const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const resolvedImageSrc = normalizeProductImageSrc(product.imageUrl);
-  const showImage = resolvedImageSrc.length > 0 && failedSrc !== resolvedImageSrc;
+const ProductDetailSummary = (props: { product: GiftProduct }) => {
+  const { product } = props;
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  let rawGallery: string[] = [];
+  if (product.images && product.images.length > 0) {
+    rawGallery = product.images;
+  } else if (product.imageUrl) {
+    rawGallery = [product.imageUrl];
+  }
+  const gallery = rawGallery
+    .map((img) => normalizeProductImageSrc(img))
+    .filter((img) => img.length > 0);
+  const resolvedImageSrc =
+    selectedImage && gallery.includes(selectedImage)
+      ? selectedImage
+      : (gallery[0] ?? normalizeProductImageSrc(product.imageUrl));
+  const showImage = resolvedImageSrc.length > 0 && !failedUrls.includes(resolvedImageSrc);
   const hasDiscount = Boolean(product.discountPercent && product.discountPercent > 0);
   const hasOriginalPrice = Boolean(product.originalPrice && product.originalPrice > product.price);
 
+  const markUrlFailed = (url: string) => {
+    setFailedUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
+  };
+
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-12 sm:items-start">
-      {/* Khung ảnh canvas vuông sạch giống Figma 11:2355 */}
-      <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[16px] bg-gm-canvas sm:col-span-5">
-        {showImage ? (
-          <Image
-            src={resolvedImageSrc}
-            alt={product.title}
-            fill
-            sizes="(max-width: 640px) 100vw, 260px"
-            referrerPolicy="no-referrer"
-            className="object-cover object-center"
-            unoptimized
-            onError={() => {
-              setFailedSrc(resolvedImageSrc);
-            }}
-          />
-        ) : (
-          <div className="flex flex-col items-center gap-2 text-gm-ink-muted">
-            <GiftIcon size={64} className="stroke-[1.5] opacity-80" />
+      {/* Khung ảnh canvas vuông + dải thumbnail nhiều ảnh giống ProductDetailView */}
+      <div className="flex flex-col gap-2.5 sm:col-span-5">
+        <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[16px] bg-gm-canvas">
+          {showImage ? (
+            <Image
+              src={resolvedImageSrc}
+              alt={product.title}
+              fill
+              sizes="(max-width: 640px) 100vw, 260px"
+              referrerPolicy="no-referrer"
+              className="object-cover object-center"
+              unoptimized
+              onError={() => {
+                markUrlFailed(resolvedImageSrc);
+              }}
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-2 text-gm-ink-muted">
+              <GiftIcon size={64} className="stroke-[1.5] opacity-80" />
+            </div>
+          )}
+        </div>
+
+        {gallery.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {gallery.slice(0, 6).map((imgUrl, idx) => {
+              const thumbFailed = failedUrls.includes(imgUrl);
+              return (
+                <button
+                  key={`${imgUrl}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setSelectedImage(imgUrl);
+                  }}
+                  className={`relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-gm-canvas transition-all ${
+                    resolvedImageSrc === imgUrl
+                      ? 'border-gm-primary shadow-xs'
+                      : 'border-gm-outline opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  {thumbFailed ? (
+                    <div className="flex h-full w-full items-center justify-center text-gm-ink-muted">
+                      <GiftIcon size={18} />
+                    </div>
+                  ) : (
+                    <Image
+                      src={imgUrl}
+                      alt={`${product.title} ${idx + 1}`}
+                      fill
+                      referrerPolicy="no-referrer"
+                      className="object-cover"
+                      unoptimized
+                      onError={() => {
+                        markUrlFailed(imgUrl);
+                      }}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -160,7 +221,7 @@ const MatchingProductDetailContent = (props: {
       return;
     }
     if (!canSaveForRecipient) {
-      window.open(fallbackBuyUrl, '_blank', 'noopener,noreferrer');
+      openMarketplaceProductUrl({ targetUrl: fallbackBuyUrl });
       return;
     }
     setOpeningBuy(true);
@@ -173,9 +234,9 @@ const MatchingProductDetailContent = (props: {
         merchantName: props.product.merchantName,
         productTitle: props.product.title,
       });
-      window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
+      openMarketplaceProductUrl({ targetUrl: resolvedUrl });
     } catch {
-      window.open(fallbackBuyUrl, '_blank', 'noopener,noreferrer');
+      openMarketplaceProductUrl({ targetUrl: fallbackBuyUrl });
     } finally {
       setOpeningBuy(false);
     }

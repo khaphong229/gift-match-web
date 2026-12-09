@@ -61,6 +61,7 @@ const baseConfig: NextConfig = {
       { protocol: 'https', hostname: '**.slatic.net' },
       { protocol: 'https', hostname: '**.lazcdn.com' },
       { protocol: 'https', hostname: '**.lazada.com.my' },
+      { protocol: 'https', hostname: '**.alicdn.com' },
       { protocol: 'https', hostname: '**.tikicdn.com' },
       { protocol: 'https', hostname: '**.googleusercontent.com' },
       { protocol: 'https', hostname: 'cdn.shopify.com' },

@@ -30,6 +30,7 @@ import {
   formatMerchantDisplayName,
   isSafeHttpsUrl,
   normalizeProductImageSrc,
+  openMarketplaceProductUrl,
   resolveMarketplaceProductUrl,
 } from '../utils/catalogHelpers';
 import { createCatalogTranslator } from '../utils/catalogText';
@@ -432,7 +433,7 @@ export const ProductDetailView = (props: { productId: string }) => {
         toast.error(t('detail_unsafe_url'));
         return;
       }
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      openMarketplaceProductUrl({ targetUrl });
       toast.success(t('detail_affiliate_opened', { merchant: merchantLabel }));
     } else {
       toast.error(result.payload?.message ?? t('detail_affiliate_error'));
