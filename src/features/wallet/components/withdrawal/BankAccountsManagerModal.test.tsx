@@ -117,22 +117,41 @@ describe(BankAccountsManagerModal, () => {
 
     const lookupSpy = vi.spyOn(withdrawalService, 'lookupBankAccount').mockResolvedValue({
       found: true,
+      matched: true,
+      reasonCode: 'FOUND',
       bankBin: '970436',
       accountNumber: '001234568899',
       accountName: 'NGUYEN VAN A',
-      provider: 'VIETQR',
-      message: 'Đã tra cứu tên chủ tài khoản qua VietQR.',
+      provider: 'VIETQR_NAPAS',
+      message: 'Thông tin tài khoản ngân hàng hợp lệ và trùng khớp.',
     });
 
+    const lookupButton = page.getByRole('button', { name: 'Tra cứu', exact: true });
+    const saveButton = page.getByRole('button', { name: 'Lưu tài khoản ngân hàng' });
+
+    await expect.element(lookupButton).toBeDisabled();
+    await expect.element(saveButton).toBeDisabled();
+
+    // Chỉ nhập số tài khoản nhưng chưa nhập tên -> vẫn chưa cho Tra cứu và chưa cho Lưu
     await page.getByLabelText(/Số tài khoản nhận tiền/u).fill('001234568899');
-    await page.getByRole('button', { name: /Tra cứu/u }).click();
+    await expect.element(lookupButton).toBeDisabled();
+    await expect.element(saveButton).toBeDisabled();
+
+    // Nhập đủ cả tên chủ tài khoản -> mở nút Tra cứu, nhưng vẫn khóa nút Lưu cho đến khi tra cứu khớp
+    await page.getByLabelText(/Tên chủ tài khoản/u).fill('Nguyễn Văn A');
+    await expect.element(lookupButton).toBeEnabled();
+    await expect.element(saveButton).toBeDisabled();
+
+    await lookupButton.click();
     await expect.element(page.getByLabelText(/Tên chủ tài khoản/u)).toHaveValue('NGUYEN VAN A');
     expect(lookupSpy).toHaveBeenCalledWith({
       bankBin: '970436',
       accountNumber: '001234568899',
+      accountName: 'NGUYEN VAN A',
     });
 
-    await page.getByRole('button', { name: 'Lưu tài khoản ngân hàng' }).click();
+    await expect.element(saveButton).toBeEnabled();
+    await saveButton.click();
 
     await expect.element(page.getByText('Đã thêm tài khoản ngân hàng')).toBeInTheDocument();
     expect(createSpy).toHaveBeenCalledWith(
@@ -142,6 +161,95 @@ describe(BankAccountsManagerModal, () => {
         accountName: 'NGUYEN VAN A',
       }),
     );
+  });
+
+  it('blocks saving when lookup fails (not found or mismatched holder name) and resets verification on input edits', async () => {
+    vi.spyOn(withdrawalService, 'getSupportedBanks').mockResolvedValue([
+      {
+        bankBin: '970436',
+        bankCode: 'VCB',
+        bankName: 'Vietcombank',
+        shortName: 'Vietcombank',
+        logoUrl: null,
+      },
+    ]);
+    vi.spyOn(withdrawalService, 'getBankAccounts').mockResolvedValue({
+      userId: 7,
+      activeCount: 0,
+      maxAllowedActiveAccounts: 3,
+      items: [],
+    });
+    const lookupSpy = vi
+      .spyOn(withdrawalService, 'lookupBankAccount')
+      .mockResolvedValueOnce({
+        found: false,
+        matched: false,
+        reasonCode: 'ACCOUNT_NAME_MISMATCH',
+        bankBin: '970436',
+        accountNumber: '001234568899',
+        accountName: null,
+        provider: 'VIETQR_NAPAS',
+        message: 'Tên chủ tài khoản không khớp với số tài khoản tại ngân hàng đã chọn.',
+      })
+      .mockResolvedValueOnce({
+        found: false,
+        matched: false,
+        reasonCode: 'BANK_ACCOUNT_NOT_FOUND',
+        bankBin: '970436',
+        accountNumber: '009999999999',
+        accountName: null,
+        provider: 'VIETQR_NAPAS',
+        message: 'Không tìm thấy số tài khoản hợp lệ tại ngân hàng đã chọn.',
+      })
+      .mockResolvedValueOnce({
+        found: true,
+        matched: true,
+        reasonCode: 'FOUND',
+        bankBin: '970436',
+        accountNumber: '001234568899',
+        accountName: 'NGUYEN VAN DUNG',
+        provider: 'VIETQR_NAPAS',
+        message: 'Thông tin tài khoản ngân hàng hợp lệ và trùng khớp.',
+      });
+
+    await renderBankAccountsModal();
+    await page.getByRole('button', { name: 'Thêm ngân hàng' }).first().click();
+
+    const accountInput = page.getByLabelText(/Số tài khoản nhận tiền/u);
+    const holderInput = page.getByLabelText(/Tên chủ tài khoản/u);
+    const lookupButton = page.getByRole('button', { name: 'Tra cứu', exact: true });
+    const saveButton = page.getByRole('button', { name: 'Lưu tài khoản ngân hàng' });
+
+    // 1. Nhập sai tên -> Tra cứu báo lệch tên và tiếp tục khóa nút Lưu
+    await accountInput.fill('001234568899');
+    await holderInput.fill('NGUYEN VAN SAI');
+    await lookupButton.click();
+    await expect
+      .element(
+        page.getByText('Tên chủ tài khoản không khớp với số tài khoản tại ngân hàng đã chọn.'),
+      )
+      .toBeVisible();
+    await expect.element(saveButton).toBeDisabled();
+
+    // 2. Nhập số tài khoản không tồn tại -> Tra cứu báo không thấy và tiếp tục khóa nút Lưu
+    await accountInput.fill('009999999999');
+    await holderInput.fill('NGUYEN VAN DUNG');
+    await lookupButton.click();
+    await expect
+      .element(page.getByText('Không tìm thấy số tài khoản hợp lệ tại ngân hàng đã chọn.'))
+      .toBeVisible();
+    await expect.element(saveButton).toBeDisabled();
+
+    // 3. Nhập đúng số tài khoản + đúng tên -> Tra cứu khớp -> mở khóa nút Lưu
+    await accountInput.fill('001234568899');
+    await holderInput.fill('NGUYEN VAN DUNG');
+    await lookupButton.click();
+    await expect.element(saveButton).toBeEnabled();
+
+    // 4. Sửa lại tên sau khi đã tra cứu khớp -> tự động khóa lại nút Lưu để bắt tra cứu lại
+    await holderInput.fill('NGUYEN VAN KHAC');
+    await expect.element(saveButton).toBeDisabled();
+    expect(lookupSpy).toHaveBeenCalledTimes(3);
   });
 
   it('verifies an unverified bank account via POST /wallet/bank-accounts/:id/verify and updates badge to verified', async () => {
@@ -299,8 +407,20 @@ describe(BankAccountsManagerModal, () => {
     await expect.element(selectedBankCard.getByText('Bank 20')).toBeVisible();
     await expect.element(page.getByText('Ngân hàng đã chọn')).not.toBeInTheDocument();
 
+    vi.spyOn(withdrawalService, 'lookupBankAccount').mockResolvedValue({
+      found: true,
+      matched: true,
+      reasonCode: 'FOUND',
+      bankBin: '970420',
+      accountNumber: '0012349900',
+      accountName: 'TRAN THI B',
+      provider: 'VIETQR_NAPAS',
+      message: 'Thông tin tài khoản ngân hàng hợp lệ và trùng khớp.',
+    });
+
     await page.getByLabelText(/Số tài khoản nhận tiền/u).fill('0012349900');
     await page.getByLabelText(/Tên chủ tài khoản/u).fill('TRAN THI B');
+    await page.getByRole('button', { name: 'Tra cứu', exact: true }).click();
     await page.getByRole('button', { name: 'Lưu tài khoản ngân hàng' }).click();
 
     expect(createSpy).toHaveBeenCalledWith(

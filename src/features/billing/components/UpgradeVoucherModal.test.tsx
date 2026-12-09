@@ -24,57 +24,17 @@ const mockYearlyPlan: SubscriptionPlanDto = {
 };
 
 describe(UpgradeVoucherModal, () => {
-  it('allows skipping voucher entry directly via the skip button', async () => {
-    const onSkip = vi.fn<() => void>();
-    const onContinue = vi.fn<(couponCode: string) => void>();
-
-    await render(
-      <UpgradeVoucherModal
-        isOpen
-        plan={mockYearlyPlan}
-        isSubmitting={false}
-        submittingAction={null}
-        isVoucherLoading={false}
-        voucherPreview={null}
-        voucherErrorMessage={null}
-        checkoutErrorCode={null}
-        checkoutErrorMessage={null}
-        onClose={vi.fn<() => void>()}
-        onPreviewVoucher={vi.fn<(couponCode: string) => Promise<boolean>>().mockResolvedValue(true)}
-        onClearVoucher={vi.fn<() => void>()}
-        onDismissCheckoutError={vi.fn<() => void>()}
-        onSkip={onSkip}
-        onContinue={onContinue}
-        onGoManageSubscription={vi.fn<() => void>()}
-      />,
-    );
-
-    await expect.element(page.getByRole('heading', { name: 'Nhập mã giảm giá' })).toBeVisible();
-    await expect.element(page.getByText(mockYearlyPlan.name)).toBeVisible();
-
-    const continueBtn = page.getByRole('button', {
-      name: 'Tiếp tục',
-    });
-    await expect.element(continueBtn).toBeDisabled();
-
-    await page.getByRole('button', { name: 'Bỏ qua' }).click();
-
-    expect(onSkip).toHaveBeenCalledOnce();
-    expect(onContinue).not.toHaveBeenCalled();
-  });
-
-  it('validates entered voucher code and continues to QR checkout', async () => {
+  it('allows continuing without entering a voucher code and hides the skip button', async () => {
+    const onContinue = vi.fn<(couponCode?: string) => void>();
     const onPreviewVoucher = vi
       .fn<(couponCode: string) => Promise<boolean>>()
       .mockResolvedValue(true);
-    const onContinue = vi.fn<(couponCode: string) => void>();
 
     await render(
       <UpgradeVoucherModal
         isOpen
         plan={mockYearlyPlan}
         isSubmitting={false}
-        submittingAction={null}
         isVoucherLoading={false}
         voucherPreview={null}
         voucherErrorMessage={null}
@@ -84,7 +44,45 @@ describe(UpgradeVoucherModal, () => {
         onPreviewVoucher={onPreviewVoucher}
         onClearVoucher={vi.fn<() => void>()}
         onDismissCheckoutError={vi.fn<() => void>()}
-        onSkip={vi.fn<() => void>()}
+        onContinue={onContinue}
+        onGoManageSubscription={vi.fn<() => void>()}
+      />,
+    );
+
+    await expect.element(page.getByRole('heading', { name: 'Nhập mã giảm giá' })).toBeVisible();
+    await expect.element(page.getByText(mockYearlyPlan.name)).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Bỏ qua' })).not.toBeInTheDocument();
+
+    const continueBtn = page.getByRole('button', {
+      name: 'Tiếp tục',
+    });
+    await expect.element(continueBtn).toBeEnabled();
+
+    await continueBtn.click();
+    expect(onPreviewVoucher).not.toHaveBeenCalled();
+    expect(onContinue).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it('validates entered voucher code and continues to QR checkout', async () => {
+    const onPreviewVoucher = vi
+      .fn<(couponCode: string) => Promise<boolean>>()
+      .mockResolvedValue(true);
+    const onContinue = vi.fn<(couponCode?: string) => void>();
+
+    await render(
+      <UpgradeVoucherModal
+        isOpen
+        plan={mockYearlyPlan}
+        isSubmitting={false}
+        isVoucherLoading={false}
+        voucherPreview={null}
+        voucherErrorMessage={null}
+        checkoutErrorCode={null}
+        checkoutErrorMessage={null}
+        onClose={vi.fn<() => void>()}
+        onPreviewVoucher={onPreviewVoucher}
+        onClearVoucher={vi.fn<() => void>()}
+        onDismissCheckoutError={vi.fn<() => void>()}
         onContinue={onContinue}
         onGoManageSubscription={vi.fn<() => void>()}
       />,

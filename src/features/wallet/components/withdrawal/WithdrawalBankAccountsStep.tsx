@@ -382,6 +382,21 @@ const resolveBankMutationErrorText = (options: {
   if (options.mutationErrorCode === 'INVALID_BANK_BIN') {
     return 'Mã BIN ngân hàng không hợp lệ hoặc chưa được hỗ trợ.';
   }
+  if (options.mutationErrorCode === 'INVALID_BANK_ACCOUNT_NAME') {
+    return 'Tên chủ tài khoản không hợp lệ. Vui lòng nhập đầy đủ họ tên in hoa không dấu.';
+  }
+  if (options.mutationErrorCode === 'BANK_ACCOUNT_NOT_FOUND') {
+    return 'Không tìm thấy số tài khoản hợp lệ tại ngân hàng đã chọn. Vui lòng kiểm tra lại.';
+  }
+  if (options.mutationErrorCode === 'ACCOUNT_NAME_MISMATCH') {
+    return 'Tên chủ tài khoản không khớp với số tài khoản tại ngân hàng đã chọn. Vui lòng kiểm tra lại.';
+  }
+  if (options.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED') {
+    return 'Cổng tra cứu tài khoản ngân hàng chưa được cấu hình trên hệ thống. Vui lòng liên hệ quản trị viên.';
+  }
+  if (options.mutationErrorCode === 'BANK_VERIFICATION_PROVIDER_UNAVAILABLE') {
+    return 'Cổng tra cứu tài khoản ngân hàng hiện tạm dừng hoặc không khả dụng. Vui lòng thử lại sau.';
+  }
   return options.mutationError ?? 'Không thể lưu tài khoản ngân hàng thụ hưởng.';
 };
 
@@ -545,49 +560,110 @@ const BankPresetPickerSection = (props: {
   );
 };
 
+type VerifiedBankLookupSnapshot = {
+  bankBin: string;
+  accountNumber: string;
+  accountName: string;
+};
+
+type BankLookupFeedbackBanner = {
+  tone: 'success' | 'error' | 'muted';
+  text: string;
+  isAlert: boolean;
+};
+
+const resolveBankLookupFeedbackBanner = (options: {
+  bankLookupResult?: LookupBankAccountResponseDto | null;
+  bankLookupError?: string | null;
+  isLookupRequired?: boolean;
+  canLookup?: boolean;
+  isCurrentInputVerified?: boolean;
+}): BankLookupFeedbackBanner | null => {
+  if (options.bankLookupError) {
+    return { tone: 'error', text: options.bankLookupError, isAlert: true };
+  }
+
+  const result = options.bankLookupResult;
+  if (result) {
+    const isMatched =
+      result.found &&
+      result.matched !== false &&
+      Boolean(result.accountName) &&
+      options.isCurrentInputVerified !== false;
+    if (isMatched && result.accountName) {
+      return {
+        tone: 'success',
+        text: `Đã xác thực tài khoản khớp chủ tài khoản: ${result.accountName}`,
+        isAlert: false,
+      };
+    }
+
+    const fallbackText =
+      result.reasonCode === 'ACCOUNT_NAME_MISMATCH'
+        ? 'Tên chủ tài khoản không khớp với số tài khoản tại ngân hàng đã chọn. Vui lòng kiểm tra lại.'
+        : 'Không tìm thấy số tài khoản hợp lệ tại ngân hàng đã chọn. Vui lòng kiểm tra lại.';
+    return {
+      tone: 'error',
+      text: result.message ?? fallbackText,
+      isAlert: true,
+    };
+  }
+
+  if (!options.isLookupRequired) {
+    return null;
+  }
+
+  return {
+    tone: 'muted',
+    text: options.canLookup
+      ? 'Bấm "Tra cứu" để kiểm tra số tài khoản và đối chiếu tên chủ tài khoản trước khi lưu.'
+      : 'Nhập đầy đủ số tài khoản (6–20 chữ số) và tên chủ tài khoản để tra cứu xác thực.',
+    isAlert: false,
+  };
+};
+
 /**
- * Renders VietQR account lookup status feedback beneath the account number field.
+ * Renders VietQR account lookup & holder-name matching status feedback beneath the form fields.
  *
- * @param props - Lookup result DTO and error string.
- * @returns Lookup status message or `null`.
+ * @param props - Lookup result DTO, error string, and helper state.
+ * @returns Lookup status message or helper hint.
  */
 const BankLookupFeedback = (props: {
   bankLookupResult?: LookupBankAccountResponseDto | null;
   bankLookupError?: string | null;
+  isLookupRequired?: boolean;
+  canLookup?: boolean;
+  isCurrentInputVerified?: boolean;
 }) => {
-  const isManualEntryNotice = Boolean(
-    props.bankLookupError && /nhập trực tiếp|tự nhập thủ công/iu.test(props.bankLookupError),
-  );
+  const banner = resolveBankLookupFeedbackBanner(props);
+  if (!banner) {
+    return null;
+  }
+
+  let toneClass = 'font-medium text-gm-ink-muted';
+  if (banner.tone === 'success') {
+    toneClass = 'font-semibold text-gm-success';
+  } else if (banner.tone === 'error') {
+    toneClass = 'font-semibold text-gm-error';
+  }
 
   return (
-    <>
-      {props.bankLookupResult?.found && props.bankLookupResult.accountName && (
-        <p className="mt-1.5 text-xs font-semibold text-gm-success">
-          {`Đã tìm thấy chủ tài khoản: ${props.bankLookupResult.accountName}`}
-        </p>
-      )}
-      {props.bankLookupResult && !props.bankLookupResult.found && (
-        <output className="mt-1.5 block text-xs font-semibold text-gm-coin-ink">
-          {props.bankLookupResult.message ??
-            'Không tra cứu được tên chủ tài khoản. Bạn có thể tự nhập thủ công.'}
-        </output>
-      )}
-      {props.bankLookupError && (
-        <p
-          className={`mt-1.5 text-xs font-semibold ${isManualEntryNotice ? 'text-gm-coin-ink' : 'text-gm-error'}`}
-          role="alert"
-        >
-          {props.bankLookupError}
-        </p>
-      )}
-    </>
+    <p className={`mt-1.5 text-xs ${toneClass}`} role={banner.isAlert ? 'alert' : undefined}>
+      {banner.text}
+    </p>
   );
+};
+
+const isValidBankHolderName = (raw: string | undefined): boolean => {
+  const normalized = normalizeBankAccountHolderName(raw ?? '');
+  return normalized.length >= 2 && normalized.length <= 120 && /^[A-Z0-9 .'-]+$/u.test(normalized);
 };
 
 const canLookupBankAccount = (options: {
   hasLookupHandler: boolean;
   bankBin: string | undefined;
   accountNumber: string | undefined;
+  accountName: string | undefined;
   isMutating: boolean;
   isLookingUpBank: boolean | undefined;
 }): boolean => {
@@ -598,8 +674,74 @@ const canLookupBankAccount = (options: {
     /^\d+$/u.test(normalizedAccount) &&
     normalizedAccount.length >= BANK_ACCOUNT_NUMBER_MIN_LENGTH &&
     normalizedAccount.length <= BANK_ACCOUNT_NUMBER_MAX_LENGTH &&
+    isValidBankHolderName(options.accountName) &&
     !options.isMutating &&
     !options.isLookingUpBank
+  );
+};
+
+const isVerifiedBankInput = (options: {
+  verifiedSnapshot: VerifiedBankLookupSnapshot | null;
+  bankLookupResult?: LookupBankAccountResponseDto | null;
+  bankLookupError?: string | null;
+  bankBin: string;
+  accountNumber: string;
+  accountName: string;
+}): boolean => {
+  if (
+    !options.verifiedSnapshot ||
+    options.bankLookupError ||
+    options.bankLookupResult?.found !== true ||
+    options.bankLookupResult.matched === false
+  ) {
+    return false;
+  }
+
+  return (
+    options.verifiedSnapshot.bankBin === options.bankBin.trim() &&
+    options.verifiedSnapshot.accountNumber === options.accountNumber.trim() &&
+    options.verifiedSnapshot.accountName === normalizeBankAccountHolderName(options.accountName)
+  );
+};
+
+const extractMatchedHolderName = (
+  result: LookupBankAccountResponseDto | null,
+  expectedNormalizedName: string,
+): string | null => {
+  if (result?.found !== true || result.matched === false || !result.accountName) {
+    return null;
+  }
+  const normalizedMatchedName = normalizeBankAccountHolderName(result.accountName);
+  return normalizedMatchedName === expectedNormalizedName ? normalizedMatchedName : null;
+};
+
+const canSubmitBankAccount = (options: {
+  selectedBank: PopularVietnamBankOption | null;
+  isMutating: boolean;
+  isLookingUpBank: boolean | undefined;
+  isLookupRequired: boolean;
+  isCurrentInputVerified: boolean;
+}): boolean =>
+  Boolean(options.selectedBank) &&
+  !options.isMutating &&
+  !options.isLookingUpBank &&
+  (!options.isLookupRequired || options.isCurrentInputVerified);
+
+const SelectedBankSummaryCard = (props: { bank: PopularVietnamBankOption | null }) => {
+  if (!props.bank) {
+    return null;
+  }
+  return (
+    <section
+      aria-label="Ngân hàng đã chọn"
+      className="flex items-center gap-3 rounded-gm-tile border border-gm-outline bg-gm-canvas px-3.5 py-2.5"
+    >
+      <BankOptionLogo logoUrl={props.bank.logoUrl} label={props.bank.shortName} size="md" />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-gm-ink">{props.bank.bankName}</p>
+        <p className="truncate text-xs font-medium text-gm-ink-muted">{props.bank.shortName}</p>
+      </div>
+    </section>
   );
 };
 
@@ -625,6 +767,7 @@ const BankAccountCreateForm = (props: {
   onSubmitAddBank: (input: CreateBankAccountInput) => void;
 }) => {
   const [bankSearch, setBankSearch] = useState('');
+  const [verifiedSnapshot, setVerifiedSnapshot] = useState<VerifiedBankLookupSnapshot | null>(null);
 
   const form = useForm<AddBankAccountFormValues>({
     resolver: zodResolver(AddBankAccountValidation),
@@ -640,16 +783,14 @@ const BankAccountCreateForm = (props: {
 
   const watchedBankBin = form.watch('bankBin');
   const watchedAccountNumber = form.watch('accountNumber');
+  const watchedAccountName = form.watch('accountName');
   const accountNumberLength = watchedAccountNumber.length;
   const accountNumberField = form.register('accountNumber');
   const accountNameField = form.register('accountName');
 
   useEffect(() => {
-    if (props.bankOptions.length === 0) {
-      return;
-    }
-    const matched = props.bankOptions.find((bank) => bank.bankBin === watchedBankBin);
-    const targetBank = matched ?? props.bankOptions[0];
+    const targetBank =
+      props.bankOptions.find((bank) => bank.bankBin === watchedBankBin) ?? props.bankOptions[0];
     if (!targetBank) {
       return;
     }
@@ -666,37 +807,72 @@ const BankAccountCreateForm = (props: {
     props.bankOptions[0] ??
     null;
 
+  const isLookupRequired = props.onLookupBankAccount !== undefined;
+
   const canLookup = canLookupBankAccount({
-    hasLookupHandler: props.onLookupBankAccount !== undefined,
+    hasLookupHandler: isLookupRequired,
     bankBin: watchedBankBin,
     accountNumber: watchedAccountNumber,
+    accountName: watchedAccountName,
     isMutating: props.isMutating,
     isLookingUpBank: props.isLookingUpBank,
   });
 
+  const isCurrentInputVerified = isVerifiedBankInput({
+    verifiedSnapshot,
+    bankLookupResult: props.bankLookupResult,
+    bankLookupError: props.bankLookupError,
+    bankBin: watchedBankBin,
+    accountNumber: watchedAccountNumber,
+    accountName: watchedAccountName,
+  });
+
+  const canSubmitBank = canSubmitBankAccount({
+    selectedBank,
+    isMutating: props.isMutating,
+    isLookingUpBank: props.isLookingUpBank,
+    isLookupRequired,
+    isCurrentInputVerified,
+  });
+
+  const resetLookupVerification = () => {
+    setVerifiedSnapshot(null);
+    props.onClearBankLookup?.();
+  };
+
   const handlePickPresetBank = (bank: PopularVietnamBankOption) => {
     form.setValue('bankBin', bank.bankBin, { shouldValidate: true });
     form.setValue('bankName', bank.bankName, { shouldValidate: true });
-    props.onClearBankLookup?.();
+    resetLookupVerification();
   };
 
   const handleLookupAccountHolder = async () => {
     if (!props.onLookupBankAccount || !canLookup) {
       return;
     }
-    const result = await props.onLookupBankAccount({
-      bankBin: watchedBankBin.trim(),
-      accountNumber: watchedAccountNumber.trim(),
-    });
-    if (result?.found && result.accountName) {
-      const normalized = normalizeBankAccountHolderName(result.accountName);
-      if (normalized.length > 0) {
-        form.setValue('accountName', normalized, { shouldValidate: true });
-      }
-      return;
+    const cleanBin = watchedBankBin.trim();
+    const cleanAccountNumber = watchedAccountNumber.trim();
+    const normalizedInputName = normalizeBankAccountHolderName(watchedAccountName);
+    if (watchedAccountName !== normalizedInputName) {
+      form.setValue('accountName', normalizedInputName, { shouldValidate: true });
     }
-    const holderInput = document.querySelector<HTMLInputElement>('#wd-account-holder');
-    holderInput?.focus();
+
+    setVerifiedSnapshot(null);
+    const result = await props.onLookupBankAccount({
+      bankBin: cleanBin,
+      accountNumber: cleanAccountNumber,
+      accountName: normalizedInputName,
+    });
+
+    const matchedName = extractMatchedHolderName(result, normalizedInputName);
+    if (matchedName) {
+      form.setValue('accountName', matchedName, { shouldValidate: true });
+      setVerifiedSnapshot({
+        bankBin: cleanBin,
+        accountNumber: cleanAccountNumber,
+        accountName: matchedName,
+      });
+    }
   };
 
   const errorText = resolveBankMutationErrorText({
@@ -705,7 +881,7 @@ const BankAccountCreateForm = (props: {
   });
 
   const handleValidSubmit = (values: AddBankAccountFormValues) => {
-    if (!selectedBank) {
+    if (!selectedBank || (isLookupRequired && !isCurrentInputVerified)) {
       return;
     }
     props.onSubmitAddBank({
@@ -743,20 +919,7 @@ const BankAccountCreateForm = (props: {
         onPickPresetBank={handlePickPresetBank}
       />
 
-      {selectedBank && (
-        <section
-          aria-label="Ngân hàng đã chọn"
-          className="flex items-center gap-3 rounded-gm-tile border border-gm-outline bg-gm-canvas px-3.5 py-2.5"
-        >
-          <BankOptionLogo logoUrl={selectedBank.logoUrl} label={selectedBank.shortName} size="md" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-gm-ink">{selectedBank.bankName}</p>
-            <p className="truncate text-xs font-medium text-gm-ink-muted">
-              {selectedBank.shortName}
-            </p>
-          </div>
-        </section>
-      )}
+      <SelectedBankSummaryCard bank={selectedBank} />
 
       {bankSelectionError && (
         <p className="text-xs font-semibold text-gm-error" role="alert">
@@ -764,46 +927,70 @@ const BankAccountCreateForm = (props: {
         </p>
       )}
 
+      <TextField
+        id="wd-account-number"
+        label="Số tài khoản nhận tiền"
+        required
+        inputMode="numeric"
+        maxLength={BANK_ACCOUNT_NUMBER_MAX_LENGTH}
+        autoComplete="off"
+        placeholder="Vui lòng nhập chính xác số tài khoản"
+        rightSlot={
+          <span
+            className={`text-xs font-medium tabular-nums ${
+              accountNumberLength >= BANK_ACCOUNT_NUMBER_MAX_LENGTH
+                ? 'text-gm-primary-ink'
+                : 'text-gm-ink-muted'
+            }`}
+          >
+            {`${accountNumberLength}/${BANK_ACCOUNT_NUMBER_MAX_LENGTH}`}
+          </span>
+        }
+        disabled={props.isMutating}
+        inputRef={accountNumberField.ref}
+        name={accountNumberField.name}
+        onBlur={(event) => {
+          void accountNumberField.onBlur(event);
+        }}
+        onChange={(event) => {
+          const digitsOnly = event.target.value
+            .replaceAll(/\D+/gu, '')
+            .slice(0, BANK_ACCOUNT_NUMBER_MAX_LENGTH);
+          if (event.target.value !== digitsOnly) {
+            event.target.value = digitsOnly;
+          }
+          void accountNumberField.onChange(event);
+          resetLookupVerification();
+        }}
+        error={form.formState.errors.accountNumber?.message}
+        inputClassName="font-mono text-sm font-semibold tracking-wider"
+      />
+
       <div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">
             <TextField
-              id="wd-account-number"
-              label="Số tài khoản nhận tiền"
+              id="wd-account-holder"
+              label="Tên chủ tài khoản (in hoa không dấu)"
               required
-              inputMode="numeric"
-              maxLength={BANK_ACCOUNT_NUMBER_MAX_LENGTH}
-              autoComplete="off"
-              placeholder="Vui lòng nhập chính xác số tài khoản"
-              rightSlot={
-                <span
-                  className={`text-xs font-medium tabular-nums ${
-                    accountNumberLength >= BANK_ACCOUNT_NUMBER_MAX_LENGTH
-                      ? 'text-gm-primary-ink'
-                      : 'text-gm-ink-muted'
-                  }`}
-                >
-                  {`${accountNumberLength}/${BANK_ACCOUNT_NUMBER_MAX_LENGTH}`}
-                </span>
-              }
+              autoComplete="name"
+              placeholder="NGUYEN VAN A"
               disabled={props.isMutating}
-              inputRef={accountNumberField.ref}
-              name={accountNumberField.name}
-              onBlur={(event) => {
-                void accountNumberField.onBlur(event);
-              }}
+              inputRef={accountNameField.ref}
+              name={accountNameField.name}
               onChange={(event) => {
-                const digitsOnly = event.target.value
-                  .replaceAll(/\D+/gu, '')
-                  .slice(0, BANK_ACCOUNT_NUMBER_MAX_LENGTH);
-                if (event.target.value !== digitsOnly) {
-                  event.target.value = digitsOnly;
-                }
-                void accountNumberField.onChange(event);
-                props.onClearBankLookup?.();
+                void accountNameField.onChange(event);
+                resetLookupVerification();
               }}
-              error={form.formState.errors.accountNumber?.message}
-              inputClassName="font-mono text-sm font-semibold tracking-wider"
+              onBlur={(event) => {
+                void accountNameField.onBlur(event);
+                const normalized = normalizeBankAccountHolderName(event.currentTarget.value);
+                if (normalized.length > 0 && normalized !== event.currentTarget.value) {
+                  form.setValue('accountName', normalized, { shouldValidate: true });
+                }
+              }}
+              error={form.formState.errors.accountName?.message}
+              inputClassName="text-sm font-semibold uppercase"
             />
           </div>
           {props.onLookupBankAccount && (
@@ -826,38 +1013,18 @@ const BankAccountCreateForm = (props: {
         <BankLookupFeedback
           bankLookupResult={props.bankLookupResult}
           bankLookupError={props.bankLookupError}
+          isLookupRequired={isLookupRequired}
+          canLookup={canLookup}
+          isCurrentInputVerified={isCurrentInputVerified}
         />
       </div>
-
-      <TextField
-        id="wd-account-holder"
-        label="Tên chủ tài khoản (in hoa không dấu)"
-        required
-        autoComplete="name"
-        placeholder="NGUYEN VAN A"
-        disabled={props.isMutating}
-        inputRef={accountNameField.ref}
-        name={accountNameField.name}
-        onChange={(event) => {
-          void accountNameField.onChange(event);
-        }}
-        onBlur={(event) => {
-          void accountNameField.onBlur(event);
-          const normalized = normalizeBankAccountHolderName(event.currentTarget.value);
-          if (normalized.length > 0) {
-            form.setValue('accountName', normalized, { shouldValidate: true });
-          }
-        }}
-        error={form.formState.errors.accountName?.message}
-        inputClassName="text-sm font-semibold uppercase"
-      />
 
       <div className="flex items-center justify-end gap-2.5 border-t border-gm-outline pt-3">
         <Button
           type="submit"
           variant="primary"
           size="md"
-          disabled={!selectedBank}
+          disabled={!canSubmitBank}
           isLoading={props.isMutating}
           loadingText="Đang lưu..."
           leftIcon={<AppIcon name="check" size={16} />}

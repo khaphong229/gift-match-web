@@ -779,9 +779,7 @@ export const BillingCheckoutView = (props: {
   const [dismissedSuccessOrderCode, setDismissedSuccessOrderCode] = useState<string | null>(null);
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
   const [isManageModalOpen, setIsManageModalOpen] = useState(false);
-  const [voucherModalSubmittingAction, setVoucherModalSubmittingAction] = useState<
-    'skip' | 'continue' | null
-  >(null);
+  const [isSubmittingVoucherModal, setIsSubmittingVoucherModal] = useState(false);
   const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState(() =>
     createIdempotencyKey('chk'),
   );
@@ -934,7 +932,7 @@ export const BillingCheckoutView = (props: {
     dispatch(selectSubscriptionPlanCode(selectedPlan.code));
     dispatch(selectBillingPlan(selectedPlan.billingCycleDays >= 365 ? 'yearly' : 'monthly'));
     setCheckoutIdempotencyKey(createIdempotencyKey('chk'));
-    setVoucherModalSubmittingAction(null);
+    setIsSubmittingVoucherModal(false);
     setIsVoucherModalOpen(true);
   };
 
@@ -949,18 +947,15 @@ export const BillingCheckoutView = (props: {
     return result.meta.requestStatus === 'fulfilled';
   };
 
-  const handleSubmitModalVoucher = async (options: {
-    action: 'skip' | 'continue';
-    couponCode?: string;
-  }) => {
-    setVoucherModalSubmittingAction(options.action);
+  const handleSubmitModalVoucher = async (options: { couponCode?: string }) => {
+    setIsSubmittingVoucherModal(true);
     const freshKey = createIdempotencyKey('chk');
     setCheckoutIdempotencyKey(freshKey);
     const created = await createOrderForPlan({
       couponCode: options.couponCode,
       idempotencyKey: freshKey,
     });
-    setVoucherModalSubmittingAction(null);
+    setIsSubmittingVoucherModal(false);
     if (created) {
       setIsVoucherModalOpen(false);
     }
@@ -984,10 +979,7 @@ export const BillingCheckoutView = (props: {
           <CheckoutStepper isVerified={verifiedSummary !== null} />
         </div>
 
-        <UserPageHeader
-          title={`Thanh toán ${selectedPlan.name}`}
-          description="Quét mã VietQR bằng ứng dụng ngân hàng bất kỳ — hệ thống tự động đối soát và kích hoạt ngay."
-        />
+        <UserPageHeader title={`Thanh toán ${selectedPlan.name}`} />
 
         <CheckoutStatusAlerts
           showActivePlanWarning={isSelectedPlanCurrentlyActive && !orderData}
@@ -1032,15 +1024,14 @@ export const BillingCheckoutView = (props: {
         isOpen={isVoucherModalOpen}
         plan={selectedPlan}
         initialCode={pricing.appliedVoucher?.code}
-        isSubmitting={voucherModalSubmittingAction !== null}
-        submittingAction={voucherModalSubmittingAction}
+        isSubmitting={isSubmittingVoucherModal}
         isVoucherLoading={billing.voucherPreviewStatus === 'loading'}
         voucherPreview={billing.voucherPreview}
         voucherErrorMessage={billing.voucherPreviewErrorMessage}
         checkoutErrorCode={billing.errorCode}
         checkoutErrorMessage={billing.errorMessage}
         onClose={() => {
-          if (voucherModalSubmittingAction === null) {
+          if (!isSubmittingVoucherModal) {
             setIsVoucherModalOpen(false);
           }
         }}
@@ -1052,11 +1043,8 @@ export const BillingCheckoutView = (props: {
         onDismissCheckoutError={() => {
           dispatch(clearBillingError());
         }}
-        onSkip={() => {
-          void handleSubmitModalVoucher({ action: 'skip' });
-        }}
         onContinue={(couponCode) => {
-          void handleSubmitModalVoucher({ action: 'continue', couponCode });
+          void handleSubmitModalVoucher({ couponCode });
         }}
         onGoManageSubscription={() => {
           setIsVoucherModalOpen(false);

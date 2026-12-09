@@ -10,7 +10,7 @@
  */
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ADMIN_INPUT_CLASS,
   AdminDetailList,
@@ -37,6 +37,7 @@ import {
   formatWithdrawalTimelineNoteVi,
   resolveEffectiveWithdrawalPayoutMethod,
 } from '@/features/wallet/utils/withdrawalTimelineVi';
+import { axiosClient } from '@/libs/AxiosClient';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import {
   AdminApproveWithdrawalValidation,
@@ -417,40 +418,138 @@ const resolveAdminOrderPayoutMeta = (
   };
 };
 
+const PROTECTED_ADMIN_BILL_PATH_MARKER = '/api/v1/admin/withdrawals/bills/';
+
+const extractProtectedAdminBillPath = (rawUrl: string): string | null => {
+  const markerIndex = rawUrl.indexOf(PROTECTED_ADMIN_BILL_PATH_MARKER);
+  if (markerIndex === -1) {
+    return null;
+  }
+  const assetName = rawUrl.slice(markerIndex + PROTECTED_ADMIN_BILL_PATH_MARKER.length).trim();
+  return assetName ? `/admin/withdrawals/bills/${assetName}` : null;
+};
+
+type ProtectedBillAssetState = {
+  path: string;
+  url: string | null;
+  failed: boolean;
+};
+
+/**
+ * Renders the preview body (error, image link, or loading message) for `AdminWithdrawalBillCard`.
+ *
+ * @param props - Load error flag, resolved image URL, and link destination.
+ * @returns Preview content inside the bill card.
+ */
+const AdminWithdrawalBillPreview = (props: {
+  loadError: boolean;
+  resolvedUrl: string | null;
+  effectiveHref: string;
+}) => {
+  if (props.loadError) {
+    return (
+      <p className="text-xs text-gm-error">
+        Không thể tải ảnh hóa đơn chuyển khoản nội bộ. Vui lòng thử lại.
+      </p>
+    );
+  }
+
+  if (props.resolvedUrl) {
+    return (
+      <a href={props.effectiveHref} target="_blank" rel="noreferrer" className="block">
+        <Image
+          src={props.resolvedUrl}
+          alt="Hình ảnh bill đã chuyển khoản (lưu trữ nội bộ Admin)"
+          width={480}
+          height={288}
+          unoptimized
+          className="max-h-72 w-auto rounded-xl border border-gm-outline bg-gm-surface object-contain shadow-gm-card-sm"
+        />
+      </a>
+    );
+  }
+
+  return <p className="text-xs text-gm-ink-muted">Đang tải ảnh hóa đơn nội bộ...</p>;
+};
+
 /**
  * Renders the Admin-only manual transfer bill/receipt image card inside `AdminWithdrawalDetailModal`.
+ * Supports both direct Cloudinary HTTPS URLs and Admin-authenticated local fallback bill routes.
  *
  * @param props - Uploaded bill image URL stored internally for Admin audit.
  * @returns Bill image preview card with full-size link.
  */
-const AdminWithdrawalBillCard = (props: { billImageUrl: string }) => (
-  <section className="rounded-gm-tile border border-gm-outline bg-gm-canvas p-4">
-    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs font-semibold text-gm-ink">
-        Hình ảnh bill đã chuyển khoản (lưu trữ nội bộ Admin)
-      </p>
-      <a
-        href={props.billImageUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1 rounded-full border border-gm-primary/30 bg-gm-surface px-2.5 py-1 text-xs font-semibold text-gm-primary-ink transition-colors hover:bg-gm-primary-soft"
-      >
-        <AppIcon name="image" size={12} />
-        Mở ảnh gốc
-      </a>
-    </div>
-    <a href={props.billImageUrl} target="_blank" rel="noreferrer" className="block">
-      <Image
-        src={props.billImageUrl}
-        alt="Hình ảnh bill đã chuyển khoản (lưu trữ nội bộ Admin)"
-        width={480}
-        height={288}
-        unoptimized
-        className="max-h-72 w-auto rounded-xl border border-gm-outline bg-gm-surface object-contain shadow-gm-card-sm"
+const AdminWithdrawalBillCard = (props: { billImageUrl: string }) => {
+  const protectedPath = extractProtectedAdminBillPath(props.billImageUrl);
+  const [protectedAsset, setProtectedAsset] = useState<ProtectedBillAssetState | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    const loadProtectedBill = async (targetPath: string) => {
+      try {
+        const response = await axiosClient.get<Blob>(targetPath, { responseType: 'blob' });
+        if (cancelled) {
+          return;
+        }
+        if (response.data instanceof Blob) {
+          objectUrl = URL.createObjectURL(response.data);
+          setProtectedAsset({ path: targetPath, url: objectUrl, failed: false });
+        } else {
+          setProtectedAsset({ path: targetPath, url: null, failed: true });
+        }
+      } catch {
+        if (!cancelled) {
+          setProtectedAsset({ path: targetPath, url: null, failed: true });
+        }
+      }
+    };
+
+    if (protectedPath) {
+      void loadProtectedBill(protectedPath);
+    }
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [protectedPath]);
+
+  const matchingAsset =
+    protectedPath && protectedAsset?.path === protectedPath ? protectedAsset : null;
+  const resolvedUrl = protectedPath ? (matchingAsset?.url ?? null) : props.billImageUrl;
+  const loadError = protectedPath !== null && Boolean(matchingAsset?.failed);
+  const effectiveHref = resolvedUrl ?? props.billImageUrl;
+
+  return (
+    <section className="rounded-gm-tile border border-gm-outline bg-gm-canvas p-4">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-gm-ink">
+          Hình ảnh bill đã chuyển khoản (lưu trữ nội bộ Admin)
+        </p>
+        {resolvedUrl && (
+          <a
+            href={effectiveHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-full border border-gm-primary/30 bg-gm-surface px-2.5 py-1 text-xs font-semibold text-gm-primary-ink transition-colors hover:bg-gm-primary-soft"
+          >
+            <AppIcon name="image" size={12} />
+            Mở ảnh gốc
+          </a>
+        )}
+      </div>
+      <AdminWithdrawalBillPreview
+        loadError={loadError}
+        resolvedUrl={resolvedUrl}
+        effectiveHref={effectiveHref}
       />
-    </a>
-  </section>
-);
+    </section>
+  );
+};
 
 /**
  * Extracts formatted beneficiary and payout reconciliation display strings for an Admin withdrawal order.
