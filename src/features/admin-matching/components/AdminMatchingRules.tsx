@@ -8,7 +8,12 @@ import type { MatchingRuleConfig } from '../types';
 
 type AdminMatchingRulesProps = {
   rules: MatchingRuleConfig[];
-  onUpdateRule: (id: number, scoreDelta: number, isActive: boolean) => Promise<boolean>;
+  onUpdateRule: (
+    id: number,
+    scoreDelta: number,
+    isActive: boolean,
+    maxCap: number | null,
+  ) => Promise<boolean>;
   isLoading?: boolean;
 };
 
@@ -46,13 +51,15 @@ const normalizeRuleScores = (items: MatchingRuleConfig[]): MatchingRuleConfig[] 
   }));
 
 export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesProps) => {
+  const [prevRules, setPrevRules] = useState<MatchingRuleConfig[]>(rules);
   const [localRules, setLocalRules] = useState<MatchingRuleConfig[]>(() =>
     normalizeRuleScores(rules),
   );
   const [savingId, setSavingId] = useState<number | null>(null);
   const [successId, setSuccessId] = useState<number | null>(null);
 
-  if (rules.length > 0 && localRules.length === 0) {
+  if (rules !== prevRules) {
+    setPrevRules(rules);
     setLocalRules(normalizeRuleScores(rules));
   }
 
@@ -62,13 +69,26 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
     );
   };
 
+  const handleMaxCapChange = (id: number, raw: string) => {
+    const trimmed = raw.trim();
+    const parsed = trimmed === '' ? null : Number(trimmed);
+    if (parsed !== null && !Number.isFinite(parsed)) {
+      return;
+    }
+    setLocalRules((prev) =>
+      prev.map((r) =>
+        r.id === id ? { ...r, maxCap: parsed === null ? null : Number(parsed.toFixed(2)) } : r,
+      ),
+    );
+  };
+
   const handleToggleActive = (id: number, active: boolean) => {
     setLocalRules((prev) => prev.map((r) => (r.id === id ? { ...r, isActive: active } : r)));
   };
 
   const handleSave = async (rule: MatchingRuleConfig) => {
     setSavingId(rule.id);
-    const ok = await onUpdateRule(rule.id, rule.scoreDelta, rule.isActive);
+    const ok = await onUpdateRule(rule.id, rule.scoreDelta, rule.isActive, rule.maxCap);
     setSavingId(null);
     if (ok) {
       setSuccessId(rule.id);
@@ -167,6 +187,22 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                       <span className="text-[11px] font-bold text-gm-primary-ink">
                         {isLambda ? 'λ' : 'đ'}
                       </span>
+                    </div>
+
+                    <div className="flex items-center gap-1 rounded-xl border border-gm-outline bg-gm-canvas px-2.5 py-1 focus-within:border-gm-primary">
+                      <span className="text-[11px] font-semibold text-gm-ink-muted">Trần:</span>
+                      <input
+                        type="number"
+                        step={0.1}
+                        placeholder="∞"
+                        value={rule.maxCap ?? ''}
+                        onChange={(e) => {
+                          handleMaxCapChange(rule.id, e.target.value);
+                        }}
+                        disabled={!rule.isActive}
+                        aria-label={`Giới hạn trần ${rule.ruleName}`}
+                        className="w-14 bg-transparent text-center font-mono text-base font-bold text-gm-ink tabular-nums focus:outline-hidden disabled:opacity-60 sm:w-12 sm:text-xs"
+                      />
                     </div>
                   </div>
 

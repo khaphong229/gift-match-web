@@ -285,4 +285,42 @@ describe('matchingApi service', () => {
       'Truyền tải đúng thông điệp: Biết ơn & Trân quý',
     ]);
   });
+
+  it('should forward teacher relationship and useCoinBoost flag when enabled', async () => {
+    const postSpy = vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
+      data: {
+        id: 'session-teacher-1',
+        userId: 1,
+        recipientId: 1,
+        relationship: 'TEACHER',
+        occasionSlug: '20-11',
+        budgetMin: 200_000,
+        budgetMax: 600_000,
+        status: 'COMPLETED',
+        recommendations: [],
+        createdAt: '2026-12-09T17:00:00Z',
+      },
+    });
+
+    await matchingApi.getRecommendations({
+      recipientName: 'Cô Hoa',
+      relationship: 'teacher',
+      occasion: '20/11',
+      understandingLevel: 'moderate',
+      interests: [],
+      meanings: ['Biết ơn & Trân quý'],
+      budgetMin: 200_000,
+      budgetMax: 600_000,
+      useCoinBoost: true,
+    });
+
+    expect(postSpy).toHaveBeenCalledWith(
+      '/matching/sessions',
+      expect.objectContaining({
+        relationship: 'TEACHER',
+        occasionSlug: '20-11',
+        useCoinBoost: true,
+      }),
+    );
+  });
 });

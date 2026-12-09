@@ -23,11 +23,9 @@ import {
   getChatInputPlaceholder,
   QUICK_PROMPTS,
 } from '../constants/wizardOptions';
-import type {
-  budgetPresets,
-  occasionOptions,
-  relationshipOptions,
-} from '../constants/wizardOptions';
+import type { budgetPresets, relationshipOptions } from '../constants/wizardOptions';
+import { useMatchingWizardOptions } from '../hooks/useMatchingWizardOptions';
+import type { WizardOccasionOption } from '../hooks/useMatchingWizardOptions';
 import { matchingApi } from '../services/matchingApi';
 import {
   fetchRecommendations,
@@ -81,6 +79,7 @@ export const MatchingWizard = () => {
   const sessionId = useAppSelector((state) => state.matching.sessionId);
   const selectedProduct = useAppSelector((state) => state.matching.selectedProduct);
   const savedRecipients = useAppSelector((state) => state.recipient.items);
+  const wizardOptions = useMatchingWizardOptions();
 
   const [inputAnswer, setInputAnswer] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -263,6 +262,7 @@ export const MatchingWizard = () => {
       boss: ['Thăng tiến & Thành công', 'Biết ơn & Trân quý'],
       partner: ['Thăng tiến & Thành công', 'Biết ơn & Trân quý'],
       child: ['Yêu thương & Gắn kết'],
+      teacher: ['Biết ơn & Trân quý'],
       other: [],
     };
 
@@ -326,7 +326,7 @@ export const MatchingWizard = () => {
     }, 350);
   };
 
-  const handleSelectOccasion = (occ: (typeof occasionOptions)[number]) => {
+  const handleSelectOccasion = (occ: WizardOccasionOption) => {
     dispatch(setCriteria({ ...criteria, occasion: occ.label, occasionSlug: occ.slug }));
     setMessages((prev) => [
       ...prev,
@@ -643,6 +643,9 @@ export const MatchingWizard = () => {
               lastGigiMsgId={lastGigiMsgId}
               criteria={criteria}
               savedRecipients={savedRecipients}
+              occasionOptions={wizardOptions.occasions}
+              interestOptions={wizardOptions.interests}
+              meaningOptions={wizardOptions.meanings}
               totalProductsCount={products.length}
               onSelectProduct={(prod) => dispatch(setSelectedProduct(prod))}
               onToggleWishlist={handleToggleWishlist}
@@ -721,6 +724,9 @@ export const MatchingWizard = () => {
         criteria={criteria}
         understandingPercent={understandingPercent}
         canShowResults={canShowResults}
+        onToggleCoinBoost={() => {
+          dispatch(setCriteria({ useCoinBoost: !criteria.useCoinBoost }));
+        }}
         onTriggerRecommendations={() => {
           ignorePromise(triggerMatchingRecommendations(criteria));
         }}

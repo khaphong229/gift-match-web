@@ -19,7 +19,7 @@ const MATCHING_RELATIONSHIP_BY_CATEGORY: Record<RecipientRelationship, MatchingR
   family: 'parent',
   friend: 'friend',
   colleague: 'colleague',
-  teacher: 'other',
+  teacher: 'teacher',
   other: 'other',
 };
 
@@ -41,6 +41,7 @@ const DEFAULT_MEANINGS_BY_RELATIONSHIP: Partial<Record<MatchingRelationship, str
   boss: ['Thăng tiến & Thành công', 'Biết ơn & Trân quý'],
   partner: ['Thăng tiến & Thành công', 'Biết ơn & Trân quý'],
   child: ['Yêu thương & Gắn kết'],
+  teacher: ['Biết ơn & Trân quý'],
   other: [],
 };
 
@@ -55,6 +56,7 @@ const RELATIONSHIP_TEXT_PATTERNS: {
   { pattern: /bạn thân|bạn bè/iu, relationship: 'friend' },
   { pattern: /đồng nghiệp/iu, relationship: 'colleague' },
   { pattern: /đối tác/iu, relationship: 'partner' },
+  { pattern: /thầy|cô giáo|giáo viên/iu, relationship: 'teacher' },
 ];
 
 /**
