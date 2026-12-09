@@ -6,12 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/libs/AxiosClient';
 import {
   buildSampleImportCsv,
+  buildTikTokMobileDeepLink,
   computeDiscountPercent,
   formatMerchantDisplayName,
   isSafeHttpsUrl,
   normalizeCatalogProduct,
   normalizeDiscoveryHome,
   resolveCatalogErrorMessage,
+  resolveMarketplaceProductUrl,
 } from './catalogHelpers';
 
 const UNSAFE_SCRIPT_URL = ['java', 'script:alert(1)'].join('');
@@ -28,6 +30,7 @@ describe('catalogHelpers', () => {
     expect(formatMerchantDisplayName('SHOPEE')).toBe('Shopee Mall');
     expect(formatMerchantDisplayName('tiktok')).toBe('TikTok Shop');
     expect(formatMerchantDisplayName('LAZADA')).toBe('Lazada Mall');
+    expect(formatMerchantDisplayName('WEBSITE')).toBe('Website Chính hãng');
   });
 
   it('computes rounded discount percentages only when original price is higher', () => {
@@ -86,5 +89,51 @@ describe('catalogHelpers', () => {
 
     expect(csv).toContain('sku,name,price,originalPrice,thumbnailUrl,affiliateUrl');
     expect(csv).toContain('GM-CSV-9999-A');
+  });
+
+  it('appends Vietnam region and locale params to bare TikTok Shop product URLs', () => {
+    expect(
+      resolveMarketplaceProductUrl({
+        affiliateUrl: 'https://shop.tiktok.com/view/product/1730099135378262803',
+        merchantName: 'TikTok Shop',
+        productTitle: 'Hộp Quà Tặng',
+      }),
+    ).toBe('https://shop.tiktok.com/view/product/1730099135378262803?region=VN&locale=vi-VN');
+  });
+
+  it('builds Android intent deep link for TikTok Shop mobile taps', () => {
+    const targetUrl =
+      'https://shop.tiktok.com/view/product/1730099135378262803?region=VN&locale=vi-VN';
+
+    const androidLink = buildTikTokMobileDeepLink({
+      targetUrl,
+      userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile',
+    });
+
+    expect(androidLink?.platform).toBe('android');
+    expect(androidLink?.deepLinkUrl).toContain('intent://ec/pdp?');
+    expect(androidLink?.deepLinkUrl).toContain('package=com.ss.android.ugc.trill');
+    expect(androidLink?.deepLinkUrl).toContain('1730099135378262803');
+  });
+
+  it('builds iOS scheme deep link and skips desktop user agents for TikTok Shop', () => {
+    const targetUrl =
+      'https://shop.tiktok.com/view/product/1730099135378262803?region=VN&locale=vi-VN';
+
+    const iosLink = buildTikTokMobileDeepLink({
+      targetUrl,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) Safari/604.1',
+    });
+
+    expect(iosLink?.platform).toBe('ios');
+    expect(iosLink?.deepLinkUrl).toContain('snssdk1180://ec/pdp?');
+    expect(iosLink?.deepLinkUrl).toContain('1730099135378262803');
+
+    const desktopLink = buildTikTokMobileDeepLink({
+      targetUrl,
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0',
+    });
+
+    expect(desktopLink).toBeNull();
   });
 });

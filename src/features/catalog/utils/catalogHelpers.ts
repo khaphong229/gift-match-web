@@ -60,11 +60,15 @@ const ERROR_CODE_VI_MAP: Record<string, string> = {
 
 const SHOPEE_LEGACY_CDN_PATTERN = /^https?:\/\/cf\.shopee\.vn\/file\/(.+)$/iu;
 const MARKETPLACE_HTTP_IMAGE_PATTERN =
-  /^http:\/\/((?:[^/]+\.)?(?:susercontent\.com|slatic\.net|lazcdn\.com|lazada\.com\.my|tikicdn\.com|shopee\.vn|lazada\.vn)\/.+)$/iu;
+  /^http:\/\/((?:[^/]+\.)?(?:susercontent\.com|slatic\.net|lazcdn\.com|lazada\.com\.my|tikicdn\.com|shopee\.vn|lazada\.vn|hstatic\.net|dktcdn\.net|shopify\.com)\/.+)$/iu;
 const SHOPEE_LEGACY_PRODUCT_URL_PATTERN =
   /^https?:\/\/(?:www\.)?shopee\.vn\/product\/(\d+)\/(\d+)\/?(\?.*)?$/iu;
 const LAZADA_LEGACY_PRODUCT_URL_PATTERN =
   /^https?:\/\/(?:www\.)?lazada\.vn\/products\/pdp-i(\d+)\.html(\?.*)?$/iu;
+const TIKTOK_PRODUCT_URL_PATTERN =
+  /^https?:\/\/(?:www\.|shop\.)?tiktok\.com\/(?:view\/product|vn\/pdp\/[^/]+)\/(\d{10,25})\/?(\?.*)?$/iu;
+const ANDROID_UA_PATTERN = /Android/iu;
+const IOS_UA_PATTERN = /iPhone|iPad|iPod/iu;
 
 const VALIDATION_FIELD_VI_MAP: Record<string, string> = {
   sku: 'Mã SKU',
@@ -202,7 +206,106 @@ export const resolveMarketplaceProductUrl = (options: {
     return `https://www.lazada.vn/products/${safeSlug}-i${lazadaMatch[1]}.html${lazadaMatch[2] ?? ''}`;
   }
 
+  const tiktokMatch = TIKTOK_PRODUCT_URL_PATTERN.exec(trimmed);
+  if (tiktokMatch?.[1]) {
+    const [, productId] = tiktokMatch;
+    try {
+      const parsed = new URL(trimmed);
+      parsed.protocol = 'https:';
+      parsed.hostname = 'shop.tiktok.com';
+      parsed.pathname = `/view/product/${productId}`;
+      if (!parsed.searchParams.get('region')) {
+        parsed.searchParams.set('region', 'VN');
+      }
+      if (!parsed.searchParams.get('locale')) {
+        parsed.searchParams.set('locale', 'vi-VN');
+      }
+      return parsed.toString();
+    } catch {
+      return `https://shop.tiktok.com/view/product/${productId}?region=VN&locale=vi-VN`;
+    }
+  }
+
   return trimmed;
+};
+
+/**
+ * Tạo đường dẫn deep link mở thẳng trang chi tiết sản phẩm (`ec/pdp`) trong ứng dụng TikTok trên điện thoại.
+ *
+ * @param options - URL sản phẩm HTTPS chuẩn và chuỗi User-Agent của trình duyệt hiện tại.
+ * @returns Deep link (`intent://` trên Android, `snssdk1180://` trên iOS) hoặc `null` nếu không phải mobile TikTok.
+ */
+export const buildTikTokMobileDeepLink = (options: {
+  targetUrl: string;
+  userAgent: string;
+}): { deepLinkUrl: string; platform: 'android' | 'ios' } | null => {
+  const match = TIKTOK_PRODUCT_URL_PATTERN.exec(options.targetUrl.trim());
+  const productId = match?.[1];
+  if (!productId) {
+    return null;
+  }
+
+  const isAndroid = ANDROID_UA_PATTERN.test(options.userAgent);
+  const isIos = !isAndroid && IOS_UA_PATTERN.test(options.userAgent);
+  if (!isAndroid && !isIos) {
+    return null;
+  }
+
+  const requestParams = encodeURIComponent(
+    JSON.stringify({ product_id: [productId], region: 'VN' }),
+  );
+  const ecPdpQuery = `gd_label=click_wap_pdp&needlaunchlog=1&page_name=reflow_pdp&refer=web&requestParams=${requestParams}`;
+
+  if (isAndroid) {
+    const fallbackEncoded = encodeURIComponent(options.targetUrl);
+    return {
+      platform: 'android',
+      deepLinkUrl: `intent://ec/pdp?${ecPdpQuery}#Intent;scheme=snssdk1180;package=com.ss.android.ugc.trill;S.browser_fallback_url=${fallbackEncoded};end`,
+    };
+  }
+
+  return {
+    platform: 'ios',
+    deepLinkUrl: `snssdk1180://ec/pdp?${ecPdpQuery}`,
+  };
+};
+
+/**
+ * Mở liên kết mua hàng sang sàn TMĐT, tự động kích hoạt deep link `ec/pdp` cho TikTok Shop trên điện thoại.
+ *
+ * @param options - URL mua hàng đích và chuỗi User-Agent tùy chọn để kiểm thử.
+ * @returns Không trả về giá trị.
+ */
+export const openMarketplaceProductUrl = (options: {
+  targetUrl: string;
+  userAgent?: string;
+}): void => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  const ua = options.userAgent ?? window.navigator.userAgent;
+  const mobileDeepLink = buildTikTokMobileDeepLink({
+    targetUrl: options.targetUrl,
+    userAgent: ua,
+  });
+
+  if (mobileDeepLink?.platform === 'android') {
+    window.location.assign(mobileDeepLink.deepLinkUrl);
+    return;
+  }
+
+  if (mobileDeepLink?.platform === 'ios') {
+    window.location.assign(mobileDeepLink.deepLinkUrl);
+    window.setTimeout(() => {
+      if (document.visibilityState === 'visible') {
+        window.location.assign(options.targetUrl);
+      }
+    }, 1400);
+    return;
+  }
+
+  window.open(options.targetUrl, '_blank', 'noopener,noreferrer');
 };
 
 const translateValidationDetail = (detail: string): string => {
@@ -266,6 +369,9 @@ export const formatMerchantDisplayName = (merchantSource?: string | null): strin
   }
   if (normalized === 'TIKI') {
     return 'Tiki Trading';
+  }
+  if (normalized === 'WEBSITE') {
+    return 'Website Chính hãng';
   }
   return normalized || 'Đối tác';
 };
