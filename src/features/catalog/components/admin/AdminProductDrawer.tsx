@@ -37,9 +37,9 @@ const MERCHANT_SELECT_OPTIONS: SelectOption<MerchantSource>[] = [
 ];
 
 const STATUS_SELECT_OPTIONS: SelectOption<ProductStatus>[] = [
-  { value: 'ACTIVE', label: 'Đang bán (ACTIVE)' },
-  { value: 'OUT_OF_STOCK', label: 'Tạm hết hàng (OUT_OF_STOCK)' },
-  { value: 'HIDDEN', label: 'Đang ẩn (HIDDEN)' },
+  { value: 'ACTIVE', label: 'Đang bán' },
+  { value: 'OUT_OF_STOCK', label: 'Tạm hết hàng' },
+  { value: 'HIDDEN', label: 'Đang ẩn' },
 ];
 
 const getInputBorderClass = (hasError: boolean): string =>
@@ -179,7 +179,7 @@ const AdminProductPreviewColumn = (props: {
             {t('drawer_live_preview_title')}
           </span>
           <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#15803D]">
-            Realtime
+            Trực tiếp
           </span>
         </div>
 
@@ -591,7 +591,7 @@ export const AdminProductDrawer = (props: {
       props.onClose();
     } catch (error) {
       const resolved = resolveCatalogErrorMessage(error, t('drawer_submit_error'));
-      setFormError(resolved.code ? `[${resolved.code}] ${resolved.message}` : resolved.message);
+      setFormError(resolved.message);
     } finally {
       setSubmitting(false);
     }

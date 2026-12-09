@@ -57,7 +57,7 @@ export const AdminCatalogWorkspace = (props: { initialModal?: 'import' | 'sync' 
     const fetchCatalog = async () => {
       try {
         const [prodList, tagList, meaningList] = await Promise.all([
-          catalogApi.listAdminProducts({ limit: 100 }),
+          catalogApi.listAdminProducts(),
           catalogApi.listAdminTags(),
           catalogApi.listAdminMeanings(),
         ]);
@@ -73,9 +73,7 @@ export const AdminCatalogWorkspace = (props: { initialModal?: 'import' | 'sync' 
           return;
         }
         const resolved = resolveCatalogErrorMessage(error, t('workspace_load_error'));
-        setWorkspaceError(
-          resolved.code ? `[${resolved.code}] ${resolved.message}` : resolved.message,
-        );
+        setWorkspaceError(resolved.message);
       } finally {
         if (active) {
           setIsLoading(false);

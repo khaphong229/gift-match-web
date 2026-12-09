@@ -71,7 +71,7 @@ const formatChannelLabel = (channel: string): string => {
     return 'Email';
   }
   if (channel === 'IN_APP') {
-    return 'In-App';
+    return 'Trong ứng dụng';
   }
   return channel;
 };
@@ -86,7 +86,7 @@ const getChannelFilterLabel = (ch: NotificationChannel): string => {
   if (ch === 'WEB_PUSH') {
     return 'Push';
   }
-  return 'In-App';
+  return 'Trong ứng dụng';
 };
 
 /**
@@ -371,7 +371,7 @@ const StatCards: React.FC<StatCardsProps> = (props) => (
     </div>
 
     <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-xs">
-      <div className="text-xs font-medium text-[#7D828A]">Fallback (Catalog tắt)</div>
+      <div className="text-xs font-medium text-[#7D828A]">Gửi dự phòng (không kèm quà)</div>
       <div className="mt-1 text-3xl font-extrabold text-[#23272D]">{props.fallbackCount}</div>
     </div>
 
@@ -544,6 +544,12 @@ const SEND_STATUS_CLASS: Record<EventSendHistoryItem['sendStatus'], string> = {
   FAILED: 'bg-[#FEF2F2] text-[#C83E3B]',
 };
 
+const SEND_STATUS_LABEL: Record<EventSendHistoryItem['sendStatus'], string> = {
+  SENT: 'Đã gửi',
+  SENT_WITH_FALLBACK: 'Gửi dự phòng',
+  FAILED: 'Lỗi gửi',
+};
+
 const EventSendHistory: React.FC<{ eventId: number }> = (props) => {
   const [history, setHistory] = useState<EventSendHistoryItem[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -641,7 +647,7 @@ const EventSendHistory: React.FC<{ eventId: number }> = (props) => {
                     <span
                       className={`rounded-md px-2 py-0.5 font-bold ${SEND_STATUS_CLASS[h.sendStatus]}`}
                     >
-                      {h.sendStatus}
+                      {SEND_STATUS_LABEL[h.sendStatus]}
                     </span>
                   </td>
                 </tr>
@@ -912,7 +918,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
         <form onSubmit={props.onSubmit} className="mt-4 space-y-4 text-xs">
           <div>
             <label htmlFor="test-email-input" className="block text-xs font-bold text-[#23272D]">
-              Email người nhận (User Account Email)
+              Email người nhận
             </label>
             <input
               id="test-email-input"
@@ -948,7 +954,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
                       : 'border border-[#ECE6DA] bg-[#FCF9F2] text-[#4B5058] hover:bg-white'
                   }`}
                 >
-                  {k === 'EMAIL' ? 'Hộp thư Email' : 'Web Push Notification'}
+                  {k === 'EMAIL' ? 'Hộp thư Email' : 'Thông báo đẩy (Web Push)'}
                 </button>
               ))}
             </div>
@@ -1114,7 +1120,8 @@ const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
           <div>
             <h3 className="text-base font-bold">Tạo thông báo hàng loạt</h3>
             <p className="mt-1 text-[11px] text-[#7D828A]">
-              Đến giờ nhắc sẽ gửi đến tất cả tài khoản qua In-App, Email và Web Push.
+              Đến giờ nhắc sẽ gửi đến tất cả tài khoản qua thông báo trong ứng dụng, Email và Web
+              Push.
             </p>
           </div>
           <button
@@ -1576,7 +1583,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                 disabled={isLoading}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <span>Quét lịch nhắc ngay (Cron)</span>
+                <span>Quét lịch nhắc ngay</span>
               </button>
 
               <button
@@ -1587,7 +1594,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                 }}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
               >
-                <span>Gửi thử nghiệm (Test Dispatch)</span>
+                <span>Gửi thông báo thử nghiệm</span>
               </button>
             </>
           )}

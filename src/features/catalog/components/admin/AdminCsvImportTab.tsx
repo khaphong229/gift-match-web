@@ -9,7 +9,11 @@ import { CheckIcon, SparkleIcon } from '@/components/icons';
 import { InlineAlert } from '@/components/ui';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import type { CsvImportResponse } from '../../types';
-import { buildSampleImportCsv, resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
+import {
+  buildSampleImportCsv,
+  formatMerchantDisplayName,
+  resolveCatalogErrorMessage,
+} from '../../utils/catalogHelpers';
 import { createCatalogTranslator } from '../../utils/catalogText';
 
 const t = createCatalogTranslator('AdminCatalog');
@@ -64,7 +68,7 @@ export const AdminCsvImportTab = (props: {
     } catch (error) {
       setPreviewResult(null);
       const resolved = resolveCatalogErrorMessage(error, t('csv_preview_error'));
-      setErrorText(resolved.code ? `[${resolved.code}] ${resolved.message}` : resolved.message);
+      setErrorText(resolved.message);
     } finally {
       setBusy(false);
     }
@@ -84,7 +88,7 @@ export const AdminCsvImportTab = (props: {
       await props.onImportedRefresh();
     } catch (error) {
       const resolved = resolveCatalogErrorMessage(error, t('csv_commit_error'));
-      setErrorText(resolved.code ? `[${resolved.code}] ${resolved.message}` : resolved.message);
+      setErrorText(resolved.message);
     } finally {
       setBusy(false);
     }
@@ -198,7 +202,7 @@ export const AdminCsvImportTab = (props: {
                       {formatCurrencyVnd(item.price)}
                     </td>
                     <td className="px-3 py-2.5 font-semibold text-[#4B5058]">
-                      {item.merchantSource}
+                      {formatMerchantDisplayName(item.merchantSource)}
                     </td>
                     <td className="px-4 py-2.5 text-[#4B5058] italic">{item.customMeaningText}</td>
                   </tr>

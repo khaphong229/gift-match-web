@@ -112,6 +112,8 @@ export type DiscoveryHomeResponse = {
   collections: DiscoveryCollectionSummary[];
 };
 
+export type AffiliateStatsPeriod = '7d' | '30d' | 'month';
+
 type AffiliateMerchantStat = {
   merchantSource: string;
   productCount: number;
@@ -123,13 +125,29 @@ type AffiliateSourceScreenStat = {
   totalClicks: number;
 };
 
+export type AffiliateDailyClickStat = {
+  date: string;
+  totalClicks: number;
+};
+
+export type AffiliateProductTrackingStat = {
+  productId: number;
+  trackedClicks: number;
+  matchingClicks: number;
+};
+
 export type AffiliateStatsResponse = {
   totalProducts: number;
   activeProducts: number;
   totalClicks: number;
   clicksLast7Days: number;
+  period?: AffiliateStatsPeriod;
+  periodClicks?: number;
+  trackedClicksTotal?: number;
   byMerchant: AffiliateMerchantStat[];
   bySourceScreen: AffiliateSourceScreenStat[];
+  dailyClicks?: AffiliateDailyClickStat[];
+  topProductTracking?: AffiliateProductTrackingStat[];
   topTrendingProducts: CatalogProductItem[];
 };
 

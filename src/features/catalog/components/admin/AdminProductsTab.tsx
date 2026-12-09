@@ -234,13 +234,21 @@ export const AdminProductsTab = (props: {
   const startIdx = (safePage - 1) * PAGE_SIZE;
   const pageItems = filteredProducts.slice(startIdx, startIdx + PAGE_SIZE);
 
+  const merchantCounts: Record<string, number> = {};
+  for (const item of props.products) {
+    const key = item.merchantSource.trim().toUpperCase();
+    if (key) {
+      merchantCounts[key] = (merchantCounts[key] ?? 0) + 1;
+    }
+  }
+
   const merchantPills = [
     { id: 'ALL', label: `Tất cả (${props.products.length})` },
-    { id: 'SHOPEE', label: 'Shopee' },
-    { id: 'LAZADA', label: 'Lazada' },
-    { id: 'WEBSITE', label: 'Website hãng' },
-    { id: 'TIKTOK', label: 'TikTok Shop' },
-    { id: 'TIKI', label: 'Tiki' },
+    { id: 'SHOPEE', label: `Shopee (${merchantCounts.SHOPEE ?? 0})` },
+    { id: 'LAZADA', label: `Lazada (${merchantCounts.LAZADA ?? 0})` },
+    { id: 'WEBSITE', label: `Website hãng (${merchantCounts.WEBSITE ?? 0})` },
+    { id: 'TIKTOK', label: `TikTok Shop (${merchantCounts.TIKTOK ?? 0})` },
+    { id: 'TIKI', label: `Tiki (${merchantCounts.TIKI ?? 0})` },
   ];
 
   return (

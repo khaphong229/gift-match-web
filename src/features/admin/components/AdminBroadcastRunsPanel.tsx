@@ -87,7 +87,7 @@ const formatFullDate = (dateStr: string): string => {
 };
 
 const formatDayLabel = (daysBefore: number): string =>
-  daysBefore === 0 ? 'Đúng ngày' : `D-${daysBefore}`;
+  daysBefore === 0 ? 'Đúng ngày' : `Trước ${daysBefore} ngày`;
 
 const getCampaignLabel = (campaign: BroadcastCampaign): string => {
   if (campaign === 'DAILY_CHECKIN') {
@@ -576,7 +576,7 @@ const RecipientsModal: React.FC<RecipientsModalProps> = (props) => {
               onChange={(e) => {
                 setSearchDraft(e.target.value);
               }}
-              placeholder="Tìm email hoặc userId (Enter)"
+              placeholder="Tìm email hoặc mã người dùng (Enter)"
               className="h-8 w-full rounded-full border border-[#ECE6DA] bg-white pr-3 pl-8 text-[11px] text-[#23272D] placeholder-[#7D828A] focus:border-[#EF6B5B] focus:outline-hidden"
             />
           </form>

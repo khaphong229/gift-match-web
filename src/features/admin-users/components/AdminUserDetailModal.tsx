@@ -8,6 +8,23 @@ import type { UserItem } from '../types';
 import { formatUserDate, formatUserGender, resolveUserDisplayName } from '../utils/userFormatters';
 import { AdminUserAvatar } from './AdminUserAvatar';
 
+const formatUserProvider = (provider: string): string => {
+  const normalized = provider.trim().toLowerCase();
+  if (normalized === 'email') {
+    return 'Email & Mật khẩu';
+  }
+  if (normalized === 'google') {
+    return 'Google';
+  }
+  if (normalized === 'facebook') {
+    return 'Facebook';
+  }
+  if (normalized === 'apple') {
+    return 'Apple';
+  }
+  return provider || '—';
+};
+
 const UserDetailSections = (props: { user: UserItem }) => (
   <div className="flex flex-col gap-5">
     <AdminDetailList
@@ -24,8 +41,11 @@ const UserDetailSections = (props: { user: UserItem }) => (
     <AdminDetailList
       title="Tài khoản"
       fields={[
-        { label: 'Đăng nhập bằng', value: props.user.provider },
-        { label: 'Onboarding', value: props.user.isOnboarded ? 'Đã hoàn tất' : 'Chưa hoàn tất' },
+        { label: 'Đăng nhập bằng', value: formatUserProvider(props.user.provider) },
+        {
+          label: 'Thiết lập ban đầu',
+          value: props.user.isOnboarded ? 'Đã hoàn tất' : 'Chưa hoàn tất',
+        },
         { label: 'Hạn mức người nhận', value: String(props.user.maxRecipientsQuota) },
         { label: 'Ngày tạo', value: formatUserDate(props.user.createdAt) },
         { label: 'Cập nhật lần cuối', value: formatUserDate(props.user.updatedAt) },

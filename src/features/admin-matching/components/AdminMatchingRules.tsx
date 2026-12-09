@@ -26,7 +26,7 @@ const getTierBadge = (tier: number): { label: string; variant: 'primary' | 'neut
       return { label: 'Tầng 2 · Điểm phù hợp & Cảm xúc', variant: 'neutral' };
     }
     case 3: {
-      return { label: 'Tầng 3 · Tối ưu MMR & Đa dạng', variant: 'neutral' };
+      return { label: 'Tầng 3 · Đa dạng hóa kết quả', variant: 'neutral' };
     }
     default: {
       return { label: `Tầng ${tier}`, variant: 'neutral' };
@@ -43,6 +43,24 @@ const getSliderBounds = (ruleCode: string) => {
   }
   return { min: 0, max: 4, step: 0.1 };
 };
+
+const RULE_CODE_LABELS: Record<string, string> = {
+  INTEREST_MATCH: 'Khớp sở thích',
+  MEANING_MATCH: 'Khớp thông điệp',
+  BUDGET_FIT: 'Trong ngân sách',
+  BUDGET_PROXIMITY: 'Sát mức ngân sách',
+  RATING_BONUS: 'Đánh giá cao',
+  DUPLICATE_GIFT_PENALTY: 'Tránh trùng quà cũ',
+  MMR_DIVERSITY: 'Độ đa dạng kết quả',
+  OCCASION_MATCH: 'Phù hợp dịp tặng',
+  RELATIONSHIP_MATCH: 'Phù hợp mối quan hệ',
+  AGE_GROUP_MATCH: 'Phù hợp độ tuổi',
+  AVOID_FILTER: 'Loại trừ điều cần tránh',
+  HARD_AVOID_FILTER: 'Loại trừ điều cần tránh',
+};
+
+const formatRuleCodeBadge = (ruleCode: string, id: number): string =>
+  RULE_CODE_LABELS[ruleCode.toUpperCase()] ?? `Quy tắc #${id}`;
 
 const normalizeRuleScores = (items: MatchingRuleConfig[]): MatchingRuleConfig[] =>
   items.map((item) => ({
@@ -107,11 +125,9 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
               <SettingsIcon size={20} strokeWidth={2.2} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-gm-ink">
-                Cấu hình trọng số Rule-Based Scoring
-              </h3>
+              <h3 className="text-base font-bold text-gm-ink">Cấu hình trọng số chấm điểm gợi ý</h3>
               <p className="text-xs font-medium text-gm-ink-muted">
-                Điều chỉnh điểm cộng/trừ Tầng 1, Tầng 2 và hệ số đa dạng hóa (λ) theo thời gian thực
+                Điều chỉnh điểm ưu tiên theo từng tiêu chí và mức độ đa dạng kết quả gợi ý
               </p>
             </div>
           </div>
@@ -141,8 +157,8 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                 {/* Rule Info */}
                 <div className="max-w-xl space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md bg-gm-primary-soft px-2 py-0.5 font-mono text-xs font-bold text-gm-primary-ink">
-                      {rule.ruleCode}
+                    <span className="rounded-md bg-gm-primary-soft px-2 py-0.5 text-xs font-bold text-gm-primary-ink">
+                      {formatRuleCodeBadge(rule.ruleCode, rule.id)}
                     </span>
                     <Badge variant={tierInfo.variant}>{tierInfo.label}</Badge>
                   </div>

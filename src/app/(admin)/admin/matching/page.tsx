@@ -87,7 +87,7 @@ export default function AdminMatchingPage() {
     <div className="flex w-full flex-col gap-6 pb-16">
       <AdminPageHeader
         title="Gợi ý & AI Matching"
-        description="Giám sát phiên gợi ý quà tặng, thống kê xu hướng dịp tặng và điều chỉnh trọng số rule-based scoring."
+        description="Giám sát phiên gợi ý quà tặng, thống kê xu hướng dịp tặng và điều chỉnh trọng số chấm điểm gợi ý."
         actions={
           <Button
             variant="secondary"

@@ -108,10 +108,10 @@ export const AdminOverviewDashboardClient = () => {
 
   const kpis = [
     {
-      label: 'Tổng lượt Match quà',
+      label: 'Tổng lượt gợi ý quà',
       value: isLoading ? '...' : metrics.totalMatchSessions.toLocaleString('vi-VN'),
       change: isLoading
-        ? 'Đang tải từ SVC-3...'
+        ? 'Đang tải dữ liệu...'
         : `Tỷ lệ hoàn tất ${metrics.matchSuccessRate.toFixed(0)}%`,
       icon: SparkleIcon,
       color: 'bg-[#FDE8E1] text-[#EF6B5B]',
@@ -121,7 +121,7 @@ export const AdminOverviewDashboardClient = () => {
       value: isLoading
         ? '...'
         : `${metrics.activeUsersCount.toLocaleString('vi-VN')}${metrics.hasMoreUsers ? '+' : ''}`,
-      change: isLoading ? 'Đang tải từ SVC-1...' : 'Dữ liệu trực tiếp user_db',
+      change: isLoading ? 'Đang tải dữ liệu...' : 'Tài khoản trên hệ thống',
       icon: UsersIcon,
       color: 'bg-[#FDE8E1] text-[#D95D4C]',
     },
@@ -129,7 +129,7 @@ export const AdminOverviewDashboardClient = () => {
       label: 'Lượt click sàn TMĐT',
       value: isLoading ? '...' : metrics.totalAffiliateClicks.toLocaleString('vi-VN'),
       change: isLoading
-        ? 'Đang tải từ SVC-2...'
+        ? 'Đang tải dữ liệu...'
         : `+${metrics.clicksLast7Days.toLocaleString('vi-VN')} lượt trong 7 ngày`,
       icon: GiftIcon,
       color: 'bg-[#FDF3D8] text-[#D95D4C]',
@@ -138,7 +138,7 @@ export const AdminOverviewDashboardClient = () => {
       label: 'Doanh thu gói PRO',
       value: isLoading ? '...' : formatCurrencyVnd(metrics.paidRevenueVnd),
       change: isLoading
-        ? 'Đang tải từ SVC-5...'
+        ? 'Đang tải dữ liệu...'
         : `${metrics.paidOrdersCount.toLocaleString('vi-VN')} giao dịch đã thanh toán`,
       icon: CoinIcon,
       color: 'bg-[#ECFDF5] text-[#15803D]',
@@ -151,7 +151,7 @@ export const AdminOverviewDashboardClient = () => {
     <div className="flex w-full flex-col gap-6">
       <AdminPageHeader
         title="Bảng điều khiển"
-        description="Theo dõi hoạt động gợi ý quà, lưu lượng affiliate và tương tác người dùng trực tiếp từ hệ thống Microservices."
+        description="Theo dõi hiệu quả gợi ý quà tặng, lượt mở liên kết mua hàng và hoạt động người dùng theo thời gian thực."
       />
 
       {/* Live KPI Cards */}
@@ -192,13 +192,13 @@ export const AdminOverviewDashboardClient = () => {
       <div className="rounded-[24px] border border-[#ECE6DA] bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-[#23272D]">Top sản phẩm được click nhiều nhất</h2>
-          <Badge variant="tag">Dữ liệu thật catalog_db</Badge>
+          <Badge variant="tag">Cập nhật trực tiếp</Badge>
         </div>
 
         {topProducts.length === 0 ? (
           <p className="py-6 text-center text-sm font-medium text-[#7D828A]">
             {isLoading
-              ? 'Đang tải danh sách sản phẩm nổi bật từ SVC-2...'
+              ? 'Đang tải danh sách sản phẩm nổi bật...'
               : 'Chưa có dữ liệu lượt click sản phẩm nào.'}
           </p>
         ) : (

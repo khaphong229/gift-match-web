@@ -488,8 +488,13 @@ export const normalizeAffiliateStats = (
   activeProducts: raw.activeProducts ?? 0,
   totalClicks: raw.totalClicks ?? 0,
   clicksLast7Days: raw.clicksLast7Days ?? 0,
+  ...(raw.period ? { period: raw.period } : {}),
+  ...(raw.periodClicks === undefined ? {} : { periodClicks: raw.periodClicks }),
+  ...(raw.trackedClicksTotal === undefined ? {} : { trackedClicksTotal: raw.trackedClicksTotal }),
   byMerchant: raw.byMerchant ?? [],
   bySourceScreen: raw.bySourceScreen ?? [],
+  ...(Array.isArray(raw.dailyClicks) ? { dailyClicks: raw.dailyClicks } : {}),
+  ...(Array.isArray(raw.topProductTracking) ? { topProductTracking: raw.topProductTracking } : {}),
   topTrendingProducts: normalizeProducts(raw.topTrendingProducts),
 });
 
