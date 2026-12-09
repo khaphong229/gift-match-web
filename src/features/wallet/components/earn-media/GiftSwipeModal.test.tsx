@@ -4,12 +4,38 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 import { earnMediaService } from '@/features/wallet/services/earnMediaService';
+import {
+  advanceSwipeTimerTick,
+  syncSwipeTimerSession,
+} from '@/features/wallet/slices/earnMediaSlice';
 import type {
   StartProductViewResponseDto,
   SwipeCatalogProduct,
 } from '@/features/wallet/types/earnMedia.types';
+import { ApiError } from '@/libs/AxiosClient';
 import { makeStore } from '@/stores/store';
 import { GiftSwipeModal } from './GiftSwipeModal';
+
+const { mockRouterPush } = vi.hoisted(() => ({
+  mockRouterPush: vi.fn<(url: string) => void>(),
+}));
+
+vi.mock(import('next/navigation'), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    useRouter: () => ({
+      push: mockRouterPush,
+      replace: vi.fn<() => void>(),
+      back: vi.fn<() => void>(),
+      forward: vi.fn<() => void>(),
+      refresh: vi.fn<() => void>(),
+      prefetch: vi.fn<() => void>(),
+      bfcacheId: '',
+    }),
+    useSearchParams: () => new actual.ReadonlyURLSearchParams(new URLSearchParams()),
+  };
+});
 
 const catalogPageOne: SwipeCatalogProduct[] = [
   { productId: 101, title: 'Gift Alpha 101', price: 150_000 },
@@ -74,6 +100,7 @@ const ModalHarness = (props: { initialOpen?: boolean }) => {
 
 describe(GiftSwipeModal, () => {
   afterEach(() => {
+    mockRouterPush.mockReset();
     vi.restoreAllMocks();
   });
 
@@ -134,6 +161,7 @@ describe(GiftSwipeModal, () => {
     await page.getByRole('button', { name: 'Lưu vào wishlist' }).first().click();
     await page.getByRole('button', { name: /Trigger parent rerender/u }).click({ force: true });
 
+    expect(mockRouterPush).not.toHaveBeenCalled();
     expect(store.getState().earnMedia.swipe.products.map((item) => item.productId)).toStrictEqual(
       firstOrder,
     );
@@ -224,5 +252,137 @@ describe(GiftSwipeModal, () => {
     const ids = store.getState().earnMedia.swipe.products.map((item) => item.productId);
     expect(ids).toStrictEqual([102, 103, 104, 101, 105, 106]);
     expect(store.getState().earnMedia.swipe.selectedProductId).toBe(104);
+  });
+
+  it('opens product detail on tap while preserving session and timer progress upon return', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    vi.spyOn(earnMediaService, 'getSwipeProducts').mockResolvedValueOnce({
+      items: catalogPageOne,
+      page: 1,
+      hasMore: false,
+    });
+    const startSpy = vi
+      .spyOn(earnMediaService, 'startProductView')
+      .mockResolvedValueOnce(buildStartSession(102, 1));
+
+    const store = makeStore();
+
+    const firstRender = await render(
+      <Provider store={store}>
+        <ModalHarness initialOpen />
+      </Provider>,
+    );
+
+    await expect.element(page.getByText('Gift Beta 102')).toBeVisible();
+    await vi.waitFor(() => {
+      expect(store.getState().earnMedia.swipe.session?.sessionId).toBe('pv-session-1');
+    });
+
+    const startedAt = store.getState().earnMedia.swipe.timer.startedAtMs ?? Date.now();
+    store.dispatch(syncSwipeTimerSession({ sessionId: 'pv-session-1', nowMs: startedAt }));
+    for (let second = 1; second <= 12; second += 1) {
+      store.dispatch(
+        advanceSwipeTimerTick({
+          sessionId: 'pv-session-1',
+          minDurationSeconds: 30,
+          isDocumentVisible: true,
+          nowMs: startedAt + second * 1000,
+          lastInteractionAtMs: startedAt + second * 1000,
+          idleThresholdMs: 6000,
+        }),
+      );
+    }
+
+    const orderBeforeDetail = store
+      .getState()
+      .earnMedia.swipe.products.map((item) => item.productId);
+
+    // Tap the active product card to open its detail page
+    await page.getByText('Gift Beta 102').click();
+
+    expect(mockRouterPush).toHaveBeenCalledExactlyOnceWith('/kho-qua/102');
+    expect(store.getState().earnMedia.swipe).toMatchObject({
+      preservedForDetail: true,
+      selectedProductId: 102,
+      session: { sessionId: 'pv-session-1' },
+      timer: { activeSeconds: 12 },
+    });
+
+    // Simulate navigating away (unmount modal) and then returning to /vi-xu?modal=swipe
+    await firstRender.unmount();
+
+    await render(
+      <Provider store={store}>
+        <ModalHarness initialOpen />
+      </Provider>,
+    );
+
+    await expect.element(page.getByText('+10 xu · 18s · Lượt 1/5')).toBeVisible();
+    expect({
+      productIds: store.getState().earnMedia.swipe.products.map((item) => item.productId),
+      selectedProductId: store.getState().earnMedia.swipe.selectedProductId,
+      activeSeconds: store.getState().earnMedia.swipe.timer.activeSeconds,
+      startCalls: startSpy.mock.calls.length,
+    }).toStrictEqual({
+      productIds: orderBeforeDetail,
+      selectedProductId: 102,
+      activeSeconds: 12,
+      startCalls: 1,
+    });
+  });
+
+  it('switches slides on vertical drag without opening product detail', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    vi.spyOn(earnMediaService, 'getSwipeProducts').mockResolvedValueOnce({
+      items: catalogPageOne,
+      page: 1,
+      hasMore: false,
+    });
+    vi.spyOn(earnMediaService, 'startProductView').mockResolvedValueOnce(buildStartSession(102, 1));
+
+    const store = makeStore();
+
+    await render(
+      <Provider store={store}>
+        <ModalHarness initialOpen />
+      </Provider>,
+    );
+
+    await expect.element(page.getByText('Gift Beta 102')).toBeVisible();
+
+    const slide = document.querySelector('[data-slide-index="0"]');
+    expect(slide).not.toBeNull();
+    slide?.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: 120,
+        clientY: 300,
+      }),
+    );
+    slide?.dispatchEvent(
+      new PointerEvent('pointermove', {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: 120,
+        clientY: 180,
+      }),
+    );
+    slide?.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX: 120,
+        clientY: 180,
+      }),
+    );
+
+    await vi.waitFor(() => {
+      expect(store.getState().earnMedia.swipe.selectedProductId).toBe(103);
+    });
+    expect(mockRouterPush).not.toHaveBeenCalled();
   });
 });

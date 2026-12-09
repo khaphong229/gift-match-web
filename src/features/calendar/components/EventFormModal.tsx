@@ -140,7 +140,7 @@ const EventTypeSearch = memo(
               setIsOpen(true);
               props.onSearch(e.target.value);
             }}
-            className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
+            className="w-full min-w-0 bg-transparent text-base font-medium text-[#23272D] outline-none sm:text-[14px]"
           />
           {props.selectedType === 'OTHER' && (
             <span className="shrink-0 text-[11px] text-[#7D828A]">
@@ -1053,7 +1053,7 @@ const RecipientSearch = (props: {
           onChange={(e) => {
             props.onSearchChange(e.target.value);
           }}
-          className="w-full bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
+          className="w-full bg-transparent text-base font-medium text-[#23272D] outline-none sm:text-[14px]"
         />
       </div>
 
@@ -1116,9 +1116,11 @@ const EventTitleField = (props: {
         onChange={(e) => {
           props.onChange(e.target.value);
         }}
-        className="w-full min-w-0 bg-transparent text-[14px] font-medium text-[#23272D] outline-none"
+        className="w-full min-w-0 bg-transparent text-base font-medium text-[#23272D] outline-none sm:text-[14px]"
       />
-      <span className="shrink-0 pl-2 text-[11px] text-[#7D828A]">{props.value.length}/60</span>
+      <span className="shrink-0 pl-3 text-[11px] text-[#7D828A] tabular-nums">
+        {props.value.length}/60
+      </span>
     </div>
     {props.error && <ErrorText message={props.error} />}
   </>
@@ -2194,7 +2196,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
             e.preventDefault();
             void handleSave();
           }}
-          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain"
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain"
         >
           {/* Section 1: Người nhận (Search Input & Inline Add) */}
           <div

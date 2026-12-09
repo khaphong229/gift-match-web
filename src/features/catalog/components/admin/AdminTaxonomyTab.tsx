@@ -126,7 +126,7 @@ const AddTagModal = (props: {
             props.onChangeName(e.target.value);
           }}
           placeholder={t('taxonomy_tag_placeholder')}
-          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white ${getTaxonomyInputClass(Boolean(props.fieldErrors.name))}`}
+          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-base font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white sm:text-sm ${getTaxonomyInputClass(Boolean(props.fieldErrors.name))}`}
         />
         {props.fieldErrors.name && (
           <p className="text-xs font-semibold text-gm-error" role="alert">
@@ -207,7 +207,7 @@ const AddMeaningModal = (props: {
             props.onChangeName(e.target.value);
           }}
           placeholder={t('taxonomy_meaning_name_placeholder')}
-          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white ${getTaxonomyInputClass(Boolean(props.fieldErrors.name))}`}
+          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-base font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white sm:text-sm ${getTaxonomyInputClass(Boolean(props.fieldErrors.name))}`}
         />
         {props.fieldErrors.name && (
           <p className="text-xs font-semibold text-gm-error" role="alert">
@@ -234,7 +234,7 @@ const AddMeaningModal = (props: {
             props.onChangeDesc(e.target.value);
           }}
           placeholder={t('taxonomy_meaning_desc_placeholder')}
-          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white ${getTaxonomyInputClass(Boolean(props.fieldErrors.description))}`}
+          className={`h-10 rounded-xl border bg-gm-canvas px-3 text-base font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white sm:text-sm ${getTaxonomyInputClass(Boolean(props.fieldErrors.description))}`}
         />
         {props.fieldErrors.description && (
           <p className="text-xs font-semibold text-gm-error" role="alert">
@@ -261,7 +261,7 @@ const AddMeaningModal = (props: {
             props.onChangeQuote(e.target.value);
           }}
           placeholder={t('taxonomy_meaning_quote_placeholder')}
-          className={`rounded-xl border bg-gm-canvas p-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white ${getTaxonomyInputClass(Boolean(props.fieldErrors.defaultQuote))}`}
+          className={`rounded-xl border bg-gm-canvas p-3 text-base font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white sm:text-sm ${getTaxonomyInputClass(Boolean(props.fieldErrors.defaultQuote))}`}
         />
         {props.fieldErrors.defaultQuote && (
           <p className="text-xs font-semibold text-gm-error" role="alert">
@@ -501,7 +501,7 @@ export const AdminTaxonomyTab = () => {
       {/* Bố cục 2 cột chuẩn Figma 115:2240 */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Cột trái: Bộ Tag phân loại */}
-        <section className="flex flex-col gap-4 rounded-[20px] border border-gm-outline bg-white p-[22px] lg:col-span-5">
+        <section className="flex flex-col gap-4 rounded-[20px] border border-gm-outline bg-white p-4 sm:p-[22px] lg:col-span-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-base font-bold text-gm-ink">Bộ Tag phân loại</h2>
             <span className="text-xs font-semibold text-gm-ink-muted">
@@ -542,7 +542,7 @@ export const AdminTaxonomyTab = () => {
                           return (
                             <span
                               key={tag.id}
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                              className={`inline-flex min-h-9 items-center gap-1 rounded-full border pr-1 pl-3 text-xs font-semibold transition-colors ${
                                 isOff
                                   ? 'border-gm-outline bg-gm-canvas text-gm-ink-muted line-through'
                                   : 'border-gm-outline bg-white text-gm-ink'
@@ -554,7 +554,7 @@ export const AdminTaxonomyTab = () => {
                                   void handleToggleTag(tag);
                                 }}
                                 title={isOff ? 'Bấm để bật lại Tag' : 'Bấm để tạm tắt Tag'}
-                                className="cursor-pointer hover:text-gm-primary-ink"
+                                className="inline-flex min-h-8 cursor-pointer items-center py-1 pr-1 text-left hover:text-gm-primary-ink"
                               >
                                 {tag.name}
                                 {productCount > 0 ? ` · ${productCount}` : ''}
@@ -565,9 +565,9 @@ export const AdminTaxonomyTab = () => {
                                   void handleDeleteTag(tag.id);
                                 }}
                                 aria-label={`${t('delete_action')} ${tag.name}`}
-                                className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-gm-ink-muted hover:bg-gm-error-soft hover:text-gm-error"
+                                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gm-ink-muted hover:bg-gm-error-soft hover:text-gm-error"
                               >
-                                <CloseIcon size={10} />
+                                <CloseIcon size={12} />
                               </button>
                             </span>
                           );
@@ -582,7 +582,7 @@ export const AdminTaxonomyTab = () => {
         </section>
 
         {/* Cột phải: Ý nghĩa món quà */}
-        <section className="flex flex-col gap-3 rounded-[20px] border border-gm-outline bg-white p-[22px] lg:col-span-7">
+        <section className="flex flex-col gap-3 rounded-[20px] border border-gm-outline bg-white p-4 sm:p-[22px] lg:col-span-7">
           <div className="flex items-baseline justify-between gap-2 pb-1">
             <h2 className="text-base font-bold text-gm-ink">
               Ý nghĩa món quà ({meanings.length} thông điệp cốt lõi)
@@ -634,7 +634,7 @@ export const AdminTaxonomyTab = () => {
                         onClick={() => {
                           void handleToggleMeaning(meaning);
                         }}
-                        className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${
+                        className={`inline-flex min-h-9 cursor-pointer items-center rounded-full px-3 py-1 text-[11px] font-extrabold sm:min-h-0 sm:px-2.5 sm:py-0.5 ${
                           isOff
                             ? 'bg-white text-gm-ink-muted'
                             : 'bg-gm-success-soft text-gm-success'
@@ -648,9 +648,9 @@ export const AdminTaxonomyTab = () => {
                           void handleDeleteMeaning(meaning.id);
                         }}
                         aria-label={`${t('delete_action')} ${meaning.name}`}
-                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-gm-error hover:bg-gm-error-soft"
+                        className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-gm-error hover:bg-gm-error-soft sm:h-7 sm:w-7"
                       >
-                        <TrashIcon size={13} />
+                        <TrashIcon size={14} />
                       </button>
                     </div>
                   </div>

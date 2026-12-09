@@ -179,7 +179,7 @@ export const WizardChatMessageItem = ({
                 <button
                   type="button"
                   onClick={onOpenCreateRecipient}
-                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-gm-primary-ink hover:underline"
+                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-bold text-gm-primary-ink transition-colors hover:bg-gm-primary-soft"
                 >
                   <PlusIcon size={13} />
                   <span>Tạo hồ sơ người nhận</span>

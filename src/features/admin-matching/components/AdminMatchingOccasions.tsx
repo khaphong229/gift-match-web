@@ -6,13 +6,20 @@ import type { AdminMatchingStats } from '../types';
 
 const OCCASION_LABEL_MAP: Record<string, string> = {
   'sinh-nhat': 'Sinh nhật',
+  '8-3': 'Quốc tế Phụ nữ (8/3)',
   '20-10': 'Ngày Phụ nữ VN (20/10)',
   '20-11': 'Ngày Nhà giáo VN (20/11)',
   tet: 'Tết Nguyên Đán',
   'ky-niem': 'Kỷ niệm ngày yêu/cưới',
   valentine: 'Valentine (14/2)',
   'giang-sinh': 'Giáng sinh (Noel)',
+  'tan-gia': 'Tân gia',
+  'dam-cuoi': 'Đám cưới',
+  'tot-nghiep': 'Tốt nghiệp',
+  'ngay-cua-me': 'Ngày của Mẹ',
+  'ngay-cua-cha': 'Ngày của Cha',
   'khong-xac-dinh': 'Dịp ngẫu nhiên / Khác',
+  khac: 'Khác',
   other: 'Khác',
 };
 
@@ -66,7 +73,7 @@ export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) =
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 font-semibold text-gm-ink">
                       {rankNumber && (
-                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gm-primary-soft px-1 text-[10px] font-bold text-gm-primary-ink tabular-nums">
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gm-primary-soft px-1 text-[11px] font-bold text-gm-primary-ink tabular-nums">
                           {rankNumber}
                         </span>
                       )}

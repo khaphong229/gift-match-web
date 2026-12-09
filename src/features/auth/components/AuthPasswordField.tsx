@@ -48,7 +48,7 @@ export const AuthPasswordField = (props: {
             setIsVisible(!isVisible);
           }}
           aria-label={isVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-          className="inline-flex cursor-pointer text-gm-ink-muted transition-colors hover:text-gm-ink"
+          className="-mr-1.5 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted transition-colors hover:bg-gm-canvas hover:text-gm-ink"
         >
           <AppIcon name={isVisible ? 'eye-off' : 'eye'} size={18} />
         </button>

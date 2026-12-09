@@ -3,39 +3,26 @@
 import { CheckIcon, FeatureIcon } from '@/components/icons';
 import { Button, Card } from '@/components/ui';
 import { formatCoinAmount } from '@/features/billing/utils/billingHttp';
-import type {
-  CheckinRewardPolicyDto,
-  CheckinRewardScheduleItemDto,
-} from '@/features/wallet/types/wallet.types';
-
-const DEFAULT_REWARD_SCHEDULE: readonly CheckinRewardScheduleItemDto[] = [
-  { streakDay: 1, coins: 10 },
-  { streakDay: 2, coins: 10 },
-  { streakDay: 3, coins: 15 },
-  { streakDay: 4, coins: 15 },
-  { streakDay: 5, coins: 20 },
-  { streakDay: 6, coins: 20 },
-  { streakDay: 7, coins: 50 },
-];
+import type { CheckinRewardPolicyDto } from '@/features/wallet/types/wallet.types';
+import { resolveWeeklyCheckinProgress } from '@/features/wallet/utils/checkinStreak';
+import type { CheckinCycleSlotView } from '@/features/wallet/utils/checkinStreak';
 
 /**
  * Renders the 7 rectangular daily streak tiles inside `DailyCheckinQuestCard` (Figma `11:2703`).
  *
- * @param props - Seven-day schedule tiers, current streak count, and calendar modal callback.
+ * @param props - Seven-day schedule slots with completion flags and calendar modal callback.
  * @returns 7-column responsive grid of interactive streak day tiles.
  */
 const CheckinDayTiles = (props: {
-  schedule: readonly CheckinRewardScheduleItemDto[];
-  currentStreak: number;
+  slots: readonly CheckinCycleSlotView[];
   onOpenCalendar: () => void;
 }) => (
   <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-7">
-    {props.schedule.slice(0, 7).map((tier) => {
-      const isCompleted = tier.streakDay <= props.currentStreak;
-      const tileClass = isCompleted
+    {props.slots.map((tier) => {
+      const tileClass = tier.isCompleted
         ? 'rounded-xl bg-gm-primary-soft px-2 py-2.5 text-center transition-opacity hover:opacity-90'
         : 'rounded-xl border border-gm-outline bg-gm-canvas px-2 py-2.5 text-center transition-colors hover:border-gm-primary/45';
-      const dayTextClass = isCompleted
+      const dayTextClass = tier.isCompleted
         ? 'block text-xs font-semibold text-gm-primary-ink'
         : 'block text-xs font-semibold text-gm-ink-muted';
       const ariaLabel = `Ngày ${tier.streakDay}: +${formatCoinAmount(tier.coins)} xu — Xem lịch điểm danh`;
@@ -75,12 +62,12 @@ export const DailyCheckinQuestCard = (props: {
   onOpenCalendar: () => void;
   className?: string;
 }) => {
-  const schedule =
-    props.rewardPolicy && props.rewardPolicy.schedule.length > 0
-      ? props.rewardPolicy.schedule
-      : DEFAULT_REWARD_SCHEDULE;
-  const baseCoins = props.rewardPolicy?.baseCoins ?? schedule[0]?.coins ?? 10;
-  const displayTodayReward = props.todayRewardCoins > 0 ? props.todayRewardCoins : baseCoins;
+  const progress = resolveWeeklyCheckinProgress({
+    currentStreak: props.currentStreak,
+    policy: props.rewardPolicy,
+  });
+  const displayTodayReward =
+    props.todayRewardCoins > 0 ? props.todayRewardCoins : progress.baseCoins;
 
   return (
     <Card radius="lg" padding="md" className={`flex flex-col gap-4 ${props.className ?? ''}`}>
@@ -90,7 +77,7 @@ export const DailyCheckinQuestCard = (props: {
             <FeatureIcon name="streak" size={24} />
           </span>
           <h2 className="text-lg font-bold text-gm-ink">
-            {`Chuỗi điểm danh tuần này (${props.currentStreak}/7 ngày)`}
+            {`Chuỗi điểm danh tuần này (${progress.completedDaysInCycle}/${progress.cycleDays} ngày)`}
           </h2>
         </div>
 
@@ -118,11 +105,7 @@ export const DailyCheckinQuestCard = (props: {
         )}
       </div>
 
-      <CheckinDayTiles
-        schedule={schedule}
-        currentStreak={props.currentStreak}
-        onOpenCalendar={props.onOpenCalendar}
-      />
+      <CheckinDayTiles slots={progress.slots} onOpenCalendar={props.onOpenCalendar} />
     </Card>
   );
 };

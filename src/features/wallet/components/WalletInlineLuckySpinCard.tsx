@@ -199,7 +199,7 @@ export const WalletInlineLuckySpinCard = (props: {
             type="button"
             disabled={isBusy}
             onClick={handleOpenHistory}
-            className="cursor-pointer text-xs font-semibold text-gm-ink-muted transition-colors hover:text-gm-primary-ink disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-9 cursor-pointer items-center rounded-full px-3 py-1.5 text-xs font-semibold text-gm-ink-muted transition-colors hover:bg-gm-canvas hover:text-gm-primary-ink disabled:cursor-not-allowed disabled:opacity-60"
           >
             Lịch sử vòng quay
           </button>

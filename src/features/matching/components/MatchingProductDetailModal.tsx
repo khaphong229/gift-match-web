@@ -208,28 +208,36 @@ const MatchingProductDetailContent = (props: {
       onClose={props.onClose}
       size="lg"
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {canSaveForRecipient && (
+        <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
+          <div
+            className={`grid w-full gap-2 sm:contents ${canSaveForRecipient ? 'grid-cols-2' : 'grid-cols-1'}`}
+          >
+            {canSaveForRecipient && (
+              <SaveActionButton
+                kind="recipient"
+                isSaved={recipientGifts.savedRecipients.length > 0}
+                className="w-full justify-center sm:w-auto"
+                onClick={() => {
+                  setIsSaveForRecipientOpen(true);
+                }}
+              />
+            )}
+
             <SaveActionButton
-              kind="recipient"
-              isSaved={recipientGifts.savedRecipients.length > 0}
+              kind="wishlist"
+              isSaved={Boolean(props.product.isWishlisted)}
+              className="w-full justify-center sm:w-auto"
               onClick={() => {
-                setIsSaveForRecipientOpen(true);
+                props.onToggleWishlist(props.product.id, props.product.isWishlisted);
               }}
             />
-          )}
-
-          <SaveActionButton
-            kind="wishlist"
-            isSaved={Boolean(props.product.isWishlisted)}
-            onClick={() => {
-              props.onToggleWishlist(props.product.id, props.product.isWishlisted);
-            }}
-          />
+          </div>
 
           <Button
             variant="primary"
             size="md"
+            fullWidth
+            className="sm:w-auto!"
             isLoading={openingBuy}
             rightIcon={<ArrowRightIcon size={15} strokeWidth={2.4} />}
             onClick={() => {

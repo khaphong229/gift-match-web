@@ -1,39 +1,40 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import { InitialsAvatar } from '@/components/ui';
+import { resolveAvatarUrl } from '@/utils/UserAvatar';
 import type { UserItem } from '../types';
 import { resolveUserDisplayName, resolveUserInitials } from '../utils/userFormatters';
 
 /**
- * Renders a user's photo avatar when `photo.path` is valid, falling back to `InitialsAvatar`.
+ * Renders a user's avatar (`avatarUrl ?? photo.path`), falling back to `InitialsAvatar`.
  *
  * @param props - Target user and optional pixel diameter.
  * @returns Circular user avatar element.
  */
 export const AdminUserAvatar = (props: { user: UserItem; sizePx?: number }) => {
   const sizePx = props.sizePx ?? 36;
-  const photoPath = props.user.photo?.path?.trim();
+  const avatarSrc = resolveAvatarUrl(props.user);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const displayName = resolveUserDisplayName(props.user);
 
-  const canRenderImage = Boolean(photoPath && photoPath.length > 0 && failedSrc !== photoPath);
+  const canRenderImage = Boolean(avatarSrc && avatarSrc.length > 0 && failedSrc !== avatarSrc);
 
-  if (canRenderImage && photoPath) {
+  if (canRenderImage && avatarSrc) {
     return (
       <div
         style={{ width: sizePx, height: sizePx }}
         className="relative shrink-0 overflow-hidden rounded-full border border-[#ECE6DA] bg-[#F7F5F0]"
       >
-        <Image
-          src={photoPath}
+        {/* oxlint-disable-next-line nextjs/no-img-element */}
+        <img
+          src={avatarSrc}
           alt={displayName}
           width={sizePx}
           height={sizePx}
-          unoptimized
+          referrerPolicy="no-referrer"
           onError={() => {
-            setFailedSrc(photoPath);
+            setFailedSrc(avatarSrc);
           }}
           className="h-full w-full object-cover"
         />

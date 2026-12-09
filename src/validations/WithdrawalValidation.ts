@@ -143,13 +143,29 @@ export const BankBinSchema = z
   });
 
 /**
- * Validates a bank account number string (`6–25` alphanumeric chars) preserving leading zeros.
+ * Minimum allowed digit count for a Vietnam beneficiary bank account number.
+ */
+export const BANK_ACCOUNT_NUMBER_MIN_LENGTH = 6;
+
+/**
+ * Maximum allowed digit count for a Vietnam beneficiary bank account number (Napas/VietQR standard).
+ */
+export const BANK_ACCOUNT_NUMBER_MAX_LENGTH = 20;
+
+/**
+ * Validates a bank account number string (`6–20` digits) preserving leading zeros.
  */
 const bankAccountNumberSchema = z
   .string()
   .trim()
-  .regex(/^[A-Za-z0-9]{6,25}$/u, {
-    message: 'Số tài khoản gồm 6–25 ký tự chữ hoặc số liền nhau',
+  .min(BANK_ACCOUNT_NUMBER_MIN_LENGTH, {
+    message: `Số tài khoản gồm ${BANK_ACCOUNT_NUMBER_MIN_LENGTH}–${BANK_ACCOUNT_NUMBER_MAX_LENGTH} chữ số`,
+  })
+  .max(BANK_ACCOUNT_NUMBER_MAX_LENGTH, {
+    message: `Số tài khoản tối đa ${BANK_ACCOUNT_NUMBER_MAX_LENGTH} chữ số`,
+  })
+  .regex(/^\d+$/u, {
+    message: 'Số tài khoản chỉ gồm các chữ số liền nhau',
   });
 
 /**

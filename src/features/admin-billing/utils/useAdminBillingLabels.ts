@@ -262,6 +262,9 @@ const formatReferralStatus = (status: string): string => {
 
 const formatReferralStage = (stage: string): string => {
   switch (stage.toUpperCase()) {
+    case 'APPLIED': {
+      return 'Đã áp dụng mã giới thiệu';
+    }
     case 'REGISTERED': {
       return 'Ngay sau khi đăng ký tài khoản';
     }

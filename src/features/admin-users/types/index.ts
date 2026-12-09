@@ -36,6 +36,7 @@ export type UserItem = {
   firstName: string | null;
   lastName: string | null;
   fullName: string | null;
+  avatarUrl?: string | null;
   photo?: UserPhotoRef | null;
   role?: UserRoleRef | null;
   status?: UserStatusRef | null;
@@ -54,6 +55,15 @@ export type UserItem = {
 export type UserListResponseData = {
   data: UserItem[];
   hasNextPage: boolean;
+  /** Thông tin phân trang, có khi backend trả kèm tổng số. */
+  pagination?: UserListPagination;
+};
+
+export type UserListPagination = {
+  currentPage: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
 };
 
 export type UserRoleFilterValue = 'ALL' | UserRoleId;
@@ -78,6 +88,7 @@ export type CreateUserPayload = {
   phone?: string;
   birthDate?: string;
   gender?: string;
+  avatarUrl?: string;
   photo?: { id: string };
 };
 
@@ -92,6 +103,7 @@ export type UpdateUserPayload = {
   phone?: string | null;
   birthDate?: string | null;
   gender?: string | null;
+  avatarUrl?: string | null;
   photo?: { id: string } | null;
 };
 

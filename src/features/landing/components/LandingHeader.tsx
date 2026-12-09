@@ -117,66 +117,76 @@ export const LandingHeader = (props: { className?: string }) => {
 
       {/* Mobile Drawer Dropdown */}
       {mobileMenuOpen && (
-        <div className="absolute top-full right-6 left-6 z-30 mt-2 flex flex-col gap-2 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-2xl md:hidden">
-          <a
-            href="#tinh-nang"
+        <>
+          <div
+            role="presentation"
+            aria-hidden="true"
             onClick={() => {
               setMobileMenuOpen(false);
             }}
-            className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
-          >
-            Tính năng
-          </a>
-          <a
-            href="#quy-trinh"
-            onClick={() => {
-              setMobileMenuOpen(false);
-            }}
-            className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
-          >
-            Quy trình
-          </a>
-          <a
-            href="#lich-nhac"
-            onClick={() => {
-              setMobileMenuOpen(false);
-            }}
-            className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
-          >
-            Lịch nhắc
-          </a>
-          <a
-            href="#bang-gia"
-            onClick={() => {
-              setMobileMenuOpen(false);
-            }}
-            className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
-          >
-            Bảng giá
-          </a>
-          <div className="my-1 border-t border-[#ECE6DA]" />
-          <div className="flex flex-col gap-2 pt-1">
-            <Link
-              href="/dang-nhap"
+            className="fixed inset-0 z-20 bg-black/25 backdrop-blur-[1px] md:hidden"
+          />
+          <div className="absolute top-full right-6 left-6 z-30 mt-2 flex flex-col gap-2 rounded-2xl border border-[#ECE6DA] bg-white p-4 shadow-2xl md:hidden">
+            <a
+              href="#tinh-nang"
               onClick={() => {
                 setMobileMenuOpen(false);
               }}
-              className="py-1.5 text-center font-bold text-[#23272D]"
+              className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
             >
-              Đăng nhập
-            </Link>
-            <Link
-              href="/dang-ky"
+              Tính năng
+            </a>
+            <a
+              href="#quy-trinh"
               onClick={() => {
                 setMobileMenuOpen(false);
               }}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-4 text-sm font-bold text-white"
+              className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
             >
-              <span>Bắt đầu miễn phí</span>
-              <ArrowRightIcon size={16} />
-            </Link>
+              Quy trình
+            </a>
+            <a
+              href="#lich-nhac"
+              onClick={() => {
+                setMobileMenuOpen(false);
+              }}
+              className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
+            >
+              Lịch nhắc
+            </a>
+            <a
+              href="#bang-gia"
+              onClick={() => {
+                setMobileMenuOpen(false);
+              }}
+              className="rounded-lg px-3 py-2 text-sm font-bold text-[#23272D] hover:bg-[#FCF9F2]"
+            >
+              Bảng giá
+            </a>
+            <div className="my-1 border-t border-[#ECE6DA]" />
+            <div className="flex flex-col gap-2 pt-1">
+              <Link
+                href="/dang-nhap"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                }}
+                className="py-1.5 text-center font-bold text-[#23272D]"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                href="/dang-ky"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                }}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#EF6B5B] px-4 text-sm font-bold text-white"
+              >
+                <span>Bắt đầu miễn phí</span>
+                <ArrowRightIcon size={16} />
+              </Link>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </header>
   );

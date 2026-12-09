@@ -276,6 +276,11 @@ const SLUG_DISPLAY_LABELS: Record<string, string> = {
   'thoi-trang': 'Thời trang',
   'phu-kien': 'Phụ kiện thời trang',
   'but-ky': 'Bút ký cao cấp',
+  ruou: 'Rượu vang',
+  'do-ngot': 'Đồ ngọt',
+  'nuoc-hoa': 'Nước hoa',
+  'do-dien-tu': 'Đồ điện tử',
+  'hoa-tuoi': 'Hoa tươi',
   'ky-hop-dong': 'Ký hợp đồng',
   'sinh-nhat': 'Sinh nhật',
   'ky-niem': 'Kỷ niệm',
@@ -300,6 +305,8 @@ const SLUG_DISPLAY_LABELS: Record<string, string> = {
   'binh-an': 'Bình an & An yên',
   'chuc-mung': 'Chúc mừng & Khởi sắc',
   'thang-tien': 'Thăng tiến & Thành công',
+  'tri-an': 'Tri ân',
+  'phat-trien': 'Phát triển',
 };
 
 const SLUG_TOKEN_REGEX = new RegExp(
@@ -309,7 +316,13 @@ const SLUG_TOKEN_REGEX = new RegExp(
   'gu',
 );
 
-const humanizeMatchReason = (reason: string): string =>
+/**
+ * Chuyển các slug kỹ thuật trong chuỗi lý do gợi ý sang tiếng Việt có dấu tự nhiên cho người dùng cuối.
+ *
+ * @param reason - Chuỗi lý do gợi ý hoặc nhãn tiêu chí từ backend.
+ * @returns Chuỗi tiếng Việt thân thiện, không còn slug thô.
+ */
+export const humanizeMatchingText = (reason: string): string =>
   reason.replaceAll(SLUG_TOKEN_REGEX, (matched) => SLUG_DISPLAY_LABELS[matched] ?? matched);
 
 export const mapBackendRecommendationToGiftProduct = (
@@ -317,7 +330,7 @@ export const mapBackendRecommendationToGiftProduct = (
   index: number,
 ): GiftProduct => {
   const merchantName = mapMerchantFromUrl(rec.affiliateUrl);
-  const humanizedReasons = rec.matchReasons?.map(humanizeMatchReason);
+  const humanizedReasons = rec.matchReasons?.map(humanizeMatchingText);
   let badgeLabel: string | undefined;
   if (humanizedReasons && humanizedReasons.length > 0) {
     const [firstReason] = humanizedReasons;
@@ -339,7 +352,7 @@ export const mapBackendRecommendationToGiftProduct = (
     originalPrice,
     discountPercent,
     matchScore: Number(rec.matchScore.toFixed(1)),
-    meaningQuote: rec.aiReason ?? rec.meaningStatement ?? '“Món quà ý nghĩa gửi trao chân tình”',
+    meaningQuote: rec.meaningStatement ?? '“Món quà ý nghĩa gửi trao chân tình”',
     merchantName,
     deliveryBadge: rec.tierMatched === 1 ? `${(rec.rating ?? 4.9).toFixed(1)} ★` : 'Freeship',
     badgeLabel,

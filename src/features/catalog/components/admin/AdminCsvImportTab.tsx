@@ -92,7 +92,7 @@ export const AdminCsvImportTab = (props: {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-xs">
+      <div className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-4 shadow-xs sm:p-6">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-black text-[#23272D]">{t('csv_title')}</h2>
@@ -129,7 +129,7 @@ export const AdminCsvImportTab = (props: {
             setPreviewResult(null);
           }}
           placeholder={t('csv_textarea_placeholder')}
-          className="w-full rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 font-mono text-xs leading-relaxed text-[#23272D] outline-none focus:border-[#EF6B5B] focus:bg-white"
+          className="w-full rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4 font-mono text-base leading-relaxed text-[#23272D] outline-none focus:border-[#EF6B5B] focus:bg-white sm:text-xs"
         />
 
         {errorText && <InlineAlert variant="error" message={errorText} />}

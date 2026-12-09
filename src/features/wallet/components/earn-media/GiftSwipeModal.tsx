@@ -4,12 +4,14 @@
  * Modal Lướt Quà Nhận Xu theo phong cách TikTok/Reels (`GiftSwipeModal`) mở trực tiếp trên
  * `/vi-xu?modal=swipe` (khung dọc 9:16 căn giữa trên desktop, toàn màn hình trên mobile):
  * - Mỗi màn hình tập trung duy nhất 1 món quà tràn viền (`GiftSwipeCard`), vuốt dọc để chuyển quà.
+ * - Nhấn vào bất kỳ món quà nào để mở trang chi tiết sản phẩm (`/kho-qua/[id]`) và giữ nguyên
+ *   tiến trình đếm giờ nhận xu.
  * - Góc trên trái: linh vật GiftMatch (`GiftMatchMascotReward`) kèm vòng tiến độ tương tác tròn.
  * - Góc trên phải: nút `X` thoát modal và dừng phiên xem hiện tại ngay lập tức.
  * - Không tự cộng xu: người dùng nhấn trực tiếp vào linh vật sau khi đủ thời gian tương tác hợp lệ.
  */
 
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import type * as React from 'react';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { GigiMascot } from '@/components/icons';
@@ -18,24 +20,15 @@ import {
   applyShuffledSwipeProducts,
   clearSwipeFeedback,
   clearSwipeModalSession,
-  completeSwipeProductView,
   fetchSwipeProducts,
+  preserveSwipeForProductDetail,
   resetSwipeSession,
   selectSwipeProduct,
+  setSwipeModalOpen,
   startSwipeProductView,
 } from '@/features/wallet/slices/earnMediaSlice';
 import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
-import type {
-  EarnMediaErrorCode,
-  SwipeCatalogProduct,
-  SwipeEarnState,
-  SwipePauseReason,
-} from '@/features/wallet/types/earnMedia.types';
-import {
-  computeMascotRingProgress,
-  computeSwipeTickDecision,
-  resolveEarnMediaErrorCode,
-} from '@/features/wallet/types/earnMedia.types';
+import type { SwipeCatalogProduct, SwipeEarnState } from '@/features/wallet/types/earnMedia.types';
 import {
   dedupeSwipeProducts,
   fisherYatesShuffle,
@@ -43,6 +36,16 @@ import {
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { GiftMatchMascotReward } from './GiftMatchMascotReward';
 import { GiftSwipeCard } from './GiftSwipeCard';
+import {
+  resolveGiftPauseHint,
+  resolveGiftSwipeErrorHint,
+  resolveGiftSwipeHudText,
+  resolveSwipeEarnFlags,
+  resolveSwipeProgressStatus,
+  SWIPE_TICK_MS,
+  useSwipeEarnProgress,
+  useSwipeMascotClaim,
+} from './useSwipeEarnController';
 import { useVerticalFeedGestures } from './useVerticalFeedGestures';
 
 let swipeModalSessionSeq = 0;
@@ -56,34 +59,6 @@ const createSwipeModalSessionId = (): number => {
   swipeModalSessionSeq += 1;
   return swipeModalSessionSeq;
 };
-
-const SWIPE_TICK_MS = 1000;
-const GIFT_IDLE_THRESHOLD_MS = 6000;
-const CELEBRATION_DURATION_MS = 1600;
-const HINT_DURATION_MS = 2400;
-
-const INTERACTION_EVENTS = [
-  'pointermove',
-  'pointerdown',
-  'touchstart',
-  'touchmove',
-  'wheel',
-  'keydown',
-] as const;
-
-type ClaimCelebrationState = {
-  key: string;
-  productId: number;
-  coins: number;
-};
-
-/**
- * Builds the stable idempotency key for completing a product view session.
- *
- * @param sessionId - Server session identifier.
- * @returns Deterministic idempotency key for `POST /wallet/product-views/:sessionId/complete`.
- */
-const buildCompleteIdempotencyKey = (sessionId: string): string => `product-view-${sessionId}`;
 
 /**
  * Parses the optional `productId` deep-link query parameter.
@@ -100,261 +75,21 @@ const parseProductIdParam = (raw: string | null): number | null => {
 };
 
 /**
- * Checks whether the browser tab is both visible and focused.
- *
- * @returns `true` when document is visible and window is focused.
- */
-const isPageVisibleAndFocused = (): boolean =>
-  document.visibilityState === 'visible' &&
-  (typeof document.hasFocus !== 'function' || document.hasFocus());
-
-/**
- * Tracks active 1-second interaction progress for the current gift session without auto-claiming.
- * Pauses automatically when the user stops interacting too long or leaves tab/window focus.
- *
- * @param options - Active session ID, timer gate flag, and policy minimum duration in seconds.
- * @returns Active seconds, pause reason, server-completion readiness flag, and interaction marker.
- */
-const useGiftSwipeProgress = (options: {
-  sessionId: string | null;
-  isTimerEnabled: boolean;
-  minDurationSeconds: number;
-}) => {
-  const lastInteractionRef = useRef(0);
-  const trackerRef = useRef({
-    sessionId: '',
-    startedAtMs: 0,
-    activeSeconds: 0,
-  });
-  const [tick, setTick] = useState<{
-    sessionId: string | null;
-    activeSeconds: number;
-    pauseReason: SwipePauseReason;
-    canComplete: boolean;
-  }>({
-    sessionId: null,
-    activeSeconds: 0,
-    pauseReason: null,
-    canComplete: false,
-  });
-
-  const markInteraction = () => {
-    lastInteractionRef.current = Date.now();
-    setTick((current) =>
-      current.pauseReason === 'idle' ? { ...current, pauseReason: null } : current,
-    );
-  };
-
-  useEffect(() => {
-    const onInteract = () => {
-      lastInteractionRef.current = Date.now();
-      setTick((current) =>
-        current.pauseReason === 'idle' ? { ...current, pauseReason: null } : current,
-      );
-    };
-    const onVisibilityOrFocus = () => {
-      if (!isPageVisibleAndFocused()) {
-        setTick((current) =>
-          current.sessionId !== null && !current.canComplete
-            ? { ...current, pauseReason: 'hidden' }
-            : current,
-        );
-        return;
-      }
-      lastInteractionRef.current = Date.now();
-      setTick((current) =>
-        current.pauseReason === 'hidden' ? { ...current, pauseReason: null } : current,
-      );
-    };
-
-    for (const eventName of INTERACTION_EVENTS) {
-      window.addEventListener(eventName, onInteract, { capture: true, passive: true });
-    }
-    window.addEventListener('blur', onVisibilityOrFocus);
-    window.addEventListener('focus', onVisibilityOrFocus);
-    document.addEventListener('visibilitychange', onVisibilityOrFocus);
-
-    return () => {
-      for (const eventName of INTERACTION_EVENTS) {
-        window.removeEventListener(eventName, onInteract, { capture: true });
-      }
-      window.removeEventListener('blur', onVisibilityOrFocus);
-      window.removeEventListener('focus', onVisibilityOrFocus);
-      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
-    };
-  }, []);
-
-  useEffect(() => {
-    const { sessionId } = options;
-    let intervalId: number | null = null;
-
-    if (sessionId && options.isTimerEnabled) {
-      if (trackerRef.current.sessionId !== sessionId) {
-        const nowMs = Date.now();
-        trackerRef.current = {
-          sessionId,
-          startedAtMs: nowMs,
-          activeSeconds: 0,
-        };
-        lastInteractionRef.current = nowMs;
-      }
-
-      intervalId = window.setInterval(() => {
-        const tracker = trackerRef.current;
-        const decision = computeSwipeTickDecision({
-          activeSeconds: tracker.activeSeconds,
-          minDurationSeconds: options.minDurationSeconds,
-          isDocumentVisible: isPageVisibleAndFocused(),
-          nowMs: Date.now(),
-          lastInteractionAtMs: lastInteractionRef.current,
-          sessionStartedAtMs: tracker.startedAtMs,
-          idleThresholdMs: GIFT_IDLE_THRESHOLD_MS,
-        });
-
-        tracker.activeSeconds = decision.nextActiveSeconds;
-        setTick({
-          sessionId,
-          activeSeconds: decision.nextActiveSeconds,
-          pauseReason: decision.pauseReason,
-          canComplete: decision.canCompleteOnServer,
-        });
-      }, SWIPE_TICK_MS);
-    }
-
-    return () => {
-      if (intervalId !== null) {
-        window.clearInterval(intervalId);
-      }
-    };
-  }, [options.sessionId, options.isTimerEnabled, options.minDurationSeconds]);
-
-  const isCurrent = tick.sessionId !== null && tick.sessionId === options.sessionId;
-
-  return {
-    activeSeconds: isCurrent ? tick.activeSeconds : 0,
-    pauseReason: isCurrent ? tick.pauseReason : null,
-    canComplete: isCurrent ? tick.canComplete : false,
-    markInteraction,
-  };
-};
-
-/**
- * Derives active product, matching server session, and reward/quota eligibility flags.
- *
- * @param swipe - Current swipe Redux sub-state.
- * @returns Active gift item, session ID, and derived reward eligibility flags.
- */
-const resolveSwipeEarnFlags = (swipe: SwipeEarnState) => {
-  const { selectedProductId, session, completeStatus } = swipe;
-  const activeIndex = Math.max(
-    0,
-    swipe.products.findIndex((item) => item.productId === selectedProductId),
-  );
-  const activeProduct = swipe.products[activeIndex] ?? null;
-  const isCapReached = swipe.dailyRewardCap > 0 && swipe.remainingDailyRewards <= 0;
-  const isActiveRewarded = isCapReached;
-  const sessionId = session?.sessionId ?? null;
-  const canEarn = !isCapReached;
-  const isTimerEnabled = canEarn && completeStatus !== 'loading';
-
-  return {
-    activeIndex,
-    activeProduct,
-    sessionId,
-    isActiveRewarded,
-    isCapReached,
-    canEarn,
-    isTimerEnabled,
-  };
-};
-
-/**
- * Resolves a short localized error hint for known `SVC-5` product-view error codes.
- *
- * @param swipe - Current swipe Redux sub-state.
- * @returns Short localized message, or `null` when no error is active.
- */
-const resolveGiftSwipeErrorHint = (swipe: SwipeEarnState): string | null => {
-  const errorCode = swipe.completeErrorCode ?? swipe.startErrorCode;
-  const fallbackMessage = swipe.completeError ?? swipe.startError;
-  if (!errorCode && !fallbackMessage) {
-    return null;
-  }
-
-  const messageByCode: Partial<Record<EarnMediaErrorCode, string>> = {
-    VIEW_DURATION_TOO_SHORT: 'Thời gian tương tác chưa đủ theo ghi nhận của hệ thống.',
-    VIEW_SESSION_EXPIRED: 'Phiên xem quà đã hết hạn, đang mở phiên mới.',
-    VIEW_ALREADY_REWARDED: 'Món quà này đã được thưởng hôm nay.',
-    DAILY_PRODUCT_VIEW_QUOTA_EXCEEDED: 'Bạn đã dùng hết lượt thưởng lướt quà hôm nay.',
-  };
-  const mapped = errorCode ? messageByCode[errorCode] : undefined;
-
-  return mapped ?? fallbackMessage ?? 'Chưa thể cộng xu';
-};
-
-/**
- * Resolves the transient hint shown when the user taps the mascot before eligibility.
- *
- * @param options - Rewarded/quota flags and remaining interaction seconds.
- * @returns Localized status hint text.
- */
-const resolveGiftMascotTapHint = (options: {
-  isRewarded: boolean;
-  isCapReached: boolean;
-  remainingSeconds: number;
-}): string => {
-  if (options.isRewarded) {
-    return 'Đã nhận xu cho món quà này';
-  }
-  if (options.isCapReached) {
-    return 'Đã hết lượt nhận xu hôm nay';
-  }
-  return `Còn ${options.remainingSeconds} giây tương tác`;
-};
-
-/**
- * Resolves the subtle pause hint shown while the interaction timer is paused.
- *
- * @param pauseReason - Active pause reason (`'idle'`, `'hidden'`, or `null`).
- * @returns Localized pause hint, or `null` when actively counting.
- */
-const resolveGiftPauseHint = (pauseReason: SwipePauseReason): string | null => {
-  if (pauseReason === 'idle') {
-    return 'Tạm dừng · Chạm để tiếp tục';
-  }
-  if (pauseReason === 'hidden') {
-    return 'Tạm dừng khi rời màn hình';
-  }
-  return null;
-};
-
-/**
- * Resolves the persistent HUD pill text showing current turn coins, remaining seconds, and daily turn count.
- *
- * @param options - Cap flag, reward coin, remaining seconds, and daily turn counters.
- * @returns Localized HUD status pill text.
- */
-const resolveGiftSwipeHudText = (options: {
-  isCapReached: boolean;
-  rewardCoin: number;
-  remainingSeconds: number;
-  rewardedTodayCount: number;
-  dailyRewardCap: number;
-}): string => {
-  const cap = Math.max(1, options.dailyRewardCap);
-  if (options.isCapReached) {
-    return `Đã nhận đủ ${cap}/${cap} lượt hôm nay`;
-  }
-  const currentTurn = Math.min(cap, Math.max(1, options.rewardedTodayCount + 1));
-  return `+${Math.max(0, options.rewardCoin)} xu · ${options.remainingSeconds}s · Lượt ${currentTurn}/${cap}`;
-};
-
-/**
  * Renders loading or empty states centered inside the dark 9:16 modal frame.
  *
  * @param props - Swipe sub-state, preparation flag, and reload handler.
  * @returns Centered loading or empty state view.
  */
+const GiftSwipePolicyPausedState = () => (
+  <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gm-ink px-6 text-center">
+    <GigiMascot variant="thinking" size={96} />
+    <p className="text-base font-semibold text-white">Tính năng lướt quà đang tạm dừng</p>
+    <p className="text-xs leading-relaxed font-medium text-white/70">
+      Quay lại sau để tiếp tục khám phá quà và nhận xu thưởng.
+    </p>
+  </div>
+);
+
 const GiftSwipeEmptyOrLoadingState = (props: {
   swipe: SwipeEarnState;
   isPreparingOrder?: boolean;
@@ -404,6 +139,7 @@ const GiftSwipeFeedTrack = (props: {
   rewardedProductIds: readonly number[];
   wishlistedIds: readonly number[];
   onToggleWishlist: (productId: number) => void;
+  onOpenDetail: (productId: number) => void;
   onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
   onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => void;
   onPointerEnd: (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => void;
@@ -450,6 +186,7 @@ const GiftSwipeFeedTrack = (props: {
             isRewarded={isRewarded}
             isWishlisted={props.wishlistedIds.includes(product.productId)}
             onToggleWishlist={props.onToggleWishlist}
+            onOpenDetail={props.onOpenDetail}
           />
         );
       })}
@@ -458,40 +195,189 @@ const GiftSwipeFeedTrack = (props: {
 );
 
 /**
- * Computes derived eligibility, counting/paused flags, and ring progress for the active gift.
+ * Resolves the initial modal session identifier, reusing the active session when returning
+ * from a product detail page so the shuffled deck and timer stay intact.
  *
- * @param options - Active session ID, earn/reward flags, policy duration, and timer state.
- * @returns Derived progress flags, remaining seconds, and `[0, 1]` ring progress.
+ * @param swipe - Current swipe Redux sub-state.
+ * @returns Session ID and resume flag.
  */
-const resolveSwipeProgressStatus = (options: {
-  sessionId: string | null;
+const resolveInitialSwipeSession = (swipe: SwipeEarnState) => {
+  if (
+    swipe.preservedForDetail &&
+    swipe.activeModalSessionId !== null &&
+    swipe.products.length > 0
+  ) {
+    return {
+      modalSessionId: swipe.activeModalSessionId,
+      isResuming: true,
+    };
+  }
+  return {
+    modalSessionId: createSwipeModalSessionId(),
+    isResuming: false,
+  };
+};
+
+/**
+ * Synchronizes the swipe product deck, optional deep-link target, server view session,
+ * and infinite pagination while `OpenGiftSwipeModal` is mounted.
+ *
+ * @param options - Active modal session metadata, deck state, and active product flags.
+ */
+const useSwipeModalDeckLifecycle = (options: {
+  modalSessionId: number;
+  isResuming: boolean;
+  isOrderReady: boolean;
+  deepLinkProductId: number | null;
+  activeIndex: number;
+  activeProductId: number | null;
   canEarn: boolean;
-  isActiveRewarded: boolean;
-  minDurationSeconds: number;
-  activeSeconds: number;
-  canComplete: boolean;
-  pauseReason: SwipePauseReason;
+  sessionId: string | null;
+  swipe: SwipeEarnState;
 }) => {
-  const hasSession = options.sessionId !== null && options.canEarn;
-  const isEligibleNow = options.canComplete && hasSession;
-  const isCountingNow = hasSession && !isEligibleNow && options.pauseReason === null;
-  const isPausedNow = hasSession && !isEligibleNow && options.pauseReason !== null;
-  const remainingSeconds = Math.max(1, options.minDurationSeconds - options.activeSeconds);
-  const ringProgress = computeMascotRingProgress({
-    watchedMs: options.activeSeconds * 1000,
-    targetWatchMs: Math.max(1, options.minDurationSeconds) * 1000,
-    canEarn: options.canEarn || options.isActiveRewarded,
-    eligibleToClaim: isEligibleNow,
-    isRewarded: options.isActiveRewarded,
+  const dispatch = useAppDispatch();
+  const initialRefValue = options.isResuming ? options.modalSessionId : null;
+  const initializedSessionRef = useRef<number | null>(initialRefValue);
+  const requestedFetchSessionRef = useRef<number | null>(initialRefValue);
+  const appliedDeepLinkSessionRef = useRef<number | null>(initialRefValue);
+
+  useEffect(() => {
+    dispatch(setSwipeModalOpen(true));
+    return () => {
+      dispatch(setSwipeModalOpen(false));
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (options.isOrderReady || initializedSessionRef.current === options.modalSessionId) {
+      return;
+    }
+
+    if (options.swipe.products.length > 0) {
+      initializedSessionRef.current = options.modalSessionId;
+      dispatch(clearSwipeFeedback());
+      dispatch(
+        applyShuffledSwipeProducts({
+          products: fisherYatesShuffle(dedupeSwipeProducts(options.swipe.products)),
+          modalSessionId: options.modalSessionId,
+        }),
+      );
+      return;
+    }
+
+    if (
+      options.swipe.productsStatus !== 'loading' &&
+      requestedFetchSessionRef.current !== options.modalSessionId
+    ) {
+      requestedFetchSessionRef.current = options.modalSessionId;
+      dispatch(clearSwipeFeedback());
+      void dispatch(
+        fetchSwipeProducts({ page: 1, shuffle: true, modalSessionId: options.modalSessionId }),
+      );
+    }
+  }, [
+    dispatch,
+    options.isOrderReady,
+    options.modalSessionId,
+    options.swipe.products,
+    options.swipe.productsStatus,
+  ]);
+
+  useEffect(() => {
+    if (
+      !options.isOrderReady ||
+      options.deepLinkProductId === null ||
+      appliedDeepLinkSessionRef.current === options.modalSessionId
+    ) {
+      return;
+    }
+
+    appliedDeepLinkSessionRef.current = options.modalSessionId;
+    if (options.swipe.products.some((item) => item.productId === options.deepLinkProductId)) {
+      dispatch(selectSwipeProduct(options.deepLinkProductId));
+    }
+  }, [
+    dispatch,
+    options.deepLinkProductId,
+    options.isOrderReady,
+    options.modalSessionId,
+    options.swipe.products,
+  ]);
+
+  useEffect(() => {
+    if (
+      !options.isOrderReady ||
+      options.activeProductId === null ||
+      !options.canEarn ||
+      options.sessionId !== null ||
+      options.swipe.startStatus !== 'idle'
+    ) {
+      return;
+    }
+
+    void dispatch(startSwipeProductView({ productId: options.activeProductId }));
+  }, [
+    dispatch,
+    options.activeProductId,
+    options.canEarn,
+    options.isOrderReady,
+    options.sessionId,
+    options.swipe.startStatus,
+  ]);
+
+  useEffect(() => {
+    if (
+      options.isOrderReady &&
+      options.swipe.products.length > 0 &&
+      options.activeIndex >= options.swipe.products.length - 2 &&
+      options.swipe.productsHasMore &&
+      options.swipe.productsStatus !== 'loading'
+    ) {
+      void dispatch(
+        fetchSwipeProducts({
+          page: options.swipe.productsPage + 1,
+          shuffle: true,
+          modalSessionId: options.modalSessionId,
+        }),
+      );
+    }
+  }, [
+    dispatch,
+    options.activeIndex,
+    options.isOrderReady,
+    options.modalSessionId,
+    options.swipe.products.length,
+    options.swipe.productsHasMore,
+    options.swipe.productsPage,
+    options.swipe.productsStatus,
+  ]);
+};
+
+/**
+ * Computes the single highest-priority status pill text shown next to the swipe mascot.
+ *
+ * @param options - Tap hint, swipe state, pause state, and active turn countdown numbers.
+ * @returns Localized status text for the mascot HUD.
+ */
+const resolveModalMascotHint = (options: {
+  tapHint: string | null;
+  swipe: SwipeEarnState;
+  isPausedNow: boolean;
+  pauseReason: 'hidden' | 'idle' | null;
+  isCapReached: boolean;
+  remainingSeconds: number;
+}): string => {
+  const errorHint = resolveGiftSwipeErrorHint(options.swipe);
+  const pauseHint = options.isPausedNow ? resolveGiftPauseHint(options.pauseReason) : null;
+  const hudText = resolveGiftSwipeHudText({
+    isCapReached: options.isCapReached,
+    rewardCoin: options.swipe.rewardCoin,
+    remainingSeconds: options.remainingSeconds,
+    rewardedTodayCount: options.swipe.rewardedTodayCount,
+    dailyRewardCap: options.swipe.dailyRewardCap,
   });
 
-  return {
-    isEligibleNow,
-    isCountingNow,
-    isPausedNow,
-    remainingSeconds,
-    ringProgress,
-  };
+  return options.tapHint ?? errorHint ?? pauseHint ?? hudText;
 };
 
 /**
@@ -506,132 +392,40 @@ const OpenGiftSwipeModal = (props: {
   onClaimSucceeded: () => void;
 }) => {
   const dispatch = useAppDispatch();
-
-  const [modalSessionId] = useReducer(
-    (value: number) => value,
-    undefined,
-    createSwipeModalSessionId,
-  );
-  const initializedSessionRef = useRef<number | null>(null);
-  const requestedFetchSessionRef = useRef<number | null>(null);
-  const appliedDeepLinkSessionRef = useRef<number | null>(null);
-
+  const router = useRouter();
   const swipe = useAppSelector((state) => state.earnMedia.swipe);
+
+  const [sessionBootstrap] = useReducer(
+    (value: { modalSessionId: number; isResuming: boolean }) => value,
+    swipe,
+    resolveInitialSwipeSession,
+  );
+  const { modalSessionId } = sessionBootstrap;
+
   const isOrderReady = swipe.activeModalSessionId === modalSessionId;
   const flags = resolveSwipeEarnFlags(swipe);
   const { activeIndex, activeProduct, sessionId, isActiveRewarded, isCapReached } = flags;
 
   const [wishlistedIds, setWishlistedIds] = useState<number[]>([]);
-  const [tapHint, setTapHint] = useState<string | null>(null);
-  const [celebration, setCelebration] = useState<ClaimCelebrationState | null>(null);
 
-  const hintTimerRef = useRef<number | null>(null);
-  const celebrationTimerRef = useRef<number | null>(null);
-
-  const progress = useGiftSwipeProgress({
+  const progress = useSwipeEarnProgress({
     sessionId: isOrderReady ? sessionId : null,
     isTimerEnabled: isOrderReady && flags.isTimerEnabled,
     minDurationSeconds: swipe.minDurationSeconds,
   });
+  const mascotClaim = useSwipeMascotClaim();
 
-  useEffect(
-    () => () => {
-      if (hintTimerRef.current !== null) {
-        window.clearTimeout(hintTimerRef.current);
-      }
-      if (celebrationTimerRef.current !== null) {
-        window.clearTimeout(celebrationTimerRef.current);
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (isOrderReady || initializedSessionRef.current === modalSessionId) {
-      return;
-    }
-
-    if (swipe.products.length > 0) {
-      initializedSessionRef.current = modalSessionId;
-      dispatch(clearSwipeFeedback());
-      dispatch(
-        applyShuffledSwipeProducts({
-          products: fisherYatesShuffle(dedupeSwipeProducts(swipe.products)),
-          modalSessionId,
-        }),
-      );
-      return;
-    }
-
-    if (swipe.productsStatus !== 'loading' && requestedFetchSessionRef.current !== modalSessionId) {
-      requestedFetchSessionRef.current = modalSessionId;
-      dispatch(clearSwipeFeedback());
-      void dispatch(fetchSwipeProducts({ page: 1, shuffle: true, modalSessionId }));
-    }
-  }, [isOrderReady, modalSessionId, swipe.products, swipe.productsStatus, dispatch]);
-
-  useEffect(() => {
-    if (
-      !isOrderReady ||
-      props.deepLinkProductId === null ||
-      appliedDeepLinkSessionRef.current === modalSessionId
-    ) {
-      return;
-    }
-
-    appliedDeepLinkSessionRef.current = modalSessionId;
-    if (swipe.products.some((item) => item.productId === props.deepLinkProductId)) {
-      dispatch(selectSwipeProduct(props.deepLinkProductId));
-    }
-  }, [isOrderReady, modalSessionId, props.deepLinkProductId, swipe.products, dispatch]);
-
-  useEffect(() => {
-    if (
-      !isOrderReady ||
-      !activeProduct ||
-      !flags.canEarn ||
-      sessionId !== null ||
-      swipe.startStatus !== 'idle'
-    ) {
-      return;
-    }
-
-    void dispatch(startSwipeProductView({ productId: activeProduct.productId }));
-  }, [isOrderReady, activeProduct, flags.canEarn, sessionId, swipe.startStatus, dispatch]);
-
-  useEffect(() => {
-    if (
-      isOrderReady &&
-      swipe.products.length > 0 &&
-      activeIndex >= swipe.products.length - 2 &&
-      swipe.productsHasMore &&
-      swipe.productsStatus !== 'loading'
-    ) {
-      void dispatch(
-        fetchSwipeProducts({ page: swipe.productsPage + 1, shuffle: true, modalSessionId }),
-      );
-    }
-  }, [
-    isOrderReady,
-    activeIndex,
-    swipe.products.length,
-    swipe.productsHasMore,
-    swipe.productsPage,
-    swipe.productsStatus,
+  useSwipeModalDeckLifecycle({
     modalSessionId,
-    dispatch,
-  ]);
-
-  const showTransientHint = (message: string) => {
-    if (hintTimerRef.current !== null) {
-      window.clearTimeout(hintTimerRef.current);
-    }
-    setTapHint(message);
-    hintTimerRef.current = window.setTimeout(() => {
-      hintTimerRef.current = null;
-      setTapHint(null);
-    }, HINT_DURATION_MS);
-  };
+    isResuming: sessionBootstrap.isResuming,
+    isOrderReady,
+    deepLinkProductId: props.deepLinkProductId,
+    activeIndex,
+    activeProductId: activeProduct?.productId ?? null,
+    canEarn: flags.canEarn,
+    sessionId,
+    swipe,
+  });
 
   const goToGiftIndex = (nextIndex: number) => {
     if (!isOrderReady) {
@@ -643,15 +437,32 @@ const OpenGiftSwipeModal = (props: {
       return;
     }
 
-    setTapHint(null);
+    mascotClaim.clearTapHint();
     dispatch(selectSwipeProduct(target.productId));
+  };
+
+  const handleOpenProductDetail = (productId: number) => {
+    if (!isOrderReady) {
+      return;
+    }
+
+    progress.markInteraction();
+    dispatch(selectSwipeProduct(productId));
+    dispatch(preserveSwipeForProductDetail());
+    router.push(`/kho-qua/${productId}`);
   };
 
   const gestures = useVerticalFeedGestures({
     activeIndex,
     totalItems: swipe.products.length,
     onSelectIndex: goToGiftIndex,
-    onTap: progress.markInteraction,
+    onTap: () => {
+      if (isOrderReady && activeProduct) {
+        handleOpenProductDetail(activeProduct.productId);
+        return;
+      }
+      progress.markInteraction();
+    },
   });
 
   const status = resolveSwipeProgressStatus({
@@ -665,56 +476,6 @@ const OpenGiftSwipeModal = (props: {
   });
   const { isEligibleNow, isCountingNow, isPausedNow, remainingSeconds, ringProgress } = status;
 
-  const handlePressMascot = async () => {
-    if (!isOrderReady || !activeProduct) {
-      return;
-    }
-
-    progress.markInteraction();
-    dispatch(clearSwipeFeedback());
-
-    if (isEligibleNow && sessionId) {
-      const action = await dispatch(
-        completeSwipeProductView({
-          sessionId,
-          idempotencyKey: buildCompleteIdempotencyKey(sessionId),
-        }),
-      );
-      if (
-        action.meta.requestStatus === 'fulfilled' &&
-        completeSwipeProductView.fulfilled.match(action)
-      ) {
-        props.onClaimSucceeded();
-        if (celebrationTimerRef.current !== null) {
-          window.clearTimeout(celebrationTimerRef.current);
-        }
-        setCelebration({
-          key: action.payload.sessionId,
-          productId: action.payload.productId,
-          coins: action.payload.rewardCoin,
-        });
-        celebrationTimerRef.current = window.setTimeout(() => {
-          celebrationTimerRef.current = null;
-          setCelebration(null);
-        }, CELEBRATION_DURATION_MS);
-      } else if (
-        completeSwipeProductView.rejected.match(action) &&
-        resolveEarnMediaErrorCode(action.payload) === 'VIEW_SESSION_EXPIRED'
-      ) {
-        dispatch(resetSwipeSession());
-      }
-      return;
-    }
-
-    showTransientHint(
-      resolveGiftMascotTapHint({
-        isRewarded: isActiveRewarded,
-        isCapReached,
-        remainingSeconds,
-      }),
-    );
-  };
-
   const handleToggleWishlist = (productId: number) => {
     progress.markInteraction();
     setWishlistedIds((current) =>
@@ -724,14 +485,13 @@ const OpenGiftSwipeModal = (props: {
     );
   };
 
-  const errorHint = resolveGiftSwipeErrorHint(swipe);
-  const pauseHint = isPausedNow ? resolveGiftPauseHint(progress.pauseReason) : null;
-  const hudText = resolveGiftSwipeHudText({
+  const mascotTransientHint = resolveModalMascotHint({
+    tapHint: mascotClaim.tapHint,
+    swipe,
+    isPausedNow,
+    pauseReason: progress.pauseReason,
     isCapReached,
-    rewardCoin: swipe.rewardCoin,
     remainingSeconds,
-    rewardedTodayCount: swipe.rewardedTodayCount,
-    dailyRewardCap: swipe.dailyRewardCap,
   });
   const capRewardedIds = isCapReached ? swipe.products.map((item) => item.productId) : [];
 
@@ -749,11 +509,22 @@ const OpenGiftSwipeModal = (props: {
             eligibleToClaim={isEligibleNow}
             isRewarded={isActiveRewarded}
             isClaiming={swipe.completeStatus === 'loading'}
-            celebrationKey={celebration?.key ?? null}
-            celebrationCoins={celebration?.coins ?? null}
-            transientHint={tapHint ?? errorHint ?? pauseHint ?? hudText}
+            celebrationKey={mascotClaim.celebration?.key ?? null}
+            celebrationCoins={mascotClaim.celebration?.coins ?? null}
+            transientHint={mascotTransientHint}
             onPressMascot={() => {
-              void handlePressMascot();
+              if (!isOrderReady || !activeProduct) {
+                return;
+              }
+              void mascotClaim.handlePressMascot({
+                sessionId,
+                isEligibleNow,
+                isActiveRewarded,
+                isCapReached,
+                remainingSeconds,
+                onInteraction: progress.markInteraction,
+                onClaimSucceeded: props.onClaimSucceeded,
+              });
             }}
           />
         )}
@@ -776,6 +547,7 @@ const OpenGiftSwipeModal = (props: {
             rewardedProductIds={capRewardedIds}
             wishlistedIds={wishlistedIds}
             onToggleWishlist={handleToggleWishlist}
+            onOpenDetail={handleOpenProductDetail}
             onPointerDown={gestures.handlePointerDown}
             onPointerMove={gestures.handlePointerMove}
             onPointerEnd={gestures.handlePointerEnd}
@@ -789,7 +561,8 @@ const OpenGiftSwipeModal = (props: {
 
 /**
  * Coordinates the TikTok/Reels-style vertical Gift Swipe modal mounted on `/vi-xu?modal=swipe`.
- * Stops active sessions upon close and syncs wallet overview when coins were claimed.
+ * Preserves active sessions when navigating into a product detail page and stops active sessions
+ * upon explicit modal close, syncing wallet overview when coins were claimed.
  *
  * @param props - Visibility flag and close callback.
  * @returns Connected `GiftSwipeModal` when open, or `null` when closed.
@@ -797,15 +570,23 @@ const OpenGiftSwipeModal = (props: {
 export const GiftSwipeModal = (props: { isOpen: boolean; onClose: () => void }) => {
   const dispatch = useAppDispatch();
   const searchParams: { get: (name: string) => string | null } | null = useSearchParams();
+  const preservedForDetail = useAppSelector((state) => state.earnMedia.swipe.preservedForDetail);
   const hasClaimedInSessionRef = useRef(false);
+  const wasOpenRef = useRef(props.isOpen);
 
   const deepLinkProductId = parseProductIdParam(searchParams?.get('productId') ?? null);
 
   useEffect(() => {
     if (props.isOpen) {
+      wasOpenRef.current = true;
       return;
     }
 
+    if (!wasOpenRef.current || preservedForDetail) {
+      return;
+    }
+
+    wasOpenRef.current = false;
     dispatch(resetSwipeSession());
     dispatch(clearSwipeModalSession());
     dispatch(clearSwipeFeedback());
@@ -813,13 +594,14 @@ export const GiftSwipeModal = (props: { isOpen: boolean; onClose: () => void }) 
       hasClaimedInSessionRef.current = false;
       void dispatch(fetchWalletOverview());
     }
-  }, [props.isOpen, dispatch]);
+  }, [props.isOpen, preservedForDetail, dispatch]);
 
   if (!props.isOpen) {
     return null;
   }
 
   const handleClose = () => {
+    wasOpenRef.current = false;
     dispatch(resetSwipeSession());
     dispatch(clearSwipeModalSession());
     dispatch(clearSwipeFeedback());

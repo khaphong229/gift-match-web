@@ -32,14 +32,16 @@ export const CoinBadge = (props: {
   const content = (
     <>
       <GigiCoinIcon size={iconSize} className="shrink-0" />
-      <span className="leading-none font-bold text-[#23272D] tabular-nums">
+      <span className="leading-none font-bold whitespace-nowrap text-[#23272D] tabular-nums">
         {props.showPlus ? '+' : ''}
         {typeof props.amount === 'number' ? props.amount.toLocaleString('vi-VN') : props.amount}
       </span>
     </>
   );
 
-  const baseClasses = `inline-flex items-center rounded-full bg-[#FDF3D8] hover:bg-[#F3EFE6] transition-colors border border-[#ECE6DA] select-none cursor-pointer text-[#23272D] ${sizeClasses} ${
+  const hasHiddenClass = /\bhidden\b/u.test(props.className ?? '');
+  const displayClass = hasHiddenClass ? '' : 'inline-flex';
+  const baseClasses = `${displayClass} shrink-0 items-center whitespace-nowrap rounded-full bg-[#FDF3D8] hover:bg-[#F3EFE6] transition-colors border border-[#ECE6DA] select-none cursor-pointer text-[#23272D] ${sizeClasses} ${
     props.className ?? ''
   }`;
 

@@ -20,6 +20,7 @@ import type {
   StartVideoViewSessionResponseDto,
   SwipeCatalogProduct,
   SwipeEarnState,
+  SwipeEarnTimerState,
   SwipeProductsPageResult,
   VideoEarnState,
   VideoFeedResponseDto,
@@ -27,7 +28,10 @@ import type {
   VideoHeartbeatResponseDto,
   VideoRewardStatusResponseDto,
 } from '@/features/wallet/types/earnMedia.types';
-import { resolveEarnMediaErrorCode } from '@/features/wallet/types/earnMedia.types';
+import {
+  computeSwipeTickDecision,
+  resolveEarnMediaErrorCode,
+} from '@/features/wallet/types/earnMedia.types';
 import {
   dedupeSwipeProducts,
   fisherYatesShuffle,
@@ -55,6 +59,20 @@ const resolveProgressiveSwipeTier = (rewardedTodayCount: number, dailyRewardCap:
 };
 
 /**
+ * Creates a clean client-side swipe interaction timer snapshot.
+ *
+ * @returns Default `SwipeEarnTimerState`.
+ */
+const createInitialSwipeTimerState = (): SwipeEarnTimerState => ({
+  sessionId: null,
+  startedAtMs: null,
+  activeSeconds: 0,
+  lastInteractionAtMs: null,
+  pauseReason: null,
+  canComplete: false,
+});
+
+/**
  * Creates a clean swipe sub-state.
  *
  * @returns Default `SwipeEarnState`.
@@ -68,7 +86,10 @@ const createInitialSwipeState = (): SwipeEarnState => ({
 
   selectedProductId: null,
   activeModalSessionId: null,
+  isModalOpen: false,
+  preservedForDetail: false,
   session: null,
+  timer: createInitialSwipeTimerState(),
   startStatus: 'idle',
   startError: null,
   startErrorCode: null,
@@ -377,6 +398,140 @@ const earnMediaSlice = createSlice({
     clearSwipeModalSession: (state) => {
       state.swipe.selectedProductId = null;
       state.swipe.activeModalSessionId = null;
+      state.swipe.isModalOpen = false;
+      state.swipe.preservedForDetail = false;
+    },
+
+    /**
+     * Tracks whether `GiftSwipeModal` is currently mounted on screen.
+     *
+     * @param state - Current earn-media state.
+     * @param action - Modal visibility flag.
+     */
+    setSwipeModalOpen: (state, action: PayloadAction<boolean>) => {
+      state.swipe.isModalOpen = action.payload;
+      if (action.payload) {
+        state.swipe.preservedForDetail = false;
+      }
+    },
+
+    /**
+     * Preserves the active swipe deck, server session, and countdown timer while the user
+     * navigates from `GiftSwipeModal` to a product detail page.
+     *
+     * @param state - Current earn-media state.
+     */
+    preserveSwipeForProductDetail: (state) => {
+      state.swipe.preservedForDetail = true;
+    },
+
+    /**
+     * Initializes the persistent interaction timer for a new server session or refreshes the
+     * interaction timestamp when resuming an already-running session across route changes.
+     *
+     * @param state - Current earn-media state.
+     * @param action - Active server session ID and current wall-clock timestamp.
+     */
+    syncSwipeTimerSession: (state, action: PayloadAction<{ sessionId: string; nowMs: number }>) => {
+      const { timer } = state.swipe;
+      if (timer.sessionId !== action.payload.sessionId) {
+        state.swipe.timer = {
+          sessionId: action.payload.sessionId,
+          startedAtMs: action.payload.nowMs,
+          activeSeconds: 0,
+          lastInteractionAtMs: action.payload.nowMs,
+          pauseReason: null,
+          canComplete: false,
+        };
+        return;
+      }
+
+      timer.lastInteractionAtMs = Math.max(timer.lastInteractionAtMs ?? 0, action.payload.nowMs);
+      if (timer.pauseReason === 'idle') {
+        timer.pauseReason = null;
+      }
+    },
+
+    /**
+     * Records a user interaction timestamp and clears any active idle pause immediately.
+     *
+     * @param state - Current earn-media state.
+     * @param action - Current wall-clock timestamp in milliseconds.
+     */
+    resumeSwipeTimerFromIdle: (state, action: PayloadAction<number>) => {
+      const { timer } = state.swipe;
+      timer.lastInteractionAtMs = Math.max(timer.lastInteractionAtMs ?? 0, action.payload);
+      if (timer.pauseReason === 'idle') {
+        timer.pauseReason = null;
+      }
+    },
+
+    /**
+     * Pauses or resumes the persistent swipe timer in response to tab visibility or window focus.
+     *
+     * @param state - Current earn-media state.
+     * @param action - Visibility flag and current wall-clock timestamp.
+     */
+    setSwipeTimerVisibility: (
+      state,
+      action: PayloadAction<{ visible: boolean; nowMs: number }>,
+    ) => {
+      const { timer } = state.swipe;
+      if (!action.payload.visible) {
+        if (timer.sessionId !== null && !timer.canComplete) {
+          timer.pauseReason = 'hidden';
+        }
+        return;
+      }
+
+      timer.lastInteractionAtMs = Math.max(timer.lastInteractionAtMs ?? 0, action.payload.nowMs);
+      if (timer.pauseReason === 'hidden') {
+        timer.pauseReason = null;
+      }
+    },
+
+    /**
+     * Advances the persistent swipe interaction timer by one 1-second tick.
+     *
+     * @param state - Current earn-media state.
+     * @param action - Session ID, policy duration, visibility, and interaction timestamps.
+     */
+    advanceSwipeTimerTick: (
+      state,
+      action: PayloadAction<{
+        sessionId: string;
+        minDurationSeconds: number;
+        isDocumentVisible: boolean;
+        nowMs: number;
+        lastInteractionAtMs: number;
+        idleThresholdMs?: number;
+      }>,
+    ) => {
+      const { timer } = state.swipe;
+      if (timer.sessionId !== action.payload.sessionId) {
+        return;
+      }
+
+      const startedAtMs = timer.startedAtMs ?? action.payload.nowMs;
+      const lastInteractionAtMs = Math.max(
+        timer.lastInteractionAtMs ?? startedAtMs,
+        action.payload.lastInteractionAtMs,
+      );
+      const decision = computeSwipeTickDecision({
+        activeSeconds: timer.activeSeconds,
+        minDurationSeconds: action.payload.minDurationSeconds,
+        isDocumentVisible: action.payload.isDocumentVisible,
+        nowMs: action.payload.nowMs,
+        lastInteractionAtMs,
+        sessionStartedAtMs: startedAtMs,
+        idleThresholdMs: action.payload.idleThresholdMs,
+      });
+
+      timer.startedAtMs = startedAtMs;
+      timer.lastInteractionAtMs = lastInteractionAtMs;
+      timer.activeSeconds = decision.nextActiveSeconds;
+      timer.pauseReason = decision.pauseReason;
+      timer.canComplete = decision.canCompleteOnServer;
     },
 
     /**
@@ -386,6 +541,7 @@ const earnMediaSlice = createSlice({
      */
     resetSwipeSession: (state) => {
       state.swipe.session = null;
+      state.swipe.timer = createInitialSwipeTimerState();
       state.swipe.startStatus = 'idle';
       state.swipe.completeStatus = 'idle';
       state.swipe.lastCompleted = null;
@@ -542,6 +698,7 @@ const earnMediaSlice = createSlice({
         swipe.completeStatus = 'idle';
         swipe.startStatus = 'idle';
         swipe.session = null;
+        swipe.timer = createInitialSwipeTimerState();
         swipe.lastCompleted = result;
         swipe.rewardedTodayCount = result.rewardedTodayCount;
         swipe.remainingDailyRewards = result.remainingDailyRewards;
@@ -753,11 +910,17 @@ const earnMediaSlice = createSlice({
 });
 
 export const {
+  advanceSwipeTimerTick,
   applyShuffledSwipeProducts,
   selectSwipeProduct,
   clearSwipeFeedback,
   clearSwipeModalSession,
+  preserveSwipeForProductDetail,
   resetSwipeSession,
+  resumeSwipeTimerFromIdle,
+  setSwipeModalOpen,
+  setSwipeTimerVisibility,
+  syncSwipeTimerSession,
   selectActiveVideo,
   stopActiveVideoSession,
   clearVideoFeedback,

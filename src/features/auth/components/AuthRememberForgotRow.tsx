@@ -36,7 +36,10 @@ export const AuthRememberForgotRow = (props: {
       <span className="text-gm-ink-secondary">{props.rememberLabel}</span>
     </label>
 
-    <Link href="/quen-mat-khau" className="font-semibold text-gm-primary-ink hover:underline">
+    <Link
+      href="/quen-mat-khau"
+      className="inline-flex min-h-9 items-center py-1.5 font-semibold text-gm-primary-ink hover:underline"
+    >
       {props.forgotLabel}
     </Link>
   </div>

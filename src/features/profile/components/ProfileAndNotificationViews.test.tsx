@@ -7,6 +7,7 @@ import { ToastViewport } from '@/components/ui';
 import { authApi } from '@/features/auth/services/authApi';
 import { authReducer } from '@/features/auth/slices/authSlice';
 import type { ApiUserEntity, AuthState } from '@/features/auth/types';
+import { filesApi } from '@/features/files/services/filesApi';
 import { NotificationCenterClient } from '@/features/notification/components/NotificationCenterClient';
 import { notificationApi } from '@/features/notification/services/notificationApi';
 import {
@@ -168,6 +169,50 @@ describe('ProfileView and NotificationCenterClient', () => {
 
     expect(updateSpy).toHaveBeenCalledWith({ fullName: 'Mỹ Linh Trần' });
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('uploads a new avatar via /files/upload and saves avatarUrl via PATCH /auth/me', async () => {
+    vi.spyOn(authApi, 'getMe').mockResolvedValueOnce(API_USER);
+    vi.spyOn(recipientApi, 'getAll').mockResolvedValueOnce([]);
+    const uploadSpy = vi.spyOn(filesApi, 'uploadImage').mockResolvedValueOnce({
+      id: 'file-uuid-123',
+      path: 'https://cdn.example.com/api/v1/files/linh-avatar.png',
+    });
+    const updateSpy = vi.spyOn(authApi, 'updateMe').mockResolvedValueOnce({
+      ...API_USER,
+      avatarUrl: 'https://cdn.example.com/api/v1/files/linh-avatar.png',
+    });
+
+    const store = buildStore('PLUS');
+    await render(
+      <Provider store={store}>
+        <ProfileView />
+        <ToastViewport />
+      </Provider>,
+    );
+
+    const changeButton = page.getByRole('button', { name: 'Đổi ảnh đại diện' });
+    await expect.element(changeButton).toBeVisible();
+
+    const fileInput = document.querySelector('#profile-avatar-input');
+    expect(fileInput).toBeInstanceOf(HTMLInputElement);
+    const sampleFile = new File(['png-content'], 'avatar.png', { type: 'image/png' });
+    if (fileInput instanceof HTMLInputElement) {
+      const dt = new DataTransfer();
+      dt.items.add(sampleFile);
+      Object.defineProperty(fileInput, 'files', { value: dt.files, configurable: true });
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    await expect.poll(() => uploadSpy.mock.calls.length).toBe(1);
+    await expect.poll(() => updateSpy.mock.calls.length).toBe(1);
+    expect(updateSpy).toHaveBeenCalledWith({
+      avatarUrl: 'https://cdn.example.com/api/v1/files/linh-avatar.png',
+    });
+    expect(store.getState().auth.user?.avatarUrl).toBe(
+      'https://cdn.example.com/api/v1/files/linh-avatar.png',
+    );
+    await expect.element(page.getByText('Đã cập nhật ảnh đại diện')).toBeVisible();
   });
 
   it('opens the change password modal from the sidebar for email accounts', async () => {

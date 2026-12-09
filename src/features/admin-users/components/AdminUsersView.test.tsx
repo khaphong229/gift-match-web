@@ -8,6 +8,7 @@ import { adminUsersApi } from '@/features/admin-users/services/adminUsersApi';
 import type { UserItem } from '@/features/admin-users/types';
 import { authReducer } from '@/features/auth/slices/authSlice';
 import type { AuthState, AuthUser } from '@/features/auth/types';
+import { filesApi } from '@/features/files/services/filesApi';
 import { ApiError } from '@/libs/AxiosClient';
 import { AdminUsersView } from './AdminUsersView';
 
@@ -49,6 +50,7 @@ const SECOND_USER_FIXTURE: UserItem = {
   firstName: 'Minh',
   lastName: 'Thu',
   fullName: 'Thu Minh',
+  avatarUrl: 'https://lh3.googleusercontent.com/thu-minh',
   photo: null,
   role: { id: 2, name: 'User' },
   status: { id: 2, name: 'Inactive' },
@@ -115,7 +117,7 @@ describe('Admin user CRUD view', () => {
       </Provider>,
     );
 
-    await expect.element(page.getByText('#1', { exact: true })).toBeVisible();
+    await expect.element(page.getByRole('columnheader', { name: 'STT' })).toBeVisible();
     await expect.element(page.getByText('Admin Master', { exact: true })).toBeVisible();
     await expect.element(page.getByText('Thu Minh', { exact: true })).toBeVisible();
 
@@ -139,6 +141,22 @@ describe('Admin user CRUD view', () => {
       roleId: 1,
       sortOrder: 'DESC',
     });
+  });
+
+  it('shows the total user count from the pagination meta', async () => {
+    vi.spyOn(adminUsersApi, 'getUsers').mockResolvedValue({
+      data: USERS_FIXTURE,
+      hasNextPage: true,
+      pagination: { currentPage: 1, limit: 10, totalItems: 25, totalPages: 3 },
+    });
+
+    await render(
+      <Provider store={buildAuthStore(1, 1)}>
+        <AdminUsersView />
+      </Provider>,
+    );
+
+    await expect.element(page.getByText(/trong 25 người dùng/u)).toBeVisible();
   });
 
   it('validates create form and maps 422 emailAlreadyExists error under email input', async () => {
@@ -201,5 +219,51 @@ describe('Admin user CRUD view', () => {
 
     expect(deleteSpy).toHaveBeenCalledWith(2);
     await expect.element(page.getByText('Đã xoá người dùng').first()).toBeVisible();
+  });
+
+  it('renders avatarUrl in admin table and uploads image via file picker in edit modal', async () => {
+    vi.spyOn(adminUsersApi, 'getUsers').mockResolvedValue({
+      data: USERS_FIXTURE,
+      hasNextPage: false,
+    });
+    const uploadSpy = vi.spyOn(filesApi, 'uploadImage').mockResolvedValue({
+      id: 'uploaded-uuid-9',
+      path: 'https://cdn.example.com/api/v1/files/new-avatar.png',
+    });
+    const updateSpy = vi.spyOn(adminUsersApi, 'updateUser').mockResolvedValue({
+      ...SECOND_USER_FIXTURE,
+      avatarUrl: 'https://cdn.example.com/api/v1/files/new-avatar.png',
+      photo: { id: 'uploaded-uuid-9', path: 'https://cdn.example.com/api/v1/files/new-avatar.png' },
+    });
+
+    await render(
+      <Provider store={buildAuthStore(1, 1)}>
+        <ToastViewport />
+        <AdminUsersView />
+      </Provider>,
+    );
+
+    const tableAvatar = page.getByRole('img', { name: 'Thu Minh' });
+    await expect
+      .element(tableAvatar)
+      .toHaveAttribute('src', 'https://lh3.googleusercontent.com/thu-minh');
+
+    await page.getByRole('button', { name: 'Sửa', exact: true }).nth(1).click();
+    await expect.element(page.getByText('Chọn ảnh')).toBeVisible();
+    await expect.element(page.getByPlaceholder('uuid-file-anh')).not.toBeInTheDocument();
+
+    const fileInput = document.querySelector('#admin-user-photo');
+    expect(fileInput).toBeInstanceOf(HTMLInputElement);
+    const sampleFile = new File(['avatar-bytes'], 'avatar.png', { type: 'image/png' });
+    await page.getByLabelText('Ảnh đại diện', { exact: true }).upload(sampleFile);
+
+    await expect.poll(() => uploadSpy.mock.calls.length).toBe(1);
+    await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+
+    await expect.poll(() => updateSpy.mock.calls.length).toBe(1);
+    expect(updateSpy).toHaveBeenCalledWith(2, {
+      avatarUrl: 'https://cdn.example.com/api/v1/files/new-avatar.png',
+      photo: { id: 'uploaded-uuid-9' },
+    });
   });
 });

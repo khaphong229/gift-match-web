@@ -24,6 +24,7 @@ import {
 import type { WalletResponseDto } from '@/features/wallet/types/wallet.types';
 import { makeStore } from '@/stores/store';
 import {
+  advanceSwipeTimerTick,
   applyShuffledSwipeProducts,
   claimVideoSessionReward,
   clearSwipeModalSession,
@@ -32,13 +33,16 @@ import {
   fetchSwipeProducts,
   fetchVideoFeed,
   fetchVideoRewardStatus,
+  preserveSwipeForProductDetail,
   resetEarnMediaState,
   resetSwipeSession,
   selectActiveVideo,
   selectSwipeProduct,
   sendVideoSessionHeartbeat,
+  setSwipeModalOpen,
   startSwipeProductView,
   startVideoSession,
+  syncSwipeTimerSession,
 } from './earnMediaSlice';
 
 const sampleWallet: WalletResponseDto = {
@@ -518,6 +522,80 @@ describe('earnMediaSlice', () => {
         activeModalSessionId: null,
       });
       expect(cleared.swipe.products.map((item) => item.productId)).toStrictEqual([9, 4]);
+    });
+
+    it('preserves active swipe timer progress across product detail navigation and modal resume', () => {
+      const started = earnMediaReducer(
+        earnMediaReducer(
+          earnMediaReducer(undefined, setSwipeModalOpen(true)),
+          applyShuffledSwipeProducts({
+            products: [
+              { productId: 7, title: 'Set trà', price: 289_000 },
+              { productId: 8, title: 'Nến thơm', price: 199_000 },
+            ],
+            modalSessionId: 3,
+          }),
+        ),
+        {
+          type: startSwipeProductView.fulfilled.type,
+          payload: startProductView,
+          meta: { arg: { productId: 7 } },
+        },
+      );
+
+      const synced = earnMediaReducer(
+        started,
+        syncSwipeTimerSession({ sessionId: 'pv-1', nowMs: 1000 }),
+      );
+      const ticked = earnMediaReducer(
+        synced,
+        advanceSwipeTimerTick({
+          sessionId: 'pv-1',
+          minDurationSeconds: 30,
+          isDocumentVisible: true,
+          nowMs: 2000,
+          lastInteractionAtMs: 2000,
+          idleThresholdMs: 6000,
+        }),
+      );
+      expect(ticked.swipe.timer.activeSeconds).toBe(1);
+
+      const preserved = earnMediaReducer(ticked, preserveSwipeForProductDetail());
+      const unmountedModal = earnMediaReducer(preserved, setSwipeModalOpen(false));
+      expect(unmountedModal.swipe).toMatchObject({
+        preservedForDetail: true,
+        isModalOpen: false,
+        timer: { startedAtMs: 1000, activeSeconds: 1 },
+      });
+
+      // Re-syncing the same session ID on the product detail page keeps elapsed seconds intact
+      const resumedOnDetail = earnMediaReducer(
+        unmountedModal,
+        syncSwipeTimerSession({ sessionId: 'pv-1', nowMs: 2500 }),
+      );
+      expect(resumedOnDetail.swipe.timer).toMatchObject({
+        startedAtMs: 1000,
+        activeSeconds: 1,
+      });
+
+      const tickedOnDetail = earnMediaReducer(
+        resumedOnDetail,
+        advanceSwipeTimerTick({
+          sessionId: 'pv-1',
+          minDurationSeconds: 30,
+          isDocumentVisible: true,
+          nowMs: 3500,
+          lastInteractionAtMs: 3500,
+          idleThresholdMs: 6000,
+        }),
+      );
+      expect(tickedOnDetail.swipe.timer.activeSeconds).toBe(2);
+
+      const reset = earnMediaReducer(tickedOnDetail, resetSwipeSession());
+      expect(reset.swipe.timer).toMatchObject({
+        sessionId: null,
+        activeSeconds: 0,
+      });
     });
   });
 

@@ -76,7 +76,7 @@ export const DateTile = (props: DateTileProps) => {
         }`}
       >
         <span
-          className={`block border-b px-2.5 py-1 text-center text-[10px] leading-3.5 font-extrabold tracking-wide whitespace-nowrap uppercase ${style.header}`}
+          className={`block border-b px-2.5 py-1 text-center text-[11px] leading-3.5 font-extrabold tracking-wide whitespace-nowrap uppercase ${style.header}`}
         >
           {props.month}
         </span>
@@ -94,7 +94,7 @@ export const DateTile = (props: DateTileProps) => {
       }`}
     >
       <span
-        className={`block border-b px-3 py-1.25 text-center text-[10px] leading-3.5 font-extrabold tracking-[0.04em] whitespace-nowrap uppercase ${style.header}`}
+        className={`block border-b px-3 py-1.25 text-center text-[11px] leading-3.5 font-extrabold tracking-[0.04em] whitespace-nowrap uppercase ${style.header}`}
       >
         {props.month}
       </span>

@@ -20,12 +20,14 @@ const BACKEND_ERROR_MESSAGE_MAP: Record<string, string> = {
   roleNotExists: 'Vai trò không tồn tại',
   statusNotExists: 'Trạng thái không tồn tại',
   imageNotExists: 'Ảnh đại diện không tồn tại',
+  invalidAvatarUrl: 'URL ảnh đại diện không hợp lệ',
 };
 
 const FIELD_ALIAS_MAP: Record<string, string> = {
   role: 'roleId',
   status: 'statusId',
   photo: 'photoId',
+  avatarUrl: 'photoId',
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -44,6 +46,7 @@ const unwrapListResponse = (
       return {
         data: payload.data.data.filter(isUserItem),
         hasNextPage: payload.data.hasNextPage,
+        ...(payload.data.pagination ? { pagination: payload.data.pagination } : {}),
       };
     }
 
@@ -51,6 +54,7 @@ const unwrapListResponse = (
       return {
         data: payload.data.filter(isUserItem),
         hasNextPage: payload.hasNextPage,
+        ...(payload.pagination ? { pagination: payload.pagination } : {}),
       };
     }
   }
@@ -219,9 +223,9 @@ export const adminUsersApi = {
   },
 
   /**
-   * (5) Xoá mềm User theo ID (`DELETE /api/v1/users/:id` -> HTTP 204).
+   * (5) Xoá vĩnh viễn User theo ID (`DELETE /api/v1/users/:id` -> HTTP 204).
    *
-   * @param id - Mã định danh User cần xoá mềm.
+   * @param id - Mã định danh User cần xoá.
    */
   async deleteUser(id: number): Promise<void> {
     await axiosClient.delete(`/users/${id}`);

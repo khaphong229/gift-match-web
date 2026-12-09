@@ -27,10 +27,14 @@ const COIN_PARTICLE_CLASSES = [
 /**
  * Renders the burst of flying Gift Coins and `+xu` badge upon a successful reward claim.
  *
- * @param props - Unique claim key and credited coin amount.
+ * @param props - Unique claim key, credited coin amount, and badge placement.
  * @returns Non-interactive celebration overlay anchored to the mascot.
  */
-const FlyingCoinCelebration = (props: { claimKey: string; coinsEarned: number }) => (
+const FlyingCoinCelebration = (props: {
+  claimKey: string;
+  coinsEarned: number;
+  placement?: 'right' | 'top';
+}) => (
   <div
     key={props.claimKey}
     aria-hidden="true"
@@ -47,7 +51,11 @@ const FlyingCoinCelebration = (props: { claimKey: string; coinsEarned: number })
       ))}
     </div>
 
-    <span className="absolute top-3 left-16 inline-flex animate-gm-plus-rise items-center gap-1 rounded-full border border-gm-coin bg-gm-ink/90 px-3 py-1 text-xs font-semibold whitespace-nowrap text-gm-coin shadow-gm-modal motion-reduce:animate-none">
+    <span
+      className={`absolute inline-flex animate-gm-plus-rise items-center gap-1 rounded-full border border-gm-coin bg-gm-ink/90 px-3 py-1 text-xs font-semibold whitespace-nowrap text-gm-coin shadow-gm-modal motion-reduce:animate-none ${
+        props.placement === 'top' ? '-top-10 left-0' : 'top-3 left-16'
+      }`}
+    >
       <GigiCoinIcon size={15} />
       <span>{`+${formatCoinAmount(props.coinsEarned)} xu`}</span>
     </span>
@@ -133,9 +141,13 @@ export const GiftMatchMascotReward = (props: {
   celebrationKey: string | null;
   celebrationCoins: number | null;
   transientHint: string | null;
+  layout?: 'overlay' | 'inline';
+  hideStatusBadge?: boolean;
   onPressMascot: () => void;
 }) => {
   const isPaused = Boolean(props.isPaused);
+  const isInline = props.layout === 'inline';
+  const showStatusBadge = !props.hideStatusBadge;
 
   const dashOffset = calculateSvgCircleDashOffset(MASCOT_RING_CIRCUMFERENCE, props.ringProgress, 1);
   const mascotVariant = resolveMascotVariant({
@@ -164,7 +176,11 @@ export const GiftMatchMascotReward = (props: {
 
   return (
     <div
-      className="absolute top-3.5 left-3.5 z-30 flex items-center gap-2"
+      className={
+        isInline
+          ? 'relative flex shrink-0 items-center gap-2'
+          : 'absolute top-3.5 left-3.5 z-30 flex items-center gap-2'
+      }
       onPointerDown={(event) => {
         event.stopPropagation();
       }}
@@ -239,30 +255,37 @@ export const GiftMatchMascotReward = (props: {
           <FlyingCoinCelebration
             claimKey={props.celebrationKey}
             coinsEarned={props.celebrationCoins}
+            placement={isInline ? 'top' : 'right'}
           />
         )}
       </div>
 
-      {props.eligibleToClaim && !props.isRewarded && props.celebrationKey === null && (
-        <button
-          type="button"
-          disabled={props.isClaiming}
-          onClick={(event) => {
-            event.stopPropagation();
-            props.onPressMascot();
-          }}
-          className="inline-flex animate-gm-mascot-ready cursor-pointer items-center gap-1 rounded-full border border-gm-coin bg-gm-ink/85 px-3 py-1 text-xs font-semibold text-gm-coin shadow-gm-card-hover backdrop-blur-md active:scale-95 motion-reduce:animate-none"
-        >
-          <AppIcon name="sparkle" size={13} />
-          <span>{`+${formattedCoins} xu · Chạm nhận`}</span>
-        </button>
-      )}
+      {showStatusBadge &&
+        props.eligibleToClaim &&
+        !props.isRewarded &&
+        props.celebrationKey === null && (
+          <button
+            type="button"
+            disabled={props.isClaiming}
+            onClick={(event) => {
+              event.stopPropagation();
+              props.onPressMascot();
+            }}
+            className="inline-flex animate-gm-mascot-ready cursor-pointer items-center gap-1 rounded-full border border-gm-coin bg-gm-ink/85 px-3 py-1 text-xs font-semibold text-gm-coin shadow-gm-card-hover backdrop-blur-md active:scale-95 motion-reduce:animate-none"
+          >
+            <AppIcon name="sparkle" size={13} />
+            <span>{`+${formattedCoins} xu · Chạm nhận`}</span>
+          </button>
+        )}
 
-      {!props.eligibleToClaim && props.celebrationKey === null && props.transientHint !== null && (
-        <span className="pointer-events-none max-w-65 truncate rounded-full border border-white/15 bg-black/65 px-3 py-1 text-xs font-semibold text-white/95 backdrop-blur-md">
-          {props.transientHint}
-        </span>
-      )}
+      {showStatusBadge &&
+        !props.eligibleToClaim &&
+        props.celebrationKey === null &&
+        props.transientHint !== null && (
+          <span className="pointer-events-none max-w-65 truncate rounded-full border border-white/15 bg-black/65 px-3 py-1 text-xs font-semibold text-white/95 backdrop-blur-md">
+            {props.transientHint}
+          </span>
+        )}
     </div>
   );
 };

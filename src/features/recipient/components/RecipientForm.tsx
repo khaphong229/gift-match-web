@@ -223,6 +223,7 @@ export const RecipientForm = (props: { recipient?: Recipient }) => {
                   variant="rounded"
                   value={values.birthday}
                   disableFuture
+                  enableYearSelect
                   isInvalid={Boolean(errors.birthday)}
                   onChange={(value) => {
                     updateValues({ birthday: value });

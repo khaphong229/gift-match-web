@@ -8,7 +8,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { GiftIllustration, HeartIcon } from '@/components/icons';
+import { ChevronRightIcon, GiftIllustration, HeartIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
 import type { SwipeCatalogProduct } from '@/features/wallet/types/earnMedia.types';
 import { Env } from '@/libs/Env';
@@ -138,7 +138,7 @@ const GiftContextualBadges = (props: {
 /**
  * Renders a single full-bleed 9:16 gift slide inside `GiftSwipeModal`.
  *
- * @param props - Gift product DTO, slide index, tracking/reward/wishlist state, and wishlist toggle.
+ * @param props - Gift product DTO, slide index, tracking/reward/wishlist state, and action callbacks.
  * @returns Full-screen vertical gift card.
  */
 export const GiftSwipeCard = (props: {
@@ -148,6 +148,7 @@ export const GiftSwipeCard = (props: {
   isRewarded: boolean;
   isWishlisted: boolean;
   onToggleWishlist: (productId: number) => void;
+  onOpenDetail?: (productId: number) => void;
 }) => {
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -161,7 +162,7 @@ export const GiftSwipeCard = (props: {
   return (
     <article
       data-slide-index={props.slideIndex}
-      className="relative h-full w-full shrink-0 overflow-hidden bg-gm-ink select-none"
+      className="relative h-full w-full shrink-0 cursor-pointer overflow-hidden bg-gm-ink select-none"
     >
       <GiftHeroVisual
         title={props.product.title}
@@ -209,19 +210,39 @@ export const GiftSwipeCard = (props: {
           </p>
         )}
 
-        <div className="mt-0.5 flex flex-wrap items-baseline gap-2.5">
-          <span className="text-2xl font-bold tracking-tight text-gm-coin tabular-nums">
-            {formatCurrencyVnd(props.product.price)}
-          </span>
-
-          {hasOriginalPrice && props.product.originalPrice !== undefined && (
-            <span className="text-sm font-semibold text-white/50 tabular-nums line-through">
-              {formatCurrencyVnd(props.product.originalPrice)}
+        <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <span className="text-2xl font-bold tracking-tight text-gm-coin tabular-nums">
+              {formatCurrencyVnd(props.product.price)}
             </span>
-          )}
 
-          {hasDiscount && props.product.discountPercent !== undefined && (
-            <Badge variant="discount">{`-${props.product.discountPercent}%`}</Badge>
+            {hasOriginalPrice && props.product.originalPrice !== undefined && (
+              <span className="text-sm font-semibold text-white/50 tabular-nums line-through">
+                {formatCurrencyVnd(props.product.originalPrice)}
+              </span>
+            )}
+
+            {hasDiscount && props.product.discountPercent !== undefined && (
+              <Badge variant="discount">{`-${props.product.discountPercent}%`}</Badge>
+            )}
+          </div>
+
+          {props.onOpenDetail && (
+            <button
+              type="button"
+              aria-label={`Xem chi tiết ${props.product.title}`}
+              onPointerDown={(event) => {
+                event.stopPropagation();
+              }}
+              onClick={(event) => {
+                event.stopPropagation();
+                props.onOpenDetail?.(props.product.productId);
+              }}
+              className="pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25 active:scale-95"
+            >
+              <span>Xem chi tiết</span>
+              <ChevronRightIcon size={14} />
+            </button>
           )}
         </div>
       </div>

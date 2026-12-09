@@ -23,6 +23,8 @@ export type DatePickerProps = {
   variant?: 'boxed' | 'pill' | 'rounded';
   /** `icon`: chỉ hiện nút lịch tròn trên ô nhập sẵn có, lịch xổ ra căn trái. */
   trigger?: 'field' | 'icon';
+  /** Cho phép chọn nhanh Tháng / Năm trực tiếp trên đầu lịch (hữu ích cho ngày sinh). */
+  enableYearSelect?: boolean;
 };
 
 const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -83,11 +85,11 @@ const resolveDatePickerClasses = (options: {
     borderClass = `border-white/20 bg-white/10 text-white hover:border-white/35 ${options.isOpen ? 'border-gm-coin! ring-4 ring-gm-coin/15' : ''}`;
   }
 
-  let shapeClass = 'h-11 rounded-xl border px-3.5 text-sm';
+  let shapeClass = 'h-11 rounded-xl border px-3.5 text-base md:text-sm';
   if (options.variant === 'pill') {
-    shapeClass = 'h-12 rounded-full border-[1.5px] px-4.5 text-[15px]';
+    shapeClass = 'h-12 rounded-full border-[1.5px] px-4.5 text-base md:text-[15px]';
   } else if (options.variant === 'rounded') {
-    shapeClass = 'h-[46px] rounded-xl border px-3.5 text-sm';
+    shapeClass = 'h-[46px] rounded-xl border px-3.5 text-base md:text-sm';
   } else if (options.size === 'sm') {
     shapeClass = 'h-9 rounded-lg border px-3 text-xs';
   }
@@ -114,7 +116,7 @@ const resolveTriggerClasses = (options: {
   if (options.isIconTrigger) {
     return {
       container: 'absolute inset-0',
-      trigger: `absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none hover:bg-gm-canvas hover:text-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:opacity-50 ${options.isOpen ? 'bg-gm-primary-soft text-gm-primary' : 'text-gm-ink-muted'}`,
+      trigger: `absolute top-1/2 right-2.5 flex h-9 w-9 -translate-y-1/2 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none hover:bg-gm-canvas hover:text-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:opacity-50 ${options.isOpen ? 'bg-gm-primary-soft text-gm-primary' : 'text-gm-ink-muted'}`,
       icon: 'shrink-0',
       panel: 'left-0',
     };
@@ -125,6 +127,60 @@ const resolveTriggerClasses = (options: {
     icon: `shrink-0 ${options.isNavy ? 'text-white/70' : 'text-gm-ink-muted'}`,
     panel: 'left-0',
   };
+};
+
+const DatePickerMonthYearHeader = (props: {
+  enableYearSelect?: boolean;
+  viewMonth: number;
+  viewYear: number;
+  minYear: number;
+  maxYear: number;
+  onChangeMonth: (month: number) => void;
+  onChangeYear: (year: number) => void;
+}) => {
+  if (!props.enableYearSelect) {
+    return (
+      <span className="text-sm font-semibold text-gm-ink">{`Tháng ${props.viewMonth + 1}, ${props.viewYear}`}</span>
+    );
+  }
+
+  const years = Array.from(
+    { length: Math.max(1, props.maxYear - props.minYear + 1) },
+    (_, index) => props.maxYear - index,
+  );
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <select
+        aria-label="Chọn tháng"
+        value={props.viewMonth}
+        onChange={(event) => {
+          props.onChangeMonth(Number(event.target.value));
+        }}
+        className="h-8 rounded-lg border border-gm-outline bg-gm-canvas px-1.5 text-xs font-semibold text-gm-ink outline-none focus:border-gm-primary"
+      >
+        {Array.from({ length: 12 }, (_, monthIndex) => (
+          <option key={monthIndex} value={monthIndex}>
+            {`Tháng ${monthIndex + 1}`}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Chọn năm"
+        value={props.viewYear}
+        onChange={(event) => {
+          props.onChangeYear(Number(event.target.value));
+        }}
+        className="h-8 rounded-lg border border-gm-outline bg-gm-canvas px-1.5 text-xs font-semibold text-gm-ink tabular-nums outline-none focus:border-gm-primary"
+      >
+        {years.map((year) => (
+          <option key={year} value={year}>
+            {year}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 };
 
 /**
@@ -267,7 +323,15 @@ export const DatePicker = (props: DatePickerProps) => {
             >
               <AppIcon name="chevron-left" size={16} />
             </button>
-            <span className="text-sm font-semibold text-gm-ink">{`Tháng ${viewMonth + 1}, ${viewYear}`}</span>
+            <DatePickerMonthYearHeader
+              enableYearSelect={props.enableYearSelect}
+              viewMonth={viewMonth}
+              viewYear={viewYear}
+              minYear={minYear}
+              maxYear={maxYear}
+              onChangeMonth={setViewMonth}
+              onChangeYear={setViewYear}
+            />
             <button
               type="button"
               disabled={!canShiftNext}

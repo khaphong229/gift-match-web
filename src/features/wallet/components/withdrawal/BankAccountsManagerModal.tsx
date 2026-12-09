@@ -44,6 +44,7 @@ import { WithdrawalBankAccountsStep } from './WithdrawalBankAccountsStep';
 export const BankAccountsManagerModal = (props: {
   isOpen: boolean;
   initialMode?: 'list' | 'form';
+  closeLabel?: string;
   onClose: () => void;
 }) => {
   const dispatch = useAppDispatch();
@@ -145,7 +146,7 @@ export const BankAccountsManagerModal = (props: {
       </Link>
 
       <Button variant="ghost" size="sm" onClick={handleCloseModal}>
-        Quay lại Ví Gift Coin
+        {props.closeLabel ?? 'Đóng'}
       </Button>
     </div>
   );

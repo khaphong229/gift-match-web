@@ -52,7 +52,7 @@ export const AuthSwitchLink = (props: { prompt: string; label: string; href: str
     {`${props.prompt} `}
     <Link
       href={props.href}
-      className="font-semibold text-gm-primary-ink underline underline-offset-2 hover:text-gm-primary"
+      className="inline-flex min-h-9 items-center py-1.5 font-semibold text-gm-primary-ink underline underline-offset-2 hover:text-gm-primary"
     >
       {props.label}
     </Link>
@@ -68,7 +68,7 @@ export const AuthSwitchLink = (props: { prompt: string; label: string; href: str
 export const AuthBackLink = (props: { label: string; href: string }) => (
   <Link
     href={props.href}
-    className="inline-flex items-center justify-center gap-1.5 self-center text-sm font-semibold text-gm-ink-secondary transition-colors hover:text-gm-primary-ink"
+    className="inline-flex min-h-9 items-center justify-center gap-1.5 self-center py-1.5 text-sm font-semibold text-gm-ink-secondary transition-colors hover:text-gm-primary-ink"
   >
     <AppIcon name="arrow-left" size={15} />
     {props.label}

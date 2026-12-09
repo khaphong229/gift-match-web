@@ -72,4 +72,25 @@ describe(DatePicker, () => {
       .element(page.getByRole('button', { name: `01/01/${futureYear}` }).nth(1))
       .toBeDisabled();
   });
+
+  it('allows jumping directly to a birth year when enableYearSelect is set', async () => {
+    const onChange = vi.fn<(value: string) => void>();
+    await render(
+      <DatePicker
+        id="dob"
+        value="2000-05-15"
+        minYear={1950}
+        maxYear={2026}
+        enableYearSelect
+        onChange={onChange}
+      />,
+    );
+
+    await page.getByText('15/05/2000').click();
+    await page.getByLabelText('Chọn năm').selectOptions('1985');
+    await page.getByLabelText('Chọn tháng').selectOptions('0');
+    await page.getByRole('button', { name: '10/01/1985' }).click();
+
+    expect(onChange).toHaveBeenCalledWith('1985-01-10');
+  });
 });
