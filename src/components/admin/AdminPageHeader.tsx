@@ -18,6 +18,8 @@ export const AdminPageHeader = (props: {
       </h1>
       {props.description && <p className="mt-1 text-sm text-gm-ink-muted">{props.description}</p>}
     </div>
-    {props.actions && <div className="flex flex-wrap items-center gap-2.5">{props.actions}</div>}
+    {props.actions && (
+      <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">{props.actions}</div>
+    )}
   </div>
 );

@@ -2,6 +2,8 @@
  * Cấu hình menu điều hướng chính của trang người dùng, dùng chung cho header và drawer mobile.
  */
 
+import type { AppIconName } from '@/components/icons';
+
 export type UserNavSection =
   | 'gift'
   | 'discover'
@@ -15,15 +17,16 @@ export type UserNavItem = {
   id: UserNavSection;
   label: string;
   href: string;
+  icon: AppIconName;
 };
 
 export const USER_NAV_ITEMS: UserNavItem[] = [
-  { id: 'gift', label: 'Gợi ý quà', href: '/goi-y-qua' },
-  { id: 'products', label: 'Kho quà', href: '/kho-qua' },
-  { id: 'recipients', label: 'Người nhận', href: '/nguoi-nhan' },
-  { id: 'calendar', label: 'Lịch', href: '/lich' },
-  { id: 'wishlist', label: 'Ước muốn', href: '/danh-sach-uoc' },
-  { id: 'coin', label: 'Ví xu', href: '/vi-xu' },
+  { id: 'gift', label: 'Gợi ý quà', href: '/goi-y-qua', icon: 'gift' },
+  { id: 'products', label: 'Kho quà', href: '/kho-qua', icon: 'bag' },
+  { id: 'recipients', label: 'Người nhận', href: '/nguoi-nhan', icon: 'users' },
+  { id: 'calendar', label: 'Lịch', href: '/lich', icon: 'calendar' },
+  { id: 'wishlist', label: 'Ước muốn', href: '/danh-sach-uoc', icon: 'heart' },
+  { id: 'coin', label: 'Ví xu', href: '/vi-xu', icon: 'coin' },
 ];
 
 /** Các đường dẫn khác cùng thuộc một mục menu */

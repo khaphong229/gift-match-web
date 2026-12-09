@@ -312,4 +312,35 @@ describe(BankAccountsManagerModal, () => {
       }),
     );
   });
+
+  it('caps beneficiary account number input at 20 digits and strips non-numeric characters', async () => {
+    vi.spyOn(withdrawalService, 'getSupportedBanks').mockResolvedValue([
+      {
+        bankBin: '970436',
+        bankCode: 'VCB',
+        bankName: 'Vietcombank',
+        shortName: 'Vietcombank',
+        logoUrl: null,
+      },
+    ]);
+    vi.spyOn(withdrawalService, 'getBankAccounts').mockResolvedValue({
+      userId: 7,
+      activeCount: 0,
+      maxAllowedActiveAccounts: 3,
+      items: [],
+    });
+
+    await renderBankAccountsModal();
+    await page.getByRole('button', { name: 'Thêm ngân hàng' }).first().click();
+
+    const accountInput = page.getByLabelText(/Số tài khoản nhận tiền/u);
+    await expect.element(accountInput).toHaveAttribute('maxlength', '20');
+
+    await accountInput.fill('0012345678901234567899999');
+    await expect.element(accountInput).toHaveValue('00123456789012345678');
+    await expect.element(page.getByText('20/20')).toBeVisible();
+
+    await accountInput.fill('0012ab34');
+    await expect.element(accountInput).toHaveValue('001234');
+  });
 });

@@ -34,8 +34,8 @@ const variantClasses: Record<IconButtonVariant, string> = {
 };
 
 const sizeClasses: Record<IconButtonSize, { button: string; icon: number }> = {
-  sm: { button: 'h-7 w-7 rounded-lg', icon: 14 },
-  md: { button: 'h-8 w-8 rounded-xl', icon: 15 },
+  sm: { button: 'h-9 w-9 rounded-lg sm:h-7 sm:w-7', icon: 14 },
+  md: { button: 'h-9 w-9 rounded-xl sm:h-8 sm:w-8', icon: 15 },
 };
 
 /**
@@ -44,6 +44,11 @@ const sizeClasses: Record<IconButtonSize, { button: string; icon: number }> = {
  * @param rect - Trigger element bounding client rect.
  * @returns Fixed anchor coordinates and placement direction.
  */
+const isTouchOnlyDevice = (): boolean =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(hover: none)').matches;
+
 const computeTooltipPosition = (rect: DOMRect): TooltipPosition => {
   const viewportWidth = typeof window === 'undefined' ? 1024 : window.innerWidth;
   const placement: 'top' | 'bottom' = rect.top < TOOLTIP_TOP_CLEARANCE_PX ? 'bottom' : 'top';
@@ -150,7 +155,7 @@ export const IconButton = (props: {
   } ${props.className ?? ''}`;
 
   const showTooltip = (element: HTMLElement) => {
-    if (isDisabled) {
+    if (isDisabled || isTouchOnlyDevice()) {
       return;
     }
     setTooltipPosition(computeTooltipPosition(element.getBoundingClientRect()));
@@ -169,6 +174,7 @@ export const IconButton = (props: {
           rel={props.target === '_blank' ? 'noopener noreferrer' : undefined}
           aria-label={props.label}
           className={controlClasses}
+          onClick={hideTooltip}
           onMouseEnter={(event) => {
             showTooltip(event.currentTarget);
           }}
@@ -191,7 +197,10 @@ export const IconButton = (props: {
         type={props.type === 'submit' ? 'submit' : 'button'}
         disabled={isDisabled}
         aria-label={props.label}
-        onClick={props.onClick}
+        onClick={(event) => {
+          hideTooltip();
+          props.onClick?.(event);
+        }}
         className={controlClasses}
         onMouseEnter={(event) => {
           showTooltip(event.currentTarget);

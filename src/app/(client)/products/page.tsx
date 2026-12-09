@@ -32,6 +32,8 @@ export default async function ProductsPage(props: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = (await props.searchParams) ?? {};
+  const rawMinPrice = pickFirst(sp.minPrice);
+  const initialMinPrice = rawMinPrice && Number(rawMinPrice) > 0 ? Number(rawMinPrice) : undefined;
   const rawMaxPrice = pickFirst(sp.maxPrice);
   const initialMaxPrice = rawMaxPrice && Number(rawMaxPrice) > 0 ? Number(rawMaxPrice) : undefined;
 
@@ -45,7 +47,9 @@ export default async function ProductsPage(props: {
         initialAgeGroup={pickFirst(sp.ageGroup)}
         initialOccasion={pickFirst(sp.occasion)}
         initialProductType={pickFirst(sp.productType)}
+        initialLocation={pickFirst(sp.location)}
         initialMerchant={pickFirst(sp.merchantSource)}
+        initialMinPrice={initialMinPrice}
         initialMaxPrice={initialMaxPrice}
         initialSort={pickFirst(sp.sort)}
       />

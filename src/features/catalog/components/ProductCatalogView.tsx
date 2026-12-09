@@ -57,7 +57,9 @@ export const ProductCatalogView = (props: {
   initialAgeGroup?: string;
   initialOccasion?: string;
   initialProductType?: string;
+  initialLocation?: string;
   initialMerchant?: string;
+  initialMinPrice?: number;
   initialMaxPrice?: number;
   initialSort?: string;
 }) => {
@@ -80,8 +82,10 @@ export const ProductCatalogView = (props: {
     initialAgeGroup,
     initialOccasion,
     initialProductType,
+    initialLocation,
     initialMerchant,
   } = props;
+  const parsedMinPrice = props.initialMinPrice;
   const parsedMaxPrice = props.initialMaxPrice;
   const initialSort = parseSortParam(props.initialSort ?? null);
 
@@ -99,7 +103,9 @@ export const ProductCatalogView = (props: {
       ageGroup: initialAgeGroup,
       occasion: initialOccasion,
       productType: initialProductType,
+      location: initialLocation,
       merchantSource: initialMerchant,
+      minPrice: parsedMinPrice,
       maxPrice: parsedMaxPrice,
       sort: initialSort,
       limit: 90,
@@ -111,6 +117,7 @@ export const ProductCatalogView = (props: {
   }, [
     dispatch,
     initialAgeGroup,
+    initialLocation,
     initialMeaning,
     initialMerchant,
     initialOccasion,
@@ -120,6 +127,7 @@ export const ProductCatalogView = (props: {
     initialSort,
     initialTag,
     parsedMaxPrice,
+    parsedMinPrice,
     userId,
   ]);
 
@@ -183,6 +191,7 @@ export const ProductCatalogView = (props: {
       {/* Bố cục 2 cột: Sidebar bộ lọc bên trái + Lưới sản phẩm 3 cột bên phải */}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <CatalogFilterBar
+          collapsibleOnMobile
           filters={filters}
           searchText={searchText}
           tags={tags}

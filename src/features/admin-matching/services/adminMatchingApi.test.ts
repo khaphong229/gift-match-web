@@ -33,6 +33,10 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
       pendingSessions: 0,
       successRatePercentage: 95,
       occasionBreakdown: [{ occasionSlug: 'sinh-nhat', count: 50 }],
+      relationshipBreakdown: [
+        { relationship: 'MOTHER', count: 60 },
+        { relationship: 'LOVER', count: 40 },
+      ],
       averageBudget: { avgBudgetMin: 300_000, avgBudgetMax: 800_000 },
     };
 
@@ -43,7 +47,11 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
     const stats = await adminMatchingApi.getStats();
     expect(stats.totalSessions).toBe(100);
     expect(stats.successRatePercentage).toBe(95);
-    expect(mockGet).toHaveBeenCalledWith('/matching/admin/stats');
+    expect(stats.relationshipBreakdown).toStrictEqual([
+      { relationship: 'MOTHER', count: 60 },
+      { relationship: 'LOVER', count: 40 },
+    ]);
+    expect(mockGet).toHaveBeenCalledWith('/admin/matching/stats');
   });
 
   it('returns empty zeroed stats when stats API fails without fake fallback data', async () => {
@@ -68,38 +76,43 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
       ],
       total: 1,
       page: 1,
-      limit: 15,
+      limit: 10,
     };
 
     mockGet.mockResolvedValueOnce({
       data: { success: true, data: mockSessions },
     });
 
-    const res = await adminMatchingApi.getSessions({ page: 1, limit: 15 });
+    const res = await adminMatchingApi.getSessions({ page: 1, limit: 10 });
     expect(res.items).toHaveLength(1);
     expect(res.items[0]?.id).toBe('test-session-1');
   });
 
-  it('should update rule config via PATCH /matching/admin/rules/:id', async () => {
+  it('should update rule config via PATCH /admin/matching/rules/:id', async () => {
     mockPatch.mockResolvedValueOnce({
-      data: { success: true, data: { id: 1, scoreDelta: 2, isActive: true } },
+      data: { success: true, data: { id: 1, scoreDelta: 2, maxCap: 3.5, isActive: true } },
     });
 
-    const success = await adminMatchingApi.updateRule(1, { scoreDelta: 2, isActive: true });
-    expect(success).toBeTruthy();
-    expect(mockPatch).toHaveBeenCalledWith('/matching/admin/rules/1', {
+    const success = await adminMatchingApi.updateRule(1, {
       scoreDelta: 2,
+      maxCap: 3.5,
+      isActive: true,
+    });
+    expect(success).toBeTruthy();
+    expect(mockPatch).toHaveBeenCalledWith('/admin/matching/rules/1', {
+      scoreDelta: 2,
+      maxCap: 3.5,
       isActive: true,
     });
   });
 
-  it('should delete a session via DELETE /matching/admin/sessions/:id', async () => {
+  it('should delete a session via DELETE /admin/matching/sessions/:id', async () => {
     mockDelete.mockResolvedValueOnce({
       data: { success: true },
     });
 
     const success = await adminMatchingApi.deleteSession('sess-123');
     expect(success).toBeTruthy();
-    expect(mockDelete).toHaveBeenCalledWith('/matching/admin/sessions/sess-123');
+    expect(mockDelete).toHaveBeenCalledWith('/admin/matching/sessions/sess-123');
   });
 });

@@ -17,6 +17,7 @@ export type MatchingRelationship =
   | 'father'
   | 'child'
   | 'colleague'
+  | 'teacher'
   | 'other';
 
 /** Mức độ thấu hiểu của người dùng về người nhận */
@@ -73,6 +74,7 @@ export type MatchingCriteria = {
   tone?: string;
   gender?: 'male' | 'female' | 'unknown';
   relationshipStage?: 'new_dating' | 'dating' | 'committed' | 'married' | 'unknown';
+  useCoinBoost?: boolean;
 };
 
 /** Sàn thương mại điện tử đối tác */

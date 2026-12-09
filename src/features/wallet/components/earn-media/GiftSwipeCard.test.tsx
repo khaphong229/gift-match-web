@@ -61,6 +61,30 @@ describe('Gift swipe TikTok components', () => {
       expect(onToggleWishlist).toHaveBeenCalledExactlyOnceWith(101);
       await expect.element(page.getByText('Đã nhận xu')).toBeVisible();
     });
+
+    it('invokes detail handler when pressing the view detail button without toggling wishlist', async () => {
+      const onToggleWishlist = vi.fn<(productId: number) => void>();
+      const onOpenDetail = vi.fn<(productId: number) => void>();
+
+      await render(
+        <div className="h-[640px] w-[360px]">
+          <GiftSwipeCard
+            product={sampleGift}
+            slideIndex={0}
+            isTracking
+            isRewarded={false}
+            isWishlisted={false}
+            onToggleWishlist={onToggleWishlist}
+            onOpenDetail={onOpenDetail}
+          />
+        </div>,
+      );
+
+      await page.getByRole('button', { name: `Xem chi tiết ${sampleGift.title}` }).click();
+
+      expect(onOpenDetail).toHaveBeenCalledExactlyOnceWith(101);
+      expect(onToggleWishlist).not.toHaveBeenCalled();
+    });
   });
 
   describe(GiftMatchMascotReward, () => {

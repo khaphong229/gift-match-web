@@ -290,6 +290,7 @@ export type ClaimVideoRewardResponseDto = {
  * @public
  */
 export type EarnMediaErrorCode =
+  | 'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED'
   | 'VIEW_DURATION_TOO_SHORT'
   | 'VIEW_SESSION_EXPIRED'
   | 'VIEW_ALREADY_REWARDED'
@@ -302,6 +303,21 @@ export type EarnMediaErrorCode =
   | 'VIDEO_HEARTBEAT_NON_MONOTONIC';
 
 type EarnMediaAsyncStatus = 'idle' | 'loading' | 'succeeded' | 'failed';
+
+/**
+ * Persistent client-side interaction timer snapshot for the active swipe-to-earn session.
+ * Stored in Redux so navigating to a product detail page and returning keeps exact progress.
+ *
+ * @public
+ */
+export type SwipeEarnTimerState = {
+  sessionId: string | null;
+  startedAtMs: number | null;
+  activeSeconds: number;
+  lastInteractionAtMs: number | null;
+  pauseReason: SwipePauseReason;
+  canComplete: boolean;
+};
 
 /**
  * Redux sub-state for the swipe-to-earn product view task.
@@ -317,7 +333,10 @@ export type SwipeEarnState = {
 
   selectedProductId: number | null;
   activeModalSessionId: number | null;
+  isModalOpen: boolean;
+  preservedForDetail: boolean;
   session: StartProductViewResponseDto | null;
+  timer: SwipeEarnTimerState;
   startStatus: EarnMediaAsyncStatus;
   startError: string | null;
   startErrorCode: EarnMediaErrorCode | null;
@@ -382,6 +401,7 @@ export type EarnMediaState = {
 };
 
 const KNOWN_EARN_MEDIA_ERROR_CODES: readonly EarnMediaErrorCode[] = [
+  'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED',
   'VIEW_DURATION_TOO_SHORT',
   'VIEW_SESSION_EXPIRED',
   'VIEW_ALREADY_REWARDED',

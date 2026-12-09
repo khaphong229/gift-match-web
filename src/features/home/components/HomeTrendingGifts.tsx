@@ -135,7 +135,10 @@ export const HomeTrendingGifts = (props: { className?: string }) => {
     <section className={`flex flex-col gap-4 ${props.className ?? ''}`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[22px] leading-[30px] font-bold text-gm-ink">Quà tặng xu hướng</h2>
-        <Link href="/kho-qua" className="text-sm font-bold text-gm-primary-ink hover:underline">
+        <Link
+          href="/kho-qua"
+          className="inline-flex min-h-9 items-center py-1.5 text-sm font-bold text-gm-primary-ink hover:underline"
+        >
           Xem kho quà →
         </Link>
       </div>

@@ -101,8 +101,8 @@ describe('LandingPage sections', () => {
     await expect.element(page.getByText('TH01 ÂL')).toBeVisible();
 
     document.querySelector('#bang-gia')?.scrollIntoView({ behavior: 'instant' });
-    await expect.element(page.getByText('GiftMatch Plus')).toBeVisible();
-    await expect.element(page.getByText('79.000đ')).toBeVisible();
+    await expect.element(page.getByText('Gói GiftMatch Pro (Tháng)')).toBeVisible();
+    await expect.element(page.getByText('49.000đ')).toBeVisible();
 
     document.querySelector('#bat-dau')?.scrollIntoView({ behavior: 'instant' });
     await expect

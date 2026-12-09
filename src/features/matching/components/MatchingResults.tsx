@@ -5,6 +5,7 @@ import { ArrowLeftIcon, ArrowRightIcon, SparkleIcon } from '@/components/icons';
 import { Button, ProductCard, toast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { matchingApi } from '../services/matchingApi';
+import { humanizeMatchingText } from '../services/matchingPayloadMapper';
 import {
   setActiveStep,
   setSelectedProduct,
@@ -24,6 +25,7 @@ const RELATIONSHIP_LABEL_MAP: Record<string, string> = {
   boss: 'Sếp',
   partner: 'Đối tác',
   child: 'Bé yêu',
+  teacher: 'Thầy / Cô giáo',
   relative: 'Người thân',
   other: 'Khác',
 };
@@ -226,7 +228,7 @@ export const MatchingResults = () => {
         )}
         {criteria.meanings.map((m) => (
           <span key={m} className={activePillClass}>
-            {m}
+            {humanizeMatchingText(m)}
           </span>
         ))}
       </div>
@@ -259,7 +261,11 @@ export const MatchingResults = () => {
                   originalPrice={choice.product.originalPrice}
                   discountPercent={choice.product.discountPercent}
                   matchScore={choice.product.matchScore}
-                  meaningQuote={choice.product.meaningQuote}
+                  meaningQuote={
+                    choice.product.meaningQuote === choice.psychologyReason
+                      ? undefined
+                      : choice.product.meaningQuote
+                  }
                   merchantName={choice.product.merchantName}
                   deliveryBadge={choice.product.deliveryBadge}
                   bgIndex={choice.product.bgIndex}
@@ -289,7 +295,7 @@ export const MatchingResults = () => {
                   {choice.product.matchReasons && choice.product.matchReasons.length > 0 && (
                     <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-gm-ink-muted">
                       {choice.product.matchReasons.slice(0, 2).map((reason) => (
-                        <li key={reason}>{reason}</li>
+                        <li key={reason}>{humanizeMatchingText(reason)}</li>
                       ))}
                     </ul>
                   )}

@@ -133,7 +133,7 @@ const AdminProductsTableBody = (props: {
               onChange={(e) => {
                 props.onChangeStatus(product.id, parseProductStatus(e.target.value));
               }}
-              className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold outline-none ${STATUS_STYLE_MAP[product.status]}`}
+              className={`min-h-9 cursor-pointer rounded-full px-3 py-1.5 text-base font-bold outline-none sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px] ${STATUS_STYLE_MAP[product.status]}`}
             >
               <option value="ACTIVE">Đang bán</option>
               <option value="OUT_OF_STOCK">Tạm hết</option>
@@ -147,7 +147,7 @@ const AdminProductsTableBody = (props: {
                 onClick={() => {
                   props.onEdit(product);
                 }}
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-white text-gm-ink transition-colors hover:border-gm-primary hover:text-gm-primary-ink"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-white text-gm-ink transition-colors hover:border-gm-primary hover:text-gm-primary-ink sm:h-8 sm:w-8"
                 aria-label={`${t('edit_action')} ${product.name}`}
               >
                 <EditIcon size={14} />
@@ -158,7 +158,7 @@ const AdminProductsTableBody = (props: {
                   onClick={() => {
                     props.onConfirmDelete(product.id);
                   }}
-                  className="cursor-pointer rounded-lg bg-gm-error px-2.5 py-1 text-[11px] font-bold text-white"
+                  className="min-h-9 cursor-pointer rounded-lg bg-gm-error px-3 py-1.5 text-xs font-bold text-white sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px]"
                 >
                   {t('confirm_delete_button')}
                 </button>
@@ -168,7 +168,7 @@ const AdminProductsTableBody = (props: {
                   onClick={() => {
                     props.onRequestDelete(product.id);
                   }}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-white text-gm-error transition-colors hover:border-gm-error hover:bg-gm-error-soft"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-white text-gm-error transition-colors hover:border-gm-error hover:bg-gm-error-soft sm:h-8 sm:w-8"
                   aria-label={`${t('delete_action')} ${product.name}`}
                 >
                   <TrashIcon size={14} />
@@ -237,8 +237,10 @@ export const AdminProductsTab = (props: {
   const merchantPills = [
     { id: 'ALL', label: `Tất cả (${props.products.length})` },
     { id: 'SHOPEE', label: 'Shopee' },
-    { id: 'TIKTOK', label: 'TikTok Shop' },
     { id: 'LAZADA', label: 'Lazada' },
+    { id: 'WEBSITE', label: 'Website hãng' },
+    { id: 'TIKTOK', label: 'TikTok Shop' },
+    { id: 'TIKI', label: 'Tiki' },
   ];
 
   return (
@@ -256,7 +258,7 @@ export const AdminProductsTab = (props: {
                   setMerchantFilter(pill.id);
                   setCurrentPage(1);
                 }}
-                className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3.5 text-xs transition-colors ${
+                className={`inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3.5 text-xs transition-colors sm:h-[34px] sm:min-h-0 ${
                   isActive
                     ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
                     : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
@@ -278,7 +280,7 @@ export const AdminProductsTab = (props: {
               setCurrentPage(1);
             }}
             placeholder="Tìm quà theo tên, sở thích..."
-            className="w-full bg-transparent text-xs font-semibold text-gm-ink placeholder-gm-ink-muted outline-none"
+            className="w-full bg-transparent text-base font-semibold text-gm-ink placeholder-gm-ink-muted outline-none sm:text-xs"
           />
         </div>
       </div>

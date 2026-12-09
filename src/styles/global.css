@@ -98,6 +98,31 @@
   }
 }
 
+.notification-settings-scrollbar {
+  scrollbar-color: #e7e1d7 transparent;
+  scrollbar-width: thin;
+}
+
+.notification-settings-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.notification-settings-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.notification-settings-scrollbar::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background-color: #e7e1d7;
+  background-clip: padding-box;
+}
+
+.notification-settings-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #c9c5bd;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

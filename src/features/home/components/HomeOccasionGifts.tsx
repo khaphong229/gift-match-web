@@ -183,7 +183,7 @@ export const HomeOccasionGifts = (props: { className?: string }) => {
 
         <Link
           href="/kho-qua"
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-gm-primary-ink hover:underline"
+          className="inline-flex min-h-9 items-center gap-1.5 py-1.5 text-sm font-bold text-gm-primary-ink hover:underline"
         >
           <span>Xem tất cả dịp lễ</span>
           <ArrowRightIcon size={14} />

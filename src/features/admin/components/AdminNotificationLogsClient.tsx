@@ -447,7 +447,7 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
                   <span className="inline-block rounded-md bg-[#F3EFE6] px-2.5 py-0.5 text-[11px] font-bold text-[#4B5058]">
                     Chờ gửi
                   </span>
-                  <span className="text-[10px] font-semibold text-[#D95D4C]">
+                  <span className="text-[11px] font-semibold text-[#D95D4C]">
                     {computePendingCountdown(item)}
                   </span>
                 </div>
@@ -473,7 +473,7 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
                     onClick={() => {
                       props.onSelectLog(item);
                     }}
-                    className="text-xs font-semibold text-[#EF6B5B] transition-colors hover:underline"
+                    className="inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full px-3 text-xs font-semibold text-[#EF6B5B] transition-colors hover:bg-[#FDE8E1]/60 hover:underline sm:min-h-0 sm:px-2"
                   >
                     Chi tiết
                   </button>
@@ -683,9 +683,14 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
         className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-xs"
       />
 
-      <div className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#ECE6DA] bg-white p-6 text-[#23272D] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
-          <div>
+      <dialog
+        open
+        aria-modal="true"
+        aria-label={`Chi tiết thông báo #${item.id}`}
+        className="relative z-10 m-0 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#ECE6DA] bg-white p-4 text-[#23272D] shadow-2xl sm:p-6"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[#ECE6DA] pb-3">
+          <div className="min-w-0">
             <span className="text-xs font-bold tracking-wider text-[#EF6B5B] uppercase">
               Chi tiết thông báo #{item.id}
             </span>
@@ -693,22 +698,23 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
           </div>
           <button
             type="button"
+            aria-label="Đóng"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D]"
           >
             <CloseIcon size={16} />
           </button>
         </div>
 
         <div className="mt-4 space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#FCF9F2] p-3">
-            <div>
+          <div className="grid grid-cols-1 gap-3 rounded-xl bg-[#FCF9F2] p-3 sm:grid-cols-2">
+            <div className="min-w-0">
               <span className="text-[#7D828A]">Người nhận:</span>
-              <div className="font-semibold text-[#23272D]">
+              <div className="font-semibold break-all text-[#23272D]">
                 {item.targetEmail ?? 'tranghz2003@gmail.com'}
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-[#7D828A]">Kênh gửi:</span>
               <div className="font-semibold text-[#23272D]">{formatChannelLabel(item.channel)}</div>
             </div>
@@ -809,7 +815,7 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-[#ECE6DA] bg-white px-4 py-1.5 text-xs font-semibold text-[#4B5058] hover:bg-[#FCF9F2]"
+            className="min-h-9 rounded-full border border-[#ECE6DA] bg-white px-4 py-2 text-xs font-semibold text-[#4B5058] hover:bg-[#FCF9F2]"
           >
             Đóng
           </button>
@@ -820,13 +826,13 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
                 onClose();
                 onResend(item);
               }}
-              className="rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#D95D4C]"
+              className="min-h-9 rounded-full bg-[#EF6B5B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#D95D4C]"
             >
               Gửi lại ngay
             </button>
           )}
         </div>
-      </div>
+      </dialog>
     </div>
   );
 };
@@ -876,15 +882,21 @@ const TestModal: React.FC<TestModalProps> = (props) => {
         className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-xs"
       />
 
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-[#ECE6DA] bg-white p-6 text-[#23272D] shadow-2xl">
+      <dialog
+        open
+        aria-modal="true"
+        aria-label="Gửi thông báo thử nghiệm"
+        className="relative z-10 m-0 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#ECE6DA] bg-white p-5 text-[#23272D] shadow-2xl sm:p-6"
+      >
         <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
           <div>
             <h3 className="text-base font-bold text-[#23272D]">Gửi thông báo thử nghiệm</h3>
           </div>
           <button
             type="button"
+            aria-label="Đóng"
             onClick={props.onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D]"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-[#7D828A] hover:bg-[#FCF9F2] hover:text-[#23272D]"
           >
             <CloseIcon size={16} />
           </button>
@@ -911,7 +923,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
                 props.setEmail(e.target.value);
               }}
               placeholder="Ví dụ: tranghz2003@gmail.com"
-              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-xs text-[#23272D] focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-base text-[#23272D] focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden sm:text-xs"
             />
             <p className="mt-1 text-[11px] text-[#7D828A]">
               Hệ thống sẽ chuyển phát nội dung tới tài khoản này.
@@ -975,7 +987,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
               onChange={(e) => {
                 props.setTitle(e.target.value);
               }}
-              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-xs text-[#23272D] focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-base text-[#23272D] focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden sm:text-xs"
             />
           </div>
 
@@ -991,7 +1003,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
               onChange={(e) => {
                 props.setBody(e.target.value);
               }}
-              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-xs text-[#23272D] focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-base text-[#23272D] focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden sm:text-xs"
             />
           </div>
 
@@ -1012,7 +1024,7 @@ const TestModal: React.FC<TestModalProps> = (props) => {
             </button>
           </div>
         </form>
-      </div>
+      </dialog>
     </div>
   );
 };
@@ -1092,7 +1104,12 @@ const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
         disabled={props.isCreating}
         className="fixed inset-0 cursor-default bg-black/40 backdrop-blur-xs"
       />
-      <div className="relative z-10 w-full max-w-xl rounded-2xl border border-[#ECE6DA] bg-white p-6 text-[#23272D] shadow-2xl">
+      <dialog
+        open
+        aria-modal="true"
+        aria-label="Tạo thông báo hàng loạt"
+        className="relative z-10 m-0 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#ECE6DA] bg-white p-5 text-[#23272D] shadow-2xl sm:p-6"
+      >
         <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-3">
           <div>
             <h3 className="text-base font-bold">Tạo thông báo hàng loạt</h3>
@@ -1105,7 +1122,7 @@ const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
             aria-label="Đóng"
             onClick={props.onClose}
             disabled={props.isCreating}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[#7D828A] hover:bg-[#FCF9F2] disabled:opacity-50"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#7D828A] hover:bg-[#FCF9F2] disabled:opacity-50"
           >
             <CloseIcon size={16} />
           </button>
@@ -1136,7 +1153,7 @@ const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
               onChange={(event) => {
                 setTitle(event.target.value);
               }}
-              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+              className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-base focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden sm:text-xs"
             />
           </div>
           <div>
@@ -1152,10 +1169,10 @@ const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
               onChange={(event) => {
                 setBody(event.target.value);
               }}
-              className="mt-1.5 w-full resize-y rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+              className="mt-1.5 w-full resize-y rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-base focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden sm:text-xs"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="broadcast-date" className="block font-bold">
                 Ngày nhắc
@@ -1169,7 +1186,7 @@ const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
                 onChange={(event) => {
                   setDate(event.target.value);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+                className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-base focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden sm:text-xs"
               />
             </div>
             <div>
@@ -1184,7 +1201,7 @@ const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
                 onChange={(event) => {
                   setRemindTime(event.target.value);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden"
+                className="mt-1.5 w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3.5 py-2 text-base focus:border-[#EF6B5B] focus:bg-white focus:outline-hidden sm:text-xs"
               />
             </div>
           </div>
@@ -1206,7 +1223,7 @@ const CreateBroadcastModal: React.FC<CreateBroadcastModalProps> = (props) => {
             </button>
           </div>
         </form>
-      </div>
+      </dialog>
     </div>
   );
 };
@@ -1534,7 +1551,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
               onClick={() => {
                 setIsCreateBroadcastOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
             >
               Tạo thông báo hàng loạt
             </button>
@@ -1568,7 +1585,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                   setTestModalError(null);
                   setIsTestModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
               >
                 <span>Gửi thử nghiệm (Test Dispatch)</span>
               </button>
@@ -1581,7 +1598,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
               setRefreshTrigger((prev) => prev + 1);
             }}
             title="Làm mới danh sách"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#7D828A] shadow-xs transition-colors hover:bg-[#FCF9F2] hover:text-[#23272D]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#7D828A] shadow-xs transition-colors hover:bg-[#FCF9F2] hover:text-[#23272D]"
           >
             <RefreshIcon size={14} />
           </button>
@@ -1624,7 +1641,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
             onClick={() => {
               setActiveView(view.id);
             }}
-            className={`rounded-full px-4 py-1.5 text-xs transition-colors ${
+            className={`min-h-9 rounded-full px-4 py-1.5 text-xs transition-colors sm:min-h-0 ${
               activeView === view.id
                 ? 'bg-[#EF6B5B] font-bold text-white shadow-xs'
                 : 'font-medium text-[#4B5058] hover:bg-[#FCF9F2]'
@@ -1673,7 +1690,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                   setCurrentPage(1);
                 }}
                 placeholder="Tìm email, sự kiện"
-                className="h-9 w-full rounded-full border border-[#ECE6DA] bg-white pr-4 pl-9 text-xs text-[#23272D] placeholder-[#7D828A] shadow-xs transition-colors hover:border-[#EF6B5B]/40 focus:border-[#EF6B5B] focus:outline-hidden"
+                className="h-10 w-full rounded-full border border-[#ECE6DA] bg-white pr-4 pl-9 text-base text-[#23272D] placeholder-[#7D828A] shadow-xs transition-colors hover:border-[#EF6B5B]/40 focus:border-[#EF6B5B] focus:outline-hidden sm:h-9 sm:text-xs"
               />
             </div>
 
@@ -1697,7 +1714,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                       setSendStatus(s.id);
                       setCurrentPage(1);
                     }}
-                    className={`rounded-full px-3.5 py-1.5 text-xs transition-colors ${
+                    className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs transition-colors sm:min-h-0 ${
                       sendStatus === s.id
                         ? 'border border-[#EF6B5B] bg-[#FDE8E1] font-bold text-[#EF6B5B] shadow-xs'
                         : 'border border-[#ECE6DA] bg-white font-medium text-[#4B5058] hover:bg-[#FCF9F2]'
@@ -1709,7 +1726,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
               </div>
 
               {/* Channel selector pills */}
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['ALL', 'IN_APP', 'EMAIL', 'WEB_PUSH'] as const).map((ch) => (
                   <button
                     key={ch}
@@ -1718,7 +1735,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                       setChannel(ch);
                       setCurrentPage(1);
                     }}
-                    className={`rounded-full px-2.5 py-1 text-[11px] transition-colors ${
+                    className={`min-h-9 rounded-full px-3 py-1.5 text-xs transition-colors sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px] ${
                       channel === ch
                         ? 'bg-[#23272D] font-bold text-white'
                         : 'bg-[#F3EFE6] text-[#7D828A] hover:bg-[#ECE6DA]'
@@ -1736,7 +1753,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                   void handleResendAllFailed();
                 }}
                 disabled={isResendingAll || failedCount === 0}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#ECE6DA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#23272D] shadow-xs transition-colors hover:bg-[#FCF9F2] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0"
               >
                 <span>↻</span>
                 <span>{isResendingAll ? 'Đang gửi lại...' : 'Gửi lại tất cả lỗi'}</span>
@@ -1765,7 +1782,10 @@ export const AdminNotificationLogsClient: React.FC = () => {
               Hiển thị {firstItemIndex}–{lastItemIndex} trong {totalCount.toLocaleString('vi-VN')}{' '}
               mục
             </span>
-            <nav aria-label="Phân trang nhật ký thông báo" className="flex items-center gap-1">
+            <nav
+              aria-label="Phân trang nhật ký thông báo"
+              className="flex flex-wrap items-center gap-1"
+            >
               <button
                 type="button"
                 aria-label="Trang trước"
@@ -1773,7 +1793,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                 onClick={() => {
                   setCurrentPage((page) => page - 1);
                 }}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ECE6DA] disabled:opacity-40"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DA] disabled:opacity-40 sm:h-8 sm:w-8"
               >
                 ‹
               </button>
@@ -1790,7 +1810,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                     onClick={() => {
                       setCurrentPage(page);
                     }}
-                    className={`inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 font-semibold ${
+                    className={`inline-flex h-9 min-w-9 items-center justify-center rounded-full px-2 font-semibold sm:h-8 sm:min-w-8 ${
                       page === currentPage
                         ? 'bg-[#EF6B5B] text-white'
                         : 'border border-[#ECE6DA] bg-white text-[#4B5058] hover:bg-[#FCF9F2]'
@@ -1807,7 +1827,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                 onClick={() => {
                   setCurrentPage((page) => page + 1);
                 }}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ECE6DA] disabled:opacity-40"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DA] disabled:opacity-40 sm:h-8 sm:w-8"
               >
                 ›
               </button>

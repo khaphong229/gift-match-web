@@ -109,22 +109,24 @@ export const HomeHeroBanner = (props: { className?: string }) => {
 
           <form
             onSubmit={handleSearchSubmit}
-            className="relative flex h-13 w-full max-w-[484px] items-center rounded-full border border-gm-outline bg-gm-canvas pr-1.5 pl-4 transition-colors focus-within:border-gm-primary focus-within:bg-white"
+            className="relative flex w-full max-w-[484px] flex-col gap-2.5 rounded-2xl border border-gm-outline bg-gm-canvas p-2.5 transition-colors focus-within:border-gm-primary focus-within:bg-white sm:h-13 sm:flex-row sm:items-center sm:gap-0 sm:rounded-full sm:py-0 sm:pr-1.5 sm:pl-4"
           >
-            <SearchIcon size={18} className="shrink-0 text-gm-ink-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-              }}
-              placeholder="Người yêu là nữ, dịp sinh nhật, 200k"
-              aria-label="Mô tả người nhận và dịp tặng quà"
-              className="w-full min-w-0 bg-transparent px-3 text-sm font-medium text-gm-ink placeholder-gm-ink-muted outline-none"
-            />
+            <div className="flex min-w-0 flex-1 items-center pl-1.5 sm:pl-0">
+              <SearchIcon size={18} className="shrink-0 text-gm-ink-muted" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                }}
+                placeholder="Người yêu là nữ, dịp sinh nhật, 200k"
+                aria-label="Mô tả người nhận và dịp tặng quà"
+                className="min-h-10 w-full min-w-0 bg-transparent px-2.5 text-base font-medium text-gm-ink placeholder-gm-ink-muted outline-none sm:min-h-0 sm:px-3 sm:text-sm"
+              />
+            </div>
             <button
               type="submit"
-              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-gm-primary px-4.5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover"
+              className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-gm-primary px-4.5 text-sm font-bold text-white transition-colors hover:bg-gm-primary-hover sm:w-auto"
             >
               <span>Tìm quà</span>
               <ArrowRightIcon size={16} />

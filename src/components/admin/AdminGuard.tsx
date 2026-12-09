@@ -106,6 +106,7 @@ export const AdminGuard = ({ children, skipAuthCheck = false }: AdminGuardProps)
               variant="secondary"
               size="md"
               fullWidth
+              className="h-auto! min-h-11 py-2.5 text-center leading-snug whitespace-normal!"
               onClick={() => {
                 logout();
                 router.push('/dang-nhap?redirect=/admin');

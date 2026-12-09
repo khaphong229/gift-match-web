@@ -60,7 +60,7 @@ const ERROR_CODE_VI_MAP: Record<string, string> = {
 
 const SHOPEE_LEGACY_CDN_PATTERN = /^https?:\/\/cf\.shopee\.vn\/file\/(.+)$/iu;
 const MARKETPLACE_HTTP_IMAGE_PATTERN =
-  /^http:\/\/((?:[^/]+\.)?(?:susercontent\.com|slatic\.net|lazcdn\.com|lazada\.com\.my|tikicdn\.com|shopee\.vn|lazada\.vn)\/.+)$/iu;
+  /^http:\/\/((?:[^/]+\.)?(?:susercontent\.com|slatic\.net|lazcdn\.com|lazada\.com\.my|tikicdn\.com|shopee\.vn|lazada\.vn|hstatic\.net|dktcdn\.net|shopify\.com)\/.+)$/iu;
 const SHOPEE_LEGACY_PRODUCT_URL_PATTERN =
   /^https?:\/\/(?:www\.)?shopee\.vn\/product\/(\d+)\/(\d+)\/?(\?.*)?$/iu;
 const LAZADA_LEGACY_PRODUCT_URL_PATTERN =
@@ -266,6 +266,9 @@ export const formatMerchantDisplayName = (merchantSource?: string | null): strin
   }
   if (normalized === 'TIKI') {
     return 'Tiki Trading';
+  }
+  if (normalized === 'WEBSITE') {
+    return 'Website Chính hãng';
   }
   return normalized || 'Đối tác';
 };

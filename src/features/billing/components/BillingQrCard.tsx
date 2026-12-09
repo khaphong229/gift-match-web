@@ -286,8 +286,9 @@ const QrTransferDetailsList = (props: {
             {props.copiedField === 'qr-account' && <Badge variant="primary">Đã chép</Badge>}
             <IconButton
               icon="copy"
-              size="sm"
+              size="md"
               variant="neutral"
+              className="size-9!"
               label="Sao chép số tài khoản"
               onClick={() => {
                 props.onCopyText('qr-account', props.orderData.qrAccount ?? '');
@@ -306,8 +307,9 @@ const QrTransferDetailsList = (props: {
           {props.copiedField === 'qr-amount' && <Badge variant="primary">Đã chép</Badge>}
           <IconButton
             icon="copy"
-            size="sm"
+            size="md"
             variant="neutral"
+            className="size-9!"
             label="Sao chép số tiền"
             onClick={() => {
               props.onCopyText('qr-amount', String(props.orderData.amountVnd));
@@ -325,8 +327,9 @@ const QrTransferDetailsList = (props: {
           {props.copiedField === 'qr-content' && <Badge variant="primary">Đã chép</Badge>}
           <IconButton
             icon="copy"
-            size="sm"
+            size="md"
             variant="neutral"
+            className="size-9!"
             label="Sao chép nội dung chuyển khoản"
             onClick={() => {
               props.onCopyText('qr-content', props.orderData.transferContent);
@@ -481,14 +484,22 @@ const CheckoutQrCardBody = (props: {
 
   return (
     <div className="flex flex-col items-start gap-3 rounded-2xl border border-gm-outline bg-gm-canvas p-5">
-      <Button
-        variant="primary"
-        size="md"
-        leftIcon={<AppIcon name="refresh" size={17} />}
-        onClick={props.onRegenerateOrder}
-      >
-        Tạo lại mã QR
-      </Button>
+      <p className="text-sm leading-relaxed text-gm-ink-secondary">
+        Chọn gói thành viên phù hợp tại Bảng giá hoặc bấm tạo mã VietQR cho gói đề xuất bên cạnh.
+      </p>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Button variant="secondary" size="md" href="/goi-cao-cap">
+          Xem bảng giá gói
+        </Button>
+        <Button
+          variant="primary"
+          size="md"
+          leftIcon={<AppIcon name="refresh" size={17} />}
+          onClick={props.onRegenerateOrder}
+        >
+          Tạo mã QR ngay
+        </Button>
+      </div>
     </div>
   );
 };

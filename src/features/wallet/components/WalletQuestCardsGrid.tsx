@@ -14,7 +14,6 @@ type BonusQuestItem = {
   description: string;
   rewardLabel: string;
   rewardTone: QuestRewardTone;
-  footerHint?: string;
   actionLabel: string;
 };
 
@@ -37,7 +36,6 @@ const BONUS_QUEST_ITEMS: readonly BonusQuestItem[] = [
     description: 'Xem video từ đối tác để nhận thêm xu thưởng.',
     rewardLabel: 'Tối đa 5 lượt/ngày',
     rewardTone: 'coin',
-    footerHint: 'Cộng xu sau khi xem đủ giây',
     actionLabel: 'Xem video ngay',
   },
   {
@@ -73,11 +71,7 @@ export const WalletQuestCardsGrid = (props: { onOpenModal: (slug: WalletModalTyp
           description={quest.description}
           rewardLabel={quest.rewardLabel}
           rewardTone={quest.rewardTone}
-          footerLeft={
-            quest.footerHint ? (
-              <span className="text-xs font-medium text-gm-ink-muted">{quest.footerHint}</span>
-            ) : null
-          }
+          footerLeft={null}
           footerRight={
             <Button
               variant="primary"

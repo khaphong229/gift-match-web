@@ -62,6 +62,7 @@ export type CatalogFilterParams = {
   ageGroup?: string;
   occasion?: string;
   productType?: string;
+  location?: string;
   meaning?: string;
   merchantSource?: string;
   sort?: ProductSortOption;

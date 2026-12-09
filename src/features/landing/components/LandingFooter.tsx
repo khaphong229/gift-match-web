@@ -26,28 +26,31 @@ export const LandingFooter = (props: { className?: string }) => (
       </div>
 
       {/* 4 Liên kết nhanh */}
-      <nav aria-label="Liên kết chân trang" className="flex flex-wrap items-center gap-6">
+      <nav
+        aria-label="Liên kết chân trang"
+        className="flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-6"
+      >
         <a
           href="#quy-trinh"
-          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+          className="inline-flex min-h-9 items-center py-1.5 text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
         >
           Gợi ý quà
         </a>
         <Link
           href="/dang-nhap"
-          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+          className="inline-flex min-h-9 items-center py-1.5 text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
         >
           Kho quà
         </Link>
         <a
           href="#lich-nhac"
-          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+          className="inline-flex min-h-9 items-center py-1.5 text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
         >
           Lịch nhắc dịp
         </a>
         <a
           href="#bang-gia"
-          className="text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
+          className="inline-flex min-h-9 items-center py-1.5 text-[13px] font-medium text-gm-ink-secondary no-underline transition-colors hover:text-gm-primary-ink"
         >
           Bảng giá
         </a>

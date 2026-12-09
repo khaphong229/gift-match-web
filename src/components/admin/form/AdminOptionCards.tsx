@@ -31,7 +31,7 @@ export const AdminOptionCards = <T extends string | number>(props: {
         {props.label}
         {props.required && <span className="ml-0.5 text-gm-error">*</span>}
       </legend>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {props.options.map((option) => {
           const isChecked = option.value === props.value;
           return (

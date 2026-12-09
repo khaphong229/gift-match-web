@@ -39,6 +39,8 @@ import type {
 } from '@/validations/WithdrawalValidation';
 import {
   AddBankAccountValidation,
+  BANK_ACCOUNT_NUMBER_MAX_LENGTH,
+  BANK_ACCOUNT_NUMBER_MIN_LENGTH,
   normalizeBankAccountHolderName,
   POPULAR_VIETNAM_BANKS,
 } from '@/validations/WithdrawalValidation';
@@ -588,12 +590,18 @@ const canLookupBankAccount = (options: {
   accountNumber: string | undefined;
   isMutating: boolean;
   isLookingUpBank: boolean | undefined;
-}): boolean =>
-  options.hasLookupHandler &&
-  /^\d{6,12}$/u.test((options.bankBin ?? '').trim()) &&
-  (options.accountNumber ?? '').trim().length >= 4 &&
-  !options.isMutating &&
-  !options.isLookingUpBank;
+}): boolean => {
+  const normalizedAccount = (options.accountNumber ?? '').trim();
+  return (
+    options.hasLookupHandler &&
+    /^\d{6,12}$/u.test((options.bankBin ?? '').trim()) &&
+    /^\d+$/u.test(normalizedAccount) &&
+    normalizedAccount.length >= BANK_ACCOUNT_NUMBER_MIN_LENGTH &&
+    normalizedAccount.length <= BANK_ACCOUNT_NUMBER_MAX_LENGTH &&
+    !options.isMutating &&
+    !options.isLookingUpBank
+  );
+};
 
 /**
  * Renders the Add Beneficiary Bank Account form (`POST /wallet/bank-accounts`) with supported or popular Vietnam bank presets.
@@ -620,6 +628,8 @@ const BankAccountCreateForm = (props: {
 
   const form = useForm<AddBankAccountFormValues>({
     resolver: zodResolver(AddBankAccountValidation),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
     defaultValues: {
       bankBin: props.bankOptions[0]?.bankBin ?? '',
       bankName: props.bankOptions[0]?.bankName ?? '',
@@ -630,6 +640,7 @@ const BankAccountCreateForm = (props: {
 
   const watchedBankBin = form.watch('bankBin');
   const watchedAccountNumber = form.watch('accountNumber');
+  const accountNumberLength = watchedAccountNumber.length;
   const accountNumberField = form.register('accountNumber');
   const accountNameField = form.register('accountName');
 
@@ -760,9 +771,21 @@ const BankAccountCreateForm = (props: {
               id="wd-account-number"
               label="Số tài khoản nhận tiền"
               required
-              inputMode="text"
+              inputMode="numeric"
+              maxLength={BANK_ACCOUNT_NUMBER_MAX_LENGTH}
               autoComplete="off"
               placeholder="Vui lòng nhập chính xác số tài khoản"
+              rightSlot={
+                <span
+                  className={`text-xs font-medium tabular-nums ${
+                    accountNumberLength >= BANK_ACCOUNT_NUMBER_MAX_LENGTH
+                      ? 'text-gm-primary-ink'
+                      : 'text-gm-ink-muted'
+                  }`}
+                >
+                  {`${accountNumberLength}/${BANK_ACCOUNT_NUMBER_MAX_LENGTH}`}
+                </span>
+              }
               disabled={props.isMutating}
               inputRef={accountNumberField.ref}
               name={accountNumberField.name}
@@ -770,6 +793,12 @@ const BankAccountCreateForm = (props: {
                 void accountNumberField.onBlur(event);
               }}
               onChange={(event) => {
+                const digitsOnly = event.target.value
+                  .replaceAll(/\D+/gu, '')
+                  .slice(0, BANK_ACCOUNT_NUMBER_MAX_LENGTH);
+                if (event.target.value !== digitsOnly) {
+                  event.target.value = digitsOnly;
+                }
                 void accountNumberField.onChange(event);
                 props.onClearBankLookup?.();
               }}

@@ -35,6 +35,33 @@ describe('withdrawal validation schemas', () => {
       expect(BankBinSchema.safeParse('9704AB').success).toBeFalsy();
     });
 
+    it('rejects account numbers shorter than 6 digits, longer than 20 digits, or non-numeric', () => {
+      const base = {
+        bankBin: '970422',
+        bankName: 'MB Bank',
+        accountName: 'NGUYEN VAN A',
+      };
+
+      expect(
+        AddBankAccountValidation.safeParse({ ...base, accountNumber: '12345' }).success,
+      ).toBeFalsy();
+      expect(
+        AddBankAccountValidation.safeParse({
+          ...base,
+          accountNumber: '123456789012345678901',
+        }).success,
+      ).toBeFalsy();
+      expect(
+        AddBankAccountValidation.safeParse({ ...base, accountNumber: '00123ABC789' }).success,
+      ).toBeFalsy();
+      expect(
+        AddBankAccountValidation.safeParse({
+          ...base,
+          accountNumber: '00123456789012345678',
+        }).success,
+      ).toBeTruthy();
+    });
+
     it('exposes popular Vietnam Napas banks with valid 6-digit BINs', () => {
       expect(POPULAR_VIETNAM_BANKS.length).toBeGreaterThan(5);
       for (const bank of POPULAR_VIETNAM_BANKS) {

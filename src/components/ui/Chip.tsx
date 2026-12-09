@@ -69,7 +69,7 @@ export const Chip = (props: {
       disabled={isDisabled}
       aria-pressed={props.isSelected}
       onClick={props.onClick}
-      className={`${interactiveClasses} ${classes}`}
+      className={`min-h-9 sm:min-h-0 ${interactiveClasses} ${classes}`}
     >
       {content}
     </button>

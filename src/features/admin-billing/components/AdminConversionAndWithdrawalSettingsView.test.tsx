@@ -161,4 +161,36 @@ describe('Unified AdminConversionAndWithdrawalSettingsView', () => {
       }),
     );
   });
+
+  it('defaults all withdrawal and conversion mode checkboxes to enabled when no active records exist', async () => {
+    vi.spyOn(adminBillingService, 'getCoinConversionRules').mockResolvedValue({
+      latestVersion: 0,
+      activeRule: null,
+      history: [],
+    });
+    vi.spyOn(adminBillingService, 'getWithdrawalSettings').mockResolvedValue({
+      latestVersion: 0,
+      activeSettings: null,
+      history: [],
+    });
+
+    const store = buildStore();
+    await render(
+      <Provider store={store}>
+        <AdminConversionAndWithdrawalSettingsView />
+      </Provider>,
+    );
+
+    await expect.element(page.getByLabelText('Mở tính năng rút tiền từ xu')).toBeChecked();
+    await expect.element(page.getByLabelText('Bật tự động từ chối đơn treo quá hạn')).toBeChecked();
+    await expect.element(page.getByLabelText('Chỉ cho rút từ nguồn xu hợp lệ')).toBeChecked();
+    await expect
+      .element(
+        page.getByLabelText(
+          'Cho phép rút xu khuyến mãi (Điểm danh, Vòng quay, Xem video, Xem sản phẩm)',
+        ),
+      )
+      .toBeChecked();
+    await expect.element(page.getByLabelText('Thay thế quy tắc mở hiện hành')).toBeChecked();
+  });
 });
