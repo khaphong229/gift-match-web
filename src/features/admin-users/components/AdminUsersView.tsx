@@ -17,7 +17,6 @@ import { resolveUserDisplayName } from '../utils/userFormatters';
 import { AdminUserDeleteConfirmModal } from './AdminUserDeleteConfirmModal';
 import { AdminUserDetailModal } from './AdminUserDetailModal';
 import { AdminUserFormModal } from './AdminUserFormModal';
-import { AdminUsersKpiGrid } from './AdminUsersKpiGrid';
 import { AdminUsersTable } from './AdminUsersTable';
 
 const ROLE_FILTER_OPTIONS = [
@@ -78,6 +77,7 @@ export const AdminUsersView = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [hasNextPage, setHasNextPage] = useState(false);
+  const [total, setTotal] = useState<number | null>(null);
   const [roleFilter, setRoleFilter] = useState<UserRoleFilterValue>('ALL');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState<UserSortOrder>('DESC');
@@ -116,6 +116,7 @@ export const AdminUsersView = () => {
         if (!isCancelled) {
           setUsers(result.data);
           setHasNextPage(result.hasNextPage);
+          setTotal(result.pagination?.totalItems ?? null);
         }
       } catch (error) {
         if (!isCancelled) {
@@ -123,6 +124,7 @@ export const AdminUsersView = () => {
           setListError({ status: parsed.status, message: parsed.message });
           setUsers([]);
           setHasNextPage(false);
+          setTotal(null);
         }
       } finally {
         if (!isCancelled) {
@@ -217,7 +219,6 @@ export const AdminUsersView = () => {
               variant="primary"
               size="sm"
               leftIcon={<PlusIcon size={16} />}
-              className="border-[#0E7C6B]! bg-[#0E7C6B]! hover:bg-[#0A5F52]!"
               onClick={() => {
                 setFormState({ isOpen: true, mode: 'create', editingUser: null });
               }}
@@ -227,9 +228,6 @@ export const AdminUsersView = () => {
           </>
         }
       />
-
-      {/* 4 KPI Cards (live page metrics) */}
-      <AdminUsersKpiGrid page={page} users={users} isLoading={isLoading} />
 
       {/* API Error Alert (non-auth errors such as 400/500) */}
       {listError && (
@@ -287,6 +285,7 @@ export const AdminUsersView = () => {
         page={page}
         limit={limit}
         hasNextPage={hasNextPage}
+        total={total}
         isLoading={isLoading}
         hasActiveFilter={
           searchQuery.trim().length > 0 || roleFilter !== 'ALL' || tierFilter !== 'ALL'

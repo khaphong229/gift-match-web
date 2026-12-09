@@ -54,6 +54,15 @@ export type UserItem = {
 export type UserListResponseData = {
   data: UserItem[];
   hasNextPage: boolean;
+  /** Thông tin phân trang, có khi backend trả kèm tổng số. */
+  pagination?: UserListPagination;
+};
+
+type UserListPagination = {
+  currentPage: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
 };
 
 export type UserRoleFilterValue = 'ALL' | UserRoleId;

@@ -69,7 +69,7 @@ const ROLE_OPTIONS: AdminOptionCard<UserRoleId>[] = [
 
 const STATUS_OPTIONS: AdminOptionCard<UserStatusId>[] = [
   { value: 1, label: 'Hoạt động', description: 'Có thể đăng nhập' },
-  { value: 2, label: 'Ngưng hoạt động', description: 'Không thể đăng nhập' },
+  { value: 2, label: 'Khoá tài khoản', description: 'Không thể đăng nhập' },
 ];
 
 const validateFormValues = (

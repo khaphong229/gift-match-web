@@ -115,7 +115,7 @@ describe('Admin user CRUD view', () => {
       </Provider>,
     );
 
-    await expect.element(page.getByText('#1', { exact: true })).toBeVisible();
+    await expect.element(page.getByRole('columnheader', { name: 'STT' })).toBeVisible();
     await expect.element(page.getByText('Admin Master', { exact: true })).toBeVisible();
     await expect.element(page.getByText('Thu Minh', { exact: true })).toBeVisible();
 
@@ -139,6 +139,22 @@ describe('Admin user CRUD view', () => {
       roleId: 1,
       sortOrder: 'DESC',
     });
+  });
+
+  it('shows the total user count from the pagination meta', async () => {
+    vi.spyOn(adminUsersApi, 'getUsers').mockResolvedValue({
+      data: USERS_FIXTURE,
+      hasNextPage: true,
+      pagination: { currentPage: 1, limit: 10, totalItems: 25, totalPages: 3 },
+    });
+
+    await render(
+      <Provider store={buildAuthStore(1, 1)}>
+        <AdminUsersView />
+      </Provider>,
+    );
+
+    await expect.element(page.getByText(/trong 25 người dùng/u)).toBeVisible();
   });
 
   it('validates create form and maps 422 emailAlreadyExists error under email input', async () => {

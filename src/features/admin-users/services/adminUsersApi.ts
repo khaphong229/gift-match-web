@@ -44,6 +44,7 @@ const unwrapListResponse = (
       return {
         data: payload.data.data.filter(isUserItem),
         hasNextPage: payload.data.hasNextPage,
+        ...(payload.data.pagination ? { pagination: payload.data.pagination } : {}),
       };
     }
 
@@ -51,6 +52,7 @@ const unwrapListResponse = (
       return {
         data: payload.data.filter(isUserItem),
         hasNextPage: payload.hasNextPage,
+        ...(payload.pagination ? { pagination: payload.pagination } : {}),
       };
     }
   }

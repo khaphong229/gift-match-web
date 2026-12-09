@@ -22,6 +22,7 @@ export const AdminUsersTable = (props: {
   page: number;
   limit: number;
   hasNextPage: boolean;
+  total: number | null;
   isLoading: boolean;
   hasActiveFilter: boolean;
   onView: (user: UserItem) => void;
@@ -36,9 +37,13 @@ export const AdminUsersTable = (props: {
 
   const columns: AdminTableColumn<UserItem>[] = [
     {
-      key: 'id',
-      header: 'ID',
-      render: (user) => <span className="font-semibold text-gm-ink-muted">#{user.id}</span>,
+      key: 'index',
+      header: 'STT',
+      render: (user) => (
+        <span className="font-semibold text-gm-ink-muted">
+          {(props.page - 1) * props.limit + props.users.indexOf(user) + 1}
+        </span>
+      ),
     },
     {
       key: 'user',
@@ -70,7 +75,7 @@ export const AdminUsersTable = (props: {
         user.status?.id === 1 ? (
           <Badge variant="success">Hoạt động</Badge>
         ) : (
-          <Badge variant="neutral">Ngưng hoạt động</Badge>
+          <Badge variant="neutral">Đã khoá</Badge>
         ),
     },
     {
@@ -146,7 +151,9 @@ export const AdminUsersTable = (props: {
         <AdminPagination
           page={props.page}
           hasNext={props.hasNextPage}
+          total={props.total ?? undefined}
           itemCount={props.users.length}
+          itemLabel="người dùng"
           isLoading={props.isLoading}
           pageSize={props.limit}
           onPageChange={props.onPageChange}
