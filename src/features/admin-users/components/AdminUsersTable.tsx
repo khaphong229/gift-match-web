@@ -4,8 +4,9 @@ import type { AdminTableColumn } from '@/components/admin';
 import { AdminDataCard, AdminPagination, AdminTable } from '@/components/admin';
 import { AppIcon } from '@/components/icons';
 import { Badge } from '@/components/ui';
-import type { UserItem } from '../types';
+import type { UserItem, UserListPagination } from '../types';
 import { formatUserDate, resolveUserDisplayName } from '../utils/userFormatters';
+import { AdminUserAvatar } from './AdminUserAvatar';
 
 const ROW_ACTION_CLASS =
   'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-gm-outline bg-white px-3 text-xs font-semibold whitespace-nowrap text-gm-ink transition-colors disabled:cursor-not-allowed disabled:opacity-45';
@@ -22,7 +23,7 @@ export const AdminUsersTable = (props: {
   page: number;
   limit: number;
   hasNextPage: boolean;
-  total: number | null;
+  pagination: UserListPagination | null;
   isLoading: boolean;
   hasActiveFilter: boolean;
   onView: (user: UserItem) => void;
@@ -50,14 +51,19 @@ export const AdminUsersTable = (props: {
       header: 'Người dùng',
       className: 'min-w-[240px]',
       render: (user) => (
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="truncate font-semibold text-gm-ink">
-              {resolveUserDisplayName(user)}
-            </span>
-            {isSelf(user) && <Badge variant="neutral">Bạn</Badge>}
+        <div className="flex items-center gap-2.5">
+          <AdminUserAvatar user={user} sizePx={36} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate font-semibold text-gm-ink">
+                {resolveUserDisplayName(user)}
+              </span>
+              {isSelf(user) && <Badge variant="neutral">Bạn</Badge>}
+            </div>
+            <div className="truncate text-xs text-gm-ink-muted">
+              {user.email ?? 'Chưa có email'}
+            </div>
           </div>
-          <div className="truncate text-xs text-gm-ink-muted">{user.email ?? 'Chưa có email'}</div>
         </div>
       ),
     },
@@ -151,7 +157,8 @@ export const AdminUsersTable = (props: {
         <AdminPagination
           page={props.page}
           hasNext={props.hasNextPage}
-          total={props.total ?? undefined}
+          total={props.pagination?.totalItems}
+          totalPages={props.pagination?.totalPages}
           itemCount={props.users.length}
           itemLabel="người dùng"
           isLoading={props.isLoading}

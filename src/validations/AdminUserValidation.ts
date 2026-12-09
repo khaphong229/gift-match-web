@@ -33,6 +33,7 @@ const BaseAdminUserFormSchema = z.object({
       message: 'Ngày sinh phải theo định dạng YYYY-MM-DD',
     }),
   gender: z.string().trim(),
+  avatarUrl: z.string().trim(),
   photoId: z.string().trim(),
   removePhoto: z.boolean(),
 });
@@ -63,6 +64,7 @@ export type AdminUserFormValues = {
   phone: string;
   birthDate: string;
   gender: string;
+  avatarUrl: string;
   photoId: string;
   removePhoto: boolean;
 };
@@ -99,6 +101,9 @@ export const buildCreateUserPayload = (values: AdminUserFormValues): CreateUserP
   if (values.gender.trim().length > 0) {
     payload.gender = values.gender.trim();
   }
+  if (values.avatarUrl.trim().length > 0) {
+    payload.avatarUrl = values.avatarUrl.trim();
+  }
   if (values.photoId.trim().length > 0) {
     payload.photo = { id: values.photoId.trim() };
   }
@@ -125,8 +130,17 @@ const assignPhotoChange = (
   initialUser: UserItem,
 ) => {
   if (values.removePhoto) {
-    payload.photo = null;
+    if (normalizeOptional(initialUser.avatarUrl).length > 0) {
+      payload.avatarUrl = null;
+    }
+    if (initialUser.photo) {
+      payload.photo = null;
+    }
     return;
+  }
+  const nextAvatarUrl = values.avatarUrl.trim();
+  if (nextAvatarUrl.length > 0 && nextAvatarUrl !== normalizeOptional(initialUser.avatarUrl)) {
+    payload.avatarUrl = nextAvatarUrl;
   }
   const nextPhotoId = values.photoId.trim();
   if (nextPhotoId.length > 0 && nextPhotoId !== normalizeOptional(initialUser.photo?.id)) {

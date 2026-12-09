@@ -12,7 +12,7 @@ import { Button, InlineAlert, Select, toast } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { normalizeSearchText } from '@/utils/normalizeSearchText';
 import { adminUsersApi, parseAdminUserApiError } from '../services/adminUsersApi';
-import type { UserItem, UserRoleFilterValue, UserSortOrder } from '../types';
+import type { UserItem, UserListPagination, UserRoleFilterValue, UserSortOrder } from '../types';
 import { resolveUserDisplayName } from '../utils/userFormatters';
 import { AdminUserDeleteConfirmModal } from './AdminUserDeleteConfirmModal';
 import { AdminUserDetailModal } from './AdminUserDetailModal';
@@ -77,7 +77,7 @@ export const AdminUsersView = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [hasNextPage, setHasNextPage] = useState(false);
-  const [total, setTotal] = useState<number | null>(null);
+  const [pagination, setPagination] = useState<UserListPagination | null>(null);
   const [roleFilter, setRoleFilter] = useState<UserRoleFilterValue>('ALL');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [sortOrder, setSortOrder] = useState<UserSortOrder>('DESC');
@@ -116,7 +116,7 @@ export const AdminUsersView = () => {
         if (!isCancelled) {
           setUsers(result.data);
           setHasNextPage(result.hasNextPage);
-          setTotal(result.pagination?.totalItems ?? null);
+          setPagination(result.pagination ?? null);
         }
       } catch (error) {
         if (!isCancelled) {
@@ -124,7 +124,7 @@ export const AdminUsersView = () => {
           setListError({ status: parsed.status, message: parsed.message });
           setUsers([]);
           setHasNextPage(false);
-          setTotal(null);
+          setPagination(null);
         }
       } finally {
         if (!isCancelled) {
@@ -285,7 +285,7 @@ export const AdminUsersView = () => {
         page={page}
         limit={limit}
         hasNextPage={hasNextPage}
-        total={total}
+        pagination={pagination}
         isLoading={isLoading}
         hasActiveFilter={
           searchQuery.trim().length > 0 || roleFilter !== 'ALL' || tierFilter !== 'ALL'

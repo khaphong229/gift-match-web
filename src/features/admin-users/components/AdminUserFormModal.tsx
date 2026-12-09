@@ -9,6 +9,7 @@ import {
   AdminOptionCards,
 } from '@/components/admin';
 import { Button, DatePicker, InlineAlert, Modal, Select } from '@/components/ui';
+import { resolveAvatarUrl } from '@/utils/UserAvatar';
 import type { AdminUserFormValues } from '@/validations/AdminUserValidation';
 import {
   buildCreateUserPayload,
@@ -18,6 +19,8 @@ import {
 } from '@/validations/AdminUserValidation';
 import { adminUsersApi, parseAdminUserApiError } from '../services/adminUsersApi';
 import type { UserItem, UserRoleId, UserStatusId } from '../types';
+import { resolveUserDisplayName } from '../utils/userFormatters';
+import { AdminUserPhotoField } from './AdminUserPhotoField';
 
 const pickStr = (val?: string | null): string => val ?? '';
 
@@ -34,6 +37,7 @@ const buildInitialFormValues = (editingUser: UserItem | null): AdminUserFormValu
       phone: '',
       birthDate: '',
       gender: '',
+      avatarUrl: '',
       photoId: '',
       removePhoto: false,
     };
@@ -50,6 +54,7 @@ const buildInitialFormValues = (editingUser: UserItem | null): AdminUserFormValu
     phone: pickStr(editingUser.phone),
     birthDate: pickStr(editingUser.birthDate).slice(0, 10),
     gender: pickStr(editingUser.gender),
+    avatarUrl: pickStr(editingUser.avatarUrl),
     photoId: pickStr(editingUser.photo?.id),
     removePhoto: false,
   };
@@ -94,83 +99,32 @@ const validateFormValues = (
 
 const UserFormFieldsGrid = (props: {
   isEditMode: boolean;
-  hasExistingPhoto: boolean;
+  existingAvatarUrl: string | null;
   values: AdminUserFormValues;
   fieldErrors: Record<string, string>;
   onChange: <K extends keyof AdminUserFormValues>(field: K, value: AdminUserFormValues[K]) => void;
+  onPhotoUploaded: (photo: { id: string; path: string }) => void;
 }) => (
   <div className="flex flex-col gap-4">
-    <AdminFormSection
-      title="Thông tin đăng nhập"
-      description="Email và mật khẩu dùng để đăng nhập."
-    >
-      <AdminFormField id="admin-user-email" label="Email" required error={props.fieldErrors.email}>
-        <input
-          id="admin-user-email"
-          type="email"
-          autoComplete="off"
-          value={props.values.email}
-          aria-invalid={Boolean(props.fieldErrors.email)}
-          onChange={(e) => {
-            props.onChange('email', e.target.value);
-          }}
-          placeholder="user@example.com"
-          className={ADMIN_INPUT_CLASS}
-        />
-      </AdminFormField>
-
-      <AdminFormField
-        id="admin-user-password"
-        label={props.isEditMode ? 'Mật khẩu mới' : 'Mật khẩu'}
-        required={!props.isEditMode}
-        error={props.fieldErrors.password}
-      >
-        <input
-          id="admin-user-password"
-          type="password"
-          autoComplete="new-password"
-          value={props.values.password}
-          aria-invalid={Boolean(props.fieldErrors.password)}
-          onChange={(e) => {
-            props.onChange('password', e.target.value);
-          }}
-          placeholder={
-            props.isEditMode ? 'Để trống nếu không đổi mật khẩu' : 'Tối thiểu 8 ký tự (chữ + số)'
-          }
-          className={ADMIN_INPUT_CLASS}
-        />
-      </AdminFormField>
-    </AdminFormSection>
-
-    <AdminFormSection
-      title="Phân quyền"
-      description="Vai trò và trạng thái hoạt động của tài khoản."
-    >
-      <AdminOptionCards
-        name="admin-user-role"
-        label="Vai trò"
-        required
-        value={props.values.roleId}
-        options={ROLE_OPTIONS}
-        error={props.fieldErrors.roleId}
-        onChange={(value) => {
-          props.onChange('roleId', value);
-        }}
-      />
-      <AdminOptionCards
-        name="admin-user-status"
-        label="Trạng thái"
-        required
-        value={props.values.statusId}
-        options={STATUS_OPTIONS}
-        error={props.fieldErrors.statusId}
-        onChange={(value) => {
-          props.onChange('statusId', value);
-        }}
-      />
-    </AdminFormSection>
-
     <AdminFormSection title="Thông tin cá nhân" description="Các trường không bắt buộc.">
+      <AdminFormField
+        id="admin-user-photo"
+        label="Ảnh đại diện"
+        error={props.fieldErrors.avatarUrl ?? props.fieldErrors.photoId}
+        className="sm:col-span-2"
+      >
+        <AdminUserPhotoField
+          existingPhotoUrl={props.existingAvatarUrl}
+          removePhoto={props.values.removePhoto}
+          canRemove={props.isEditMode && Boolean(props.existingAvatarUrl)}
+          error={props.fieldErrors.avatarUrl ?? props.fieldErrors.photoId}
+          onUploaded={props.onPhotoUploaded}
+          onRemoveChange={(removePhoto) => {
+            props.onChange('removePhoto', removePhoto);
+          }}
+        />
+      </AdminFormField>
+
       <AdminFormField
         id="admin-user-fullname"
         label="Họ và tên"
@@ -260,39 +214,76 @@ const UserFormFieldsGrid = (props: {
           }}
         />
       </AdminFormField>
+    </AdminFormSection>
 
-      <AdminFormField
-        id="admin-user-photoid"
-        label="Mã ảnh đại diện"
-        hint="Mã file ảnh (UUID) đã tải lên, nếu có."
-        error={props.fieldErrors.photoId}
-      >
+    <AdminFormSection
+      title="Thông tin đăng nhập"
+      description="Email và mật khẩu dùng để đăng nhập."
+    >
+      <AdminFormField id="admin-user-email" label="Email" required error={props.fieldErrors.email}>
         <input
-          id="admin-user-photoid"
-          type="text"
-          value={props.values.photoId}
-          disabled={props.values.removePhoto}
-          aria-invalid={Boolean(props.fieldErrors.photoId)}
+          id="admin-user-email"
+          type="email"
+          autoComplete="off"
+          value={props.values.email}
+          aria-invalid={Boolean(props.fieldErrors.email)}
           onChange={(e) => {
-            props.onChange('photoId', e.target.value);
+            props.onChange('email', e.target.value);
           }}
-          placeholder="uuid-file-anh"
+          placeholder="user@example.com"
           className={ADMIN_INPUT_CLASS}
         />
-        {props.isEditMode && props.hasExistingPhoto && (
-          <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#B5432C]">
-            <input
-              type="checkbox"
-              checked={props.values.removePhoto}
-              onChange={(e) => {
-                props.onChange('removePhoto', e.target.checked);
-              }}
-              className="h-4 w-4 cursor-pointer accent-[#B5432C]"
-            />
-            <span>Xoá ảnh đại diện hiện tại</span>
-          </label>
-        )}
       </AdminFormField>
+
+      <AdminFormField
+        id="admin-user-password"
+        label={props.isEditMode ? 'Mật khẩu mới' : 'Mật khẩu'}
+        required={!props.isEditMode}
+        error={props.fieldErrors.password}
+      >
+        <input
+          id="admin-user-password"
+          type="password"
+          autoComplete="new-password"
+          value={props.values.password}
+          aria-invalid={Boolean(props.fieldErrors.password)}
+          onChange={(e) => {
+            props.onChange('password', e.target.value);
+          }}
+          placeholder={
+            props.isEditMode ? 'Để trống nếu không đổi mật khẩu' : 'Tối thiểu 8 ký tự (chữ + số)'
+          }
+          className={ADMIN_INPUT_CLASS}
+        />
+      </AdminFormField>
+    </AdminFormSection>
+
+    <AdminFormSection
+      title="Phân quyền"
+      description="Vai trò và trạng thái hoạt động của tài khoản."
+    >
+      <AdminOptionCards
+        name="admin-user-role"
+        label="Vai trò"
+        required
+        value={props.values.roleId}
+        options={ROLE_OPTIONS}
+        error={props.fieldErrors.roleId}
+        onChange={(value) => {
+          props.onChange('roleId', value);
+        }}
+      />
+      <AdminOptionCards
+        name="admin-user-status"
+        label="Trạng thái"
+        required
+        value={props.values.statusId}
+        options={STATUS_OPTIONS}
+        error={props.fieldErrors.statusId}
+        onChange={(value) => {
+          props.onChange('statusId', value);
+        }}
+      />
     </AdminFormSection>
   </div>
 );
@@ -340,6 +331,23 @@ const UserFormBody = (props: {
     setFormError(null);
   };
 
+  const handlePhotoUploaded = (photo: { id: string; path: string }) => {
+    setValues((prev) => ({
+      ...prev,
+      avatarUrl: photo.path,
+      photoId: photo.id,
+      removePhoto: false,
+    }));
+    setFieldErrors((prev) =>
+      'avatarUrl' in prev || 'photoId' in prev
+        ? Object.fromEntries(
+            Object.entries(prev).filter(([k]) => k !== 'avatarUrl' && k !== 'photoId'),
+          )
+        : prev,
+    );
+    setFormError(null);
+  };
+
   const handleSubmit = async (event: { preventDefault: () => void }) => {
     event.preventDefault();
     setFormError(null);
@@ -383,7 +391,11 @@ const UserFormBody = (props: {
       isOpen
       onClose={props.onClose}
       size="lg"
-      title={isEditMode ? `Cập nhật người dùng #${props.editingUser?.id}` : 'Tạo người dùng mới'}
+      title={
+        isEditMode && props.editingUser
+          ? `Cập nhật người dùng ${resolveUserDisplayName(props.editingUser)}`
+          : 'Tạo người dùng mới'
+      }
       subtitle={
         isEditMode
           ? 'Chỉ các trường bạn thay đổi mới được gửi lên máy chủ.'
@@ -415,10 +427,11 @@ const UserFormBody = (props: {
         {formError && <InlineAlert variant="error" message={formError} />}
         <UserFormFieldsGrid
           isEditMode={isEditMode}
-          hasExistingPhoto={Boolean(props.editingUser?.photo)}
+          existingAvatarUrl={resolveAvatarUrl(props.editingUser)}
           values={values}
           fieldErrors={fieldErrors}
           onChange={updateField}
+          onPhotoUploaded={handlePhotoUploaded}
         />
       </form>
     </Modal>

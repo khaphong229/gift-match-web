@@ -20,12 +20,14 @@ const BACKEND_ERROR_MESSAGE_MAP: Record<string, string> = {
   roleNotExists: 'Vai trò không tồn tại',
   statusNotExists: 'Trạng thái không tồn tại',
   imageNotExists: 'Ảnh đại diện không tồn tại',
+  invalidAvatarUrl: 'URL ảnh đại diện không hợp lệ',
 };
 
 const FIELD_ALIAS_MAP: Record<string, string> = {
   role: 'roleId',
   status: 'statusId',
   photo: 'photoId',
+  avatarUrl: 'photoId',
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

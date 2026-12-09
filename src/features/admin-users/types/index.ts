@@ -36,6 +36,7 @@ export type UserItem = {
   firstName: string | null;
   lastName: string | null;
   fullName: string | null;
+  avatarUrl?: string | null;
   photo?: UserPhotoRef | null;
   role?: UserRoleRef | null;
   status?: UserStatusRef | null;
@@ -58,7 +59,7 @@ export type UserListResponseData = {
   pagination?: UserListPagination;
 };
 
-type UserListPagination = {
+export type UserListPagination = {
   currentPage: number;
   limit: number;
   totalItems: number;
@@ -87,6 +88,7 @@ export type CreateUserPayload = {
   phone?: string;
   birthDate?: string;
   gender?: string;
+  avatarUrl?: string;
   photo?: { id: string };
 };
 
@@ -101,6 +103,7 @@ export type UpdateUserPayload = {
   phone?: string | null;
   birthDate?: string | null;
   gender?: string | null;
+  avatarUrl?: string | null;
   photo?: { id: string } | null;
 };
 
