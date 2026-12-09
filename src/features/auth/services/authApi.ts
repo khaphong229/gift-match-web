@@ -5,6 +5,7 @@
 import { axiosClient } from '@/libs/AxiosClient';
 import type {
   ApiUserEntity,
+  ChangePasswordPayload,
   ForgotPasswordPayload,
   GoogleLoginPayload,
   LoginPayload,
@@ -120,5 +121,14 @@ export const authApi = {
   async updateMe(payload: UpdateProfilePayload): Promise<ApiUserEntity> {
     const response = await axiosClient.patch<ApiUserEntity>('/auth/me', payload);
     return response.data;
+  },
+
+  /**
+   * Đổi mật khẩu của tài khoản đang đăng nhập (PATCH /auth/me); backend đăng xuất các phiên khác.
+   *
+   * @param payload - Mật khẩu hiện tại và mật khẩu mới.
+   */
+  async changePassword(payload: ChangePasswordPayload): Promise<void> {
+    await axiosClient.patch('/auth/me', payload);
   },
 };
