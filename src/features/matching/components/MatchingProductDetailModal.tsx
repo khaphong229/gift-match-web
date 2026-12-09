@@ -2,8 +2,8 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { ArrowRightIcon, CheckIcon, GiftIcon, SparkleIcon, StarIcon } from '@/components/icons';
-import { Badge, Button, Modal, SaveActionButton } from '@/components/ui';
+import { ArrowRightIcon, CheckIcon, GiftIcon, StarIcon } from '@/components/icons';
+import { Button, Modal, SaveActionButton } from '@/components/ui';
 import { catalogApi } from '@/features/catalog/services/catalogApi';
 import {
   normalizeProductImageSrc,
@@ -20,25 +20,12 @@ export type MatchingProductDetailModalProps = {
   onToggleWishlist: (productId: string, currentWishlisted?: boolean) => void;
 };
 
-const SCORE_BREAKDOWN_LABELS: Record<string, string> = {
-  interestMatch: 'Sở thích',
-  occasionMatch: 'Dịp tặng',
-  relationshipMatch: 'Quan hệ',
-  meaningMatch: 'Ý nghĩa',
-  budgetFit: 'Ngân sách',
-  ageFit: 'Độ tuổi',
-  popularity: 'Độ phổ biến',
-};
-
 const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const resolvedImageSrc = normalizeProductImageSrc(product.imageUrl);
   const showImage = resolvedImageSrc.length > 0 && failedSrc !== resolvedImageSrc;
   const hasDiscount = Boolean(product.discountPercent && product.discountPercent > 0);
   const hasOriginalPrice = Boolean(product.originalPrice && product.originalPrice > product.price);
-  const breakdownEntries = Object.entries(product.scoreBreakdown ?? {}).filter(
-    ([, val]) => typeof val === 'number' && val > 0,
-  );
 
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-12 sm:items-start">
@@ -70,9 +57,6 @@ const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
           <span className="inline-flex h-[26px] items-center rounded-full border border-gm-outline bg-gm-coin-soft px-2.5 text-xs font-bold text-gm-ink tabular-nums">
             {product.matchScore.toFixed(1)} /10
           </span>
-          <Badge variant="primary" icon={<SparkleIcon size={12} />}>
-            {product.tier === 1 ? 'Tầng 1 · Khớp sở thích' : 'Tầng 2 · Theo tiêu chí'}
-          </Badge>
         </div>
 
         <h2 className="text-[22px] leading-[30px] font-bold text-gm-ink">{product.title}</h2>
@@ -116,19 +100,6 @@ const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
             <p className="font-serif text-[13px] leading-[20px] text-gm-ink italic">
               {product.meaningQuote}
             </p>
-          </div>
-        )}
-
-        {breakdownEntries.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {breakdownEntries.map(([key, val]) => (
-              <span
-                key={key}
-                className="rounded-full bg-gm-surface-muted px-2.5 py-0.5 text-[11px] font-semibold text-gm-ink-secondary tabular-nums"
-              >
-                {SCORE_BREAKDOWN_LABELS[key] ?? key}: +{val}
-              </span>
-            ))}
           </div>
         )}
       </div>
@@ -237,28 +208,36 @@ const MatchingProductDetailContent = (props: {
       onClose={props.onClose}
       size="lg"
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {canSaveForRecipient && (
+        <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
+          <div
+            className={`grid w-full gap-2 sm:contents ${canSaveForRecipient ? 'grid-cols-2' : 'grid-cols-1'}`}
+          >
+            {canSaveForRecipient && (
+              <SaveActionButton
+                kind="recipient"
+                isSaved={recipientGifts.savedRecipients.length > 0}
+                className="w-full justify-center sm:w-auto"
+                onClick={() => {
+                  setIsSaveForRecipientOpen(true);
+                }}
+              />
+            )}
+
             <SaveActionButton
-              kind="recipient"
-              isSaved={recipientGifts.savedRecipients.length > 0}
+              kind="wishlist"
+              isSaved={Boolean(props.product.isWishlisted)}
+              className="w-full justify-center sm:w-auto"
               onClick={() => {
-                setIsSaveForRecipientOpen(true);
+                props.onToggleWishlist(props.product.id, props.product.isWishlisted);
               }}
             />
-          )}
-
-          <SaveActionButton
-            kind="wishlist"
-            isSaved={Boolean(props.product.isWishlisted)}
-            onClick={() => {
-              props.onToggleWishlist(props.product.id, props.product.isWishlisted);
-            }}
-          />
+          </div>
 
           <Button
             variant="primary"
             size="md"
+            fullWidth
+            className="sm:w-auto!"
             isLoading={openingBuy}
             rightIcon={<ArrowRightIcon size={15} strokeWidth={2.4} />}
             onClick={() => {

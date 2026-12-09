@@ -128,7 +128,7 @@ const WithdrawalTabSwitcher = (props: {
     <div
       role="tablist"
       aria-label="Các mục rút thưởng Ví Gift Coin"
-      className="flex [scrollbar-width:none] items-center gap-5 overflow-x-auto sm:gap-7 [&::-webkit-scrollbar]:hidden"
+      className="flex [scrollbar-width:none] items-center justify-between gap-2 overflow-x-auto sm:justify-start sm:gap-7 [&::-webkit-scrollbar]:hidden"
     >
       {WITHDRAWAL_TAB_ITEMS.map((tab, index) => {
         const isSelected = props.activeTab === tab.id;
@@ -150,7 +150,7 @@ const WithdrawalTabSwitcher = (props: {
             onKeyDown={(event) => {
               handleKeyDown(event, index);
             }}
-            className={`relative inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 text-sm font-semibold whitespace-nowrap transition-colors outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-t-full focus-visible:text-gm-ink ${
+            className={`relative inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 text-xs font-semibold whitespace-nowrap transition-colors outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-t-full focus-visible:text-gm-ink sm:gap-2 sm:text-sm ${
               isSelected
                 ? 'text-gm-ink after:bg-gm-primary'
                 : 'text-gm-ink-muted after:bg-transparent hover:text-gm-ink'

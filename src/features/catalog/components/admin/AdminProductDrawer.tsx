@@ -4,7 +4,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckIcon, CloseIcon, SparkleIcon } from '@/components/icons';
 import type { SelectOption } from '@/components/ui';
 import { InlineAlert, ProductCard, Select } from '@/components/ui';
@@ -178,7 +178,7 @@ const AdminProductPreviewColumn = (props: {
           <span className="text-xs font-extrabold tracking-wide text-[#7D828A] uppercase">
             {t('drawer_live_preview_title')}
           </span>
-          <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-extrabold text-[#15803D]">
+          <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-extrabold text-[#15803D]">
             Realtime
           </span>
         </div>
@@ -263,7 +263,7 @@ const AdminProductFormFields = (props: {
             props.onPatch({ sku: e.target.value });
           }}
           placeholder="GM-TEA-2026"
-          className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none disabled:opacity-60 ${getInputBorderClass(Boolean(props.fieldErrors.sku))}`}
+          className={`h-10 rounded-xl border px-3 text-base font-medium outline-none disabled:opacity-60 sm:text-sm ${getInputBorderClass(Boolean(props.fieldErrors.sku))}`}
         />
         <FieldErrorText message={props.fieldErrors.sku} />
       </div>
@@ -299,7 +299,7 @@ const AdminProductFormFields = (props: {
           props.onPatch({ name: e.target.value });
         }}
         placeholder={t('field_name_placeholder')}
-        className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.name))}`}
+        className={`h-10 rounded-xl border px-3 text-base font-medium outline-none sm:text-sm ${getInputBorderClass(Boolean(props.fieldErrors.name))}`}
       />
       <FieldErrorText message={props.fieldErrors.name} />
     </div>
@@ -317,7 +317,7 @@ const AdminProductFormFields = (props: {
           onChange={(e) => {
             props.onPatch({ priceText: e.target.value });
           }}
-          className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.price))}`}
+          className={`h-10 rounded-xl border px-3 text-base font-medium outline-none sm:text-sm ${getInputBorderClass(Boolean(props.fieldErrors.price))}`}
         />
         <FieldErrorText message={props.fieldErrors.price} />
       </div>
@@ -332,7 +332,7 @@ const AdminProductFormFields = (props: {
           onChange={(e) => {
             props.onPatch({ originalPriceText: e.target.value });
           }}
-          className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.originalPrice))}`}
+          className={`h-10 rounded-xl border px-3 text-base font-medium outline-none sm:text-sm ${getInputBorderClass(Boolean(props.fieldErrors.originalPrice))}`}
         />
         <FieldErrorText message={props.fieldErrors.originalPrice} />
       </div>
@@ -350,7 +350,7 @@ const AdminProductFormFields = (props: {
           props.onPatch({ affiliateUrl: e.target.value });
         }}
         placeholder="https://shopee.vn/ten-san-pham-i.12345.67890"
-        className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.affiliateUrl))}`}
+        className={`h-10 rounded-xl border px-3 text-base font-medium outline-none sm:text-sm ${getInputBorderClass(Boolean(props.fieldErrors.affiliateUrl))}`}
       />
       <FieldErrorText message={props.fieldErrors.affiliateUrl} />
     </div>
@@ -365,7 +365,7 @@ const AdminProductFormFields = (props: {
           props.onPatch({ thumbnailUrl: e.target.value });
         }}
         placeholder="https://images.unsplash.com/..."
-        className={`h-10 rounded-xl border px-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.thumbnailUrl))}`}
+        className={`h-10 rounded-xl border px-3 text-base font-medium outline-none sm:text-sm ${getInputBorderClass(Boolean(props.fieldErrors.thumbnailUrl))}`}
       />
       <FieldErrorText message={props.fieldErrors.thumbnailUrl} />
     </div>
@@ -387,7 +387,7 @@ const AdminProductFormFields = (props: {
           props.onPatch({ customMeaningText: e.target.value });
         }}
         placeholder={t('field_meaning_placeholder')}
-        className={`rounded-xl border p-3 text-sm font-medium outline-none ${getInputBorderClass(Boolean(props.fieldErrors.customMeaningText))}`}
+        className={`rounded-xl border p-3 text-base font-medium outline-none sm:text-sm ${getInputBorderClass(Boolean(props.fieldErrors.customMeaningText))}`}
       />
       <FieldErrorText message={props.fieldErrors.customMeaningText} />
     </div>
@@ -424,7 +424,7 @@ const AdminProductFormFields = (props: {
                   meaningSlugs: toggleSlug(props.draft.meaningSlugs, meaning.slug),
                 });
               }}
-              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+              className={`inline-flex min-h-9 cursor-pointer items-center rounded-full px-3 py-1.5 text-xs font-bold transition-colors sm:min-h-0 sm:py-1 ${
                 picked
                   ? 'bg-[#EF6B5B] text-white'
                   : 'bg-[#FDE8E1]/60 text-[#D95D4C] hover:bg-[#FDE8E1]'
@@ -449,7 +449,7 @@ const AdminProductFormFields = (props: {
               onClick={() => {
                 props.onPatch({ tagSlugs: toggleSlug(props.draft.tagSlugs, tag.slug) });
               }}
-              className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`inline-flex min-h-8 cursor-pointer items-center rounded-full px-3 py-1.5 text-xs font-bold transition-colors sm:min-h-0 sm:px-2.5 sm:py-1 sm:text-[11px] ${
                 picked ? 'bg-[#23272D] text-white' : 'bg-white text-[#4B5058] hover:bg-[#F3EFE6]'
               }`}
             >
@@ -468,7 +468,7 @@ const AdminProductFormFields = (props: {
         onChange={(e) => {
           props.onPatch({ description: e.target.value });
         }}
-        className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-sm font-medium outline-none focus:border-[#EF6B5B] focus:bg-white"
+        className="rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] p-3 text-base font-medium outline-none focus:border-[#EF6B5B] focus:bg-white sm:text-sm"
       />
     </label>
   </form>
@@ -494,6 +494,19 @@ export const AdminProductDrawer = (props: {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<string, string>>>({});
+  const { onClose } = props;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose, submitting]);
 
   const handlePatch = (patch: Partial<ProductDraftState>) => {
     setDraft((prev) => ({ ...prev, ...patch }));
@@ -593,15 +606,27 @@ export const AdminProductDrawer = (props: {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
-      <div className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-[#FCF9F2] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#ECE6DA] bg-white px-6 py-4">
-          <div>
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <button
+        type="button"
+        aria-label={t('drawer_close_aria')}
+        disabled={submitting}
+        onClick={props.onClose}
+        className="fixed inset-0 cursor-default bg-black/45 backdrop-blur-xs"
+      />
+      <dialog
+        open
+        aria-modal="true"
+        aria-label={editing ? t('drawer_edit_title') : t('drawer_create_title')}
+        className="relative z-10 m-0 flex h-full w-full max-w-5xl flex-col overflow-hidden bg-[#FCF9F2] p-0 shadow-2xl"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-[#ECE6DA] bg-white px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="min-w-0">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-[11px] font-extrabold text-[#D95D4C]">
               <SparkleIcon size={12} />
               {editing ? `SKU: ${editing.sku}` : t('drawer_new_badge')}
             </span>
-            <h2 className="mt-1 text-lg font-black text-[#23272D]">
+            <h2 className="mt-1 text-base font-black text-[#23272D] sm:text-lg">
               {editing ? t('drawer_edit_title') : t('drawer_create_title')}
             </h2>
           </div>
@@ -609,13 +634,13 @@ export const AdminProductDrawer = (props: {
             type="button"
             onClick={props.onClose}
             aria-label={t('drawer_close_aria')}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#4B5058] hover:bg-[#FCF9F2]"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#4B5058] hover:bg-[#FCF9F2]"
           >
             <CloseIcon size={18} />
           </button>
         </div>
 
-        <div className="grid flex-1 grid-cols-1 gap-6 overflow-y-auto p-6 lg:grid-cols-12">
+        <div className="grid flex-1 grid-cols-1 gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6 lg:grid-cols-12">
           <AdminProductFormFields
             draft={draft}
             isEditing={Boolean(editing)}
@@ -635,11 +660,11 @@ export const AdminProductDrawer = (props: {
           />
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-[#ECE6DA] bg-white px-6 py-4">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#ECE6DA] bg-white px-4 py-3.5 sm:gap-3 sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={props.onClose}
-            className="cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-5 py-2.5 text-xs font-bold text-[#23272D] hover:bg-[#FCF9F2]"
+            className="min-h-10 cursor-pointer rounded-full border border-[#ECE6DA] bg-white px-5 py-2 text-xs font-bold text-[#23272D] hover:bg-[#FCF9F2]"
           >
             {t('cancel_button')}
           </button>
@@ -647,12 +672,12 @@ export const AdminProductDrawer = (props: {
             type="submit"
             form="admin-product-drawer-form"
             disabled={submitting}
-            className="cursor-pointer rounded-full bg-[#EF6B5B] px-6 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-[#D95D4C] disabled:opacity-60"
+            className="min-h-10 cursor-pointer rounded-full bg-[#EF6B5B] px-6 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-[#D95D4C] disabled:opacity-60"
           >
             {submitButtonLabel}
           </button>
         </div>
-      </div>
+      </dialog>
     </div>
   );
 };

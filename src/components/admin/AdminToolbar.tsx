@@ -11,8 +11,12 @@ import { CloseIcon, SearchIcon } from '@/components/icons';
  */
 export const AdminToolbar = (props: { children: React.ReactNode; trailing?: React.ReactNode }) => (
   <div className="flex flex-wrap items-center justify-between gap-3">
-    <div className="flex flex-wrap items-center gap-2.5">{props.children}</div>
-    {props.trailing && <div className="flex items-center gap-2.5">{props.trailing}</div>}
+    <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:flex-1">
+      {props.children}
+    </div>
+    {props.trailing && (
+      <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">{props.trailing}</div>
+    )}
   </div>
 );
 
@@ -39,7 +43,7 @@ export const AdminSearchInput = (props: {
           props.onChange(e.target.value);
         }}
         placeholder={props.placeholder ?? 'Tìm kiếm...'}
-        className="min-w-0 flex-1 border-none bg-transparent text-sm text-gm-ink outline-none placeholder:text-[#A9AEB8]"
+        className="min-w-0 flex-1 border-none bg-transparent text-base text-gm-ink outline-none placeholder:text-[#A9AEB8] sm:text-sm"
       />
       {props.value.length > 0 && (
         <button
@@ -48,7 +52,7 @@ export const AdminSearchInput = (props: {
           onClick={() => {
             props.onChange('');
           }}
-          className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
+          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
         >
           <CloseIcon size={14} />
         </button>

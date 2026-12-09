@@ -15,13 +15,13 @@ export const ADMIN_FILTER_SEARCH_INPUT_CLASS =
   'h-10 w-full border border-gm-outline bg-gm-surface hover:bg-gm-canvas';
 
 export const ADMIN_FILTER_INPUT_CLASS =
-  'h-10 w-full min-w-0 rounded-full border border-gm-outline bg-gm-surface px-3.5 text-xs font-semibold text-gm-ink outline-none transition-colors placeholder:text-gm-ink-muted focus:border-gm-primary sm:w-auto sm:min-w-[144px]';
+  'h-10 w-full min-w-0 rounded-full border border-gm-outline bg-gm-surface px-3.5 text-base font-semibold text-gm-ink outline-none transition-colors placeholder:text-gm-ink-muted focus:border-gm-primary sm:w-auto sm:min-w-[144px] sm:text-xs';
 
 export const ADMIN_FILTER_SELECT_CLASS =
-  'h-10 w-full min-w-0 cursor-pointer rounded-full border border-gm-outline bg-gm-surface px-3.5 text-xs font-semibold text-gm-ink outline-none transition-colors focus:border-gm-primary sm:w-auto sm:min-w-[152px]';
+  'h-10 w-full min-w-0 cursor-pointer rounded-full border border-gm-outline bg-gm-surface px-3.5 text-base font-semibold text-gm-ink outline-none transition-colors focus:border-gm-primary sm:w-auto sm:min-w-[152px] sm:text-xs';
 
 export const ADMIN_FILTER_DATE_CLASS =
-  'h-10 w-full min-w-0 rounded-full border border-gm-outline bg-gm-surface px-3.5 text-xs font-semibold text-gm-ink outline-none transition-colors focus:border-gm-primary sm:w-auto';
+  'h-10 w-full min-w-0 rounded-full border border-gm-outline bg-gm-surface px-3.5 text-base font-semibold text-gm-ink outline-none transition-colors focus:border-gm-primary sm:w-auto sm:text-xs';
 
 export const ADMIN_TABLE_CLASS = 'w-full border-collapse text-left text-sm';
 

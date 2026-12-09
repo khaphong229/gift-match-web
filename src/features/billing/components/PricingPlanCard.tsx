@@ -155,15 +155,18 @@ export const PricingPlanCard = (props: {
   isCurrentPlan: boolean;
   isHighlighted: boolean;
   canStartTrial: boolean;
-  onUpgradePlan: (plan: SubscriptionPlanDto) => void;
-  onOpenTrial: (plan: SubscriptionPlanDto) => void;
+  onUpgradePlan?: (plan: SubscriptionPlanDto) => void;
+  onOpenTrial?: (plan: SubscriptionPlanDto) => void;
+  ctaHref?: string;
+  ctaLabel?: string;
 }) => {
   const isFreePlan = props.plan.tier === 'FREE' || props.plan.price <= 0;
-  const isUpgradeDisabled = props.isCurrentPlan || isFreePlan;
-  const showTrialButton = props.canStartTrial && !isUpgradeDisabled;
+  const isLinkCta = Boolean(props.ctaHref);
+  const isUpgradeDisabled = isLinkCta ? false : props.isCurrentPlan || isFreePlan;
+  const showTrialButton = props.canStartTrial && !isUpgradeDisabled && Boolean(props.onOpenTrial);
   const periodLabel = resolvePeriodLabel(props.plan.billingCycleDays, props.plan.tier);
   const featureItems = buildPlanFeatureItems(props.plan);
-  const primaryCtaLabel = resolvePrimaryCtaLabel(props.isCurrentPlan, isFreePlan);
+  const primaryCtaLabel = props.ctaLabel ?? resolvePrimaryCtaLabel(props.isCurrentPlan, isFreePlan);
   const cardClasses = props.isHighlighted
     ? 'flex h-full min-w-0 flex-col gap-4 border-gm-primary/40'
     : 'flex h-full min-w-0 flex-col gap-4';
@@ -253,11 +256,16 @@ export const PricingPlanCard = (props: {
           size="md"
           fullWidth
           disabled={isUpgradeDisabled}
-          onClick={() => {
-            if (!isUpgradeDisabled) {
-              props.onUpgradePlan(props.plan);
-            }
-          }}
+          href={isLinkCta ? props.ctaHref : undefined}
+          onClick={
+            isLinkCta
+              ? undefined
+              : () => {
+                  if (!isUpgradeDisabled) {
+                    props.onUpgradePlan?.(props.plan);
+                  }
+                }
+          }
         >
           {primaryCtaLabel}
         </Button>
@@ -269,7 +277,7 @@ export const PricingPlanCard = (props: {
             fullWidth
             leftIcon={<AppIcon name="sparkle" size={16} />}
             onClick={() => {
-              props.onOpenTrial(props.plan);
+              props.onOpenTrial?.(props.plan);
             }}
           >
             Dùng thử miễn phí

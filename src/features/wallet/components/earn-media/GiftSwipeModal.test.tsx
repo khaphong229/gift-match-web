@@ -12,6 +12,7 @@ import type {
   StartProductViewResponseDto,
   SwipeCatalogProduct,
 } from '@/features/wallet/types/earnMedia.types';
+import { ApiError } from '@/libs/AxiosClient';
 import { makeStore } from '@/stores/store';
 import { GiftSwipeModal } from './GiftSwipeModal';
 

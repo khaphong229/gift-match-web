@@ -12,7 +12,6 @@ import {
   CoinIcon,
   GiftIcon,
   GigiMark,
-  SettingsIcon,
   SparkleIcon,
   UsersIcon,
 } from '@/components/icons';
@@ -249,7 +248,7 @@ const SidebarExpandableGroup = (props: {
                   href={sub.href}
                   onClick={props.onClose}
                   aria-current={subActive ? 'page' : undefined}
-                  className={`group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] leading-snug transition-colors ${
+                  className={`group flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] leading-snug transition-colors ${
                     subActive
                       ? 'bg-gm-surface-muted font-semibold text-gm-ink'
                       : 'font-medium text-gm-ink-muted hover:bg-[#F7F5F0] hover:text-gm-ink'
@@ -286,12 +285,12 @@ const SidebarBrandHeader = (props: { collapsed: boolean; onClose?: () => void })
   }
 
   return (
-    <div className="flex items-center justify-between border-b border-gm-outline pb-5">
+    <div className="flex shrink-0 items-center justify-between border-b border-gm-outline pb-4">
       <Link href="/admin" className="flex items-center gap-3">
         <GigiMark size={38} />
         <div className="flex flex-col">
           <span className="text-lg font-black tracking-tight text-gm-ink">GiftMatch</span>
-          <span className="text-[10px] font-extrabold tracking-widest text-gm-primary uppercase">
+          <span className="text-[11px] font-extrabold tracking-widest text-gm-primary uppercase">
             Admin Portal
           </span>
         </div>
@@ -301,7 +300,7 @@ const SidebarBrandHeader = (props: { collapsed: boolean; onClose?: () => void })
         <button
           type="button"
           onClick={props.onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-canvas hover:text-gm-ink lg:hidden"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-gm-ink-muted hover:bg-gm-canvas hover:text-gm-ink lg:hidden"
           aria-label="Đóng thanh điều hướng"
         >
           <CloseIcon size={18} />
@@ -357,7 +356,7 @@ const SidebarProfileFooter = (props: {
               onClick={props.onLogout}
               title="Đăng xuất"
               aria-label="Đăng xuất"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted transition-colors hover:bg-gm-error-soft hover:text-gm-error"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted transition-colors hover:bg-gm-error-soft hover:text-gm-error"
             >
               <AppIcon name="logout" size={16} />
             </button>
@@ -387,7 +386,7 @@ const SidebarProfileFooter = (props: {
             onClick={props.onLogout}
             title="Đăng xuất"
             aria-label="Đăng xuất"
-            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted transition-colors hover:bg-gm-error-soft hover:text-gm-error"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gm-ink-muted transition-colors hover:bg-gm-error-soft hover:text-gm-error"
           >
             <AppIcon name="logout" size={16} />
           </button>
@@ -523,12 +522,6 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
     },
     paymentsGroup,
     campaignsGroup,
-    {
-      kind: 'link',
-      label: 'Cấu hình hệ thống',
-      href: '/admin/notification-logs',
-      icon: SettingsIcon,
-    },
   ];
 
   const activeGroupId = resolveActiveGroupId(
@@ -580,6 +573,8 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
         collapsed ? 'px-3 py-5' : 'p-5'
       }`}
     >
+      <SidebarBrandHeader collapsed={collapsed} onClose={props.onClose} />
+
       <div
         className={`min-h-0 flex-1 overflow-y-auto ${collapsed ? '' : 'pr-1'}`}
         style={{
@@ -587,10 +582,8 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
           scrollbarColor: '#ECE6DA transparent',
         }}
       >
-        <SidebarBrandHeader collapsed={collapsed} onClose={props.onClose} />
-
         {!collapsed && (
-          <div className="mt-5 px-3 text-[11px] font-bold tracking-wider text-gm-ink-muted uppercase">
+          <div className="mt-4 px-3 text-[11px] font-bold tracking-wider text-gm-ink-muted uppercase">
             Quản lý chính
           </div>
         )}
@@ -623,7 +616,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
 
             return (
               <SidebarLeafLink
-                key={entry.href}
+                key={`${entry.href}-${entry.label}`}
                 item={entry}
                 active={isNavHrefActive(pathname, entry.href)}
                 collapsed={collapsed}
@@ -669,19 +662,6 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
               <AppIcon name={props.isCollapsed ? 'chevron-right' : 'chevron-left'} size={15} />
             </button>
           )}
-          {props.onToggleCollapse && (
-            <button
-              type="button"
-              onClick={props.onToggleCollapse}
-              aria-label={
-                props.isCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'
-              }
-              title={props.isCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-              className="absolute top-1/2 -right-3.5 z-30 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-gm-outline bg-gm-surface text-gm-ink-muted shadow-gm-card-sm transition-colors hover:border-gm-primary hover:bg-gm-primary-soft hover:text-gm-primary-ink"
-            >
-              <AppIcon name={props.isCollapsed ? 'chevron-right' : 'chevron-left'} size={15} />
-            </button>
-          )}
         </div>
       </aside>
 
@@ -697,7 +677,7 @@ export const AdminSidebar = (props: AdminSidebarProps) => {
 
       {/* Mobile Drawer Panel */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 transform border-r border-gm-outline bg-gm-surface shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[calc(100vw-3rem)] transform border-r border-gm-outline bg-gm-surface shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
           props.isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

@@ -16,7 +16,7 @@ export const FinalCtaSection = (props: { className?: string }) => (
   <section id="bat-dau" className={`px-6 pt-4 pb-14 sm:px-12 lg:px-16 ${props.className ?? ''}`}>
     <ScrollReveal variant="scale">
       <div className="mx-auto flex max-w-[1220px] flex-col items-start justify-between gap-6 rounded-[24px] border border-gm-primary/30 bg-gm-primary-soft px-7 py-8 sm:px-11 sm:py-9 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-5">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
           <GigiMascot
             variant="happy"
             size={84}
@@ -33,17 +33,17 @@ export const FinalCtaSection = (props: { className?: string }) => (
           </div>
         </div>
 
-        <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto lg:shrink-0">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:w-auto lg:shrink-0">
           <Link
             href="/dang-nhap"
-            className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gm-primary px-7 text-sm font-bold text-white no-underline transition-colors hover:bg-gm-primary-hover lg:flex-initial"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gm-primary px-7 text-sm font-bold whitespace-nowrap text-white no-underline transition-colors hover:bg-gm-primary-hover sm:w-auto sm:flex-1 lg:flex-initial"
           >
             <span>Thử GiGi AI ngay</span>
             <ArrowRightIcon size={16} />
           </Link>
           <Link
             href="/dang-ky"
-            className="inline-flex h-12 flex-1 items-center justify-center rounded-full border border-gm-outline bg-white px-7 text-sm font-bold text-gm-ink no-underline transition-colors hover:bg-gm-canvas lg:flex-initial"
+            className="inline-flex h-12 w-full items-center justify-center rounded-full border border-gm-outline bg-white px-7 text-sm font-bold whitespace-nowrap text-gm-ink no-underline transition-colors hover:bg-gm-canvas sm:w-auto sm:flex-1 lg:flex-initial"
           >
             Đăng ký miễn phí
           </Link>

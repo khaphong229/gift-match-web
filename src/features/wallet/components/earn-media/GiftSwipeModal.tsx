@@ -80,6 +80,16 @@ const parseProductIdParam = (raw: string | null): number | null => {
  * @param props - Swipe sub-state, preparation flag, and reload handler.
  * @returns Centered loading or empty state view.
  */
+const GiftSwipePolicyPausedState = () => (
+  <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gm-ink px-6 text-center">
+    <GigiMascot variant="thinking" size={96} />
+    <p className="text-base font-semibold text-white">Tính năng lướt quà đang tạm dừng</p>
+    <p className="text-xs leading-relaxed font-medium text-white/70">
+      Quay lại sau để tiếp tục khám phá quà và nhận xu thưởng.
+    </p>
+  </div>
+);
+
 const GiftSwipeEmptyOrLoadingState = (props: {
   swipe: SwipeEarnState;
   isPreparingOrder?: boolean;

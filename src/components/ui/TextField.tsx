@@ -58,7 +58,7 @@ export const TextField = (props: {
   const wrapperShapeClass = isRounded
     ? 'h-[46px] rounded-xl border px-3.5'
     : 'h-12 rounded-full border-[1.5px] px-4.5';
-  const inputTextSizeClass = isRounded ? 'text-sm' : 'text-[15px]';
+  const inputTextSizeClass = isRounded ? 'text-base md:text-sm' : 'text-base md:text-[15px]';
 
   const assignInputRef = (node: HTMLInputElement | null) => {
     applyInputRef(props.inputRef, node);

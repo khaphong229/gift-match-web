@@ -635,7 +635,7 @@ export const AdminBulkBanksModal = (props: {
           onChange={(e) => {
             handleUpdateRow(row.rowId, { bankBin: e.target.value });
           }}
-          className={`${ADMIN_INPUT_CLASS} h-9! w-28 px-2.5 font-mono text-xs font-semibold`}
+          className={`${ADMIN_INPUT_CLASS} h-9! w-28 px-2.5 font-mono font-semibold sm:text-xs`}
         />
       ),
     },
@@ -651,7 +651,7 @@ export const AdminBulkBanksModal = (props: {
           onChange={(e) => {
             handleUpdateRow(row.rowId, { bankCode: e.target.value.toUpperCase() });
           }}
-          className={`${ADMIN_INPUT_CLASS} h-9! w-24 px-2.5 text-xs font-semibold uppercase`}
+          className={`${ADMIN_INPUT_CLASS} h-9! w-24 px-2.5 font-semibold uppercase sm:text-xs`}
         />
       ),
     },
@@ -667,7 +667,7 @@ export const AdminBulkBanksModal = (props: {
           onChange={(e) => {
             handleUpdateRow(row.rowId, { bankName: e.target.value });
           }}
-          className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 text-xs`}
+          className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 sm:text-xs`}
         />
       ),
     },
@@ -684,7 +684,7 @@ export const AdminBulkBanksModal = (props: {
           onChange={(e) => {
             handleUpdateRow(row.rowId, { shortName: e.target.value });
           }}
-          className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 text-xs`}
+          className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 sm:text-xs`}
         />
       ),
     },
@@ -704,7 +704,7 @@ export const AdminBulkBanksModal = (props: {
               displayOrder: Math.max(0, parseFormInt(e.target.value, 0)),
             });
           }}
-          className={`${ADMIN_INPUT_CLASS} h-9! w-20 px-2.5 text-xs`}
+          className={`${ADMIN_INPUT_CLASS} h-9! w-20 px-2.5 sm:text-xs`}
         />
       ),
     },
@@ -757,7 +757,7 @@ export const AdminBulkBanksModal = (props: {
             onChange={(e) => {
               handleUpdateRow(row.rowId, { logoUrl: e.target.value });
             }}
-            className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 text-xs`}
+            className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 sm:text-xs`}
           />
         </div>
       ),
@@ -775,7 +775,7 @@ export const AdminBulkBanksModal = (props: {
           onChange={(e) => {
             handleUpdateRow(row.rowId, { note: e.target.value });
           }}
-          className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 text-xs`}
+          className={`${ADMIN_INPUT_CLASS} h-9! px-2.5 sm:text-xs`}
         />
       ),
     },
@@ -860,7 +860,7 @@ export const AdminBulkBanksModal = (props: {
                 setPasteBuffer(e.target.value);
               }}
               placeholder="970436,VCB,Ngân hàng TMCP Ngoại thương Việt Nam,Vietcombank,1,true,true,https://api.vietqr.io/img/VCB.png,Ghi chú"
-              className={`${ADMIN_INPUT_CLASS} h-auto py-2.5 font-mono text-xs`}
+              className={`${ADMIN_INPUT_CLASS} h-auto py-2.5 font-mono sm:text-xs`}
             />
           </AdminFormField>
 

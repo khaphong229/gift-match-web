@@ -52,14 +52,22 @@ export default async function BillingCheckoutPage(props: {
   const initialLegacyPlan: PaidBillingPlanId = rawPlan === 'yearly' ? 'yearly' : 'monthly';
   const initialIsRenewal = rawRenew === '1' || rawRenew === 'true';
 
+  const initialPlanCode = pickFirstParam(resolvedSearchParams.planCode);
+  const initialOrderId = pickFirstParam(resolvedSearchParams.orderId);
+  const initialPaymentId = pickFirstParam(resolvedSearchParams.paymentId);
+  const hasExplicitRouteTarget = Boolean(
+    initialPlanCode ?? rawPlan ?? initialOrderId ?? initialPaymentId,
+  );
+
   return (
     <UserLayout>
       <BillingCheckoutView
-        initialPlanCode={pickFirstParam(resolvedSearchParams.planCode)}
+        initialPlanCode={initialPlanCode}
         initialLegacyPlan={initialLegacyPlan}
-        initialOrderId={pickFirstParam(resolvedSearchParams.orderId)}
-        initialPaymentId={pickFirstParam(resolvedSearchParams.paymentId)}
+        initialOrderId={initialOrderId}
+        initialPaymentId={initialPaymentId}
         initialIsRenewal={initialIsRenewal}
+        hasExplicitRouteTarget={hasExplicitRouteTarget}
       />
     </UserLayout>
   );

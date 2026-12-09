@@ -167,6 +167,12 @@ export type ForgotPasswordPayload = {
   email: string;
 };
 
+/** Dữ liệu gửi lên khi đổi mật khẩu trong trang tài khoản qua PATCH /auth/me */
+export type ChangePasswordPayload = {
+  oldPassword: string;
+  password: string;
+};
+
 /** Dữ liệu gửi lên khi đặt lại mật khẩu mới */
 export type ResetPasswordPayload = {
   password: string;

@@ -32,12 +32,20 @@ const PAGE_LIMIT = 15;
 
 const OCCASION_NAMES: Record<string, string> = {
   'sinh-nhat': 'Sinh nhật',
+  '8-3': '8/3 Quốc tế Phụ nữ',
   '20-10': '20/10 Phụ nữ VN',
   '20-11': '20/11 Nhà giáo VN',
   tet: 'Tết Nguyên Đán',
   'ky-niem': 'Kỷ niệm',
   valentine: 'Valentine 14/2',
   'giang-sinh': 'Giáng sinh (Noel)',
+  'tan-gia': 'Tân gia',
+  'dam-cuoi': 'Đám cưới',
+  'tot-nghiep': 'Tốt nghiệp',
+  'ngay-cua-me': 'Ngày của Mẹ',
+  'ngay-cua-cha': 'Ngày của Cha',
+  khac: 'Khác',
+  other: 'Khác',
 };
 
 const RELATIONSHIP_LABELS: Record<string, string> = {
@@ -145,10 +153,10 @@ export const AdminMatchingSessionsTable = ({
       key: 'target',
       header: 'Đối tượng & Dịp tặng',
       render: (session) => {
-        const relLabel =
-          RELATIONSHIP_LABELS[session.relationship ?? ''] ?? session.relationship ?? 'Chưa rõ';
-        const occasion =
-          OCCASION_NAMES[session.occasionSlug ?? ''] ?? session.occasionSlug ?? 'Dịp chung';
+        const relKey = (session.relationship ?? '').toLowerCase();
+        const occKey = (session.occasionSlug ?? '').toLowerCase();
+        const relLabel = RELATIONSHIP_LABELS[relKey] ?? session.relationship ?? 'Chưa rõ';
+        const occasion = OCCASION_NAMES[occKey] ?? session.occasionSlug ?? 'Dịp chung';
         return (
           <div>
             <div className="font-semibold text-gm-ink">{relLabel}</div>
@@ -267,7 +275,7 @@ export const AdminMatchingSessionsTable = ({
                     onClick={() => {
                       setStatusFilter(opt.value);
                     }}
-                    className={`inline-flex h-[34px] cursor-pointer items-center justify-center rounded-full border px-[14px] text-xs whitespace-nowrap transition-colors ${
+                    className={`inline-flex min-h-9 cursor-pointer items-center justify-center rounded-full border px-[14px] text-xs whitespace-nowrap transition-colors sm:h-[34px] sm:min-h-0 ${
                       isSelected
                         ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
                         : 'border-gm-outline bg-gm-surface font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
@@ -360,14 +368,14 @@ export const AdminMatchingSessionsTable = ({
                 {
                   label: 'Đối tượng nhận',
                   value:
-                    RELATIONSHIP_LABELS[selectedSession.relationship ?? ''] ??
+                    RELATIONSHIP_LABELS[(selectedSession.relationship ?? '').toLowerCase()] ??
                     selectedSession.relationship ??
                     'Chưa rõ',
                 },
                 {
                   label: 'Dịp tặng',
                   value:
-                    OCCASION_NAMES[selectedSession.occasionSlug ?? ''] ??
+                    OCCASION_NAMES[(selectedSession.occasionSlug ?? '').toLowerCase()] ??
                     selectedSession.occasionSlug ??
                     'Dịp chung',
                 },

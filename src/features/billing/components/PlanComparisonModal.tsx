@@ -124,6 +124,9 @@ const renderCycleText = (plan: SubscriptionPlanDto): string => {
  * @param props - Plan catalog, active plan code, trial eligibility, and action handlers.
  * @returns Accessible modal dialog containing the comparison table.
  */
+const STICKY_LABEL_COL_CLASS =
+  'sticky left-0 z-10 min-w-[132px] max-w-[148px] bg-gm-surface pr-3 shadow-[2px_0_6px_rgba(28,31,38,0.04)] sm:static sm:min-w-0 sm:max-w-none sm:pr-4 sm:shadow-none';
+
 export const PlanComparisonModal = (props: {
   isOpen: boolean;
   plans: SubscriptionPlanDto[];
@@ -143,11 +146,17 @@ export const PlanComparisonModal = (props: {
       title="Bảng đối chiếu chi tiết quyền lợi"
       subtitle="So sánh đầy đủ hạn mức và tính năng giữa các gói FREE, PLUS và PRO."
     >
+      <p className="mb-2 text-xs font-medium text-gm-ink-muted sm:hidden">
+        ← Vuốt ngang để xem đầy đủ quyền lợi các gói →
+      </p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-160 border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-gm-outline">
-              <th scope="col" className="w-1/4 py-3 pr-4 text-xs font-semibold text-gm-ink-muted">
+              <th
+                scope="col"
+                className={`${STICKY_LABEL_COL_CLASS} w-1/4 py-3 text-xs font-semibold text-gm-ink-muted`}
+              >
                 Quyền lợi &amp; tính năng
               </th>
               {props.plans.map((plan) => {
@@ -157,7 +166,7 @@ export const PlanComparisonModal = (props: {
                     key={plan.code}
                     scope="col"
                     aria-label={plan.name}
-                    className="px-3 py-3 align-top"
+                    className="min-w-[156px] px-3 py-3 align-top"
                   >
                     <div className="flex flex-col gap-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -177,7 +186,9 @@ export const PlanComparisonModal = (props: {
 
           <tbody className="divide-y divide-gm-outline">
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Chu kỳ gói</td>
+              <td className={`${STICKY_LABEL_COL_CLASS} py-3.5 font-semibold text-gm-ink`}>
+                Chu kỳ gói
+              </td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5 font-medium text-gm-ink-muted">
                   {renderCycleText(plan)}
@@ -186,7 +197,9 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Số hồ sơ người nhận tối đa</td>
+              <td className={`${STICKY_LABEL_COL_CLASS} py-3.5 font-semibold text-gm-ink`}>
+                Số hồ sơ người nhận tối đa
+              </td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5 font-semibold text-gm-ink tabular-nums">
                   {plan.features.maxRecipients < 0 || plan.features.maxRecipients >= 9999
@@ -197,7 +210,7 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-gm-ink">
+              <td className={`${STICKY_LABEL_COL_CLASS} py-3.5 font-semibold text-gm-ink`}>
                 Lượt Vòng quay miễn phí/ngày
               </td>
               {props.plans.map((plan) => (
@@ -208,7 +221,9 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Gift Coin thưởng mỗi chu kỳ</td>
+              <td className={`${STICKY_LABEL_COL_CLASS} py-3.5 font-semibold text-gm-ink`}>
+                Gift Coin thưởng mỗi chu kỳ
+              </td>
               {props.plans.map((plan) => (
                 <td key={plan.code} className="px-3 py-3.5">
                   {plan.features.bonusCoins > 0 ? (
@@ -221,7 +236,9 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Không quảng cáo</td>
+              <td className={`${STICKY_LABEL_COL_CLASS} py-3.5 font-semibold text-gm-ink`}>
+                Không quảng cáo
+              </td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.adFree === 'boolean'
@@ -236,7 +253,9 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Gợi ý AI chuyên sâu</td>
+              <td className={`${STICKY_LABEL_COL_CLASS} py-3.5 font-semibold text-gm-ink`}>
+                Gợi ý AI chuyên sâu
+              </td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.aiDeepInsights === 'boolean'
@@ -251,7 +270,9 @@ export const PlanComparisonModal = (props: {
             </tr>
 
             <tr>
-              <td className="py-3.5 pr-4 font-semibold text-gm-ink">Hỗ trợ ưu tiên VIP</td>
+              <td className={`${STICKY_LABEL_COL_CLASS} py-3.5 font-semibold text-gm-ink`}>
+                Hỗ trợ ưu tiên VIP
+              </td>
               {props.plans.map((plan) => {
                 const val =
                   typeof plan.features.prioritySupport === 'boolean'
@@ -267,7 +288,7 @@ export const PlanComparisonModal = (props: {
 
             {extraKeys.map((extraKey) => (
               <tr key={extraKey}>
-                <td className="py-3.5 pr-4 font-semibold text-gm-ink">
+                <td className={`${STICKY_LABEL_COL_CLASS} py-3.5 font-semibold text-gm-ink`}>
                   {formatDynamicFeatureKey(extraKey)}
                 </td>
                 {props.plans.map((plan) => (
@@ -280,7 +301,9 @@ export const PlanComparisonModal = (props: {
 
             {/* Dòng thao tác nhanh từng gói */}
             <tr>
-              <td className="pt-4 pr-4 font-semibold text-gm-ink-muted">Lựa chọn</td>
+              <td className={`${STICKY_LABEL_COL_CLASS} pt-4 font-semibold text-gm-ink-muted`}>
+                Lựa chọn
+              </td>
               {props.plans.map((plan) => {
                 const isCurrent = plan.code === props.currentPlanCode;
                 const isFree = plan.tier === 'FREE' || plan.price <= 0;

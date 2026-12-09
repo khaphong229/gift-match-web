@@ -85,6 +85,16 @@ export const LoginValidation = z.object({
     .max(64, { message: 'Mật khẩu tối đa 64 ký tự' }),
 });
 
+/**
+ * Mật khẩu mới khi đăng ký hoặc đổi mật khẩu: 8–64 ký tự, có chữ cái và chữ số.
+ */
+const StrongPasswordSchema = z
+  .string()
+  .min(8, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
+  .max(64, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
+  .regex(/[A-Za-z]/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ cái' })
+  .regex(/\d/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ số' });
+
 export const RegisterValidation = z
   .object({
     fullName: z.string().trim().min(1, { message: 'Vui lòng nhập họ và tên' }),
@@ -95,12 +105,7 @@ export const RegisterValidation = z
       .trim()
       .min(1, { message: 'Vui lòng nhập email' })
       .pipe(z.email({ message: 'Email không đúng định dạng' })),
-    password: z
-      .string()
-      .min(8, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
-      .max(64, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
-      .regex(/[A-Za-z]/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ cái' })
-      .regex(/\d/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ số' }),
+    password: StrongPasswordSchema,
     confirmPassword: z.string().min(1, { message: 'Vui lòng xác nhận mật khẩu' }),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -120,6 +125,24 @@ export const PasswordChangeValidation = z
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Mật khẩu xác nhận không khớp',
     path: ['confirmPassword'],
+  });
+
+/**
+ * Đổi mật khẩu trong trang tài khoản: cần mật khẩu hiện tại, mật khẩu mới khác mật khẩu cũ.
+ */
+export const AccountPasswordChangeValidation = z
+  .object({
+    oldPassword: z.string().min(1, { message: 'Vui lòng nhập mật khẩu hiện tại' }),
+    password: StrongPasswordSchema,
+    confirmPassword: z.string().min(1, { message: 'Vui lòng xác nhận mật khẩu' }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Mật khẩu xác nhận không khớp',
+    path: ['confirmPassword'],
+  })
+  .refine((data) => data.oldPassword.length === 0 || data.password !== data.oldPassword, {
+    message: 'Mật khẩu mới phải khác mật khẩu hiện tại',
+    path: ['password'],
   });
 
 export const ForgotPasswordValidation = z.object({

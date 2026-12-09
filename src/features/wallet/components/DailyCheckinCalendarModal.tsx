@@ -8,6 +8,7 @@ import type {
   CheckinRewardScheduleItemDto,
   CheckinStatusResponseDto,
 } from '@/features/wallet/types/wallet.types';
+import { CHECKIN_STREAK_CYCLE_DAYS } from '@/features/wallet/utils/checkinStreak';
 import {
   getCurrentHoChiMinhMonth,
   isValidWalletMonth,
@@ -396,6 +397,11 @@ export const DailyCheckinCalendarModal = (props: {
   });
 
   const checkedCountInMonth = calendarCells.filter((cell) => cell.checkedIn).length;
+  const visibleSchedule = (statusData?.rewardPolicy.schedule ?? []).slice(
+    0,
+    CHECKIN_STREAK_CYCLE_DAYS,
+  );
+  const milestoneDay = visibleSchedule.at(-1)?.streakDay ?? CHECKIN_STREAK_CYCLE_DAYS;
 
   const modalFooter = (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -471,9 +477,9 @@ export const DailyCheckinCalendarModal = (props: {
         />
 
         <CalendarMilestonePanel
-          schedule={statusData?.rewardPolicy.schedule ?? []}
+          schedule={visibleSchedule}
           currentStreak={stats.currentStreak}
-          milestoneDay={statusData?.rewardPolicy.milestoneStreakDays ?? 7}
+          milestoneDay={milestoneDay}
           streakBroken={statusData?.streakBroken ?? false}
         />
       </div>

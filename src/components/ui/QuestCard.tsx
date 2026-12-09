@@ -49,7 +49,7 @@ export const QuestCard = (props: QuestCardProps) => {
       padding="none"
       className={`group flex flex-col justify-between gap-3 px-5 py-4.5 ${props.className ?? ''}`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div
             data-slot="quest-card-icon"
@@ -57,7 +57,7 @@ export const QuestCard = (props: QuestCardProps) => {
           >
             {props.icon}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h3 className="text-[15px] leading-[21px] font-bold text-gm-ink">{props.title}</h3>
             <p className="text-xs leading-[18px] text-gm-ink-secondary">{props.description}</p>
           </div>
@@ -65,7 +65,7 @@ export const QuestCard = (props: QuestCardProps) => {
 
         {props.rewardLabel && (
           <span
-            className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] leading-4 font-bold ${rewardToneClass}`}
+            className={`inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] leading-4 font-bold whitespace-nowrap ${rewardToneClass}`}
           >
             {props.rewardLabel}
           </span>

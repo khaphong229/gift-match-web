@@ -65,7 +65,7 @@ export type CheckinRewardScheduleItemDto = {
  * @public
  */
 export type CheckinRewardPolicyDto = {
-  version: number;
+  version: number | string;
   baseCoins: number;
   milestoneStreakDays: number;
   milestoneCoins: number;

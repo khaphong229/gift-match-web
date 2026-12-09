@@ -4,6 +4,7 @@
 
 import { assert, describe, expect, it } from 'vitest';
 import {
+  AccountPasswordChangeValidation,
   evaluatePasswordStrength,
   ForgotPasswordValidation,
   LoginValidation,
@@ -253,5 +254,56 @@ describe('ForgotPasswordValidation schema', () => {
     expect(result.success).toBeFalsy();
     assert(!result.success);
     expect(result.error.issues[0]?.message).toBe('Email không đúng định dạng');
+  });
+});
+
+describe('AccountPasswordChangeValidation schema', () => {
+  const validInput = {
+    oldPassword: 'oldSecret1',
+    password: 'newSecret123',
+    confirmPassword: 'newSecret123',
+  };
+
+  it('accepts a strong new password that differs from the current one', () => {
+    expect(AccountPasswordChangeValidation.safeParse(validInput).success).toBeTruthy();
+  });
+
+  it('requires the current password', () => {
+    const result = AccountPasswordChangeValidation.safeParse({ ...validInput, oldPassword: '' });
+
+    assert(!result.success);
+    expect(result.error.issues[0]?.message).toBe('Vui lòng nhập mật khẩu hiện tại');
+  });
+
+  it('rejects a new password without a digit', () => {
+    const result = AccountPasswordChangeValidation.safeParse({
+      ...validInput,
+      password: 'newSecretOnly',
+      confirmPassword: 'newSecretOnly',
+    });
+
+    assert(!result.success);
+    expect(result.error.issues[0]?.message).toBe('Mật khẩu phải chứa ít nhất 1 chữ số');
+  });
+
+  it('rejects a confirmation that does not match', () => {
+    const result = AccountPasswordChangeValidation.safeParse({
+      ...validInput,
+      confirmPassword: 'otherSecret123',
+    });
+
+    assert(!result.success);
+    expect(result.error.issues[0]?.path).toStrictEqual(['confirmPassword']);
+  });
+
+  it('rejects a new password equal to the current one', () => {
+    const result = AccountPasswordChangeValidation.safeParse({
+      oldPassword: 'sameSecret123',
+      password: 'sameSecret123',
+      confirmPassword: 'sameSecret123',
+    });
+
+    assert(!result.success);
+    expect(result.error.issues[0]?.message).toBe('Mật khẩu mới phải khác mật khẩu hiện tại');
   });
 });

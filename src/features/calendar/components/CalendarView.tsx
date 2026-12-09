@@ -161,16 +161,16 @@ const CalendarDayCell = (props: {
       data-slot="calendar-day-cell"
       onClick={handleCellClick}
       title={meta.tooltip}
-      className={`group flex min-h-[76px] cursor-pointer flex-col justify-between rounded-xl border p-2 text-left transition-colors sm:p-2.5 ${meta.toneClass}`}
+      className={`group flex min-h-[66px] cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-1 text-center transition-colors sm:min-h-[76px] sm:p-2.5 sm:text-left ${meta.toneClass}`}
     >
-      <div className="flex w-full items-start justify-between gap-1">
+      <div className="flex w-full flex-col items-center gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-1">
         {props.isToday ? (
           <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-gm-primary px-1.5 text-xs leading-none font-extrabold text-white">
             {cell.day}
           </span>
         ) : (
           <span
-            className={`text-[15px] leading-5 font-bold tabular-nums ${
+            className={`text-sm leading-5 font-bold tabular-nums sm:text-[15px] ${
               meta.hasOccasion ? 'text-gm-primary-ink' : 'text-gm-ink'
             }`}
           >
@@ -178,7 +178,7 @@ const CalendarDayCell = (props: {
           </span>
         )}
         <span
-          className={`text-[10px] leading-4 tabular-nums sm:text-[11px] ${
+          className={`text-[11px] leading-3.5 whitespace-nowrap tabular-nums sm:leading-4 ${
             isSpecialLunarDay
               ? 'font-semibold text-gm-primary-ink/85'
               : 'font-medium text-gm-ink-muted/70'
@@ -189,16 +189,26 @@ const CalendarDayCell = (props: {
       </div>
 
       {meta.hasOccasion && (
-        <div className="mt-1 flex w-full items-center gap-1">
-          <span className="line-clamp-1 text-xs leading-4 font-semibold text-gm-primary-ink">
-            {meta.primaryLabel}
-          </span>
-          {meta.occasionCount > 1 && (
-            <span className="shrink-0 text-[10px] font-bold text-gm-primary-ink/80">
-              +{meta.occasionCount - 1}
+        <>
+          <div className="mt-1 flex w-full items-center justify-center gap-0.5 sm:hidden">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gm-primary" />
+            {meta.occasionCount > 1 && (
+              <span className="text-[11px] leading-none font-bold text-gm-primary-ink">
+                +{meta.occasionCount - 1}
+              </span>
+            )}
+          </div>
+          <div className="mt-1 hidden w-full items-center gap-1 sm:flex">
+            <span className="line-clamp-1 text-xs leading-4 font-semibold text-gm-primary-ink">
+              {meta.primaryLabel}
             </span>
-          )}
-        </div>
+            {meta.occasionCount > 1 && (
+              <span className="shrink-0 text-[11px] font-bold text-gm-primary-ink/80">
+                +{meta.occasionCount - 1}
+              </span>
+            )}
+          </div>
+        </>
       )}
     </button>
   );
@@ -317,7 +327,7 @@ export const CalendarView = (props: {
   return (
     <div
       data-slot="calendar-month-card"
-      className="flex flex-col gap-3.5 rounded-[24px] border border-gm-outline bg-white p-5 shadow-gm-card-sm sm:p-6"
+      className="flex flex-col gap-3.5 rounded-[24px] border border-gm-outline bg-white p-3 shadow-gm-card-sm sm:p-6"
     >
       {/* Thanh chọn tháng / năm & nút điều hướng */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -380,7 +390,7 @@ export const CalendarView = (props: {
       </div>
 
       {/* Lưới 7 cột Thứ + Ngày (chiều cao tự nhiên, không cuộn lồng) */}
-      <div className="grid grid-cols-7 gap-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {DAYS_OF_WEEK.map((dow) => (
           <div
             key={dow}

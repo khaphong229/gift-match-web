@@ -110,7 +110,7 @@ export const UserNotificationsMenu = (props: {
       )}
 
       {props.isOpen && (
-        <div className="absolute right-0 z-50 mt-3 w-84 rounded-gm-card border border-gm-outline bg-gm-surface p-4 shadow-gm-modal sm:w-96">
+        <div className="fixed inset-x-4 top-[72px] z-50 w-auto rounded-gm-card border border-gm-outline bg-gm-surface p-4 shadow-gm-modal sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-3 sm:w-96">
           <div className="flex items-center justify-between border-b border-gm-outline pb-3">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-gm-ink">Trung tâm thông báo</span>
@@ -145,14 +145,14 @@ export const UserNotificationsMenu = (props: {
             )}
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-gm-outline pt-3">
+          <div className="mt-3 flex items-center justify-between border-t border-gm-outline pt-2">
             <button
               type="button"
               onClick={() => {
                 props.onClose();
                 props.onOpenSettings();
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-gm-ink-muted transition-colors hover:text-gm-primary-ink"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 py-1.5 text-xs font-medium text-gm-ink-muted transition-colors hover:text-gm-primary-ink"
             >
               <AppIcon name="settings" size={14} />
               Cài đặt thông báo
@@ -160,7 +160,7 @@ export const UserNotificationsMenu = (props: {
             <Link
               href="/thong-bao"
               onClick={props.onClose}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-gm-primary-ink hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 py-1.5 text-xs font-semibold text-gm-primary-ink hover:underline"
             >
               Xem tất cả
               <AppIcon name="chevron-right" size={14} />

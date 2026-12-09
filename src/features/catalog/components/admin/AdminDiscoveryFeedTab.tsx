@@ -296,11 +296,13 @@ export const AdminDiscoveryFeedTab = () => {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-gm-outline bg-gm-surface-muted text-xs font-semibold text-gm-ink-secondary">
-                <th className="w-20 px-6 py-3">Thứ tự</th>
-                <th className="px-4 py-3">Tên bộ sưu tập</th>
-                <th className="px-4 py-3">Điều hướng FE</th>
-                <th className="px-4 py-3">Trạng thái</th>
-                <th className="px-6 py-3 text-right">Sắp xếp &amp; Sửa</th>
+                <th className="w-20 px-5 py-3 whitespace-nowrap sm:px-6">Thứ tự</th>
+                <th className="min-w-[220px] px-4 py-3">Tên bộ sưu tập</th>
+                <th className="px-4 py-3 whitespace-nowrap">Điều hướng FE</th>
+                <th className="px-4 py-3 whitespace-nowrap">Trạng thái</th>
+                <th className="px-5 py-3 text-right whitespace-nowrap sm:px-6">
+                  Sắp xếp &amp; Sửa
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gm-outline">
@@ -331,27 +333,27 @@ export const AdminDiscoveryFeedTab = () => {
                   const globalIdx = startIdx + idx;
                   return (
                     <tr key={collection.id} className="transition-colors hover:bg-gm-canvas/60">
-                      <td className="px-6 py-4 text-[13px] font-bold text-gm-primary-ink">
+                      <td className="px-5 py-4 text-[13px] font-bold whitespace-nowrap text-gm-primary-ink sm:px-6">
                         #{collection.sortOrder}
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="min-w-[220px] px-4 py-4">
                         <p className="text-sm font-bold text-gm-ink">{collection.title}</p>
-                        <p className="text-xs text-gm-ink-muted">
+                        <p className="mt-0.5 line-clamp-2 text-xs text-gm-ink-muted">
                           {collection.items.length} sản phẩm ·{' '}
                           {collection.subtitle ?? collection.sectionType}
                         </p>
                       </td>
-                      <td className="px-4 py-4 font-mono text-xs text-gm-ink-secondary">
+                      <td className="px-4 py-4 font-mono text-xs whitespace-nowrap text-gm-ink-secondary">
                         {deriveFrontendRoute(collection)}
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="px-4 py-4 whitespace-nowrap">
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => {
                             void handleToggleActive(collection);
                           }}
-                          className={`cursor-pointer rounded-full px-3 py-1 text-xs font-bold ${
+                          className={`inline-flex min-h-9 cursor-pointer items-center rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap sm:min-h-0 ${
                             collection.isActive
                               ? 'bg-gm-success-soft text-gm-success'
                               : 'bg-gm-surface-muted text-gm-ink-muted'
@@ -360,7 +362,7 @@ export const AdminDiscoveryFeedTab = () => {
                           {collection.isActive ? 'Đang hiển thị' : 'Tạm ẩn'}
                         </button>
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-5 py-4 text-right whitespace-nowrap sm:px-6">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
@@ -369,7 +371,7 @@ export const AdminDiscoveryFeedTab = () => {
                               void handleMove(globalIdx, -1);
                             }}
                             aria-label={`Đưa ${collection.title} lên trên`}
-                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-gm-canvas text-xs font-bold text-gm-ink hover:border-gm-primary disabled:opacity-40"
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-gm-canvas text-xs font-bold text-gm-ink hover:border-gm-primary disabled:opacity-40 sm:h-8 sm:w-8"
                           >
                             ↑
                           </button>
@@ -380,7 +382,7 @@ export const AdminDiscoveryFeedTab = () => {
                               void handleMove(globalIdx, 1);
                             }}
                             aria-label={`Đưa ${collection.title} xuống dưới`}
-                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-gm-canvas text-xs font-bold text-gm-ink hover:border-gm-primary disabled:opacity-40"
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-gm-canvas text-xs font-bold text-gm-ink hover:border-gm-primary disabled:opacity-40 sm:h-8 sm:w-8"
                           >
                             ↓
                           </button>
@@ -389,7 +391,7 @@ export const AdminDiscoveryFeedTab = () => {
                             onClick={() => {
                               openEditModal(collection);
                             }}
-                            className="h-8 cursor-pointer rounded-lg border border-gm-outline bg-white px-3 text-xs font-bold text-gm-ink hover:border-gm-primary hover:text-gm-primary-ink"
+                            className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-gm-outline bg-white px-3 text-xs font-bold text-gm-ink hover:border-gm-primary hover:text-gm-primary-ink sm:h-8"
                           >
                             Sửa
                           </button>
@@ -400,7 +402,7 @@ export const AdminDiscoveryFeedTab = () => {
                               void handleDelete(collection.id);
                             }}
                             aria-label={`${t('delete_action')} ${collection.title}`}
-                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-white text-gm-error hover:border-gm-error hover:bg-gm-error-soft"
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-gm-outline bg-white text-gm-error hover:border-gm-error hover:bg-gm-error-soft sm:h-8 sm:w-8"
                           >
                             <TrashIcon size={13} />
                           </button>
@@ -453,7 +455,7 @@ export const AdminDiscoveryFeedTab = () => {
                   setSectionType(e.target.value);
                 }}
                 placeholder="UNDER_300K"
-                className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 font-mono text-xs font-bold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
+                className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 font-mono text-base font-bold text-gm-ink outline-none focus:border-gm-primary focus:bg-white sm:text-xs"
               />
             </div>
 
@@ -470,7 +472,7 @@ export const AdminDiscoveryFeedTab = () => {
                   setMaxPriceText(e.target.value);
                 }}
                 placeholder={t('feed_max_price_placeholder')}
-                className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 text-sm font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
+                className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 text-base font-medium text-gm-ink outline-none focus:border-gm-primary focus:bg-white sm:text-sm"
               />
             </div>
           </div>
@@ -501,7 +503,7 @@ export const AdminDiscoveryFeedTab = () => {
               onChange={(e) => {
                 setMeaningIdText(e.target.value);
               }}
-              className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 text-sm font-semibold text-gm-ink outline-none focus:border-gm-primary focus:bg-white"
+              className="h-10 rounded-xl border border-gm-outline bg-gm-canvas px-3 text-base font-semibold text-gm-ink outline-none focus:border-gm-primary focus:bg-white sm:text-sm"
             >
               <option value="">{t('feed_meaning_optional')}</option>
               {meanings.map((m) => (

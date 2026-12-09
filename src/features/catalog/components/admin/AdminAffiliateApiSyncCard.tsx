@@ -57,10 +57,10 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-xs">
+    <section className="flex flex-col gap-4 rounded-[24px] border border-[#ECE6DA] bg-white p-4 shadow-xs sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="inline-block rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-[10px] font-extrabold text-[#D95D4C] uppercase">
+          <span className="inline-block rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-[11px] font-extrabold text-[#D95D4C] uppercase">
             M03 · AFFILIATE API
           </span>
           <h3 className="mt-1 text-base font-black text-[#23272D]">{t('affiliate_sync_title')}</h3>
@@ -82,7 +82,7 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
             onChange={(event) => {
               setMerchantSource(parseAffiliateMerchant(event.target.value));
             }}
-            className="w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-2 text-sm font-bold text-[#23272D] outline-none focus:border-[#EF6B5B]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-2 text-base font-bold text-[#23272D] outline-none focus:border-[#EF6B5B] sm:text-sm"
           >
             <option value="SHOPEE">Shopee Mall API</option>
             <option value="TIKI">Tiki Trading API</option>
@@ -106,7 +106,7 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
               setFeedUrl(event.target.value);
             }}
             placeholder={t('affiliate_sync_url_placeholder')}
-            className="w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-2 text-sm font-medium text-[#23272D] outline-none focus:border-[#EF6B5B]"
+            className="w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-2 text-base font-medium text-[#23272D] outline-none focus:border-[#EF6B5B] sm:text-sm"
           />
         </div>
 
@@ -117,7 +117,7 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
             onClick={() => {
               void runSync(true);
             }}
-            className="flex-1 cursor-pointer rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-2 text-xs font-extrabold text-[#23272D] transition-colors hover:border-[#EF6B5B] disabled:opacity-50"
+            className="min-h-10 flex-1 cursor-pointer rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-2 text-xs font-extrabold text-[#23272D] transition-colors hover:border-[#EF6B5B] disabled:opacity-50"
           >
             {t('affiliate_sync_dry_run_btn')}
           </button>
@@ -127,7 +127,7 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
             onClick={() => {
               void runSync(false);
             }}
-            className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#EF6B5B] px-3 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#D95D4C] disabled:opacity-50"
+            className="inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#EF6B5B] px-3 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#D95D4C] disabled:opacity-50"
           >
             <RefreshIcon size={14} className={isSyncing ? 'animate-spin' : ''} />
             {t('affiliate_sync_commit_btn')}

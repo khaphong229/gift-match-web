@@ -308,7 +308,7 @@ export const AdminVoucherImportCodesModal = (props: {
               props.onChangeDraftCodesText(e.target.value);
             }}
             placeholder="GMV-2026-ABCD12&#10;GMV-2026-EFGH34"
-            className={`${ADMIN_INPUT_CLASS} h-auto py-3 font-mono text-xs`}
+            className={`${ADMIN_INPUT_CLASS} h-auto py-3 font-mono sm:text-xs`}
           />
         </div>
 

@@ -189,8 +189,8 @@ export const AdminOverviewDashboardClient = () => {
       <AdminDashboardAffiliatePanel />
 
       {/* Live Top Products Table */}
-      <div className="rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-sm">
-        <div className="mb-5 flex items-center justify-between">
+      <div className="rounded-[24px] border border-[#ECE6DA] bg-white p-4 shadow-sm sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-[#23272D]">Top sản phẩm được click nhiều nhất</h2>
           <Badge variant="tag">Dữ liệu thật catalog_db</Badge>
         </div>
@@ -206,30 +206,34 @@ export const AdminOverviewDashboardClient = () => {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#ECE6DA] text-xs font-bold text-[#7D828A] uppercase">
-                  <th className="px-2 py-3">Sản phẩm</th>
-                  <th className="px-2 py-3">Sàn TMĐT</th>
-                  <th className="px-2 py-3 text-right">Giá bán</th>
-                  <th className="px-2 py-3 text-right">Đánh giá</th>
-                  <th className="px-2 py-3 text-right">Click mua</th>
+                  <th className="min-w-[180px] px-2 py-3">Sản phẩm</th>
+                  <th className="px-2 py-3 whitespace-nowrap">Sàn TMĐT</th>
+                  <th className="px-2 py-3 text-right whitespace-nowrap">Giá bán</th>
+                  <th className="px-2 py-3 text-right whitespace-nowrap">Đánh giá</th>
+                  <th className="px-2 py-3 text-right whitespace-nowrap">Click mua</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECE6DA]">
                 {topProducts.slice(0, 8).map((gift) => (
                   <tr key={gift.id} className="transition-colors hover:bg-[#FCF9F2]/60">
-                    <td className="px-2 py-3.5 font-bold text-[#23272D]">{gift.name}</td>
-                    <td className="px-2 py-3.5 font-semibold text-[#7D828A]">
+                    <td className="max-w-[260px] min-w-[180px] px-2 py-3.5 font-bold text-[#23272D]">
+                      <span className="line-clamp-2" title={gift.name}>
+                        {gift.name}
+                      </span>
+                    </td>
+                    <td className="px-2 py-3.5 font-semibold whitespace-nowrap text-[#7D828A]">
                       {formatMerchantDisplayName(gift.merchantSource)}
                     </td>
-                    <td className="px-2 py-3.5 text-right font-semibold text-[#23272D] tabular-nums">
+                    <td className="px-2 py-3.5 text-right font-semibold whitespace-nowrap text-[#23272D] tabular-nums">
                       {formatCurrencyVnd(gift.price)}
                     </td>
-                    <td className="px-2 py-3.5 text-right font-semibold text-[#23272D] tabular-nums">
+                    <td className="px-2 py-3.5 text-right font-semibold whitespace-nowrap text-[#23272D] tabular-nums">
                       <span className="inline-flex items-center justify-end gap-1">
                         <span>{gift.rating.toFixed(1)}</span>
                         <StarIcon size={13} className="shrink-0 fill-current text-gm-coin" />
                       </span>
                     </td>
-                    <td className="px-2 py-3.5 text-right font-black text-[#EF6B5B] tabular-nums">
+                    <td className="px-2 py-3.5 text-right font-black whitespace-nowrap text-[#EF6B5B] tabular-nums">
                       {gift.clickCount.toLocaleString('vi-VN')}
                     </td>
                   </tr>

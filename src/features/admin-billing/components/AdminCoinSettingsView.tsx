@@ -3,7 +3,7 @@
 /**
  * MỤC 11 — Màn hình Cấu hình thưởng xu khi mời bạn (`/admin/coin-settings`):
  * - Cập nhật `PUT /admin/coin-settings` kèm `expectedVersion` lấy từ `latestVersion`.
- * - Chỉ cấu hình chính sách thưởng mời bạn (logic điểm danh lũy tiến 10 ngày/bậc do hệ thống tự xử lý).
+ * - Chỉ cấu hình chính sách thưởng mời bạn (logic điểm danh lũy tiến 7 ngày/bậc do hệ thống tự xử lý).
  */
 
 import { useEffect, useState } from 'react';

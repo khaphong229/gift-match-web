@@ -477,28 +477,30 @@ const VerifiedSubscriptionSyncTrigger = (props: { onSync: () => void }) => {
  */
 const CheckoutStepper = (props: { isVerified: boolean }) => (
   <nav aria-label="Tiến trình thanh toán" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-gm-outline bg-gm-surface px-3 py-1.5 text-xs font-semibold text-gm-ink-secondary">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-gm-outline bg-gm-surface px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap text-gm-ink-secondary sm:px-3 sm:py-1.5 sm:text-xs">
       <CheckIcon size={13} strokeWidth={2.5} className="shrink-0 text-gm-success" />
       <span>1. Chọn gói</span>
     </span>
 
-    <AppIcon name="chevron-right" size={14} className="shrink-0 text-gm-ink-muted" />
-
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-gm-primary-soft px-3 py-1.5 text-xs font-bold text-gm-primary-ink">
-      <span>2. Quét mã VietQR</span>
+    <span className="inline-flex items-center gap-1.5 sm:gap-2">
+      <AppIcon name="chevron-right" size={14} className="shrink-0 text-gm-ink-muted" />
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-gm-primary-soft px-2.5 py-1 text-[11px] font-bold whitespace-nowrap text-gm-primary-ink sm:px-3 sm:py-1.5 sm:text-xs">
+        <span>2. Quét mã VietQR</span>
+      </span>
     </span>
 
-    <AppIcon name="chevron-right" size={14} className="shrink-0 text-gm-ink-muted" />
-
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ${
-        props.isVerified
-          ? 'bg-gm-success-soft font-bold text-gm-success'
-          : 'bg-gm-surface-muted font-semibold text-gm-ink-muted'
-      }`}
-    >
-      {props.isVerified && <CheckIcon size={13} strokeWidth={2.5} className="shrink-0" />}
-      <span>3. Kích hoạt</span>
+    <span className="inline-flex items-center gap-1.5 sm:gap-2">
+      <AppIcon name="chevron-right" size={14} className="shrink-0 text-gm-ink-muted" />
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] whitespace-nowrap sm:px-3 sm:py-1.5 sm:text-xs ${
+          props.isVerified
+            ? 'bg-gm-success-soft font-bold text-gm-success'
+            : 'bg-gm-surface-muted font-semibold text-gm-ink-muted'
+        }`}
+      >
+        {props.isVerified && <CheckIcon size={13} strokeWidth={2.5} className="shrink-0" />}
+        <span>3. Kích hoạt</span>
+      </span>
     </span>
   </nav>
 );
@@ -709,6 +711,7 @@ const resolveCheckoutLifecycleFlags = (options: {
   billingStatus: string;
   reconcileStatus: string;
   hasLoadedSubscription: boolean;
+  hasExplicitPlanTarget: boolean;
   initialOrderId?: string;
   initialPaymentId?: string;
   orderData: ResolvedOrderQrData | null;
@@ -730,6 +733,7 @@ const resolveCheckoutLifecycleFlags = (options: {
     (hasRouteOrderParam && !options.orderData && options.reconcileStatus === 'loading');
   const shouldAutoCreateOrder =
     options.hasLoadedSubscription &&
+    options.hasExplicitPlanTarget &&
     !hasRouteOrderParam &&
     !options.orderData &&
     !options.isPlanCurrentlyActive &&
@@ -751,6 +755,7 @@ export const BillingCheckoutView = (props: {
   initialOrderId?: string;
   initialPaymentId?: string;
   initialIsRenewal?: boolean;
+  hasExplicitRouteTarget?: boolean;
 }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -817,11 +822,15 @@ export const BillingCheckoutView = (props: {
     fallbackPlan: selectedPlan,
     subscriptionExpiresAt: billing.mySubscription?.expiresAt,
   });
+  const hasExplicitPlanTarget =
+    (props.hasExplicitRouteTarget ?? true) || Boolean(billing.selectedPlanCode);
+
   const { isSuccessModalOpen, shouldAutoPoll, isLoadingQr, shouldAutoCreateOrder } =
     resolveCheckoutLifecycleFlags({
       billingStatus: billing.status,
       reconcileStatus: billing.reconcileStatus,
       hasLoadedSubscription,
+      hasExplicitPlanTarget,
       initialOrderId: props.initialOrderId,
       initialPaymentId: props.initialPaymentId,
       orderData,

@@ -65,7 +65,7 @@ export const SearchInput = (props: {
           }
         }}
         placeholder={props.placeholder ?? 'Tặng ai, dịp gì?'}
-        className={`min-w-0 flex-1 border-none bg-transparent text-[#23272D] outline-none placeholder:text-[#7D828A] ${
+        className={`min-w-0 flex-1 border-none bg-transparent text-base text-[#23272D] outline-none placeholder:text-[#7D828A] md:text-sm ${
           props.inputClassName ?? ''
         }`}
       />
