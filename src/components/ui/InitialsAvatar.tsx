@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 
 type AvatarSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -36,7 +35,8 @@ export const InitialsAvatar = (props: {
 
   if (imageUrl) {
     return (
-      <Image
+      /* oxlint-disable-next-line nextjs/no-img-element */
+      <img
         src={imageUrl}
         alt={props.alt ?? props.initials}
         width={conf.pixels}

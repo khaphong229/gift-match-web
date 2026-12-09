@@ -80,6 +80,7 @@ describe('adminUsersApi & validation helpers', () => {
       phone: '',
       birthDate: '',
       gender: '',
+      avatarUrl: '',
       photoId: '',
       removePhoto: false,
     });
@@ -112,6 +113,7 @@ describe('adminUsersApi & validation helpers', () => {
         phone: '0901234567',
         birthDate: '1995-10-25',
         gender: 'male',
+        avatarUrl: '',
         photoId: 'photo-uuid-1',
         removePhoto: true,
       },
@@ -129,6 +131,59 @@ describe('adminUsersApi & validation helpers', () => {
 
     await adminUsersApi.deleteUser(10);
     expect(deleteSpy).toHaveBeenCalledWith('/users/10');
+  });
+
+  it('builds avatarUrl payloads when replacing or clearing a Google user avatar', () => {
+    const googleUser: UserItem = {
+      ...SAMPLE_USER,
+      provider: 'google',
+      photo: null,
+      avatarUrl: 'https://lh3.googleusercontent.com/old',
+    };
+    const clearGoogleAvatarPayload = buildUpdateUserPayload(
+      {
+        email: 'user10@example.com',
+        password: '',
+        fullName: 'Nguyễn Văn A',
+        firstName: 'A',
+        lastName: 'Nguyễn Văn',
+        roleId: 2,
+        statusId: 1,
+        phone: '0901234567',
+        birthDate: '1995-10-25',
+        gender: 'male',
+        avatarUrl: 'https://lh3.googleusercontent.com/old',
+        photoId: '',
+        removePhoto: true,
+      },
+      googleUser,
+    );
+    expect(clearGoogleAvatarPayload).toStrictEqual({
+      avatarUrl: null,
+    });
+
+    const uploadReplacePayload = buildUpdateUserPayload(
+      {
+        email: 'user10@example.com',
+        password: '',
+        fullName: 'Nguyễn Văn A',
+        firstName: 'A',
+        lastName: 'Nguyễn Văn',
+        roleId: 2,
+        statusId: 1,
+        phone: '0901234567',
+        birthDate: '1995-10-25',
+        gender: 'male',
+        avatarUrl: 'https://cdn.example.com/api/v1/files/new.png',
+        photoId: 'photo-uuid-2',
+        removePhoto: false,
+      },
+      googleUser,
+    );
+    expect(uploadReplacePayload).toStrictEqual({
+      avatarUrl: 'https://cdn.example.com/api/v1/files/new.png',
+      photo: { id: 'photo-uuid-2' },
+    });
   });
 
   it('parses 401, 403, and 422 field-level errors cleanly', () => {

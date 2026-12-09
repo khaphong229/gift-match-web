@@ -16,6 +16,12 @@ type StatusEntity = {
   __entity?: string;
 };
 
+/** Ảnh đại diện đã tải lên (`path` là URL đầy đủ do backend dựng). */
+export type UserPhoto = {
+  id: string;
+  path: string;
+};
+
 /**
  * Thực thể User gốc trả về trực tiếp từ API Gateway (/auth/email/login).
  */
@@ -36,7 +42,7 @@ export type ApiUserEntity = {
   createdAt?: string;
   updatedAt?: string;
   deletedAt?: string | null;
-  photo?: string | null;
+  photo?: UserPhoto | null;
   avatarUrl?: string | null;
   role?: RoleEntity;
   status?: StatusEntity;
@@ -68,7 +74,7 @@ export type AuthUser = {
   createdAt?: string;
   updatedAt?: string;
   deletedAt?: string | null;
-  photo?: string | null;
+  photo?: UserPhoto | null;
   avatarUrl?: string | null;
   role?: RoleEntity | string;
   status?: StatusEntity | string;
@@ -160,6 +166,10 @@ export type UpdateProfilePayload = {
   phone?: string | null;
   /** Ngày sinh dạng `YYYY-MM-DD`. */
   birthDate?: string | null;
+  /** URL ảnh đại diện chính (`avatarUrl` từ Google hoặc `/files/upload`). */
+  avatarUrl?: string | null;
+  /** Gán ảnh đã tải lên qua `POST /files/upload`, hoặc `null` để gỡ ảnh. */
+  photo?: { id: string } | null;
 };
 
 /** Dữ liệu gửi lên khi yêu cầu liên kết đặt lại mật khẩu */

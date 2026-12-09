@@ -125,7 +125,7 @@ const DetailModalBody = (props: {
                 {isAdminRole ? 'Admin' : 'User'}
               </Badge>
               <Badge variant={isActiveStatus ? 'success' : 'neutral'}>
-                {isActiveStatus ? 'Hoạt động' : 'Ngưng hoạt động'}
+                {isActiveStatus ? 'Hoạt động' : 'Đã khoá'}
               </Badge>
               <Badge variant="neutral">{detailUser.subscriptionTier}</Badge>
             </div>

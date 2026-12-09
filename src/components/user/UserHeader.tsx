@@ -30,6 +30,7 @@ import type { NotificationItem, NotificationSettings } from '@/features/notifica
 import { BankAccountsManagerModal } from '@/features/wallet/components/withdrawal/BankAccountsManagerModal';
 import { fetchWalletOverview } from '@/features/wallet/slices/walletSlice';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
+import { resolveAvatarUrl } from '@/utils/UserAvatar';
 import type { UserHeaderAccount } from './UserAccountMenu';
 import { UserAccountMenu } from './UserAccountMenu';
 import { UserMobileDrawer } from './UserMobileDrawer';
@@ -101,7 +102,7 @@ const useHeaderAccount = (options: { coinBalance?: number; userId?: number }) =>
           name: user.name,
           email: user.email,
           initials: user.initials,
-          avatarUrl: user.avatarUrl,
+          avatarUrl: resolveAvatarUrl(user),
           tier,
         }
       : null;
