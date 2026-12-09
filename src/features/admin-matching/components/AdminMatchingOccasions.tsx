@@ -48,10 +48,36 @@ type AdminMatchingOccasionsProps = {
   stats: AdminMatchingStats | null;
 };
 
+const mergeOccasions = (
+  items: AdminMatchingStats['occasionBreakdown'],
+): AdminMatchingStats['occasionBreakdown'] => {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const slug = item.occasionSlug.trim().toLowerCase() || 'other';
+    counts.set(slug, (counts.get(slug) ?? 0) + item.count);
+  }
+  return [...counts.entries()]
+    .map(([occasionSlug, count]) => ({ occasionSlug, count }))
+    .toSorted((a, b) => b.count - a.count);
+};
+
+const mergeRelationships = (
+  items: AdminMatchingStats['relationshipBreakdown'],
+): AdminMatchingStats['relationshipBreakdown'] => {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const relationship = item.relationship.trim().toUpperCase() || 'OTHER';
+    counts.set(relationship, (counts.get(relationship) ?? 0) + item.count);
+  }
+  return [...counts.entries()]
+    .map(([relationship, count]) => ({ relationship, count }))
+    .toSorted((a, b) => b.count - a.count);
+};
+
 export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) => {
   const total = stats?.totalSessions && stats.totalSessions > 0 ? stats.totalSessions : 1;
-  const occasions = stats?.occasionBreakdown ?? [];
-  const relationships = stats?.relationshipBreakdown ?? [];
+  const occasions = mergeOccasions(stats?.occasionBreakdown ?? []);
+  const relationships = mergeRelationships(stats?.relationshipBreakdown ?? []);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

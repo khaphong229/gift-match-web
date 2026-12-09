@@ -76,14 +76,14 @@ describe('adminMatchingApi service (SVC-3 Admin)', () => {
       ],
       total: 1,
       page: 1,
-      limit: 15,
+      limit: 10,
     };
 
     mockGet.mockResolvedValueOnce({
       data: { success: true, data: mockSessions },
     });
 
-    const res = await adminMatchingApi.getSessions({ page: 1, limit: 15 });
+    const res = await adminMatchingApi.getSessions({ page: 1, limit: 10 });
     expect(res.items).toHaveLength(1);
     expect(res.items[0]?.id).toBe('test-session-1');
   });

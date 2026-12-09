@@ -31,29 +31,18 @@ export const AdminMatchingKpis = ({ stats, isLoading }: AdminMatchingKpisProps) 
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <StatCard
-        label="Tổng số phiên gợi ý"
-        value={stats.totalSessions.toLocaleString('vi-VN')}
-        delta={`${stats.completedSessions.toLocaleString('vi-VN')} hoàn tất`}
-        deltaTone="success"
-      />
+      <StatCard label="Tổng số phiên gợi ý" value={stats.totalSessions.toLocaleString('vi-VN')} />
       <StatCard
         label="Tỷ lệ thành công"
         value={`${stats.successRatePercentage.toFixed(1).replace(/\.0$/u, '')}%`}
-        delta={`${stats.pendingSessions} đang xử lý`}
-        deltaTone="success"
       />
       <StatCard
         label="Phiên bồi hoàn / lỗi"
         value={stats.failedCompensatedSessions.toLocaleString('vi-VN')}
-        delta="Hoàn xu Saga"
-        deltaTone="neutral"
       />
       <StatCard
         label="Ngân sách trung bình"
         value={`${formatCompactBudget(stats.averageBudget.avgBudgetMin)}–${formatCompactBudget(stats.averageBudget.avgBudgetMax)}`}
-        delta="Phổ ngân sách"
-        deltaTone="brand"
       />
     </div>
   );
