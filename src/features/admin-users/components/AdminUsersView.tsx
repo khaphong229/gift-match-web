@@ -180,7 +180,7 @@ export const AdminUsersView = () => {
       await adminUsersApi.deleteUser(target.id);
       setDeletingUser(null);
       toast.success('Đã xoá người dùng', {
-        message: `Tài khoản #${target.id} (${resolveUserDisplayName(target)}) đã được xoá mềm.`,
+        message: `Tài khoản #${target.id} (${resolveUserDisplayName(target)}) đã được xoá vĩnh viễn.`,
       });
 
       if (users.length === 1 && page > 1) {

@@ -223,9 +223,9 @@ export const adminUsersApi = {
   },
 
   /**
-   * (5) Xoá mềm User theo ID (`DELETE /api/v1/users/:id` -> HTTP 204).
+   * (5) Xoá vĩnh viễn User theo ID (`DELETE /api/v1/users/:id` -> HTTP 204).
    *
-   * @param id - Mã định danh User cần xoá mềm.
+   * @param id - Mã định danh User cần xoá.
    */
   async deleteUser(id: number): Promise<void> {
     await axiosClient.delete(`/users/${id}`);
