@@ -57,6 +57,13 @@ describe('Proxy Route Guard', () => {
       expect(response.headers.get('location')).toBeNull();
     });
 
+    it('allows access to the Open Graph image for link previews', () => {
+      const req = new NextRequest('http://localhost:3000/opengraph-image');
+      const response = proxy(req);
+
+      expect(response.headers.get('location')).toBeNull();
+    });
+
     it('redirects to /dang-nhap when accessing protected /trang-chu', () => {
       const req = new NextRequest('http://localhost:3000/trang-chu');
       const response = proxy(req);
