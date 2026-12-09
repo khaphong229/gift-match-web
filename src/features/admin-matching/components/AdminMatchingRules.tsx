@@ -39,13 +39,21 @@ const getSliderBounds = (ruleCode: string) => {
   return { min: 0, max: 4, step: 0.1 };
 };
 
+const normalizeRuleScores = (items: MatchingRuleConfig[]): MatchingRuleConfig[] =>
+  items.map((item) => ({
+    ...item,
+    scoreDelta: Number(item.scoreDelta.toFixed(2)),
+  }));
+
 export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesProps) => {
-  const [localRules, setLocalRules] = useState<MatchingRuleConfig[]>(rules);
+  const [localRules, setLocalRules] = useState<MatchingRuleConfig[]>(() =>
+    normalizeRuleScores(rules),
+  );
   const [savingId, setSavingId] = useState<number | null>(null);
   const [successId, setSuccessId] = useState<number | null>(null);
 
   if (rules.length > 0 && localRules.length === 0) {
-    setLocalRules(rules);
+    setLocalRules(normalizeRuleScores(rules));
   }
 
   const handleScoreChange = (id: number, val: number) => {
@@ -154,7 +162,7 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                         }}
                         disabled={!rule.isActive}
                         aria-label={`Giá trị trọng số ${rule.ruleName}`}
-                        className="w-14 bg-transparent text-center font-mono text-xs font-bold text-gm-ink tabular-nums focus:outline-hidden disabled:opacity-60"
+                        className="w-16 bg-transparent text-center font-mono text-base font-bold text-gm-ink tabular-nums focus:outline-hidden disabled:opacity-60 sm:w-14 sm:text-xs"
                       />
                       <span className="text-[11px] font-bold text-gm-primary-ink">
                         {isLambda ? 'λ' : 'đ'}
@@ -172,12 +180,12 @@ export const AdminMatchingRules = ({ rules, onUpdateRule }: AdminMatchingRulesPr
                       onClick={() => {
                         handleToggleActive(rule.id, !rule.isActive);
                       }}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
+                      className={`relative inline-flex h-8 w-13 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-colors duration-200 ease-in-out focus:outline-hidden ${
                         rule.isActive ? 'bg-gm-primary' : 'bg-gm-surface-muted'
                       }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                        className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
                           rule.isActive ? 'translate-x-5' : 'translate-x-0'
                         }`}
                       />

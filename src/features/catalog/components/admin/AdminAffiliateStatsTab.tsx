@@ -179,7 +179,7 @@ export const AdminAffiliateStatsTab = () => {
                   onClick={() => {
                     setPeriod(option.id);
                   }}
-                  className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3.5 text-xs transition-colors ${
+                  className={`inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3.5 text-xs transition-colors sm:h-[34px] sm:min-h-0 ${
                     isActive
                       ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
                       : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
@@ -224,7 +224,7 @@ export const AdminAffiliateStatsTab = () => {
       </div>
 
       {/* Biểu đồ cột 7 ngày chuẩn Figma 115:2694 */}
-      <section className="flex flex-col gap-4 rounded-[20px] border border-gm-outline bg-white px-6 py-[18px]">
+      <section className="flex flex-col gap-4 rounded-[20px] border border-gm-outline bg-white px-4 py-4 sm:px-6 sm:py-[18px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[15px] font-bold text-gm-ink">
             Lượt click sang sàn TMĐT theo ngày (affiliate_clicks)
@@ -268,7 +268,7 @@ export const AdminAffiliateStatsTab = () => {
 
       {/* Bảng Top sản phẩm Trending chuẩn Figma 115:2727 */}
       <section className="overflow-hidden rounded-[20px] border border-gm-outline bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gm-outline px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gm-outline px-4 py-4 sm:px-6">
           <h2 className="text-[15px] font-bold text-gm-ink">
             Top sản phẩm Trending theo lượt click (ADM04)
           </h2>
@@ -281,12 +281,12 @@ export const AdminAffiliateStatsTab = () => {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-gm-outline bg-gm-surface-muted text-xs font-semibold text-gm-ink-secondary">
-                <th className="w-16 px-6 py-2.5">Top</th>
-                <th className="px-4 py-2.5">Tên sản phẩm</th>
-                <th className="px-4 py-2.5">Sàn TMĐT</th>
-                <th className="px-4 py-2.5">Giá bán</th>
-                <th className="px-4 py-2.5">Lượt click</th>
-                <th className="px-6 py-2.5 text-right">CTR GiGi</th>
+                <th className="w-16 px-4 py-2.5 whitespace-nowrap sm:px-6">Top</th>
+                <th className="min-w-[180px] px-4 py-2.5">Tên sản phẩm</th>
+                <th className="px-4 py-2.5 whitespace-nowrap">Sàn TMĐT</th>
+                <th className="px-4 py-2.5 whitespace-nowrap">Giá bán</th>
+                <th className="px-4 py-2.5 whitespace-nowrap">Lượt click</th>
+                <th className="px-4 py-2.5 text-right whitespace-nowrap sm:px-6">CTR GiGi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gm-outline">
@@ -320,22 +320,24 @@ export const AdminAffiliateStatsTab = () => {
                   );
                   return (
                     <tr key={item.id} className="transition-colors hover:bg-gm-canvas/60">
-                      <td className="px-6 py-3.5 text-[13px] font-bold text-gm-primary-ink">
+                      <td className="px-4 py-3.5 text-[13px] font-bold whitespace-nowrap text-gm-primary-ink sm:px-6">
                         #{idx + 1}
                       </td>
-                      <td className="px-4 py-3.5 text-[13px] font-semibold text-gm-ink">
-                        {item.name}
+                      <td className="max-w-[260px] min-w-[180px] px-4 py-3.5 text-[13px] font-semibold text-gm-ink">
+                        <span className="line-clamp-2" title={item.name}>
+                          {item.name}
+                        </span>
                       </td>
-                      <td className="px-4 py-3.5 text-[13px] text-gm-ink">
+                      <td className="px-4 py-3.5 text-[13px] whitespace-nowrap text-gm-ink">
                         {formatMerchantDisplayName(item.merchantSource)}
                       </td>
-                      <td className="px-4 py-3.5 text-[13px] text-gm-ink tabular-nums">
+                      <td className="px-4 py-3.5 text-[13px] whitespace-nowrap text-gm-ink tabular-nums">
                         {formatCurrencyVnd(item.price)}
                       </td>
-                      <td className="px-4 py-3.5 text-[13px] font-bold text-gm-primary-ink tabular-nums">
+                      <td className="px-4 py-3.5 text-[13px] font-bold whitespace-nowrap text-gm-primary-ink tabular-nums">
                         {item.clickCount.toLocaleString('vi-VN')}
                       </td>
-                      <td className="px-6 py-3.5 text-right text-[13px] text-gm-ink tabular-nums">
+                      <td className="px-4 py-3.5 text-right text-[13px] whitespace-nowrap text-gm-ink tabular-nums sm:px-6">
                         {itemCtr.toFixed(1)}%
                       </td>
                     </tr>

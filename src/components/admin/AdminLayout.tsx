@@ -63,25 +63,32 @@ export const AdminLayout = (props: AdminLayoutProps) => {
         {/* 2. Main Content Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Mobile-only navigation bar */}
-          <div className="flex items-center gap-3 border-b border-gm-outline bg-gm-surface px-4 py-3 lg:hidden">
-            <button
-              type="button"
-              onClick={() => {
-                setIsMobileSidebarOpen(true);
-              }}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gm-ink transition-colors hover:bg-gm-surface-muted"
-              aria-label="Mở menu quản trị"
-            >
-              <AppIcon name="menu" size={20} />
-            </button>
-            <div className="flex items-center gap-2">
-              <GigiMark size={28} />
-              <span className="text-sm font-black tracking-tight text-gm-ink">GiftMatch</span>
+          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-gm-outline bg-gm-surface/95 px-4 py-2.5 backdrop-blur-md lg:hidden">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileSidebarOpen(true);
+                }}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-gm-ink transition-colors hover:bg-gm-surface-muted"
+                aria-label="Mở menu quản trị"
+              >
+                <AppIcon name="menu" size={20} />
+              </button>
+              <div className="flex min-w-0 items-center gap-2">
+                <GigiMark size={28} />
+                <span className="truncate text-sm font-black tracking-tight text-gm-ink">
+                  GiftMatch
+                </span>
+                <span className="shrink-0 rounded-full bg-gm-primary-soft px-2 py-0.5 text-[11px] font-extrabold text-gm-primary-ink">
+                  Admin
+                </span>
+              </div>
             </div>
           </div>
 
           {/* Dynamic Page Content */}
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{props.children}</main>
+          <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">{props.children}</main>
         </div>
       </div>
 

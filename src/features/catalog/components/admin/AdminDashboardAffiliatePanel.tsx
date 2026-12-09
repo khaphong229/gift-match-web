@@ -47,29 +47,29 @@ export const AdminDashboardAffiliatePanel = () => {
   }
 
   return (
-    <section className="flex flex-col gap-5 rounded-[24px] border border-[#ECE6DA] bg-white p-6 shadow-sm">
+    <section className="flex flex-col gap-5 rounded-[24px] border border-[#ECE6DA] bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDE8E1] text-[#D95D4C]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FDE8E1] text-[#D95D4C]">
             <GiftIcon size={20} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-extrabold text-[#23272D]">{t('dashboard_live_title')}</h2>
             <p className="text-xs font-medium text-[#7D828A]">
               {t('dashboard_live_summary', {
-                products: stats.activeProducts,
-                clicks: stats.totalClicks,
-                clicks7d: stats.clicksLast7Days,
+                products: stats.activeProducts.toLocaleString('vi-VN'),
+                clicks: stats.totalClicks.toLocaleString('vi-VN'),
+                clicks7d: stats.clicksLast7Days.toLocaleString('vi-VN'),
               })}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant="tag">SVC-2 Live</Badge>
           <Link
             href="/admin/affiliate-stats"
-            className="inline-flex items-center gap-1 rounded-full bg-[#FDE8E1] px-3.5 py-1.5 text-xs font-extrabold text-[#D95D4C] hover:bg-[#EF6B5B] hover:text-white"
+            className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#FDE8E1] px-3.5 py-2 text-xs font-extrabold text-[#D95D4C] hover:bg-[#EF6B5B] hover:text-white sm:min-h-0 sm:py-1.5"
           >
             <span>{t('dashboard_open_catalog_admin')}</span>
             <ArrowRightIcon size={13} />
@@ -81,23 +81,27 @@ export const AdminDashboardAffiliatePanel = () => {
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-[#ECE6DA] text-xs font-bold text-[#7D828A] uppercase">
-              <th className="px-2 py-2.5">{t('col_product')}</th>
-              <th className="px-2 py-2.5">{t('col_merchant')}</th>
-              <th className="px-2 py-2.5 text-right">{t('col_price')}</th>
-              <th className="px-2 py-2.5 text-right">{t('col_clicks')}</th>
+              <th className="min-w-[180px] px-2 py-2.5">{t('col_product')}</th>
+              <th className="px-2 py-2.5 whitespace-nowrap">{t('col_merchant')}</th>
+              <th className="px-2 py-2.5 text-right whitespace-nowrap">{t('col_price')}</th>
+              <th className="px-2 py-2.5 text-right whitespace-nowrap">{t('col_clicks')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#ECE6DA]">
             {stats.topTrendingProducts.slice(0, 5).map((item) => (
               <tr key={item.id} className="hover:bg-[#FCF9F2]/60">
-                <td className="px-2 py-3 font-bold text-[#23272D]">{item.name}</td>
-                <td className="px-2 py-3 text-xs font-semibold text-[#7D828A]">
+                <td className="max-w-[260px] min-w-[180px] px-2 py-3 font-bold text-[#23272D]">
+                  <span className="line-clamp-2" title={item.name}>
+                    {item.name}
+                  </span>
+                </td>
+                <td className="px-2 py-3 text-xs font-semibold whitespace-nowrap text-[#7D828A]">
                   {formatMerchantDisplayName(item.merchantSource)}
                 </td>
-                <td className="px-2 py-3 text-right font-semibold text-[#23272D]">
+                <td className="px-2 py-3 text-right font-semibold whitespace-nowrap text-[#23272D] tabular-nums">
                   {formatCurrencyVnd(item.price)}
                 </td>
-                <td className="px-2 py-3 text-right font-black text-[#EF6B5B]">
+                <td className="px-2 py-3 text-right font-black whitespace-nowrap text-[#EF6B5B] tabular-nums">
                   {item.clickCount.toLocaleString('vi-VN')}
                 </td>
               </tr>

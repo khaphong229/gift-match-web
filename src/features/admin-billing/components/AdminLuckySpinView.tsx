@@ -203,7 +203,9 @@ const LuckySpinRewardsTableCard = (props: {
       render: (slot) => (
         <div>
           <div className="font-semibold text-gm-ink">{slot.name}</div>
-          {slot.label && <div className="text-xs text-gm-ink-muted">{slot.label}</div>}
+          {slot.label && slot.label.trim() !== slot.name.trim() && (
+            <div className="text-xs text-gm-ink-muted">{slot.label}</div>
+          )}
         </div>
       ),
     },
