@@ -197,7 +197,9 @@ const resolveModalOverlayLayout = (props: ModalProps) => {
     wrapperClass: `fixed inset-0 flex justify-center ${
       useTopAlignment ? 'items-center sm:items-start sm:pt-[6vh]' : 'items-center'
     } ${props.zIndexClass ?? 'z-50'} ${isFullscreen || isMedia ? 'p-0 sm:p-4' : 'p-4 sm:p-6'}`,
-    dialogClass: `relative z-10 m-0 flex animate-gm-modal-in flex-col overflow-hidden p-0 motion-reduce:animate-none ${sizeClasses[size]} ${
+    // `overflow-clip` (không phải `hidden`): khung dialog không bị cuộn khi focus/scrollIntoView
+    // vào dropdown hay input nằm sát mép dưới, tránh đẩy cả modal lên thành vùng trắng.
+    dialogClass: `relative z-10 m-0 flex animate-gm-modal-in flex-col overflow-clip p-0 motion-reduce:animate-none ${sizeClasses[size]} ${
       useTopAlignment ? 'sm:max-h-[calc(100dvh-10vh)]' : ''
     } ${getPanelSurfaceClasses(surface, isFullscreen)}`,
     subHeaderClass: `shrink-0 px-5 sm:px-6 ${
