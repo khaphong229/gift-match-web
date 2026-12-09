@@ -209,7 +209,7 @@ export const AdminDeleteConfirmModal = (props: {
             message={
               usePermanentDelete
                 ? 'Toàn bộ bản ghi voucher, kho mã ưu đãi và lịch sử phát hành/đổi của voucher này sẽ bị xóa vĩnh viễn khỏi cơ sở dữ liệu (không thể hoàn tác). Voucher đang gắn ô Vòng quay may mắn cần gỡ khỏi vòng quay trước.'
-                : 'Nếu bản ghi chưa phát sinh giao dịch liên quan, hệ thống sẽ xóa vĩnh viễn. Nếu đã có lịch sử ủy quyền, phiên xem, lượt quay hoặc lượt đổi, hệ thống tự động chuyển sang lưu trữ mềm để bảo toàn sổ cái.'
+                : 'Nếu bản ghi chưa phát sinh giao dịch liên quan, hệ thống sẽ xóa vĩnh viễn. Nếu đã có lịch sử ủy quyền, phiên xem, lượt quay hoặc lượt đổi, hệ thống tự động chuyển sang trạng thái lưu trữ để bảo toàn dữ liệu đối soát.'
             }
           />
         )}

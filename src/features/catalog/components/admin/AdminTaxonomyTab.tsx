@@ -22,10 +22,10 @@ const t = createCatalogTranslator('AdminCatalog');
 type TagCategory = 'INTEREST' | 'OCCASION' | 'RELATIONSHIP' | 'AGE_GROUP';
 
 const TAG_CATEGORY_OPTIONS: SelectOption<TagCategory>[] = [
-  { value: 'INTEREST', label: 'Sở thích & Loại quà (INTEREST)' },
-  { value: 'OCCASION', label: 'Mục đích & Dịp tặng (OCCASION)' },
-  { value: 'RELATIONSHIP', label: 'Đối tượng & Mối quan hệ (RELATIONSHIP)' },
-  { value: 'AGE_GROUP', label: 'Độ tuổi (AGE_GROUP)' },
+  { value: 'INTEREST', label: 'Sở thích & Loại quà' },
+  { value: 'OCCASION', label: 'Mục đích & Dịp tặng' },
+  { value: 'RELATIONSHIP', label: 'Đối tượng & Mối quan hệ' },
+  { value: 'AGE_GROUP', label: 'Độ tuổi' },
 ];
 
 const collectIssueMap = (
@@ -48,22 +48,22 @@ const CATEGORY_GROUP_META: {
 }[] = [
   {
     key: 'INTEREST',
-    title: 'Sở thích (INTEREST)',
+    title: 'Sở thích',
     match: (cat) => cat.toUpperCase() === 'INTEREST',
   },
   {
     key: 'OCCASION',
-    title: 'Dịp tặng (OCCASION)',
+    title: 'Dịp tặng',
     match: (cat) => cat.toUpperCase() === 'OCCASION',
   },
   {
     key: 'RELATIONSHIP',
-    title: 'Mối quan hệ (RELATIONSHIP)',
+    title: 'Mối quan hệ',
     match: (cat) => ['RECIPIENT', 'RELATIONSHIP'].includes(cat.toUpperCase()),
   },
   {
     key: 'OTHER',
-    title: 'Nhóm khác (AGE_GROUP)',
+    title: 'Độ tuổi & Nhóm khác',
     match: (cat) =>
       !['INTEREST', 'OCCASION', 'RECIPIENT', 'RELATIONSHIP'].includes(cat.toUpperCase()),
   },
@@ -325,7 +325,7 @@ export const AdminTaxonomyTab = () => {
         const [tagList, meaningList, prodList] = await Promise.all([
           catalogApi.listAdminTags(),
           catalogApi.listAdminMeanings(),
-          catalogApi.listAdminProducts({ limit: 100 }).catch((): CatalogProductItem[] => []),
+          catalogApi.listAdminProducts().catch((): CatalogProductItem[] => []),
         ]);
         if (!active) {
           return;
@@ -588,7 +588,7 @@ export const AdminTaxonomyTab = () => {
               Ý nghĩa món quà ({meanings.length} thông điệp cốt lõi)
             </h2>
             <span className="text-xs font-semibold text-gm-ink-muted">
-              Gắn cho Matching &amp; Catalog
+              Dùng cho bộ lọc &amp; gợi ý quà
             </span>
           </div>
 

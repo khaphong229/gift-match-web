@@ -177,7 +177,7 @@ export const AdminMatchingSessionsTable = ({
     },
     {
       key: 'recommendation',
-      header: 'Top gợi ý AI',
+      header: 'Quà gợi ý hàng đầu',
       className: 'min-w-[220px]',
       render: (session) => {
         const topGift = session.recommendations?.[0];
@@ -402,7 +402,7 @@ export const AdminMatchingSessionsTable = ({
                 <h3 className="text-xs font-semibold text-gm-ink-muted">
                   Danh sách quà được xếp hạng ({selectedSession.recommendations?.length ?? 0} món)
                 </h3>
-                <Badge variant="primary">Sắp xếp theo MMR Rank</Badge>
+                <Badge variant="primary">Sắp xếp theo độ phù hợp</Badge>
               </div>
 
               {selectedSession.recommendations && selectedSession.recommendations.length > 0 ? (

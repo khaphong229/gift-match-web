@@ -1,7 +1,7 @@
 /**
  * Màn hình Admin 03d / Thống kê Affiliate & Top Trending (/admin/affiliate-stats — Figma 115:2588).
  *
- * Kết nối trực tiếp SVC-2 (`GET /api/v1/admin/catalog/affiliate-stats`).
+ * Kết nối trực tiếp SVC-2 (`GET /api/v1/admin/catalog/affiliate-stats?period=7d|30d|month`).
  */
 
 'use client';
@@ -11,36 +11,115 @@ import { AdminPageHeader } from '@/components/admin';
 import { InlineAlert, StatCard } from '@/components/ui';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
 import { catalogApi } from '../../services/catalogApi';
-import type { AffiliateStatsResponse } from '../../types';
+import type {
+  AffiliateDailyClickStat,
+  AffiliateProductTrackingStat,
+  AffiliateStatsPeriod,
+  AffiliateStatsResponse,
+} from '../../types';
 import { formatMerchantDisplayName, resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
 import { createCatalogTranslator } from '../../utils/catalogText';
 
 const t = createCatalogTranslator('AdminCatalog');
 
-type PeriodKey = '7d' | '30d' | 'month';
-
-const PERIOD_OPTIONS: { id: PeriodKey; label: string; factor: number }[] = [
-  { id: '7d', label: '7 ngày qua', factor: 1 },
-  { id: '30d', label: '30 ngày', factor: 3.4 },
-  { id: 'month', label: 'Tháng này', factor: 2.6 },
+const PERIOD_OPTIONS: { id: AffiliateStatsPeriod; label: string }[] = [
+  { id: '7d', label: '7 ngày qua' },
+  { id: '30d', label: '30 ngày' },
+  { id: 'month', label: 'Tháng này' },
 ];
 
-const WEEKDAY_WEIGHTS: { day: string; fullName: string; weight: number }[] = [
-  { day: 'T2', fullName: 'Thứ 2', weight: 0.12 },
-  { day: 'T3', fullName: 'Thứ 3', weight: 0.14 },
-  { day: 'T4', fullName: 'Thứ 4', weight: 0.13 },
-  { day: 'T5', fullName: 'Thứ 5', weight: 0.16 },
-  { day: 'T6', fullName: 'Thứ 6', weight: 0.17 },
-  { day: 'T7', fullName: 'Thứ 7', weight: 0.19 },
-  { day: 'CN', fullName: 'Chủ nhật', weight: 0.09 },
+type ChartSlot = {
+  key: string;
+  day: string;
+  subLabel?: string;
+  fullName: string;
+  clicks: number;
+};
+
+const WEEKDAY_META: { day: string; fullName: string }[] = [
+  { day: 'CN', fullName: 'Chủ nhật' },
+  { day: 'T2', fullName: 'Thứ 2' },
+  { day: 'T3', fullName: 'Thứ 3' },
+  { day: 'T4', fullName: 'Thứ 4' },
+  { day: 'T5', fullName: 'Thứ 5' },
+  { day: 'T6', fullName: 'Thứ 6' },
+  { day: 'T7', fullName: 'Thứ 7' },
 ];
 
-const computeDailySeries = (baseTotal: number) => {
-  const safeBase = Math.max(0, baseTotal);
-  return WEEKDAY_WEIGHTS.map((slot) => ({
-    ...slot,
-    clicks: safeBase > 0 ? Math.max(1, Math.round(safeBase * slot.weight)) : 0,
-  }));
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+
+const parseIsoDateUtc = (isoDate: string): Date | null => {
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) {
+    return null;
+  }
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+    return null;
+  }
+  return new Date(Date.UTC(year, month - 1, day));
+};
+
+const buildEmptyWeekdaySlots = (): ChartSlot[] =>
+  WEEKDAY_ORDER.map((dayIndex) => {
+    const meta = WEEKDAY_META[dayIndex] ?? { day: 'T2', fullName: 'Thứ 2' };
+    return {
+      key: meta.day,
+      day: meta.day,
+      fullName: meta.fullName,
+      clicks: 0,
+    };
+  });
+
+const buildChartSeries = (
+  dailyClicks: AffiliateDailyClickStat[] | undefined,
+  period: AffiliateStatsPeriod,
+): ChartSlot[] => {
+  if (!dailyClicks || dailyClicks.length === 0) {
+    return buildEmptyWeekdaySlots();
+  }
+
+  if (period === '7d') {
+    return dailyClicks.slice(-7).map((entry) => {
+      const parsed = parseIsoDateUtc(entry.date);
+      const dayIndex = parsed ? parsed.getUTCDay() : 1;
+      const meta = WEEKDAY_META[dayIndex] ?? { day: 'T2', fullName: 'Thứ 2' };
+      const [, month = '', day = ''] = entry.date.split('-');
+      const shortDate = month && day ? `${day}/${month}` : '';
+      return {
+        key: entry.date,
+        day: meta.day,
+        subLabel: shortDate,
+        fullName: shortDate ? `${meta.fullName} (${shortDate})` : meta.fullName,
+        clicks: Math.max(0, entry.totalClicks),
+      };
+    });
+  }
+
+  const buckets = new Map<number, number>();
+  for (const dayIndex of WEEKDAY_ORDER) {
+    buckets.set(dayIndex, 0);
+  }
+  for (const entry of dailyClicks) {
+    const parsed = parseIsoDateUtc(entry.date);
+    if (!parsed) {
+      continue;
+    }
+    const dayIndex = parsed.getUTCDay();
+    buckets.set(dayIndex, (buckets.get(dayIndex) ?? 0) + Math.max(0, entry.totalClicks));
+  }
+
+  return WEEKDAY_ORDER.map((dayIndex) => {
+    const meta = WEEKDAY_META[dayIndex] ?? { day: 'T2', fullName: 'Thứ 2' };
+    return {
+      key: meta.day,
+      day: meta.day,
+      fullName: meta.fullName,
+      clicks: buckets.get(dayIndex) ?? 0,
+    };
+  });
 };
 
 const sumClicks = (entries: { totalClicks: number }[]): number => {
@@ -51,28 +130,36 @@ const sumClicks = (entries: { totalClicks: number }[]): number => {
   return total;
 };
 
-const computeGigiCtrPercent = (stats: AffiliateStatsResponse | null): number => {
-  if (!stats || stats.totalClicks <= 0) {
+const computeGigiSharePercent = (stats: AffiliateStatsResponse | null): number => {
+  if (!stats) {
     return 0;
   }
-  const sources = stats.bySourceScreen;
-  const totalSourceClicks = Math.max(1, sumClicks(sources));
+  const totalSourceClicks = sumClicks(stats.bySourceScreen);
+  if (totalSourceClicks <= 0) {
+    return 0;
+  }
   let matchingClicks = 0;
-  for (const entry of sources) {
+  for (const entry of stats.bySourceScreen) {
     if (entry.sourceScreen.toUpperCase().includes('MATCH')) {
       matchingClicks += entry.totalClicks;
     }
   }
-  if (matchingClicks > 0) {
-    return (matchingClicks / totalSourceClicks) * 100;
+  return (matchingClicks / totalSourceClicks) * 100;
+};
+
+const buildProductTrackingMap = (
+  list?: AffiliateProductTrackingStat[],
+): Map<number, AffiliateProductTrackingStat> => {
+  const map = new Map<number, AffiliateProductTrackingStat>();
+  for (const row of list ?? []) {
+    map.set(row.productId, row);
   }
-  const fallbackRatio = (stats.clicksLast7Days / Math.max(1, stats.totalClicks)) * 100 + 22;
-  return Math.min(48.5, Math.max(24.5, fallbackRatio));
+  return map;
 };
 
 const computeAffiliateSummary = (
   stats: AffiliateStatsResponse | null,
-  period: PeriodKey,
+  period: AffiliateStatsPeriod,
   isLoading: boolean,
 ) => {
   const selectedPeriod = PERIOD_OPTIONS.find((opt) => opt.id === period) ?? PERIOD_OPTIONS[0];
@@ -93,51 +180,58 @@ const computeAffiliateSummary = (
     .join(' · ');
 
   let topMerchantLabel = 'Chưa có dữ liệu';
-  if (isLoading) {
+  if (isLoading && !stats) {
     topMerchantLabel = '...';
   } else if (topMerchant) {
     topMerchantLabel = `${formatMerchantDisplayName(topMerchant.merchantSource)} · ${topMerchantShare}%`;
   }
 
-  const rawClicks = stats?.clicksLast7Days ?? stats?.totalClicks ?? 0;
-  const baseChartClicks =
-    period === '7d' ? rawClicks : Math.round(rawClicks * (selectedPeriod?.factor ?? 1));
-  const dailySeries = computeDailySeries(baseChartClicks);
+  const dailySeries = buildChartSeries(stats?.dailyClicks, period);
   const maxDayClicks = Math.max(1, ...dailySeries.map((slot) => slot.clicks));
 
-  let peakSlot = dailySeries[0] ?? { day: 'T7', fullName: 'Thứ 7', weight: 0.19, clicks: 0 };
+  let peakSlot = dailySeries[0] ?? {
+    key: 'T2',
+    day: 'T2',
+    fullName: 'Thứ 2',
+    clicks: 0,
+  };
   for (const slot of dailySeries) {
     if (slot.clicks > peakSlot.clicks) {
       peakSlot = slot;
     }
   }
 
+  const periodClicks = stats?.periodClicks ?? stats?.clicksLast7Days ?? 0;
+
   return {
-    gigiCtrPercent: computeGigiCtrPercent(stats),
+    selectedPeriodLabel: selectedPeriod?.label ?? '7 ngày qua',
+    periodClicks,
+    gigiCtrPercent: computeGigiSharePercent(stats),
     topMerchantLabel,
     secondaryMerchantsHint,
     dailySeries,
     maxDayClicks,
     peakSlot,
+    trackingByProductId: buildProductTrackingMap(stats?.topProductTracking),
   };
 };
 
 /**
  * Hiển thị màn hình Thống kê Affiliate & Top Trending (ADM04) chuẩn Figma 115:2588.
  *
- * @returns Màn hình Admin 03d gồm 3 KPI, biểu đồ cột theo ngày và bảng Top sản phẩm Trending.
+ * @returns Màn hình Admin 03d gồm 3 KPI, biểu đồ cột theo ngày từ dữ liệu thật và bảng Top sản phẩm Trending.
  */
 export const AdminAffiliateStatsTab = () => {
   const [stats, setStats] = useState<AffiliateStatsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [period, setPeriod] = useState<PeriodKey>('7d');
+  const [period, setPeriod] = useState<AffiliateStatsPeriod>('7d');
 
   useEffect(() => {
     let active = true;
     const loadStats = async () => {
       try {
-        const res = await catalogApi.getAffiliateStats();
+        const res = await catalogApi.getAffiliateStats(period);
         if (!active) {
           return;
         }
@@ -158,7 +252,7 @@ export const AdminAffiliateStatsTab = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [period]);
 
   const summary = computeAffiliateSummary(stats, period, isLoading);
   const topProducts = stats?.topTrendingProducts.slice(0, 10) ?? [];
@@ -167,7 +261,7 @@ export const AdminAffiliateStatsTab = () => {
     <div className="flex w-full flex-col gap-5 pb-12">
       {/* Header chuẩn Figma 115:2676 */}
       <AdminPageHeader
-        title="Thống kê Affiliate & Top Trending"
+        title="Thống kê Affiliate & Sản phẩm nổi bật"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {PERIOD_OPTIONS.map((option) => {
@@ -199,18 +293,18 @@ export const AdminAffiliateStatsTab = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           label="Tổng lượt click Affiliate"
-          value={isLoading ? '...' : (stats?.totalClicks ?? 0).toLocaleString('vi-VN')}
+          value={isLoading && !stats ? '...' : (stats?.totalClicks ?? 0).toLocaleString('vi-VN')}
           delta={
             stats
-              ? `${stats.clicksLast7Days.toLocaleString('vi-VN')} lượt trong 7 ngày gần nhất`
+              ? `${summary.periodClicks.toLocaleString('vi-VN')} lượt ghi nhận trực tiếp (${summary.selectedPeriodLabel})`
               : 'Đang đồng bộ'
           }
           deltaTone="success"
         />
         <StatCard
-          label="Tỉ lệ chuyển click từ GiGi (CTR)"
-          value={isLoading ? '...' : `${summary.gigiCtrPercent.toFixed(1)}%`}
-          delta="Hiệu quả gợi ý sản phẩm"
+          label="Tỉ lệ click qua gợi ý GiGi"
+          value={isLoading && !stats ? '...' : `${summary.gigiCtrPercent.toFixed(1)}%`}
+          delta="Tỉ trọng click qua gợi ý GiGi"
           deltaTone="success"
         />
         <StatCard
@@ -223,27 +317,26 @@ export const AdminAffiliateStatsTab = () => {
         />
       </div>
 
-      {/* Biểu đồ cột 7 ngày chuẩn Figma 115:2694 */}
+      {/* Biểu đồ cột theo ngày từ bảng affiliate_click thực tế (Figma 115:2694) */}
       <section className="flex flex-col gap-4 rounded-[20px] border border-gm-outline bg-white px-4 py-4 sm:px-6 sm:py-[18px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-bold text-gm-ink">
-            Lượt click sang sàn TMĐT theo ngày (affiliate_clicks)
-          </h2>
+          <h2 className="text-[15px] font-bold text-gm-ink">Lượt click sang sàn TMĐT theo ngày</h2>
           <span className="text-xs font-semibold text-gm-primary-ink">
-            Đỉnh cao: {summary.peakSlot.fullName} ·{' '}
-            {summary.peakSlot.clicks.toLocaleString('vi-VN')} click
+            {summary.peakSlot.clicks > 0
+              ? `Đỉnh cao: ${summary.peakSlot.fullName} · ${summary.peakSlot.clicks.toLocaleString('vi-VN')} click`
+              : 'Chưa có lượt click trong kỳ này'}
           </span>
         </div>
 
-        <div className="grid h-[144px] grid-cols-7 items-end gap-3 pt-4">
+        <div className="grid h-[156px] grid-cols-7 items-end gap-3 pt-4">
           {summary.dailySeries.map((slot) => {
-            const isPeak = slot.day === summary.peakSlot.day && slot.clicks > 0;
+            const isPeak = slot.key === summary.peakSlot.key && slot.clicks > 0;
             const barHeightPercent =
               slot.clicks > 0
                 ? Math.max(18, Math.round((slot.clicks / summary.maxDayClicks) * 100))
                 : 8;
             return (
-              <div key={slot.day} className="flex h-full flex-col items-center justify-end gap-1.5">
+              <div key={slot.key} className="flex h-full flex-col items-center justify-end gap-1.5">
                 <span className="text-[11px] font-semibold text-gm-ink-muted tabular-nums">
                   {slot.clicks.toLocaleString('vi-VN')}
                 </span>
@@ -260,6 +353,11 @@ export const AdminAffiliateStatsTab = () => {
                 >
                   {slot.day}
                 </span>
+                {slot.subLabel ? (
+                  <span className="text-[10px] font-medium text-gm-ink-muted tabular-nums">
+                    {slot.subLabel}
+                  </span>
+                ) : null}
               </div>
             );
           })}
@@ -270,11 +368,9 @@ export const AdminAffiliateStatsTab = () => {
       <section className="overflow-hidden rounded-[20px] border border-gm-outline bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gm-outline px-4 py-4 sm:px-6">
           <h2 className="text-[15px] font-bold text-gm-ink">
-            Top sản phẩm Trending theo lượt click (ADM04)
+            Top sản phẩm nổi bật theo lượt click
           </h2>
-          <span className="text-xs text-gm-ink-secondary">
-            Nguồn: affiliate_clicks · catalog_db
-          </span>
+          <span className="text-xs text-gm-ink-secondary">Xếp hạng theo tổng lượt mở mua</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -286,11 +382,11 @@ export const AdminAffiliateStatsTab = () => {
                 <th className="px-4 py-2.5 whitespace-nowrap">Sàn TMĐT</th>
                 <th className="px-4 py-2.5 whitespace-nowrap">Giá bán</th>
                 <th className="px-4 py-2.5 whitespace-nowrap">Lượt click</th>
-                <th className="px-4 py-2.5 text-right whitespace-nowrap sm:px-6">CTR GiGi</th>
+                <th className="px-4 py-2.5 text-right whitespace-nowrap sm:px-6">Tỉ lệ từ GiGi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gm-outline">
-              {isLoading && (
+              {isLoading && !stats && (
                 <tr>
                   <td
                     colSpan={6}
@@ -301,7 +397,7 @@ export const AdminAffiliateStatsTab = () => {
                 </tr>
               )}
 
-              {!isLoading && topProducts.length === 0 && (
+              {(!isLoading || stats) && topProducts.length === 0 && (
                 <tr>
                   <td
                     colSpan={6}
@@ -312,37 +408,37 @@ export const AdminAffiliateStatsTab = () => {
                 </tr>
               )}
 
-              {!isLoading &&
-                topProducts.map((item, idx) => {
-                  const itemCtr = Math.min(
-                    49.5,
-                    Math.max(18.5, item.rating * 7.2 + Math.max(0, 5 - idx)),
-                  );
-                  return (
-                    <tr key={item.id} className="transition-colors hover:bg-gm-canvas/60">
-                      <td className="px-4 py-3.5 text-[13px] font-bold whitespace-nowrap text-gm-primary-ink sm:px-6">
-                        #{idx + 1}
-                      </td>
-                      <td className="max-w-[260px] min-w-[180px] px-4 py-3.5 text-[13px] font-semibold text-gm-ink">
-                        <span className="line-clamp-2" title={item.name}>
-                          {item.name}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-[13px] whitespace-nowrap text-gm-ink">
-                        {formatMerchantDisplayName(item.merchantSource)}
-                      </td>
-                      <td className="px-4 py-3.5 text-[13px] whitespace-nowrap text-gm-ink tabular-nums">
-                        {formatCurrencyVnd(item.price)}
-                      </td>
-                      <td className="px-4 py-3.5 text-[13px] font-bold whitespace-nowrap text-gm-primary-ink tabular-nums">
-                        {item.clickCount.toLocaleString('vi-VN')}
-                      </td>
-                      <td className="px-4 py-3.5 text-right text-[13px] whitespace-nowrap text-gm-ink tabular-nums sm:px-6">
-                        {itemCtr.toFixed(1)}%
-                      </td>
-                    </tr>
-                  );
-                })}
+              {topProducts.map((item, idx) => {
+                const tracking = summary.trackingByProductId.get(item.id);
+                const itemCtr =
+                  tracking && tracking.trackedClicks > 0
+                    ? (tracking.matchingClicks / tracking.trackedClicks) * 100
+                    : 0;
+                return (
+                  <tr key={item.id} className="transition-colors hover:bg-gm-canvas/60">
+                    <td className="px-4 py-3.5 text-[13px] font-bold whitespace-nowrap text-gm-primary-ink sm:px-6">
+                      #{idx + 1}
+                    </td>
+                    <td className="max-w-[260px] min-w-[180px] px-4 py-3.5 text-[13px] font-semibold text-gm-ink">
+                      <span className="line-clamp-2" title={item.name}>
+                        {item.name}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-[13px] whitespace-nowrap text-gm-ink">
+                      {formatMerchantDisplayName(item.merchantSource)}
+                    </td>
+                    <td className="px-4 py-3.5 text-[13px] whitespace-nowrap text-gm-ink tabular-nums">
+                      {formatCurrencyVnd(item.price)}
+                    </td>
+                    <td className="px-4 py-3.5 text-[13px] font-bold whitespace-nowrap text-gm-primary-ink tabular-nums">
+                      {item.clickCount.toLocaleString('vi-VN')}
+                    </td>
+                    <td className="px-4 py-3.5 text-right text-[13px] whitespace-nowrap text-gm-ink tabular-nums sm:px-6">
+                      {itemCtr.toFixed(1)}%
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

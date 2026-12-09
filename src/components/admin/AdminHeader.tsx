@@ -20,13 +20,13 @@ const ADMIN_ROUTE_TITLES: { prefix: string; title: string }[] = [
   { prefix: '/admin/matching', title: 'Gợi ý & AI Matching' },
   { prefix: '/admin/products', title: 'Quản lý sản phẩm & Quà' },
   { prefix: '/admin/tags-meanings', title: 'Quản lý Tag & Ý nghĩa món quà' },
-  { prefix: '/admin/discovery', title: 'Quản lý Feed Trang chủ (Discovery)' },
-  { prefix: '/admin/affiliate-stats', title: 'Thống kê Affiliate & Top Trending' },
+  { prefix: '/admin/discovery', title: 'Quản lý bộ sưu tập Trang chủ' },
+  { prefix: '/admin/affiliate-stats', title: 'Thống kê Affiliate & Sản phẩm nổi bật' },
   { prefix: '/admin/users', title: 'Quản lý người dùng' },
   { prefix: '/admin/notification-logs', title: 'Quản lý thông báo' },
   { prefix: '/admin/banks', title: 'Ngân hàng hỗ trợ' },
   { prefix: '/admin/subscription-plans', title: 'Quản lý gói dịch vụ (Free / Plus / Pro)' },
-  { prefix: '/admin/payments', title: 'Giao dịch VietQR & Đối soát Webhook' },
+  { prefix: '/admin/payments', title: 'Đối soát thanh toán gói của người dùng' },
   { prefix: '/admin/withdrawal-settings', title: 'Quy đổi & Hạn mức rút' },
   { prefix: '/admin/coin-conversion-rules', title: 'Quy đổi & Hạn mức rút' },
   { prefix: '/admin/withdrawals', title: 'Duyệt rút tiền' },
@@ -98,6 +98,19 @@ const getStatusBadge = (status: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAI
   };
 };
 
+const formatHeaderLogChannel = (channel: string): string => {
+  if (channel === 'EMAIL') {
+    return 'Email';
+  }
+  if (channel === 'WEB_PUSH') {
+    return 'Web Push';
+  }
+  if (channel === 'IN_APP') {
+    return 'Trong ứng dụng';
+  }
+  return channel;
+};
+
 const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] = []) => {
   const safeLogs = Array.isArray(logs) ? logs : [];
   if (isLoading) {
@@ -129,7 +142,7 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${channelBadgeClass}`}>
-              {log.channel}
+              {formatHeaderLogChannel(log.channel)}
             </span>
             <span
               className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${statusInfo.className}`}
@@ -145,7 +158,7 @@ const renderLogsContent = (isLoading: boolean, logs: AdminNotificationLogItem[] 
         <p className="mt-1 truncate text-xs font-bold text-gm-ink">{log.title}</p>
         <div className="flex items-center justify-between text-[11px] text-gm-ink-muted">
           <span className="truncate">
-            Gửi tới: {log.targetEmail?.length ? log.targetEmail : 'N/A'}
+            Gửi tới: {log.targetEmail?.length ? log.targetEmail : 'Chưa cập nhật'}
           </span>
           {(log.retryCount ?? 0) > 0 && (
             <span className="font-semibold text-gm-coin-ink">(Thử lại: {log.retryCount})</span>

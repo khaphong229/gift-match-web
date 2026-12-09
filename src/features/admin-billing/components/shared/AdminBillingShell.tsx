@@ -34,7 +34,7 @@ const resolveDeletionMessage = (deletionMode: string, entityLabel: string): stri
   if (deletionMode === 'ARCHIVED') {
     return `${entityLabel} đã phát sinh dữ liệu lịch sử nên được chuyển sang lưu trữ an toàn.`;
   }
-  return `${entityLabel} đã được lưu trữ mềm để bảo toàn đối soát sổ cái.`;
+  return `${entityLabel} đã được chuyển vào lưu trữ để bảo toàn dữ liệu đối soát.`;
 };
 
 /**

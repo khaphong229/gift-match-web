@@ -10,6 +10,7 @@
 import { ApiError, axiosClient } from '@/libs/AxiosClient';
 import type {
   AffiliateClickResult,
+  AffiliateStatsPeriod,
   AffiliateStatsResponse,
   AffiliateSyncPayload,
   AffiliateSyncResponse,
@@ -56,9 +57,13 @@ type BackendRecipientItem = {
 };
 
 const CATALOG_MAX_LIST_LIMIT = 100;
+const CATALOG_ADMIN_MAX_LIST_LIMIT = 2000;
 
 const clampCatalogLimit = (limit: number): number =>
   Math.min(CATALOG_MAX_LIST_LIMIT, Math.max(1, Math.trunc(limit)));
+
+const clampAdminCatalogLimit = (limit: number): number =>
+  Math.min(CATALOG_ADMIN_MAX_LIST_LIMIT, Math.max(1, Math.trunc(limit)));
 
 const sanitizeUpdateProductPayload = (payload: UpdateProductPayload): UpdateProductPayload => ({
   ...(payload.name === undefined ? {} : { name: payload.name }),
@@ -292,21 +297,27 @@ export const catalogApi = {
   /**
    * Admin: Lấy danh sách toàn bộ sản phẩm (ACTIVE, OUT_OF_STOCK, HIDDEN).
    *
-   * @param params - Bộ lọc trạng thái, từ khóa và giới hạn bản ghi.
+   * @param params - Bộ lọc trạng thái, sàn TMĐT, từ khóa, offset và giới hạn bản ghi.
    * @returns Danh sách sản phẩm quản trị.
    */
   async listAdminProducts(params?: {
     status?: ProductStatus;
+    merchantSource?: string;
     q?: string;
+    offset?: number;
     limit?: number;
   }): Promise<CatalogProductItem[]> {
     const query: Record<string, string | number> = {};
     if (params?.status) {
       query.status = params.status;
     }
+    addTextParam(query, 'merchantSource', params?.merchantSource, true);
     addTextParam(query, 'q', params?.q);
+    if (typeof params?.offset === 'number' && params.offset > 0) {
+      query.offset = Math.trunc(params.offset);
+    }
     if (typeof params?.limit === 'number' && params.limit > 0) {
-      query.limit = clampCatalogLimit(params.limit);
+      query.limit = clampAdminCatalogLimit(params.limit);
     }
     const response = await axiosClient.get<BackendCatalogProductItem[]>('/admin/products', {
       params: query,
@@ -536,11 +547,13 @@ export const catalogApi = {
   /**
    * Admin: Lấy thống kê lượt click Affiliate toàn hệ thống (ADM04).
    *
-   * @returns Thống kê theo sàn, màn hình nguồn và top sản phẩm.
+   * @param period - Khoảng thời gian thống kê chuỗi ngày (`7d`, `30d`, `month`).
+   * @returns Thống kê theo sàn, màn hình nguồn, chuỗi ngày và top sản phẩm.
    */
-  async getAffiliateStats(): Promise<AffiliateStatsResponse> {
+  async getAffiliateStats(period?: AffiliateStatsPeriod): Promise<AffiliateStatsResponse> {
     const response = await axiosClient.get<BackendAffiliateStatsResponse>(
       '/admin/catalog/affiliate-stats',
+      period ? { params: { period } } : undefined,
     );
     return normalizeAffiliateStats(response.data);
   },

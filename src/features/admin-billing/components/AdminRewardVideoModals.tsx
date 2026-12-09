@@ -641,8 +641,8 @@ export const AdminRewardVideoFormModal = (props: {
         {isCloudinaryMissing && (
           <InlineAlert
             variant="warning"
-            title="Chưa cấu hình kho tải lên Cloudinary"
-            message="Máy chủ chưa cấu hình kho lưu trữ Cloudinary. Có thể nhập trực tiếp đường dẫn HTTPS hợp lệ hoặc báo bộ phận vận hành cấu hình."
+            title="Chưa cấu hình dịch vụ tải tệp lên máy chủ"
+            message="Máy chủ chưa bật tính năng tải tệp trực tiếp. Bạn có thể dán đường dẫn video/ảnh (https://) hợp lệ hoặc liên hệ bộ phận kỹ thuật để cấu hình."
           />
         )}
 
@@ -731,7 +731,7 @@ export const AdminRewardVideoFormModal = (props: {
                 clearUrlProbeTimer();
                 void probeVideoUrl(draft.videoUrl);
               }}
-              placeholder="https://res.cloudinary.com/..."
+              placeholder="https://..."
               className={ADMIN_INPUT_CLASS}
             />
           </AdminFormField>
@@ -745,7 +745,7 @@ export const AdminRewardVideoFormModal = (props: {
                 setHasCustomThumbnail(e.target.value.trim().length > 0);
                 patchDraft({ thumbnailUrl: e.target.value });
               }}
-              placeholder="https://res.cloudinary.com/..."
+              placeholder="https://..."
               className={ADMIN_INPUT_CLASS}
             />
           </AdminFormField>

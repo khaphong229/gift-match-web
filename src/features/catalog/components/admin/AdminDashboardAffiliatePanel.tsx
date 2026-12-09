@@ -66,7 +66,7 @@ export const AdminDashboardAffiliatePanel = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="tag">SVC-2 Live</Badge>
+          <Badge variant="tag">Trực tiếp</Badge>
           <Link
             href="/admin/affiliate-stats"
             className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#FDE8E1] px-3.5 py-2 text-xs font-extrabold text-[#D95D4C] hover:bg-[#EF6B5B] hover:text-white sm:min-h-0 sm:py-1.5"

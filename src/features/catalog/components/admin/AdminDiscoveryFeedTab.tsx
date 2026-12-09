@@ -24,6 +24,23 @@ const t = createCatalogTranslator('AdminCatalog');
 
 const PAGE_SIZE = 10;
 
+const formatSectionTypeFallback = (sectionType: string): string => {
+  const normalized = sectionType.toUpperCase();
+  if (normalized.includes('UNDER') || normalized.includes('PRICE')) {
+    return 'Quà tặng theo mức giá';
+  }
+  if (normalized.includes('TRENDING')) {
+    return 'Xu hướng nổi bật';
+  }
+  if (normalized.includes('DEAL')) {
+    return 'Ưu đãi nổi bật';
+  }
+  if (normalized.includes('MEANING')) {
+    return 'Theo thông điệp ý nghĩa';
+  }
+  return 'Bộ sưu tập Trang chủ';
+};
+
 const deriveFrontendRoute = (collection: DiscoveryCollectionSummary): string => {
   if (collection.meaningSlug) {
     return `/kho-qua?meaning=${collection.meaningSlug}`;
@@ -243,7 +260,7 @@ export const AdminDiscoveryFeedTab = () => {
     <div className="flex w-full flex-col gap-5 pb-12">
       {/* Header chuẩn Figma 115:2457 */}
       <AdminPageHeader
-        title="Quản lý Feed Trang chủ (Discovery)"
+        title="Quản lý bộ sưu tập Trang chủ"
         actions={
           <button
             type="button"
@@ -264,19 +281,19 @@ export const AdminDiscoveryFeedTab = () => {
         <StatCard
           label="Bộ sưu tập đang hiển thị"
           value={isLoading ? '...' : String(activeCollectionsCount)}
-          delta="Trang chủ · M07"
+          delta="Hiển thị trên Trang chủ"
           deltaTone="success"
         />
         <StatCard
           label="Tổng sản phẩm trên Feed"
           value={isLoading ? '...' : String(totalFeedProductsCount)}
-          delta="Đã duyệt ACTIVE"
+          delta="Sản phẩm đang bán"
           deltaTone="success"
         />
         <StatCard
           label="Lượt điều hướng từ Feed"
           value={isLoading ? '...' : feedClicksDisplay.toLocaleString('vi-VN')}
-          delta="Từ nguồn Discovery / Trang chủ"
+          delta="Lượt mở từ Trang chủ"
           deltaTone="success"
         />
       </div>
@@ -298,7 +315,7 @@ export const AdminDiscoveryFeedTab = () => {
               <tr className="border-b border-gm-outline bg-gm-surface-muted text-xs font-semibold text-gm-ink-secondary">
                 <th className="w-20 px-5 py-3 whitespace-nowrap sm:px-6">Thứ tự</th>
                 <th className="min-w-[220px] px-4 py-3">Tên bộ sưu tập</th>
-                <th className="px-4 py-3 whitespace-nowrap">Điều hướng FE</th>
+                <th className="px-4 py-3 whitespace-nowrap">Đường dẫn hiển thị</th>
                 <th className="px-4 py-3 whitespace-nowrap">Trạng thái</th>
                 <th className="px-5 py-3 text-right whitespace-nowrap sm:px-6">
                   Sắp xếp &amp; Sửa
@@ -340,7 +357,7 @@ export const AdminDiscoveryFeedTab = () => {
                         <p className="text-sm font-bold text-gm-ink">{collection.title}</p>
                         <p className="mt-0.5 line-clamp-2 text-xs text-gm-ink-muted">
                           {collection.items.length} sản phẩm ·{' '}
-                          {collection.subtitle ?? collection.sectionType}
+                          {collection.subtitle ?? formatSectionTypeFallback(collection.sectionType)}
                         </p>
                       </td>
                       <td className="px-4 py-4 font-mono text-xs whitespace-nowrap text-gm-ink-secondary">
@@ -433,7 +450,7 @@ export const AdminDiscoveryFeedTab = () => {
         onClose={() => {
           setIsModalOpen(false);
         }}
-        title={editingCollection ? 'Chỉnh sửa bộ sưu tập Feed' : 'Tạo bộ sưu tập Feed Trang chủ'}
+        title={editingCollection ? 'Chỉnh sửa bộ sưu tập' : 'Tạo bộ sưu tập Trang chủ'}
         size="md"
       >
         <form
@@ -445,7 +462,7 @@ export const AdminDiscoveryFeedTab = () => {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="col-section-type" className="text-xs font-bold text-gm-ink-secondary">
-                Mã loại section *
+                Mã nhóm hiển thị *
               </label>
               <input
                 id="col-section-type"

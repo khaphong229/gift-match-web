@@ -14,7 +14,7 @@ describe(AdminCatalogWorkspace, () => {
     vi.restoreAllMocks();
   });
 
-  it('renders product table, merchant filter pills and opens affiliate sync modal', async () => {
+  it('renders product table, merchant filter pills with counts and opens affiliate sync modal', async () => {
     const listProductsSpy = vi.spyOn(catalogApi, 'listAdminProducts').mockResolvedValue([
       {
         id: 201,
@@ -39,6 +39,29 @@ describe(AdminCatalogWorkspace, () => {
         tags: [],
         meanings: [],
       },
+      {
+        id: 202,
+        sku: 'LAZADA-202',
+        name: 'Máy Pha Cà Phê Simplus',
+        slug: 'may-pha-ca-phe-simplus',
+        description: null,
+        price: 411_000,
+        originalPrice: 520_000,
+        thumbnailUrl: '',
+        images: [],
+        affiliateUrl: 'https://www.lazada.vn/products/pdp-i202.html',
+        merchantSource: 'LAZADA',
+        externalItemId: null,
+        customMeaningText: 'Tiện ích mỗi sáng',
+        rating: 4.8,
+        reviewCount: 25,
+        clickCount: 90,
+        status: 'ACTIVE',
+        tagSlugs: [],
+        meaningSlugs: [],
+        tags: [],
+        meanings: [],
+      },
     ]);
     vi.spyOn(catalogApi, 'listAdminTags').mockResolvedValue([]);
     vi.spyOn(catalogApi, 'listAdminMeanings').mockResolvedValue([]);
@@ -47,13 +70,17 @@ describe(AdminCatalogWorkspace, () => {
 
     await expect.element(page.getByText('Quản lý sản phẩm & Quà')).toBeVisible();
     await expect.element(page.getByText('GM-ADM-201')).toBeVisible();
-    expect(listProductsSpy).toHaveBeenCalledWith({ limit: 100 });
+    await expect.element(page.getByText('LAZADA-202')).toBeVisible();
+    expect(listProductsSpy).toHaveBeenCalledWith();
+
+    await page.getByRole('button', { name: 'Lazada (1)' }).click();
+    await expect.element(page.getByText('LAZADA-202')).toBeVisible();
 
     await page.getByRole('button', { name: 'Đồng bộ Affiliate' }).click();
     await expect.element(page.getByText('Kết nối dữ liệu Affiliate qua API')).toBeVisible();
   });
 
-  it('clamps oversized admin product limit to 100 and strips sku on product update', async () => {
+  it('clamps oversized admin product limit to 2000, forwards merchant filter and strips sku on update', async () => {
     const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValue({ data: [] });
     const patchSpy = vi.spyOn(axiosClient, 'patch').mockResolvedValue({
       data: {
@@ -69,8 +96,10 @@ describe(AdminCatalogWorkspace, () => {
       },
     });
 
-    await catalogApi.listAdminProducts({ limit: 200 });
-    expect(getSpy).toHaveBeenCalledWith('/admin/products', { params: { limit: 100 } });
+    await catalogApi.listAdminProducts({ limit: 5000, merchantSource: 'shopee' });
+    expect(getSpy).toHaveBeenCalledWith('/admin/products', {
+      params: { limit: 2000, merchantSource: 'SHOPEE' },
+    });
 
     const payloadWithExtraSku = {
       name: 'Khăn Lụa Mới',

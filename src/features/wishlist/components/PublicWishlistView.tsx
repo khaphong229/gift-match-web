@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AppIcon } from '@/components/icons';
 import { Badge, Button, EmptyState, InitialsAvatar, ProductCard, toast } from '@/components/ui';
+import { catalogApi } from '@/features/catalog/services/catalogApi';
 import {
   buildTikTokMobileDeepLink,
   openMarketplaceProductUrl,
@@ -24,6 +25,14 @@ type LoadState =
   | { status: 'ready'; wishlist: PublicWishlist }
   | { status: 'not_shared' }
   | { status: 'error'; message: string };
+
+const trackPublicWishlistClick = async (productId: number): Promise<void> => {
+  try {
+    await catalogApi.recordAffiliateClick(productId, { sourceScreen: 'PUBLIC_WISHLIST' });
+  } catch {
+    // Không làm gián đoạn thao tác mở trang mua hàng khi API tracking tạm lỗi
+  }
+};
 
 const copyCurrentWishlistLink = async () => {
   try {
@@ -183,6 +192,7 @@ export const PublicWishlistView = (props: { token: string }) => {
                 target="_blank"
                 rel="noopener noreferrer sponsored"
                 onClick={(event) => {
+                  void trackPublicWishlistClick(item.productId);
                   const deepLink = buildTikTokMobileDeepLink({
                     targetUrl: safeUrl,
                     userAgent: window.navigator.userAgent,

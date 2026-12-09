@@ -289,7 +289,7 @@ const formatDeletionMode = (mode: string): string => {
       return 'Đã lưu trữ';
     }
     case 'SOFT_DELETED': {
-      return 'Lưu trữ mềm';
+      return 'Đã chuyển lưu trữ';
     }
     default: {
       return mode;

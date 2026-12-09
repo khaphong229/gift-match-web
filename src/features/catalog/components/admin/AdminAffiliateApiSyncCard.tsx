@@ -9,7 +9,7 @@ import { RefreshIcon } from '@/components/icons';
 import { InlineAlert } from '@/components/ui';
 import { catalogApi } from '../../services/catalogApi';
 import type { AffiliateSyncResponse, MerchantSource } from '../../types';
-import { resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
+import { formatMerchantDisplayName, resolveCatalogErrorMessage } from '../../utils/catalogHelpers';
 import { createCatalogTranslator } from '../../utils/catalogText';
 
 const t = createCatalogTranslator('AdminCatalog');
@@ -50,7 +50,7 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
       }
     } catch (error) {
       const resolved = resolveCatalogErrorMessage(error, t('affiliate_sync_error'));
-      setSyncError(resolved.code ? `[${resolved.code}] ${resolved.message}` : resolved.message);
+      setSyncError(resolved.message);
     } finally {
       setIsSyncing(false);
     }
@@ -61,7 +61,7 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="inline-block rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-[11px] font-extrabold text-[#D95D4C] uppercase">
-            M03 · AFFILIATE API
+            ĐỒNG BỘ ĐỐI TÁC
           </span>
           <h3 className="mt-1 text-base font-black text-[#23272D]">{t('affiliate_sync_title')}</h3>
           <p className="mt-0.5 text-xs font-medium text-[#7D828A]">{t('affiliate_sync_desc')}</p>
@@ -84,10 +84,10 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
             }}
             className="w-full rounded-xl border border-[#ECE6DA] bg-[#FCF9F2] px-3 py-2 text-base font-bold text-[#23272D] outline-none focus:border-[#EF6B5B] sm:text-sm"
           >
-            <option value="SHOPEE">Shopee Mall API</option>
-            <option value="TIKI">Tiki Trading API</option>
-            <option value="TIKTOK">TikTok Shop API</option>
-            <option value="LAZADA">Lazada Partner API</option>
+            <option value="SHOPEE">Shopee Mall</option>
+            <option value="TIKI">Tiki Trading</option>
+            <option value="TIKTOK">TikTok Shop</option>
+            <option value="LAZADA">Lazada Mall</option>
           </select>
         </div>
 
@@ -143,12 +143,12 @@ export const AdminAffiliateApiSyncCard = (props: { onSynced?: () => void }) => {
           message={
             syncResult.dryRun
               ? t('affiliate_sync_preview_result', {
-                  merchant: syncResult.merchantSource,
+                  merchant: formatMerchantDisplayName(syncResult.merchantSource),
                   created: syncResult.createdCount,
                   updated: syncResult.updatedCount,
                 })
               : t('affiliate_sync_commit_result', {
-                  merchant: syncResult.merchantSource,
+                  merchant: formatMerchantDisplayName(syncResult.merchantSource),
                   created: syncResult.createdCount,
                   updated: syncResult.updatedCount,
                 })
