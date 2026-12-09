@@ -5,7 +5,7 @@
  * (Tiền gốc, Mã giảm giá, Thuế VAT, Giá cuối cùng) và nút nhập/đổi mã giảm giá trên `/thanh-toan`.
  */
 
-import { AppIcon, CheckIcon } from '@/components/icons';
+import { CheckIcon } from '@/components/icons';
 import { Badge, Button, Card } from '@/components/ui';
 import type {
   AppliedCheckoutVoucherDto,
@@ -201,15 +201,6 @@ export const BillingOrderSummaryCard = (props: {
           Nhập / đổi mã giảm giá
         </Button>
       )}
-
-      {/* SecurityNote */}
-      <div className="flex items-start gap-2.5 rounded-xl bg-gm-canvas px-3.5 py-3 text-xs leading-relaxed text-gm-ink-secondary">
-        <AppIcon name="lock" size={16} className="mt-0.5 shrink-0 text-gm-primary-ink" />
-        <span>
-          Thanh toán bảo mật qua payOS &amp; Napas 247. Hóa đơn điện tử gửi về email đăng ký ngay
-          sau khi đối soát.
-        </span>
-      </div>
     </Card>
   );
 };

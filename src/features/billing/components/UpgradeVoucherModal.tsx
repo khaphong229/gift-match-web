@@ -5,8 +5,8 @@
  *
  * Hỗ trợ:
  * - Nhập và kiểm tra trước mã giảm giá (`POST /subscriptions/checkout/voucher-preview`)
- * - Nút "Bỏ qua" để tiếp tục ngay sang trang QR thanh toán không dùng mã
- * - Nút "Tiếp tục" để tự động xác thực mã vừa nhập (nếu chưa bấm Áp dụng) rồi khởi tạo đơn QR
+ * - Nút "Tiếp tục" cho phép đi thẳng sang trang QR thanh toán (không bắt buộc mã giảm giá),
+ *   hoặc tự động xác thực mã vừa nhập (nếu chưa bấm Áp dụng) rồi khởi tạo đơn QR
  */
 
 import type * as React from 'react';
@@ -193,7 +193,7 @@ const UpgradeVoucherModalBody = (props: {
   onPreviewVoucher: (couponCode: string) => Promise<boolean>;
   onClearVoucher: () => void;
   onDismissCheckoutError: () => void;
-  onContinue: (couponCode: string) => void;
+  onContinue: (couponCode?: string) => void;
   onGoManageSubscription: () => void;
   onCouponInputChange: (nextValue: string) => void;
   couponInput: string;
@@ -234,7 +234,14 @@ const UpgradeVoucherModalBody = (props: {
 
   const handleSubmitForm = async (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (props.isSubmitting || props.isVoucherLoading || trimmedCode.length === 0) {
+    if (props.isSubmitting || props.isVoucherLoading) {
+      return;
+    }
+
+    if (trimmedCode.length === 0) {
+      props.onLocalFormatErrorChange(null);
+      props.onClearVoucher();
+      props.onContinue();
       return;
     }
 
@@ -356,13 +363,12 @@ const UpgradeVoucherModalBody = (props: {
  * Isolates per-session voucher input state so switching plans resets cleanly without effects.
  *
  * @param props - Active plan and modal callbacks.
- * @returns Open `Modal` instance with Skip and Continue footer controls.
+ * @returns Open `Modal` instance with Continue footer control.
  */
 const UpgradeVoucherModalSession = (props: {
   plan: SubscriptionPlanDto;
   initialCode: string;
   isSubmitting: boolean;
-  submittingAction: 'skip' | 'continue' | null;
   isVoucherLoading: boolean;
   voucherPreview: PreviewCheckoutVoucherResponseDto | null;
   voucherErrorMessage: string | null;
@@ -372,8 +378,7 @@ const UpgradeVoucherModalSession = (props: {
   onPreviewVoucher: (couponCode: string) => Promise<boolean>;
   onClearVoucher: () => void;
   onDismissCheckoutError: () => void;
-  onSkip: () => void;
-  onContinue: (couponCode: string) => void;
+  onContinue: (couponCode?: string) => void;
   onGoManageSubscription: () => void;
 }) => {
   const [couponInput, setCouponInput] = useState(props.initialCode);
@@ -393,26 +398,12 @@ const UpgradeVoucherModalSession = (props: {
   const modalFooter = (
     <div className="flex flex-wrap items-center justify-end gap-2.5">
       <Button
-        variant="secondary"
-        size="md"
-        disabled={props.isSubmitting || props.isVoucherLoading}
-        isLoading={props.isSubmitting && props.submittingAction === 'skip'}
-        loadingText="Đang xử lý..."
-        onClick={() => {
-          setLocalFormatError(null);
-          props.onClearVoucher();
-          props.onSkip();
-        }}
-      >
-        Bỏ qua
-      </Button>
-      <Button
         type="submit"
         form={VOUCHER_MODAL_FORM_ID}
         variant="primary"
         size="md"
-        disabled={props.isSubmitting || props.isVoucherLoading || trimmedCode.length === 0}
-        isLoading={props.isSubmitting && props.submittingAction === 'continue'}
+        disabled={props.isSubmitting || props.isVoucherLoading}
+        isLoading={props.isSubmitting}
         loadingText="Đang xử lý..."
       >
         {continueLabel}
@@ -447,7 +438,7 @@ const UpgradeVoucherModalSession = (props: {
 /**
  * Renders the promo-code entry modal triggered before generating a payOS QR checkout order.
  *
- * @param props - Visibility state, target plan, voucher preview state, and skip/continue callbacks.
+ * @param props - Visibility state, target plan, voucher preview state, and continue callback.
  * @returns Accessible modal dialog for optional voucher code entry.
  */
 export const UpgradeVoucherModal = (props: {
@@ -455,7 +446,6 @@ export const UpgradeVoucherModal = (props: {
   plan: SubscriptionPlanDto | null;
   initialCode?: string;
   isSubmitting: boolean;
-  submittingAction: 'skip' | 'continue' | null;
   isVoucherLoading: boolean;
   voucherPreview: PreviewCheckoutVoucherResponseDto | null;
   voucherErrorMessage: string | null;
@@ -465,8 +455,7 @@ export const UpgradeVoucherModal = (props: {
   onPreviewVoucher: (couponCode: string) => Promise<boolean>;
   onClearVoucher: () => void;
   onDismissCheckoutError: () => void;
-  onSkip: () => void;
-  onContinue: (couponCode: string) => void;
+  onContinue: (couponCode?: string) => void;
   onGoManageSubscription: () => void;
 }) => {
   const planKey = props.plan ? `${props.plan.code}:${props.initialCode ?? ''}` : 'closed';
@@ -481,7 +470,6 @@ export const UpgradeVoucherModal = (props: {
       plan={props.plan}
       initialCode={props.initialCode ?? ''}
       isSubmitting={props.isSubmitting}
-      submittingAction={props.submittingAction}
       isVoucherLoading={props.isVoucherLoading}
       voucherPreview={props.voucherPreview}
       voucherErrorMessage={props.voucherErrorMessage}
@@ -491,7 +479,6 @@ export const UpgradeVoucherModal = (props: {
       onPreviewVoucher={props.onPreviewVoucher}
       onClearVoucher={props.onClearVoucher}
       onDismissCheckoutError={props.onDismissCheckoutError}
-      onSkip={props.onSkip}
       onContinue={props.onContinue}
       onGoManageSubscription={props.onGoManageSubscription}
     />

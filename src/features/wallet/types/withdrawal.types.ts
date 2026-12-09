@@ -245,7 +245,17 @@ export type BankAccountVerificationReasonCode =
   | 'PROVIDER_ACCOUNT_INVALID';
 
 /**
- * Request input for looking up a beneficiary bank account holder name via VietQR
+ * Reason code returned by `POST /wallet/bank-accounts/lookup` after VietQR verification.
+ *
+ * @public
+ */
+export type LookupBankAccountReasonCode =
+  | 'FOUND'
+  | 'BANK_ACCOUNT_NOT_FOUND'
+  | 'ACCOUNT_NAME_MISMATCH';
+
+/**
+ * Request input for looking up and matching a beneficiary bank account via VietQR
  * (`POST /wallet/bank-accounts/lookup`).
  *
  * @public
@@ -253,6 +263,7 @@ export type BankAccountVerificationReasonCode =
 export type LookupBankAccountInput = {
   bankBin: string;
   accountNumber: string;
+  accountName: string;
 };
 
 /**
@@ -262,10 +273,12 @@ export type LookupBankAccountInput = {
  */
 export type LookupBankAccountResponseDto = {
   found: boolean;
+  matched?: boolean;
   bankBin: string;
-  accountNumber: string;
+  accountNumber?: string;
   accountName: string | null;
   provider: string;
+  reasonCode?: LookupBankAccountReasonCode;
   message?: string | null;
 };
 
@@ -475,7 +488,10 @@ export type WithdrawalErrorCode =
   | 'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED'
   | 'DUPLICATE_BANK_ACCOUNT'
   | 'INVALID_BANK_BIN'
+  | 'INVALID_BANK_ACCOUNT_NAME'
   | 'UNSUPPORTED_USER_BANK_BIN'
+  | 'BANK_ACCOUNT_NOT_FOUND'
+  | 'ACCOUNT_NAME_MISMATCH'
   | 'BANK_ACCOUNT_DISABLED'
   | 'BANK_ACCOUNT_HAS_ACTIVE_WITHDRAWAL'
   | 'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED'
@@ -592,7 +608,10 @@ const KNOWN_WITHDRAWAL_ERROR_CODES: readonly Exclude<WithdrawalErrorCode, 'UNKNO
   'MAX_ACTIVE_BANK_ACCOUNTS_EXCEEDED',
   'DUPLICATE_BANK_ACCOUNT',
   'INVALID_BANK_BIN',
+  'INVALID_BANK_ACCOUNT_NAME',
   'UNSUPPORTED_USER_BANK_BIN',
+  'BANK_ACCOUNT_NOT_FOUND',
+  'ACCOUNT_NAME_MISMATCH',
   'BANK_ACCOUNT_DISABLED',
   'BANK_ACCOUNT_HAS_ACTIVE_WITHDRAWAL',
   'BANK_VERIFICATION_PROVIDER_NOT_CONFIGURED',

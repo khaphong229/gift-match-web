@@ -197,8 +197,8 @@ describe(BillingPlansView, () => {
     await expect.element(page.getByRole('heading', { name: 'Nhập mã giảm giá' })).toBeVisible();
     expect(pushSpy).not.toHaveBeenCalled();
 
-    // Skipping creates the payOS checkout order and routes to /thanh-toan?orderId=...
-    await page.getByRole('button', { name: 'Bỏ qua' }).click();
+    // Continuing without a voucher creates the payOS checkout order and routes to /thanh-toan?orderId=...
+    await page.getByRole('button', { name: 'Tiếp tục' }).click();
 
     await vi.waitFor(() => {
       expect(checkoutSpy).toHaveBeenCalledOnce();
