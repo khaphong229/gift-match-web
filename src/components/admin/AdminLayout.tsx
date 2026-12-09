@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { AppIcon, GigiMark } from '@/components/icons';
 import { LogoutConfirmDialog } from '@/features/auth/components/LogoutConfirmDialog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { resolveAvatarUrl } from '@/utils/UserAvatar';
 import { AdminGuard } from './AdminGuard';
 import { AdminSidebar } from './AdminSidebar';
 
@@ -57,7 +58,7 @@ export const AdminLayout = (props: AdminLayoutProps) => {
           adminName={adminName}
           adminInitials={adminInitials}
           adminRoleLabel={adminRoleLabel}
-          adminAvatarUrl={user?.avatarUrl}
+          adminAvatarUrl={resolveAvatarUrl(user)}
         />
 
         {/* 2. Main Content Column */}

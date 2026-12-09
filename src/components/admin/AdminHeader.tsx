@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -9,6 +8,7 @@ import { fetchAdminNotificationLogs } from '@/features/admin/services/adminNotif
 import type { AdminNotificationLogItem } from '@/features/admin/types/notificationLog';
 import { LogoutConfirmDialog } from '@/features/auth/components/LogoutConfirmDialog';
 import { useAuth } from '@/features/auth/hooks/useAuth';
+import { resolveAvatarUrl } from '@/utils/UserAvatar';
 
 type AdminHeaderProps = {
   title?: string;
@@ -250,7 +250,8 @@ const AdminAccountPopover = (props: AdminAccountPopoverProps) => {
         className="relative flex size-[38px] cursor-pointer items-center justify-center overflow-hidden rounded-full border border-gm-primary bg-gm-primary-soft text-xs leading-[18px] font-semibold text-gm-primary-ink transition-colors hover:bg-gm-primary hover:text-gm-surface"
       >
         {props.avatarUrl ? (
-          <Image
+          // oxlint-disable-next-line nextjs/no-img-element
+          <img
             src={props.avatarUrl}
             alt={props.adminName}
             width={38}
@@ -329,7 +330,8 @@ const resolveAdminProfile = (
   const adminInitials = (user?.initials ?? 'AD').toUpperCase().slice(0, 3);
   const adminRoleLabel =
     typeof user?.role === 'object' ? user.role.name : (user?.role ?? 'Quản trị viên');
-  const avatarUrl = user?.avatarUrl && user.avatarUrl !== failedAvatarUrl ? user.avatarUrl : null;
+  const resolvedAvatarUrl = resolveAvatarUrl(user);
+  const avatarUrl = resolvedAvatarUrl === failedAvatarUrl ? null : resolvedAvatarUrl;
   return { adminName, adminInitials, adminRoleLabel, avatarUrl };
 };
 

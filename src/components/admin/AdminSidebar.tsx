@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -326,7 +325,8 @@ const SidebarProfileFooter = (props: {
       className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gm-primary bg-gm-primary-soft text-xs leading-[18px] font-bold text-gm-primary-ink"
     >
       {props.avatarUrl ? (
-        <Image
+        // oxlint-disable-next-line nextjs/no-img-element
+        <img
           src={props.avatarUrl}
           alt={props.adminName}
           width={32}
