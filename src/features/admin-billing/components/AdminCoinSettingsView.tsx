@@ -3,7 +3,7 @@
 /**
  * MỤC 11 — Màn hình Cấu hình thưởng xu khi mời bạn (`/admin/coin-settings`):
  * - Cập nhật `PUT /admin/coin-settings` kèm `expectedVersion` lấy từ `latestVersion`.
- * - Chỉ cấu hình chính sách thưởng mời bạn (logic điểm danh lũy tiến 10 ngày/bậc do hệ thống tự xử lý).
+ * - Chỉ cấu hình chính sách thưởng mời bạn (logic điểm danh lũy tiến 7 ngày/bậc do hệ thống tự xử lý).
  */
 
 import { useEffect, useState } from 'react';
@@ -180,9 +180,7 @@ const CoinSettingsFormCard = (props: {
     <Card radius="lg" padding="lg">
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gm-outline pb-3">
-          <h2 className="text-base font-semibold text-gm-ink">
-            Cấu hình thưởng xu mời bạn &amp; điểm danh
-          </h2>
+          <h2 className="text-base font-semibold text-gm-ink">Cấu hình thưởng xu mời bạn</h2>
           <Badge variant="primary">{`Phiên bản đối chiếu: v${props.latestVersion}`}</Badge>
         </div>
 

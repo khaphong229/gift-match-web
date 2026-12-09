@@ -230,4 +230,49 @@ describe(HomeDailyQuests, () => {
       { hasSvg: true, hasAmberTile: false, hasSkyTile: true },
     ]);
   });
+
+  it('normalizes a 10-day milestone server policy to the 7-day streak display', async () => {
+    vi.spyOn(walletService, 'getWallet').mockResolvedValue({
+      ...MOCK_WALLET,
+      currentStreak: 2,
+      todayCheckedIn: true,
+    });
+    vi.spyOn(walletService, 'getCheckinStatus').mockResolvedValue({
+      ...MOCK_CHECKIN_STATUS,
+      todayCheckedIn: true,
+      storedStreak: 2,
+      currentStreak: 2,
+      nextStreakDay: 3,
+      todayRewardCoins: 10,
+      rewardPolicy: {
+        version: 'tiered-10d-v2',
+        baseCoins: 10,
+        milestoneStreakDays: 10,
+        milestoneCoins: 20,
+        schedule: [
+          { streakDay: 1, coins: 10 },
+          { streakDay: 2, coins: 10 },
+          { streakDay: 3, coins: 10 },
+          { streakDay: 4, coins: 10 },
+          { streakDay: 5, coins: 10 },
+          { streakDay: 6, coins: 10 },
+          { streakDay: 7, coins: 10 },
+        ],
+      },
+    });
+    vi.spyOn(luckySpinService, 'getConfig').mockResolvedValue(MOCK_LUCKY_SPIN_CONFIG);
+
+    const { container } = await render(
+      <Provider store={buildStore()}>
+        <HomeDailyQuests />
+      </Provider>,
+    );
+
+    await expect.element(page.getByText('Chuỗi 2/7 ngày')).toBeVisible();
+    await expect.element(page.getByText('Giữ chuỗi 7 ngày nhận rương quà 20 xu')).toBeVisible();
+
+    const dots = [...container.querySelectorAll('[aria-label="Chuỗi 2/7 ngày"] > span')];
+    expect(dots).toHaveLength(7);
+    expect(dots.filter((dot) => dot.className.includes('bg-gm-primary'))).toHaveLength(2);
+  });
 });

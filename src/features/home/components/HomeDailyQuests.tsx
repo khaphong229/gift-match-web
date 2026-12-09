@@ -21,23 +21,12 @@ import {
 } from '@/features/wallet/slices/walletSlice';
 import type { LuckySpinConfigResponseDto } from '@/features/wallet/types/luckySpin.types';
 import type {
-  CheckinRewardScheduleItemDto,
   CheckinStatusResponseDto,
   WalletResponseDto,
 } from '@/features/wallet/types/wallet.types';
+import { resolveWeeklyCheckinProgress } from '@/features/wallet/utils/checkinStreak';
+import type { CheckinCycleSlotView } from '@/features/wallet/utils/checkinStreak';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
-
-const DEFAULT_STREAK_TOTAL_DAYS = 7;
-
-const DEFAULT_STREAK_SLOTS: readonly CheckinRewardScheduleItemDto[] = [
-  { streakDay: 1, coins: 10 },
-  { streakDay: 2, coins: 10 },
-  { streakDay: 3, coins: 15 },
-  { streakDay: 4, coins: 15 },
-  { streakDay: 5, coins: 20 },
-  { streakDay: 6, coins: 20 },
-  { streakDay: 7, coins: 50 },
-];
 
 type CheckinCardViewModel = {
   currentStreak: number;
@@ -45,30 +34,8 @@ type CheckinCardViewModel = {
   milestoneDays: number;
   milestoneCoins: number;
   todayRewardCoins: number;
-  streakSlots: readonly CheckinRewardScheduleItemDto[];
+  streakSlots: readonly CheckinCycleSlotView[];
   streakLabel: string;
-};
-
-/**
- * Extracts normalized streak schedule and milestone rewards from the server check-in policy.
- *
- * @param policy - Optional check-in reward policy from `GET /wallet/checkin/status`.
- * @returns Normalized schedule array, milestone day count, milestone coin reward, and base coins.
- */
-const resolveCheckinPolicyMetrics = (policy: CheckinStatusResponseDto['rewardPolicy'] | null) => {
-  const streakSlots = policy && policy.schedule.length > 0 ? policy.schedule : DEFAULT_STREAK_SLOTS;
-  const fallbackDays = streakSlots.length > 0 ? streakSlots.length : DEFAULT_STREAK_TOTAL_DAYS;
-  const milestoneDays = Math.max(1, policy?.milestoneStreakDays ?? fallbackDays);
-  const lastSlotCoins = streakSlots.at(-1)?.coins ?? 50;
-  const milestoneCoins = policy?.milestoneCoins ?? lastSlotCoins;
-  const baseCoins = policy?.baseCoins ?? streakSlots[0]?.coins ?? 10;
-
-  return {
-    streakSlots,
-    milestoneDays,
-    milestoneCoins,
-    baseCoins,
-  };
 };
 
 /**
@@ -76,31 +43,29 @@ const resolveCheckinPolicyMetrics = (policy: CheckinStatusResponseDto['rewardPol
  *
  * @param wallet - Latest `GET /wallet` payload or `null`.
  * @param checkinStatus - Latest `GET /wallet/checkin/status` payload or `null`.
- * @returns Normalized streak progress, reward values, and dot schedule.
+ * @returns Normalized 7-day streak progress, reward values, and dot schedule.
  */
 const resolveCheckinCardModel = (
   wallet: WalletResponseDto | null,
   checkinStatus: CheckinStatusResponseDto | null,
 ): CheckinCardViewModel => {
-  const { streakSlots, milestoneDays, milestoneCoins, baseCoins } = resolveCheckinPolicyMetrics(
-    checkinStatus?.rewardPolicy ?? null,
-  );
   const currentStreak = checkinStatus?.currentStreak ?? wallet?.currentStreak ?? 0;
+  const progress = resolveWeeklyCheckinProgress({
+    currentStreak,
+    policy: checkinStatus?.rewardPolicy ?? null,
+  });
   const todayCheckedIn = checkinStatus?.todayCheckedIn ?? wallet?.todayCheckedIn ?? false;
   const rawTodayReward = checkinStatus?.todayRewardCoins ?? 0;
-  const todayRewardCoins = rawTodayReward > 0 ? rawTodayReward : baseCoins;
-  const streakLabel =
-    currentStreak > milestoneDays
-      ? `Chuỗi ${currentStreak} ngày`
-      : `Chuỗi ${currentStreak}/${milestoneDays} ngày`;
+  const todayRewardCoins = rawTodayReward > 0 ? rawTodayReward : progress.baseCoins;
+  const streakLabel = `Chuỗi ${progress.completedDaysInCycle}/${progress.cycleDays} ngày`;
 
   return {
     currentStreak,
     todayCheckedIn,
-    milestoneDays,
-    milestoneCoins,
+    milestoneDays: progress.cycleDays,
+    milestoneCoins: progress.milestoneCoins,
     todayRewardCoins,
-    streakSlots,
+    streakSlots: progress.slots,
     streakLabel,
   };
 };
@@ -170,8 +135,7 @@ const DailyCheckinHomeCard = (props: {
         </span>
         <div className="flex flex-wrap items-center gap-1.5" aria-label={props.model.streakLabel}>
           {props.model.streakSlots.map((slot) => {
-            const isCompleted =
-              !props.isInitialLoading && slot.streakDay <= props.model.currentStreak;
+            const isCompleted = !props.isInitialLoading && slot.isCompleted;
             return (
               <span
                 key={slot.streakDay}
