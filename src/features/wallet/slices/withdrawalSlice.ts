@@ -772,8 +772,8 @@ const withdrawalSlice = createSlice({
             rawMessage,
           );
         state.bankLookupError = isUnconfiguredLookup
-          ? 'Tính năng tra cứu tự động tên chủ tài khoản tạm thời chưa khả dụng. Vui lòng nhập trực tiếp tên chủ tài khoản in hoa không dấu ở ô bên dưới.'
-          : rawMessage || 'Không thể tra cứu tên chủ tài khoản qua VietQR lúc này';
+          ? 'Cổng tra cứu tài khoản ngân hàng hiện chưa khả dụng. Vui lòng thử lại sau hoặc liên hệ quản trị viên.'
+          : rawMessage || 'Không thể tra cứu tài khoản ngân hàng qua VietQR lúc này';
       })
       .addCase(verifyBankAccount.pending, (state, action) => {
         state.verifyingBankAccountId = action.meta.arg.id.trim();

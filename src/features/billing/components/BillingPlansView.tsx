@@ -489,9 +489,7 @@ export const BillingPlansView = () => {
   const [referenceTimeMs, setReferenceTimeMs] = useState<number>(() => Date.now());
   const [upgradeModalPlan, setUpgradeModalPlan] = useState<SubscriptionPlanDto | null>(null);
   const [upgradeIdempotencyKey, setUpgradeIdempotencyKey] = useState('');
-  const [upgradeSubmittingAction, setUpgradeSubmittingAction] = useState<
-    'skip' | 'continue' | null
-  >(null);
+  const [isSubmittingUpgrade, setIsSubmittingUpgrade] = useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -546,12 +544,12 @@ export const BillingPlansView = () => {
     dispatch(selectSubscriptionPlanCode(plan.code));
     dispatch(selectBillingPlan(plan.billingCycleDays >= 365 ? 'yearly' : 'monthly'));
     setUpgradeIdempotencyKey(createIdempotencyKey('chk'));
-    setUpgradeSubmittingAction(null);
+    setIsSubmittingUpgrade(false);
     setUpgradeModalPlan(plan);
   };
 
   const handleCloseUpgradeModal = () => {
-    if (upgradeSubmittingAction !== null) {
+    if (isSubmittingUpgrade) {
       return;
     }
     setUpgradeModalPlan(null);
@@ -573,15 +571,12 @@ export const BillingPlansView = () => {
     return result.meta.requestStatus === 'fulfilled';
   };
 
-  const handleProceedUpgradeCheckout = async (options: {
-    action: 'skip' | 'continue';
-    couponCode?: string;
-  }) => {
+  const handleProceedUpgradeCheckout = async (options: { couponCode?: string }) => {
     if (!upgradeModalPlan) {
       return;
     }
 
-    setUpgradeSubmittingAction(options.action);
+    setIsSubmittingUpgrade(true);
     const origin = typeof window === 'undefined' ? '' : window.location.origin;
     const baseReturnUrl = `${origin}/thanh-toan?planCode=${encodeURIComponent(upgradeModalPlan.code)}`;
     const result = await dispatch(
@@ -596,7 +591,7 @@ export const BillingPlansView = () => {
         idempotencyKey: upgradeIdempotencyKey,
       }),
     );
-    setUpgradeSubmittingAction(null);
+    setIsSubmittingUpgrade(false);
 
     if (result.payload && 'orderId' in result.payload) {
       const order = result.payload;
@@ -744,8 +739,7 @@ export const BillingPlansView = () => {
       <UpgradeVoucherModal
         isOpen={upgradeModalPlan !== null}
         plan={upgradeModalPlan}
-        isSubmitting={upgradeSubmittingAction !== null}
-        submittingAction={upgradeSubmittingAction}
+        isSubmitting={isSubmittingUpgrade}
         isVoucherLoading={voucherPreviewStatus === 'loading'}
         voucherPreview={voucherPreview}
         voucherErrorMessage={voucherPreviewErrorMessage}
@@ -760,11 +754,8 @@ export const BillingPlansView = () => {
         onDismissCheckoutError={() => {
           dispatch(clearBillingError());
         }}
-        onSkip={() => {
-          void handleProceedUpgradeCheckout({ action: 'skip' });
-        }}
         onContinue={(couponCode) => {
-          void handleProceedUpgradeCheckout({ action: 'continue', couponCode });
+          void handleProceedUpgradeCheckout({ couponCode });
         }}
         onGoManageSubscription={() => {
           setUpgradeModalPlan(null);

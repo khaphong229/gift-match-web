@@ -26,7 +26,10 @@ import type {
 } from '@/features/wallet/types/withdrawal.types';
 import type { AxiosResponseWithMeta } from '@/libs/AxiosClient';
 import { axiosClient } from '@/libs/AxiosClient';
-import { AddBankAccountValidation } from '@/validations/WithdrawalValidation';
+import {
+  AddBankAccountValidation,
+  normalizeBankAccountHolderName,
+} from '@/validations/WithdrawalValidation';
 
 /**
  * Checks whether an unknown payload is a plain object record.
@@ -358,11 +361,11 @@ export const withdrawalService = {
   },
 
   /**
-   * Looks up a beneficiary bank account holder name via VietQR before saving the bank account
+   * Looks up and matches a beneficiary bank account number & holder name via VietQR before saving
    * (`POST /wallet/bank-accounts/lookup`).
    *
-   * @param input - Bank BIN (preserving leading zeros) and bank account number.
-   * @returns VietQR lookup result including `found` and `accountName`.
+   * @param input - Bank BIN (preserving leading zeros), account number, and holder name.
+   * @returns VietQR lookup result including `found`, `matched`, `reasonCode`, and `accountName`.
    */
   async lookupBankAccount(input: LookupBankAccountInput): Promise<LookupBankAccountResponseDto> {
     const response = await axiosClient.post<LookupBankAccountResponseDto>(
@@ -370,6 +373,7 @@ export const withdrawalService = {
       {
         bankBin: input.bankBin.trim(),
         accountNumber: input.accountNumber.trim(),
+        accountName: normalizeBankAccountHolderName(input.accountName),
       },
     );
     return response.data;
