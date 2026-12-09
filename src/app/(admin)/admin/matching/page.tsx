@@ -30,7 +30,7 @@ export default function AdminMatchingPage() {
     try {
       const [statsData, sessionsData, rulesData] = await Promise.all([
         adminMatchingApi.getStats(),
-        adminMatchingApi.getSessions({ page, limit: 15 }),
+        adminMatchingApi.getSessions({ page, limit: 10 }),
         adminMatchingApi.getRules(),
       ]);
 

@@ -124,7 +124,7 @@ export const adminMatchingApi = {
       const res = await axiosClient.get<unknown>('/admin/matching/sessions', {
         params: {
           page: filter.page ?? 1,
-          limit: filter.limit ?? 15,
+          limit: filter.limit ?? 10,
           status: filter.status ?? undefined,
           occasionSlug: filter.occasionSlug ?? undefined,
         },
@@ -136,7 +136,7 @@ export const adminMatchingApi = {
           items: [],
           total: 0,
           page: filter.page ?? 1,
-          limit: filter.limit ?? 15,
+          limit: filter.limit ?? 10,
         };
       }
 
@@ -148,14 +148,14 @@ export const adminMatchingApi = {
         items,
         total: typeof payload.total === 'number' ? payload.total : items.length,
         page: typeof payload.page === 'number' ? payload.page : (filter.page ?? 1),
-        limit: typeof payload.limit === 'number' ? payload.limit : (filter.limit ?? 15),
+        limit: typeof payload.limit === 'number' ? payload.limit : (filter.limit ?? 10),
       };
     } catch {
       return {
         items: [],
         total: 0,
         page: filter.page ?? 1,
-        limit: filter.limit ?? 15,
+        limit: filter.limit ?? 10,
       };
     }
   },
