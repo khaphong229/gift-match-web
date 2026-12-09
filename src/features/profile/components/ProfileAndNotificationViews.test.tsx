@@ -170,6 +170,38 @@ describe('ProfileView and NotificationCenterClient', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
+  it('opens the change password modal from the sidebar for email accounts', async () => {
+    vi.spyOn(authApi, 'getMe').mockResolvedValueOnce({ ...API_USER, provider: 'email' });
+    vi.spyOn(recipientApi, 'getAll').mockResolvedValueOnce([]);
+
+    await render(
+      <Provider store={buildStore()}>
+        <ProfileView />
+      </Provider>,
+    );
+
+    await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
+
+    await expect.element(page.getByLabelText('Mật khẩu hiện tại')).toBeVisible();
+  });
+
+  it('hides the change password entry for Google accounts', async () => {
+    vi.spyOn(authApi, 'getMe').mockResolvedValueOnce({ ...API_USER, provider: 'google' });
+    vi.spyOn(recipientApi, 'getAll').mockResolvedValueOnce([]);
+
+    const store = buildStore();
+    await render(
+      <Provider store={store}>
+        <ProfileView />
+      </Provider>,
+    );
+
+    await expect.poll(() => store.getState().auth.user?.provider).toBe('google');
+    await expect
+      .element(page.getByRole('button', { name: 'Đổi mật khẩu' }))
+      .not.toBeInTheDocument();
+  });
+
   it('filters notifications, distinguishes unread and read rows, and marks all as read', async () => {
     const initialResponse: NotificationListResponse = {
       items: SAMPLE_NOTIFICATIONS,
