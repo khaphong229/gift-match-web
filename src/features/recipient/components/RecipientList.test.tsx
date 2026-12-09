@@ -213,6 +213,26 @@ describe(RecipientList, () => {
     await expect.element(screen.getByText('Đã đạt giới hạn 3/3 hồ sơ')).not.toBeInTheDocument();
   });
 
+  it('disables the add recipient button when free quota is full', async () => {
+    vi.spyOn(recipientApi, 'getAll').mockResolvedValue(RECIPIENTS);
+    vi.spyOn(billingApi, 'getMySubscription').mockResolvedValue(createFreeSubscription(3));
+
+    const screen = await renderList();
+
+    await expect.element(screen.getByRole('button', { name: 'Thêm người nhận' })).toBeDisabled();
+  });
+
+  it('keeps the add recipient link enabled while free quota has room', async () => {
+    vi.spyOn(recipientApi, 'getAll').mockResolvedValue(RECIPIENTS.slice(0, 2));
+    vi.spyOn(billingApi, 'getMySubscription').mockResolvedValue(createFreeSubscription(3));
+
+    const screen = await renderList();
+
+    await expect
+      .element(screen.getByRole('link', { name: 'Thêm người nhận' }))
+      .toHaveAttribute('href', '/nguoi-nhan/them');
+  });
+
   it('renders an urgent countdown badge when an occasion is today', async () => {
     const today = new Date();
     const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;

@@ -121,7 +121,8 @@ export const RecipientList = () => {
   const isInitialLoading = status === 'loading' && items.length === 0;
   const isEmpty = status === 'idle' && items.length === 0;
   const visibleItems = items.filter((recipient) => matchesRecipientFilter(recipient, filter));
-  const showLockedLimitSlot = Boolean(quota?.isFree && quota.used >= quota.max && filter === 'all');
+  const isQuotaReached = Boolean(quota?.isFree && quota.used >= quota.max);
+  const showLockedLimitSlot = isQuotaReached && filter === 'all';
   // Chỉ hiện chip của nhóm đang có người nhận; luôn giữ "Tất cả" và chip đang chọn
   const filterOptions = RECIPIENT_FILTER_OPTIONS.filter(
     (option) =>
@@ -139,6 +140,7 @@ export const RecipientList = () => {
             href={ADD_RECIPIENT_PATH}
             variant="primary"
             size="md"
+            disabled={isQuotaReached}
             leftIcon={<AppIcon name="plus" size={18} />}
           >
             Thêm người nhận
