@@ -28,7 +28,7 @@ type AdminMatchingSessionsTableProps = {
 
 type StatusFilterValue = 'ALL' | 'COMPLETED' | 'PENDING' | 'FAILED_COMPENSATED';
 
-const PAGE_LIMIT = 15;
+const PAGE_LIMIT = 10;
 
 const OCCASION_NAMES: Record<string, string> = {
   'sinh-nhat': 'Sinh nhật',

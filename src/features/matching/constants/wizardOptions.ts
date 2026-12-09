@@ -16,6 +16,7 @@ export const relationshipOptions: { value: MatchingRelationship; label: string; 
   { value: 'boss', label: 'Sếp', icon: '👔' },
   { value: 'partner', label: 'Đối tác', icon: '🤝' },
   { value: 'child', label: 'Bé yêu / Trẻ em', icon: '👶' },
+  { value: 'teacher', label: 'Thầy / Cô giáo', icon: '🎓' },
   { value: 'other', label: 'Khác', icon: '🎁' },
 ];
 
@@ -123,6 +124,12 @@ export const QUICK_RECIPIENT_ROLE_OPTIONS: QuickRecipientRoleOption[] = [
     matchingRelationship: 'colleague',
   },
   {
+    id: 'teacher',
+    label: 'Thầy / Cô giáo',
+    relationship: 'teacher',
+    matchingRelationship: 'teacher',
+  },
+  {
     id: 'other',
     label: 'Khác',
     relationship: 'other',
@@ -167,6 +174,7 @@ export const getAdviceForRelationship = (rel: MatchingRelationship, name: string
     partner: `Dành cho ${name || 'Đối tác'}: Quà tặng lịch sự, chỉn chu, mang thông điệp hợp tác bền vững, chúc khởi sắc và thăng tiến.`,
     friend: `Dành cho ${name || 'Bạn bè'}: Quà tặng trẻ trung, thiết thực theo sở thích hoặc đồ ăn vặt, phụ kiện độc đáo.`,
     colleague: `Dành cho ${name || 'Đồng nghiệp'}: Quà tặng tinh tế, hữu ích nơi văn phòng hoặc góc làm việc thư giãn.`,
+    teacher: `Dành cho ${name || 'Thầy / Cô giáo'}: Ưu tiên quà tặng trang trọng, giàu ý nghĩa tri ân (bút ký, trà thảo mộc, khăn lụa hoặc đồ thủ công).`,
     child: `Dành cho ${name || 'Bé yêu'}: Ưu tiên an toàn, màu sắc sinh động, đồ chơi hoặc thời trang trẻ em.`,
   };
   return (

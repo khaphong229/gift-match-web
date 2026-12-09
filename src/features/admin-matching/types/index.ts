@@ -12,6 +12,10 @@ export type AdminMatchingStats = {
     occasionSlug: string;
     count: number;
   }[];
+  relationshipBreakdown: {
+    relationship: string;
+    count: number;
+  }[];
   averageBudget: {
     avgBudgetMin: number;
     avgBudgetMax: number;

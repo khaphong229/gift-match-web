@@ -30,7 +30,7 @@ export default function AdminMatchingPage() {
     try {
       const [statsData, sessionsData, rulesData] = await Promise.all([
         adminMatchingApi.getStats(),
-        adminMatchingApi.getSessions({ page, limit: 15 }),
+        adminMatchingApi.getSessions({ page, limit: 10 }),
         adminMatchingApi.getRules(),
       ]);
 
@@ -69,10 +69,13 @@ export default function AdminMatchingPage() {
     id: number,
     scoreDelta: number,
     isActive: boolean,
+    maxCap: number | null,
   ): Promise<boolean> => {
-    const ok = await adminMatchingApi.updateRule(id, { scoreDelta, isActive });
+    const ok = await adminMatchingApi.updateRule(id, { scoreDelta, isActive, maxCap });
     if (ok) {
-      setRules((prev) => prev.map((r) => (r.id === id ? { ...r, scoreDelta, isActive } : r)));
+      setRules((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, scoreDelta, isActive, maxCap } : r)),
+      );
       toast.success('Đã cập nhật trọng số chấm điểm');
     } else {
       toast.error('Cập nhật trọng số thất bại');

@@ -10,14 +10,11 @@ import {
 } from '@/components/icons';
 import { Button, ProductCard } from '@/components/ui';
 import type { Recipient } from '@/features/recipient/types';
-import {
-  budgetPresets,
-  filterPillClass,
-  interestOptions,
-  meaningOptions,
-  occasionOptions,
-  relationshipOptions,
-} from '../../constants/wizardOptions';
+import { budgetPresets, filterPillClass, relationshipOptions } from '../../constants/wizardOptions';
+import type {
+  WizardMeaningOption,
+  WizardOccasionOption,
+} from '../../hooks/useMatchingWizardOptions';
 import type { GiftProduct, MatchingCriteria, WizardChatMessage, WizardStep } from '../../types';
 
 type WizardChatMessageItemProps = {
@@ -26,6 +23,9 @@ type WizardChatMessageItemProps = {
   lastGigiMsgId?: string;
   criteria: MatchingCriteria;
   savedRecipients: Recipient[];
+  occasionOptions: WizardOccasionOption[];
+  interestOptions: string[];
+  meaningOptions: WizardMeaningOption[];
   totalProductsCount: number;
   onSelectProduct: (product: GiftProduct) => void;
   onToggleWishlist: (productId: string, isWishlisted?: boolean) => void;
@@ -34,7 +34,7 @@ type WizardChatMessageItemProps = {
   onSelectSavedRecipient: (recipient: Recipient) => void;
   onOpenCreateRecipient: () => void;
   onSelectRecipient: (opt: (typeof relationshipOptions)[number]) => void;
-  onSelectOccasion: (occ: (typeof occasionOptions)[number]) => void;
+  onSelectOccasion: (occ: WizardOccasionOption) => void;
   onSelectBudget: (preset: (typeof budgetPresets)[number]) => void;
   onToggleInterest: (interest: string) => void;
   onToggleMeaning: (meaning: string) => void;
@@ -47,6 +47,9 @@ export const WizardChatMessageItem = ({
   lastGigiMsgId,
   criteria,
   savedRecipients,
+  occasionOptions,
+  interestOptions,
+  meaningOptions,
   totalProductsCount,
   onSelectProduct,
   onToggleWishlist,

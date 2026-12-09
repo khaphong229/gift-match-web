@@ -105,6 +105,7 @@ const RELATIONSHIP_GIFT_ADVICE: Record<string, string> = {
   father: 'Tặng bố: chuộng sự điềm đạm, thiết thực như trà ngon, đồ da hoặc phụ kiện bền bỉ.',
   lover: 'Tặng người yêu: đề cao sự lãng mạn, trải nghiệm cảm xúc và dấu ấn cá nhân.',
   friend: 'Tặng bạn bè: thoải mái, gần gũi và đúng gu sở thích thường ngày.',
+  teacher: 'Tặng thầy cô: ưu tiên sự trang trọng, tinh tế và giàu thông điệp tri ân.',
   child: 'Tặng bé: an toàn, giàu tính khám phá và mang lại niềm vui ngay khi mở quà.',
 };
 

@@ -25,6 +25,7 @@ const RELATIONSHIP_LABEL_MAP: Record<string, string> = {
   boss: 'Sếp',
   partner: 'Đối tác',
   child: 'Bé yêu',
+  teacher: 'Thầy / Cô giáo',
   relative: 'Người thân',
   other: 'Khác',
 };

@@ -55,7 +55,7 @@ describe('recipientCriteria', () => {
       mapRecipientToMatchingRelationship(
         buildRecipient({ relationshipCode: undefined, relationship: 'teacher', name: 'Cô Hoa' }),
       ),
-    ).toBe('other');
+    ).toBe('teacher');
   });
 
   it('leaves occasion and budget unselected when profile has no budget and formats tags', () => {

@@ -16,6 +16,13 @@ const OCCASION_LABEL_MAP: Record<string, string> = {
   'tan-gia': 'Tân gia',
   'dam-cuoi': 'Đám cưới',
   'tot-nghiep': 'Tốt nghiệp',
+  'thang-chuc': 'Mừng thăng chức',
+  'ky-hop-dong': 'Ký hợp đồng',
+  'tang-bat-ngo': 'Tặng bất ngờ',
+  'xin-loi': 'Xin lỗi & Làm hòa',
+  'tham-om': 'Thăm hỏi sức khỏe',
+  'trung-thu': 'Tết Trung thu',
+  'nghi-huu': 'Nghỉ hưu & Kỷ niệm',
   'ngay-cua-me': 'Ngày của Mẹ',
   'ngay-cua-cha': 'Ngày của Cha',
   'khong-xac-dinh': 'Dịp ngẫu nhiên / Khác',
@@ -23,20 +30,54 @@ const OCCASION_LABEL_MAP: Record<string, string> = {
   other: 'Khác',
 };
 
-const RELATIONSHIP_DISTRIBUTION = [
-  { label: 'Người yêu / Vợ chồng', percent: 42 },
-  { label: 'Bạn bè & Tri kỷ', percent: 28 },
-  { label: 'Bố mẹ & Người thân', percent: 18 },
-  { label: 'Đồng nghiệp & Sếp', percent: 12 },
-];
+const RELATIONSHIP_LABEL_MAP: Record<string, string> = {
+  MOTHER: 'Mẹ',
+  FATHER: 'Bố',
+  PARENT: 'Bố mẹ',
+  LOVER: 'Người yêu / Vợ chồng',
+  FRIEND: 'Bạn bè',
+  COLLEAGUE: 'Đồng nghiệp',
+  BOSS: 'Sếp',
+  PARTNER: 'Đối tác',
+  CHILD: 'Bé yêu / Trẻ em',
+  TEACHER: 'Thầy / Cô giáo',
+  OTHER: 'Khác',
+};
 
 type AdminMatchingOccasionsProps = {
   stats: AdminMatchingStats | null;
 };
 
+const mergeOccasions = (
+  items: AdminMatchingStats['occasionBreakdown'],
+): AdminMatchingStats['occasionBreakdown'] => {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const slug = item.occasionSlug.trim().toLowerCase() || 'other';
+    counts.set(slug, (counts.get(slug) ?? 0) + item.count);
+  }
+  return [...counts.entries()]
+    .map(([occasionSlug, count]) => ({ occasionSlug, count }))
+    .toSorted((a, b) => b.count - a.count);
+};
+
+const mergeRelationships = (
+  items: AdminMatchingStats['relationshipBreakdown'],
+): AdminMatchingStats['relationshipBreakdown'] => {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const relationship = item.relationship.trim().toUpperCase() || 'OTHER';
+    counts.set(relationship, (counts.get(relationship) ?? 0) + item.count);
+  }
+  return [...counts.entries()]
+    .map(([relationship, count]) => ({ relationship, count }))
+    .toSorted((a, b) => b.count - a.count);
+};
+
 export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) => {
   const total = stats?.totalSessions && stats.totalSessions > 0 ? stats.totalSessions : 1;
-  const occasions = stats?.occasionBreakdown ?? [];
+  const occasions = mergeOccasions(stats?.occasionBreakdown ?? []);
+  const relationships = mergeRelationships(stats?.relationshipBreakdown ?? []);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -110,26 +151,48 @@ export const AdminMatchingOccasions = ({ stats }: AdminMatchingOccasionsProps) =
               </p>
             </div>
           </div>
-          <Badge variant="neutral">Top 4 Nhóm</Badge>
+          <Badge variant="neutral">{relationships.length} Nhóm</Badge>
         </div>
 
         <div className="mt-5 space-y-4">
-          {RELATIONSHIP_DISTRIBUTION.map((item) => (
-            <div key={item.label} className="group space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-gm-ink">{item.label}</span>
-                <span className="rounded-md bg-gm-canvas px-2 py-0.5 font-mono text-[11px] font-bold text-gm-ink tabular-nums transition-colors group-hover:bg-gm-primary-soft group-hover:text-gm-primary-ink">
-                  {item.percent}%
-                </span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-gm-surface-muted p-0.5">
-                <div
-                  className="h-full rounded-full bg-gm-primary transition-all duration-700"
-                  style={{ width: `${item.percent}%` }}
-                />
-              </div>
+          {relationships.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <p className="text-xs font-medium text-gm-ink-muted">
+                Chưa có dữ liệu thống kê đối tượng nhận
+              </p>
             </div>
-          ))}
+          ) : (
+            relationships.map((item, idx) => {
+              const key = item.relationship.toUpperCase();
+              const label = RELATIONSHIP_LABEL_MAP[key] ?? item.relationship;
+              const percent = Math.min(100, Math.round((item.count / total) * 100));
+              const rankNumber = idx < 3 ? `#${idx + 1}` : null;
+
+              return (
+                <div key={item.relationship} className="group space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1.5 font-semibold text-gm-ink">
+                      {rankNumber && (
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gm-primary-soft px-1 text-[11px] font-bold text-gm-primary-ink tabular-nums">
+                          {rankNumber}
+                        </span>
+                      )}
+                      <span>{label}</span>
+                    </span>
+                    <span className="rounded-md bg-gm-canvas px-2 py-0.5 font-mono text-[11px] font-bold text-gm-ink tabular-nums transition-colors group-hover:bg-gm-primary-soft group-hover:text-gm-primary-ink">
+                      {item.count} lượt · {percent}%
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-gm-surface-muted p-0.5">
+                    <div
+                      className="h-full rounded-full bg-gm-primary transition-all duration-700"
+                      style={{ width: `${Math.max(5, percent)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </Card>
     </div>

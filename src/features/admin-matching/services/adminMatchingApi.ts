@@ -19,6 +19,7 @@ const EMPTY_STATS: AdminMatchingStats = {
   pendingSessions: 0,
   successRatePercentage: 0,
   occasionBreakdown: [],
+  relationshipBreakdown: [],
   averageBudget: {
     avgBudgetMin: 0,
     avgBudgetMax: 0,
@@ -51,6 +52,18 @@ const parseStatsPayload = (raw: unknown): AdminMatchingStats => {
     )
     .map((entry) => ({ occasionSlug: entry.occasionSlug, count: entry.count }));
 
+  const rawRelationships = Array.isArray(payload.relationshipBreakdown)
+    ? payload.relationshipBreakdown
+    : [];
+  const relationshipBreakdown = rawRelationships
+    .filter(
+      (entry): entry is { relationship: string; count: number } =>
+        isRecord(entry) &&
+        typeof entry.relationship === 'string' &&
+        typeof entry.count === 'number',
+    )
+    .map((entry) => ({ relationship: entry.relationship, count: entry.count }));
+
   const avgBudgetRaw = isRecord(payload.averageBudget) ? payload.averageBudget : {};
 
   return {
@@ -63,6 +76,7 @@ const parseStatsPayload = (raw: unknown): AdminMatchingStats => {
     successRatePercentage:
       typeof payload.successRatePercentage === 'number' ? payload.successRatePercentage : 0,
     occasionBreakdown,
+    relationshipBreakdown,
     averageBudget: {
       avgBudgetMin: typeof avgBudgetRaw.avgBudgetMin === 'number' ? avgBudgetRaw.avgBudgetMin : 0,
       avgBudgetMax: typeof avgBudgetRaw.avgBudgetMax === 'number' ? avgBudgetRaw.avgBudgetMax : 0,
@@ -87,7 +101,7 @@ export const adminMatchingApi = {
    */
   async getStats(): Promise<AdminMatchingStats> {
     try {
-      const res = await axiosClient.get<unknown>('/matching/admin/stats');
+      const res = await axiosClient.get<unknown>('/admin/matching/stats');
       return parseStatsPayload(res.data);
     } catch {
       return EMPTY_STATS;
@@ -107,10 +121,10 @@ export const adminMatchingApi = {
     limit: number;
   }> {
     try {
-      const res = await axiosClient.get<unknown>('/matching/admin/sessions', {
+      const res = await axiosClient.get<unknown>('/admin/matching/sessions', {
         params: {
           page: filter.page ?? 1,
-          limit: filter.limit ?? 15,
+          limit: filter.limit ?? 10,
           status: filter.status ?? undefined,
           occasionSlug: filter.occasionSlug ?? undefined,
         },
@@ -122,7 +136,7 @@ export const adminMatchingApi = {
           items: [],
           total: 0,
           page: filter.page ?? 1,
-          limit: filter.limit ?? 15,
+          limit: filter.limit ?? 10,
         };
       }
 
@@ -134,14 +148,14 @@ export const adminMatchingApi = {
         items,
         total: typeof payload.total === 'number' ? payload.total : items.length,
         page: typeof payload.page === 'number' ? payload.page : (filter.page ?? 1),
-        limit: typeof payload.limit === 'number' ? payload.limit : (filter.limit ?? 15),
+        limit: typeof payload.limit === 'number' ? payload.limit : (filter.limit ?? 10),
       };
     } catch {
       return {
         items: [],
         total: 0,
         page: filter.page ?? 1,
-        limit: filter.limit ?? 15,
+        limit: filter.limit ?? 10,
       };
     }
   },
@@ -154,7 +168,7 @@ export const adminMatchingApi = {
    */
   async deleteSession(sessionId: string): Promise<boolean> {
     try {
-      await axiosClient.delete(`/matching/admin/sessions/${sessionId}`);
+      await axiosClient.delete(`/admin/matching/sessions/${sessionId}`);
       return true;
     } catch {
       return false;
@@ -168,7 +182,7 @@ export const adminMatchingApi = {
    */
   async getRules(): Promise<MatchingRuleConfig[]> {
     try {
-      const res = await axiosClient.get<unknown>('/matching/admin/rules');
+      const res = await axiosClient.get<unknown>('/admin/matching/rules');
       const payload = unwrapRawPayload(res.data);
       if (!Array.isArray(payload)) {
         return [];
@@ -180,18 +194,18 @@ export const adminMatchingApi = {
   },
 
   /**
-   * Cập nhật trọng số hoặc bật/tắt một luật matching (ADM05).
+   * Cập nhật trọng số, giới hạn trần hoặc bật/tắt một luật matching (ADM05).
    *
    * @param id - ID của quy tắc matching.
-   * @param data - Dữ liệu cập nhật trọng số hoặc trạng thái bật/tắt.
+   * @param data - Dữ liệu cập nhật trọng số, giới hạn trần hoặc trạng thái bật/tắt.
    * @returns True nếu cập nhật thành công.
    */
   async updateRule(
     id: number,
-    data: { scoreDelta?: number; isActive?: boolean },
+    data: { scoreDelta?: number; maxCap?: number | null; isActive?: boolean },
   ): Promise<boolean> {
     try {
-      await axiosClient.patch(`/matching/admin/rules/${id}`, data);
+      await axiosClient.patch(`/admin/matching/rules/${id}`, data);
       return true;
     } catch {
       return false;
