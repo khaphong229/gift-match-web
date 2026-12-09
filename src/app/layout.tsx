@@ -4,6 +4,8 @@ import Script from 'next/script';
 import { ToastViewport } from '@/components/ui/Toast';
 import { Env } from '@/libs/Env';
 import { StoreProvider } from '@/stores/StoreProvider';
+import { getBaseUrl } from '@/utils/Helpers';
+import { BASE_OPEN_GRAPH, DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME } from '@/utils/Seo';
 import '@/styles/global.css';
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -66,12 +68,20 @@ const EXTENSION_ATTR_CLEANUP_SCRIPT = `
 `;
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getBaseUrl()),
   title: {
-    default: 'GiftMatch — Gợi ý quà tặng tinh tế',
-    template: '%s | GiftMatch',
+    default: DEFAULT_TITLE,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    'Nền tảng gợi ý quà tặng tinh tế cùng GiGi AI, lưu hồ sơ người nhận và nhắc lịch dịp đặc biệt.',
+  description: DEFAULT_DESCRIPTION,
+  openGraph: {
+    ...BASE_OPEN_GRAPH,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+  },
   icons: [
     {
       rel: 'apple-touch-icon',

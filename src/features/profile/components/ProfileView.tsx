@@ -17,6 +17,7 @@ import { fetchRecipients } from '@/features/recipient/slices/recipientSlice';
 import { BankAccountsManagerModal } from '@/features/wallet/components/withdrawal/BankAccountsManagerModal';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { formatTierLabel } from '../utils/profileFormatters';
+import { ChangePasswordModal } from './ChangePasswordModal';
 import { ProfilePersonalForm } from './ProfilePersonalForm';
 
 const SIDEBAR_ITEM_CLASS =
@@ -36,6 +37,7 @@ export const ProfileView = () => {
   const recipientCount = useAppSelector((state) => state.recipient.items.length);
   const [isBankModalOpen, setIsBankModalOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   useEffect(() => {
     void dispatch(fetchMyProfile());
@@ -108,6 +110,20 @@ export const ProfileView = () => {
               <span>Thông tin cá nhân</span>
             </Link>
 
+            {/* Backend chỉ cho đăng nhập bằng mật khẩu với tài khoản provider email */}
+            {user.provider === 'email' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsChangePasswordOpen(true);
+                }}
+                className={SIDEBAR_ITEM_CLASS}
+              >
+                <AppIcon name="lock" size={18} className={SIDEBAR_ICON_CLASS} />
+                <span>Đổi mật khẩu</span>
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={handleOpenNotificationSettings}
@@ -159,6 +175,12 @@ export const ProfileView = () => {
         isOpen={isBankModalOpen}
         onClose={() => {
           setIsBankModalOpen(false);
+        }}
+      />
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => {
+          setIsChangePasswordOpen(false);
         }}
       />
       <LogoutConfirmDialog

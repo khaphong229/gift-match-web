@@ -5,6 +5,7 @@
 import type { Metadata } from 'next';
 import { UserHeader, UserPageContainer } from '@/components/user';
 import { PublicWishlistView } from '@/features/wishlist/components/PublicWishlistView';
+import { BASE_OPEN_GRAPH } from '@/utils/Seo';
 
 /**
  * Metadata trang công khai; không cho công cụ tìm kiếm lập chỉ mục link cá nhân.
@@ -16,6 +17,11 @@ export function generateMetadata(): Metadata {
     title: 'Wishlist được chia sẻ',
     description: 'Xem những món quà bạn bè của bạn đang mong muốn trên GiftMatch.',
     robots: { index: false, follow: false },
+    openGraph: {
+      ...BASE_OPEN_GRAPH,
+      title: 'Danh sách ước được chia sẻ trên GiftMatch',
+      description: 'Xem những món quà bạn bè của bạn đang mong muốn và mua tặng đúng ý.',
+    },
   };
 }
 

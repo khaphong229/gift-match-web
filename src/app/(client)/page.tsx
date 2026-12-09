@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { JsonLd } from '@/components/ui';
 import {
   FinalCtaSection,
   GiftCrmTimelineSection,
@@ -8,21 +9,56 @@ import {
   LandingPricingSection,
   WhyGiftMatchSection,
 } from '@/features/landing/components';
+import { getBaseUrl } from '@/utils/Helpers';
+import { buildPageMetadata, SITE_NAME } from '@/utils/Seo';
+
+const LANDING_TITLE = 'GiftMatch — Tặng gì bây giờ? Hỏi GiGi là có';
+
+const LANDING_DESCRIPTION =
+  'Nền tảng gợi ý quà tặng có ý nghĩa cho người Việt. GiGi hiểu người nhận, nhắc lịch Âm/Dương tự động và tích Gift Coin đổi voucher thật.';
 
 /**
  * Khai báo metadata SEO cho trang giới thiệu công khai GiftMatch (/).
  *
- * @returns Metadata tiêu đề và mô tả của Landing Page.
+ * @returns Metadata tiêu đề, mô tả, canonical và Open Graph của Landing Page.
  */
 export function generateMetadata(): Metadata {
   return {
-    title: {
-      absolute: 'GiftMatch — Tặng gì bây giờ? Hỏi GiGi là có',
-    },
-    description:
-      'Nền tảng gợi ý quà tặng có ý nghĩa cho người Việt. GiGi hiểu người nhận, nhắc lịch Âm/Dương tự động và tích Gift Coin đổi voucher thật.',
+    ...buildPageMetadata({ title: LANDING_TITLE, description: LANDING_DESCRIPTION, path: '/' }),
+    title: { absolute: LANDING_TITLE },
   };
 }
+
+/**
+ * Dữ liệu có cấu trúc cho trang chủ: thương hiệu GiftMatch và website.
+ *
+ * @returns Đồ thị schema.org gồm Organization và WebSite.
+ */
+const buildLandingJsonLd = () => {
+  const baseUrl = getBaseUrl();
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${baseUrl}/#organization`,
+        name: SITE_NAME,
+        url: baseUrl,
+        logo: `${baseUrl}/apple-touch-icon.png`,
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${baseUrl}/#website`,
+        name: SITE_NAME,
+        url: baseUrl,
+        inLanguage: 'vi-VN',
+        description: LANDING_DESCRIPTION,
+        publisher: { '@id': `${baseUrl}/#organization` },
+      },
+    ],
+  };
+};
 
 /**
  * Trang Landing Page công khai (/) kết hợp Hero Mad-libs với các section Figma 121:2910.
@@ -32,6 +68,8 @@ export function generateMetadata(): Metadata {
 export default function LandingPage() {
   return (
     <div className="flex flex-col overflow-x-clip bg-gm-canvas font-sans">
+      <JsonLd data={buildLandingJsonLd()} />
+
       {/* 1. Header & Hero giữ lại từ bản hiện tại kèm mascot GiGi vẫy tay */}
       <LandingHero />
 

@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ForgotPasswordCard } from '@/features/auth/components';
+import { buildPageMetadata } from '@/utils/Seo';
 
 export function generateMetadata(): Metadata {
-  return {
+  return buildPageMetadata({
     title: 'Quên mật khẩu',
     description: 'Khôi phục mật khẩu tài khoản GiftMatch của bạn.',
-  };
+    path: '/quen-mat-khau',
+    noIndex: true,
+  });
 }
 
 // Trang Quên mật khẩu GiftMatch (ForgotPasswordPage tại route /quen-mat-khau).
