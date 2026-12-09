@@ -260,14 +260,84 @@ export const computeUnderstandingScore = (criteria: MatchingCriteria): number =>
   return Number(Math.min(10, score).toFixed(1));
 };
 
+const SLUG_TO_VI_LABEL: Readonly<Record<string, string>> = {
+  'tra-thao-moc': 'Trà thảo mộc',
+  'cham-soc-suc-khoe': 'Chăm sóc sức khỏe',
+  'khan-lua': 'Khăn lụa',
+  'nen-thom': 'Nến thơm',
+  'my-pham': 'Mỹ phẩm',
+  'do-an-vat': 'Đồ ăn vặt',
+  'do-cong-so': 'Đồ công sở',
+  'do-da': 'Đồ da',
+  'do-gia-dung': 'Đồ gia dụng',
+  'me-va-be': 'Mẹ và bé',
+  'phu-kien': 'Phụ kiện',
+  'thoi-trang': 'Thời trang',
+  'thu-cong': 'Thủ công mỹ nghệ',
+  'trang-suc': 'Trang sức',
+  'but-ky': 'Bút ký',
+  ruou: 'Rượu vang',
+  'do-ngot': 'Đồ ngọt',
+  'nuoc-hoa': 'Nước hoa',
+  'do-dien-tu': 'Đồ điện tử',
+  'hoa-tuoi': 'Hoa tươi',
+  'suc-khoe': 'Sức khỏe',
+  'biet-on': 'Biết ơn',
+  'yeu-thuong': 'Yêu thương',
+  'binh-an': 'Bình an',
+  'chuc-mung': 'Chúc mừng',
+  'thang-tien': 'Thăng tiến',
+  'tri-an': 'Tri ân',
+  'phat-trien': 'Phát triển',
+  'sinh-nhat': 'Sinh nhật',
+  'ky-niem': 'Kỷ niệm',
+  'giang-sinh': 'Giáng sinh',
+  tet: 'Tết',
+  'tan-gia': 'Tân gia',
+  'tham-om': 'Thăm ốm',
+  'trung-thu': 'Trung thu',
+  'dam-cuoi': 'Đám cưới',
+  'ky-hop-dong': 'Khai trương / Hợp đồng',
+  'thang-chuc': 'Thăng chức',
+  'tot-nghiep': 'Tốt nghiệp',
+  'xin-loi': 'Xin lỗi',
+  'nghi-huu': 'Nghỉ hưu',
+  valentine: 'Valentine',
+  'tang-bat-ngo': 'Tặng bất ngờ',
+  '20-10': '20/10',
+  '8-3': '8/3',
+  '20-11': '20/11',
+};
+
+const SLUG_TOKEN_REGEX = new RegExp(
+  `(?<![a-z0-9-])(${Object.keys(SLUG_TO_VI_LABEL)
+    .toSorted((a, b) => b.length - a.length)
+    .join('|')})(?![a-z0-9-])`,
+  'giu',
+);
+
+/**
+ * Chuyển các slug kỹ thuật (`tra-thao-moc`, `sinh-nhat`, `suc-khoe`...) trong chuỗi lý do gợi ý
+ * sang tiếng Việt có dấu tự nhiên cho người dùng cuối.
+ *
+ * @param text - Chuỗi lý do gợi ý hoặc nhãn tiêu chí từ backend.
+ * @returns Chuỗi tiếng Việt thân thiện, không còn slug thô.
+ */
+export const humanizeMatchingText = (text: string): string =>
+  text.replaceAll(
+    SLUG_TOKEN_REGEX,
+    (matched) => SLUG_TO_VI_LABEL[matched.toLowerCase()] ?? matched,
+  );
+
 export const mapBackendRecommendationToGiftProduct = (
   rec: BackendMatchingRecommendation,
   index: number,
 ): GiftProduct => {
   const merchantName = mapMerchantFromUrl(rec.affiliateUrl);
+  const normalizedReasons = rec.matchReasons?.map(humanizeMatchingText);
   let badgeLabel: string | undefined;
-  if (rec.matchReasons && rec.matchReasons.length > 0) {
-    const [firstReason] = rec.matchReasons;
+  if (normalizedReasons && normalizedReasons.length > 0) {
+    const [firstReason] = normalizedReasons;
     badgeLabel = firstReason;
   } else if (rec.tierMatched === 1) {
     badgeLabel = 'GiGi chọn kỹ';
@@ -286,7 +356,7 @@ export const mapBackendRecommendationToGiftProduct = (
     originalPrice,
     discountPercent,
     matchScore: Number(rec.matchScore.toFixed(1)),
-    meaningQuote: rec.aiReason ?? rec.meaningStatement ?? '“Món quà ý nghĩa gửi trao chân tình”',
+    meaningQuote: rec.meaningStatement ?? '“Món quà ý nghĩa gửi trao chân tình”',
     merchantName,
     deliveryBadge: rec.tierMatched === 1 ? `${(rec.rating ?? 4.9).toFixed(1)} ★` : 'Freeship',
     badgeLabel,
@@ -298,7 +368,7 @@ export const mapBackendRecommendationToGiftProduct = (
     isWishlisted: false,
     tier: rec.tierMatched === 1 ? 1 : 2,
     affiliateUrl: rec.affiliateUrl ?? undefined,
-    matchReasons: rec.matchReasons,
+    matchReasons: normalizedReasons,
     scoreBreakdown: rec.scoreBreakdown,
     psychologicalRole: rec.psychologicalRole,
     aiReason: rec.aiReason,

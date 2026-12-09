@@ -12,6 +12,7 @@ import {
 import { SaveForRecipientModal } from '@/features/recipient/components/SaveForRecipientModal';
 import { useProductRecipientGifts } from '@/features/recipient/hooks/useProductRecipientGifts';
 import { formatCurrencyVnd } from '@/utils/GiftMatchConfig';
+import { humanizeMatchingText } from '../services/matchingPayloadMapper';
 import type { GiftProduct } from '../types';
 
 export type MatchingProductDetailModalProps = {
@@ -21,13 +22,21 @@ export type MatchingProductDetailModalProps = {
 };
 
 const SCORE_BREAKDOWN_LABELS: Record<string, string> = {
+  base: 'Điểm nền tảng',
   interestMatch: 'Sở thích',
   occasionMatch: 'Dịp tặng',
   relationshipMatch: 'Quan hệ',
   meaningMatch: 'Ý nghĩa',
   budgetFit: 'Ngân sách',
+  budgetProximity: 'Sát ngân sách',
+  styleCloseness: 'Hợp phong cách',
+  vectorSimilarity: 'Tương đồng AI',
+  tagOverlap: 'Khớp sở thích',
   ageFit: 'Độ tuổi',
   popularity: 'Độ phổ biến',
+  popularityBonus: 'Độ ưa chuộng',
+  tierBonus: 'Tầng ưu tiên',
+  aiRerankBonus: 'Đánh giá AI',
 };
 
 const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
@@ -37,7 +46,8 @@ const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
   const hasDiscount = Boolean(product.discountPercent && product.discountPercent > 0);
   const hasOriginalPrice = Boolean(product.originalPrice && product.originalPrice > product.price);
   const breakdownEntries = Object.entries(product.scoreBreakdown ?? {}).filter(
-    ([, val]) => typeof val === 'number' && val > 0,
+    ([key, val]) =>
+      Object.hasOwn(SCORE_BREAKDOWN_LABELS, key) && typeof val === 'number' && val > 0,
   );
 
   return (
@@ -126,7 +136,7 @@ const ProductDetailSummary = ({ product }: { product: GiftProduct }) => {
                 key={key}
                 className="rounded-full bg-gm-surface-muted px-2.5 py-0.5 text-[11px] font-semibold text-gm-ink-secondary tabular-nums"
               >
-                {SCORE_BREAKDOWN_LABELS[key] ?? key}: +{val}
+                {SCORE_BREAKDOWN_LABELS[key]}: +{Number(val.toFixed(2))}
               </span>
             ))}
           </div>
@@ -159,7 +169,7 @@ const ProductMatchReasonsSection = ({ product }: { product: GiftProduct }) => {
             <span className="mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-gm-primary-soft text-gm-primary-ink">
               <CheckIcon size={11} strokeWidth={2.8} />
             </span>
-            <span>{reason}</span>
+            <span>{humanizeMatchingText(reason)}</span>
           </li>
         ))}
       </ul>
@@ -237,28 +247,36 @@ const MatchingProductDetailContent = (props: {
       onClose={props.onClose}
       size="lg"
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          {canSaveForRecipient && (
+        <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
+          <div
+            className={`grid w-full gap-2 sm:contents ${canSaveForRecipient ? 'grid-cols-2' : 'grid-cols-1'}`}
+          >
+            {canSaveForRecipient && (
+              <SaveActionButton
+                kind="recipient"
+                isSaved={recipientGifts.savedRecipients.length > 0}
+                className="w-full justify-center sm:w-auto"
+                onClick={() => {
+                  setIsSaveForRecipientOpen(true);
+                }}
+              />
+            )}
+
             <SaveActionButton
-              kind="recipient"
-              isSaved={recipientGifts.savedRecipients.length > 0}
+              kind="wishlist"
+              isSaved={Boolean(props.product.isWishlisted)}
+              className="w-full justify-center sm:w-auto"
               onClick={() => {
-                setIsSaveForRecipientOpen(true);
+                props.onToggleWishlist(props.product.id, props.product.isWishlisted);
               }}
             />
-          )}
-
-          <SaveActionButton
-            kind="wishlist"
-            isSaved={Boolean(props.product.isWishlisted)}
-            onClick={() => {
-              props.onToggleWishlist(props.product.id, props.product.isWishlisted);
-            }}
-          />
+          </div>
 
           <Button
             variant="primary"
             size="md"
+            fullWidth
+            className="sm:w-auto!"
             isLoading={openingBuy}
             rightIcon={<ArrowRightIcon size={15} strokeWidth={2.4} />}
             onClick={() => {

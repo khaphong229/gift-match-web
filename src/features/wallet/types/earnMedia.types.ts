@@ -290,6 +290,7 @@ export type ClaimVideoRewardResponseDto = {
  * @public
  */
 export type EarnMediaErrorCode =
+  | 'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED'
   | 'VIEW_DURATION_TOO_SHORT'
   | 'VIEW_SESSION_EXPIRED'
   | 'VIEW_ALREADY_REWARDED'
@@ -382,6 +383,7 @@ export type EarnMediaState = {
 };
 
 const KNOWN_EARN_MEDIA_ERROR_CODES: readonly EarnMediaErrorCode[] = [
+  'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED',
   'VIEW_DURATION_TOO_SHORT',
   'VIEW_SESSION_EXPIRED',
   'VIEW_ALREADY_REWARDED',

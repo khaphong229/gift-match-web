@@ -176,7 +176,7 @@ export const HomeUpcomingOccasions = (props: { className?: string }) => {
         <h2 className="text-[22px] leading-7 font-bold text-gm-ink">Sự kiện sắp tới</h2>
         <Link
           href="/lich"
-          className="inline-flex items-center gap-1.5 text-sm font-bold text-gm-primary-ink hover:underline"
+          className="inline-flex min-h-9 items-center gap-1.5 py-1.5 text-sm font-bold text-gm-primary-ink hover:underline"
         >
           <span>Xem tất cả lịch</span>
           <ArrowRightIcon size={14} />

@@ -145,6 +145,7 @@ export const CatalogFilterBar = (props: {
   tags: CatalogTagSummary[];
   meanings: CatalogMeaningSummary[];
   totalCount: number;
+  collapsibleOnMobile?: boolean;
   onSearchTextChange: (value: string) => void;
   onSearchSubmit: () => void;
   onFilterChange: (patch: Partial<CatalogFilterParams>) => void;
@@ -193,6 +194,22 @@ export const CatalogFilterBar = (props: {
     props.filters.productType,
     props.filters.merchantSource,
   ].filter(Boolean).length;
+
+  const advancedFilterCount = [
+    props.filters.merchantSource,
+    props.filters.meaning,
+    props.filters.tag,
+    props.filters.recipient,
+    props.filters.ageGroup,
+    props.filters.occasion,
+    props.filters.productType,
+  ].filter(Boolean).length;
+
+  const [mobileAdvancedOpen, setMobileAdvancedOpen] = useState(() => advancedFilterCount > 0);
+  const showAdvancedGroups = !props.collapsibleOnMobile || mobileAdvancedOpen;
+  const advancedToggleLabel = mobileAdvancedOpen
+    ? 'Thu gọn tiêu chí lọc'
+    : `Thêm tiêu chí lọc (Sàn, Ý nghĩa, Đối tượng...)${advancedFilterCount > 0 ? ` · ${advancedFilterCount}` : ''}`;
 
   const handleGroupTagChange = (
     key: 'recipient' | 'ageGroup' | 'occasion' | 'productType',
@@ -246,7 +263,7 @@ export const CatalogFilterBar = (props: {
               props.onSearchTextChange(e.target.value);
             }}
             placeholder="Tìm quà theo tên, sở thích..."
-            className="w-full bg-transparent text-xs font-medium text-gm-ink placeholder-gm-ink-muted outline-none"
+            className="w-full bg-transparent text-base font-medium text-gm-ink placeholder-gm-ink-muted outline-none lg:text-xs"
           />
           {props.searchText.length > 0 && (
             <button
@@ -256,9 +273,9 @@ export const CatalogFilterBar = (props: {
                 props.onFilterChange({ q: undefined });
               }}
               aria-label={t('clear_search_aria')}
-              className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gm-ink-muted hover:bg-gm-surface-muted hover:text-gm-ink"
             >
-              <CloseIcon size={12} />
+              <CloseIcon size={14} />
             </button>
           )}
         </div>
@@ -316,119 +333,138 @@ export const CatalogFilterBar = (props: {
         </div>
       </div>
 
-      {/* Sàn TMĐT */}
-      <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
-        <span className="text-xs font-bold text-gm-ink-secondary">Sàn TMĐT</span>
-        <div className="flex flex-wrap gap-1.5">
-          {merchantOptions.map((merchant) => {
-            const isActive = (props.filters.merchantSource ?? '') === merchant.value;
-            return (
-              <button
-                key={merchant.value || 'all'}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => {
-                  props.onFilterChange({ merchantSource: merchant.value || undefined });
-                }}
-                className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
-                  isActive
-                    ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
-                    : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
-                }`}
-              >
-                {merchant.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {props.collapsibleOnMobile && (
+        <button
+          type="button"
+          aria-expanded={mobileAdvancedOpen}
+          onClick={() => {
+            setMobileAdvancedOpen((prev) => !prev);
+          }}
+          className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-gm-outline bg-gm-canvas px-4 text-xs font-bold text-gm-ink transition-colors hover:border-gm-primary hover:text-gm-primary-ink lg:hidden"
+        >
+          <span>{advancedToggleLabel}</span>
+        </button>
+      )}
 
-      {/* Ý nghĩa món quà */}
-      {props.meanings.length > 0 && (
+      <div
+        className={
+          showAdvancedGroups ? 'flex flex-col gap-4' : 'hidden lg:flex lg:flex-col lg:gap-4'
+        }
+      >
+        {/* Sàn TMĐT */}
         <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
-          <span className="text-xs font-bold text-gm-ink-secondary">Ý nghĩa món quà</span>
-          <fieldset aria-label="Ý nghĩa món quà" className="flex flex-wrap gap-1.5 border-0 p-0">
-            <button
-              type="button"
-              aria-pressed={!props.filters.meaning}
-              onClick={() => {
-                props.onFilterChange({ meaning: undefined });
-              }}
-              className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
-                props.filters.meaning
-                  ? 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
-                  : 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
-              }`}
-            >
-              Tất cả
-            </button>
-            {props.meanings.map((meaning) => {
-              const isActive = props.filters.meaning === meaning.slug;
-              const compactLabel = formatCompactMeaningLabel(meaning.name);
+          <span className="text-xs font-bold text-gm-ink-secondary">Sàn TMĐT</span>
+          <div className="flex flex-wrap gap-1.5">
+            {merchantOptions.map((merchant) => {
+              const isActive = (props.filters.merchantSource ?? '') === merchant.value;
               return (
                 <button
-                  key={meaning.id}
+                  key={merchant.value || 'all'}
                   type="button"
                   aria-pressed={isActive}
-                  title={meaning.name}
                   onClick={() => {
-                    props.onFilterChange({ meaning: isActive ? undefined : meaning.slug });
+                    props.onFilterChange({ merchantSource: merchant.value || undefined });
                   }}
-                  className={`inline-flex h-[34px] max-w-full cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
+                  className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-3 text-xs transition-colors ${
                     isActive
                       ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
                       : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
                   }`}
                 >
-                  <span className="truncate">{compactLabel}</span>
+                  {merchant.label}
                 </button>
               );
             })}
-          </fieldset>
+          </div>
         </div>
-      )}
 
-      {/* 4 nhóm tiêu chí tách biệt: Đối tượng, Độ tuổi, Mục đích & Dịp tặng, Loại sản phẩm */}
-      <CatalogTagChipGroup
-        title="Đối tượng nhận quà"
-        items={recipientTags}
-        selectedSlug={props.filters.recipient}
-        legacyTagSlug={props.filters.tag}
-        onSelect={(slug) => {
-          handleGroupTagChange('recipient', slug);
-        }}
-      />
+        {/* Ý nghĩa món quà */}
+        {props.meanings.length > 0 && (
+          <div className="flex flex-col gap-2 border-t border-gm-outline pt-3.5">
+            <span className="text-xs font-bold text-gm-ink-secondary">Ý nghĩa món quà</span>
+            <fieldset aria-label="Ý nghĩa món quà" className="flex flex-wrap gap-1.5 border-0 p-0">
+              <button
+                type="button"
+                aria-pressed={!props.filters.meaning}
+                onClick={() => {
+                  props.onFilterChange({ meaning: undefined });
+                }}
+                className={`inline-flex h-[34px] cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
+                  props.filters.meaning
+                    ? 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
+                    : 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+                }`}
+              >
+                Tất cả
+              </button>
+              {props.meanings.map((meaning) => {
+                const isActive = props.filters.meaning === meaning.slug;
+                const compactLabel = formatCompactMeaningLabel(meaning.name);
+                return (
+                  <button
+                    key={meaning.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    title={meaning.name}
+                    onClick={() => {
+                      props.onFilterChange({ meaning: isActive ? undefined : meaning.slug });
+                    }}
+                    className={`inline-flex h-[34px] max-w-full cursor-pointer items-center rounded-full border px-2.5 text-xs transition-colors ${
+                      isActive
+                        ? 'border-gm-primary bg-gm-primary-soft font-bold text-gm-primary-ink'
+                        : 'border-gm-outline bg-white font-semibold text-gm-ink-secondary hover:border-gm-primary/50 hover:text-gm-ink'
+                    }`}
+                  >
+                    <span className="truncate">{compactLabel}</span>
+                  </button>
+                );
+              })}
+            </fieldset>
+          </div>
+        )}
 
-      <CatalogTagChipGroup
-        title="Độ tuổi"
-        items={ageGroupTags}
-        selectedSlug={props.filters.ageGroup}
-        legacyTagSlug={props.filters.tag}
-        onSelect={(slug) => {
-          handleGroupTagChange('ageGroup', slug);
-        }}
-      />
+        {/* 4 nhóm tiêu chí tách biệt: Đối tượng, Độ tuổi, Mục đích & Dịp tặng, Loại sản phẩm */}
+        <CatalogTagChipGroup
+          title="Đối tượng nhận quà"
+          items={recipientTags}
+          selectedSlug={props.filters.recipient}
+          legacyTagSlug={props.filters.tag}
+          onSelect={(slug) => {
+            handleGroupTagChange('recipient', slug);
+          }}
+        />
 
-      <CatalogTagChipGroup
-        title="Mục đích & Dịp tặng"
-        items={occasionTags}
-        selectedSlug={props.filters.occasion}
-        legacyTagSlug={props.filters.tag}
-        onSelect={(slug) => {
-          handleGroupTagChange('occasion', slug);
-        }}
-      />
+        <CatalogTagChipGroup
+          title="Độ tuổi"
+          items={ageGroupTags}
+          selectedSlug={props.filters.ageGroup}
+          legacyTagSlug={props.filters.tag}
+          onSelect={(slug) => {
+            handleGroupTagChange('ageGroup', slug);
+          }}
+        />
 
-      <CatalogTagChipGroup
-        title="Loại sản phẩm"
-        items={productTypeTags}
-        selectedSlug={props.filters.productType}
-        legacyTagSlug={props.filters.tag}
-        collapsibleLimit={MAX_COLLAPSED_PRODUCT_TYPE_CHIPS}
-        onSelect={(slug) => {
-          handleGroupTagChange('productType', slug);
-        }}
-      />
+        <CatalogTagChipGroup
+          title="Mục đích & Dịp tặng"
+          items={occasionTags}
+          selectedSlug={props.filters.occasion}
+          legacyTagSlug={props.filters.tag}
+          onSelect={(slug) => {
+            handleGroupTagChange('occasion', slug);
+          }}
+        />
+
+        <CatalogTagChipGroup
+          title="Loại sản phẩm"
+          items={productTypeTags}
+          selectedSlug={props.filters.productType}
+          legacyTagSlug={props.filters.tag}
+          collapsibleLimit={MAX_COLLAPSED_PRODUCT_TYPE_CHIPS}
+          onSelect={(slug) => {
+            handleGroupTagChange('productType', slug);
+          }}
+        />
+      </div>
     </aside>
   );
 };

@@ -152,6 +152,7 @@ export const ProfilePersonalForm = (props: ProfilePersonalFormProps) => {
             variant="rounded"
             value={values.birthDate}
             disableFuture
+            enableYearSelect
             onChange={(value) => {
               updateField('birthDate', value);
             }}

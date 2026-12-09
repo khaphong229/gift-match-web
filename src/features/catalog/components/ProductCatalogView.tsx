@@ -183,6 +183,7 @@ export const ProductCatalogView = (props: {
       {/* Bố cục 2 cột: Sidebar bộ lọc bên trái + Lưới sản phẩm 3 cột bên phải */}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <CatalogFilterBar
+          collapsibleOnMobile
           filters={filters}
           searchText={searchText}
           tags={tags}

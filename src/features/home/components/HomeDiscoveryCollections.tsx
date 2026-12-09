@@ -188,7 +188,7 @@ export const HomeDiscoveryCollections = (props: { className?: string }) => {
         {activeTab && (
           <Link
             href={activeTab.viewAllHref}
-            className="text-sm font-bold text-gm-primary-ink hover:underline"
+            className="inline-flex min-h-9 items-center py-1.5 text-sm font-bold text-gm-primary-ink hover:underline"
           >
             Xem thêm bộ sưu tập →
           </Link>

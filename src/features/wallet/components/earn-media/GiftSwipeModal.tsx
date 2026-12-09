@@ -251,16 +251,20 @@ const resolveSwipeEarnFlags = (swipe: SwipeEarnState) => {
     swipe.products.findIndex((item) => item.productId === selectedProductId),
   );
   const activeProduct = swipe.products[activeIndex] ?? null;
+  const isPolicyDisabled =
+    swipe.startErrorCode === 'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED' ||
+    swipe.completeErrorCode === 'PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED';
   const isCapReached = swipe.dailyRewardCap > 0 && swipe.remainingDailyRewards <= 0;
   const isActiveRewarded = isCapReached;
   const sessionId = session?.sessionId ?? null;
-  const canEarn = !isCapReached;
+  const canEarn = !isCapReached && !isPolicyDisabled;
   const isTimerEnabled = canEarn && completeStatus !== 'loading';
 
   return {
     activeIndex,
     activeProduct,
     sessionId,
+    isPolicyDisabled,
     isActiveRewarded,
     isCapReached,
     canEarn,
@@ -282,6 +286,7 @@ const resolveGiftSwipeErrorHint = (swipe: SwipeEarnState): string | null => {
   }
 
   const messageByCode: Partial<Record<EarnMediaErrorCode, string>> = {
+    PRODUCT_VIEW_REWARD_POLICY_NOT_ENABLED: 'Tính năng lướt quà đang tạm dừng.',
     VIEW_DURATION_TOO_SHORT: 'Thời gian tương tác chưa đủ theo ghi nhận của hệ thống.',
     VIEW_SESSION_EXPIRED: 'Phiên xem quà đã hết hạn, đang mở phiên mới.',
     VIEW_ALREADY_REWARDED: 'Món quà này đã được thưởng hôm nay.',
@@ -355,6 +360,16 @@ const resolveGiftSwipeHudText = (options: {
  * @param props - Swipe sub-state, preparation flag, and reload handler.
  * @returns Centered loading or empty state view.
  */
+const GiftSwipePolicyPausedState = () => (
+  <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gm-ink px-6 text-center">
+    <GigiMascot variant="thinking" size={96} />
+    <p className="text-base font-semibold text-white">Tính năng lướt quà đang tạm dừng</p>
+    <p className="text-xs leading-relaxed font-medium text-white/70">
+      Quay lại sau để tiếp tục khám phá quà và nhận xu thưởng.
+    </p>
+  </div>
+);
+
 const GiftSwipeEmptyOrLoadingState = (props: {
   swipe: SwipeEarnState;
   isPreparingOrder?: boolean;
@@ -519,7 +534,14 @@ const OpenGiftSwipeModal = (props: {
   const swipe = useAppSelector((state) => state.earnMedia.swipe);
   const isOrderReady = swipe.activeModalSessionId === modalSessionId;
   const flags = resolveSwipeEarnFlags(swipe);
-  const { activeIndex, activeProduct, sessionId, isActiveRewarded, isCapReached } = flags;
+  const {
+    activeIndex,
+    activeProduct,
+    sessionId,
+    isPolicyDisabled,
+    isActiveRewarded,
+    isCapReached,
+  } = flags;
 
   const [wishlistedIds, setWishlistedIds] = useState<number[]>([]);
   const [tapHint, setTapHint] = useState<string | null>(null);
@@ -738,49 +760,55 @@ const OpenGiftSwipeModal = (props: {
   return (
     <Modal isOpen onClose={props.onClose} size="media" surface="navy">
       <div className="relative h-full w-full bg-gm-ink select-none">
-        {isOrderReady && activeProduct && (
-          <GiftMatchMascotReward
-            ringProgress={ringProgress}
-            isAnimatingProgress={isCountingNow}
-            isPaused={isPausedNow}
-            progressStepMs={SWIPE_TICK_MS}
-            coinReward={swipe.rewardCoin}
-            watchingAriaLabel="Tiến độ lướt quà nhận xu"
-            eligibleToClaim={isEligibleNow}
-            isRewarded={isActiveRewarded}
-            isClaiming={swipe.completeStatus === 'loading'}
-            celebrationKey={celebration?.key ?? null}
-            celebrationCoins={celebration?.coins ?? null}
-            transientHint={tapHint ?? errorHint ?? pauseHint ?? hudText}
-            onPressMascot={() => {
-              void handlePressMascot();
-            }}
-          />
-        )}
-
-        {!isOrderReady || swipe.products.length === 0 ? (
-          <GiftSwipeEmptyOrLoadingState
-            swipe={swipe}
-            isPreparingOrder={!isOrderReady && swipe.products.length > 0}
-            onReload={() => {
-              void dispatch(fetchSwipeProducts({ page: 1, shuffle: true, modalSessionId }));
-            }}
-          />
+        {isPolicyDisabled ? (
+          <GiftSwipePolicyPausedState />
         ) : (
-          <GiftSwipeFeedTrack
-            products={swipe.products}
-            activeIndex={activeIndex}
-            dragOffsetY={gestures.dragOffsetY}
-            isDragging={gestures.isDragging}
-            isActiveTracking={isCountingNow || isEligibleNow}
-            rewardedProductIds={capRewardedIds}
-            wishlistedIds={wishlistedIds}
-            onToggleWishlist={handleToggleWishlist}
-            onPointerDown={gestures.handlePointerDown}
-            onPointerMove={gestures.handlePointerMove}
-            onPointerEnd={gestures.handlePointerEnd}
-            onWheel={gestures.handleWheel}
-          />
+          <>
+            {isOrderReady && activeProduct && (
+              <GiftMatchMascotReward
+                ringProgress={ringProgress}
+                isAnimatingProgress={isCountingNow}
+                isPaused={isPausedNow}
+                progressStepMs={SWIPE_TICK_MS}
+                coinReward={swipe.rewardCoin}
+                watchingAriaLabel="Tiến độ lướt quà nhận xu"
+                eligibleToClaim={isEligibleNow}
+                isRewarded={isActiveRewarded}
+                isClaiming={swipe.completeStatus === 'loading'}
+                celebrationKey={celebration?.key ?? null}
+                celebrationCoins={celebration?.coins ?? null}
+                transientHint={tapHint ?? errorHint ?? pauseHint ?? hudText}
+                onPressMascot={() => {
+                  void handlePressMascot();
+                }}
+              />
+            )}
+
+            {!isOrderReady || swipe.products.length === 0 ? (
+              <GiftSwipeEmptyOrLoadingState
+                swipe={swipe}
+                isPreparingOrder={!isOrderReady && swipe.products.length > 0}
+                onReload={() => {
+                  void dispatch(fetchSwipeProducts({ page: 1, shuffle: true, modalSessionId }));
+                }}
+              />
+            ) : (
+              <GiftSwipeFeedTrack
+                products={swipe.products}
+                activeIndex={activeIndex}
+                dragOffsetY={gestures.dragOffsetY}
+                isDragging={gestures.isDragging}
+                isActiveTracking={isCountingNow || isEligibleNow}
+                rewardedProductIds={capRewardedIds}
+                wishlistedIds={wishlistedIds}
+                onToggleWishlist={handleToggleWishlist}
+                onPointerDown={gestures.handlePointerDown}
+                onPointerMove={gestures.handlePointerMove}
+                onPointerEnd={gestures.handlePointerEnd}
+                onWheel={gestures.handleWheel}
+              />
+            )}
+          </>
         )}
       </div>
     </Modal>

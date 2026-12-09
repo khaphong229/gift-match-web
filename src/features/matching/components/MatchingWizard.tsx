@@ -604,6 +604,33 @@ export const MatchingWizard = () => {
           </Button>
         </div>
 
+        {/* Dải tiến độ Độ thấu hiểu gọn trên mobile (sidebar nằm dưới khung chat) */}
+        <div className="flex items-center justify-between gap-3 border-b border-gm-outline bg-gm-canvas/70 px-5 py-2 lg:hidden">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span className="shrink-0 text-xs font-semibold text-gm-ink-muted">Độ thấu hiểu</span>
+            <div className="h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-gm-surface-muted">
+              <div
+                className="h-full rounded-full bg-gm-primary transition-all duration-500 ease-out"
+                style={{ width: `${understandingPercent}%` }}
+              />
+            </div>
+            <span className="shrink-0 text-xs font-bold text-gm-primary-ink tabular-nums">
+              {understandingPercent}%
+            </span>
+          </div>
+          {canShowResults && (
+            <button
+              type="button"
+              onClick={() => {
+                ignorePromise(triggerMatchingRecommendations(criteria));
+              }}
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full bg-gm-primary px-3 text-xs font-bold text-white transition-colors hover:bg-gm-primary-hover"
+            >
+              Xem gợi ý
+            </button>
+          )}
+        </div>
+
         <div
           ref={chatContainerRef}
           className="flex-1 space-y-4 overflow-y-auto bg-gm-canvas px-6 py-5"
@@ -676,7 +703,7 @@ export const MatchingWizard = () => {
                 setInputAnswer(e.target.value);
               }}
               placeholder={getChatInputPlaceholder(currentStep)}
-              className="min-w-0 flex-1 bg-transparent text-sm text-gm-ink placeholder:text-gm-ink-muted focus:outline-hidden"
+              className="min-h-10 min-w-0 flex-1 bg-transparent text-base text-gm-ink placeholder:text-gm-ink-muted focus:outline-hidden sm:min-h-0 sm:text-sm"
             />
             <Button
               type="submit"

@@ -212,7 +212,7 @@ const ProductInfoColumn = (props: {
             <Link
               key={tag.id}
               href={`/kho-qua?tag=${encodeURIComponent(tag.slug)}`}
-              className="rounded-full border border-gm-outline bg-gm-canvas px-3 py-1 text-xs font-semibold text-gm-ink-secondary transition-colors hover:border-gm-primary hover:text-gm-primary-ink"
+              className="inline-flex min-h-9 items-center rounded-full border border-gm-outline bg-gm-canvas px-3 py-1 text-xs font-semibold text-gm-ink-secondary transition-colors hover:border-gm-primary hover:text-gm-primary-ink"
             >
               #{tag.name}
             </Link>
@@ -281,7 +281,10 @@ const ProductRelatedSection = (props: {
         <h2 className="text-[22px] leading-[30px] font-bold text-gm-ink">
           {props.isOutOfStock ? t('detail_alternatives_title') : 'Quà tặng tương tự'}
         </h2>
-        <Link href="/kho-qua" className="text-sm font-bold text-gm-primary-ink hover:underline">
+        <Link
+          href="/kho-qua"
+          className="inline-flex min-h-9 items-center py-1.5 text-sm font-bold text-gm-primary-ink hover:underline"
+        >
           Xem kho quà →
         </Link>
       </div>
@@ -466,7 +469,7 @@ export const ProductDetailView = (props: { productId: string }) => {
   };
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="flex w-full flex-col gap-6 pb-8 lg:pb-0">
       {/* Thanh đầu trang: Nút Quay lại + Breadcrumb (Figma 10:3138) */}
       <div className="flex flex-wrap items-center gap-4">
         <BackButton fallbackHref="/kho-qua" label="Quay lại" />
@@ -474,7 +477,10 @@ export const ProductDetailView = (props: { productId: string }) => {
           aria-label="Breadcrumb"
           className="flex flex-wrap items-center gap-2 text-xs font-semibold text-gm-ink-muted"
         >
-          <Link href="/kho-qua" className="hover:text-gm-primary-ink">
+          <Link
+            href="/kho-qua"
+            className="inline-flex min-h-8 items-center py-1 hover:text-gm-primary-ink"
+          >
             Kho quà
           </Link>
           <span>/</span>
@@ -482,7 +488,7 @@ export const ProductDetailView = (props: { productId: string }) => {
             <>
               <Link
                 href={`/kho-qua?meaning=${encodeURIComponent(product.meanings[0].slug)}`}
-                className="hover:text-gm-primary-ink"
+                className="inline-flex min-h-8 items-center py-1 hover:text-gm-primary-ink"
               >
                 {product.meanings[0].name}
               </Link>
@@ -591,8 +597,8 @@ export const ProductDetailView = (props: { productId: string }) => {
         }}
       />
 
-      {/* Thanh CTA cố định trên mobile */}
-      <div className="fixed right-0 bottom-16 left-0 z-30 flex items-center justify-between gap-3 border-t border-gm-outline bg-white/95 px-4 py-3 shadow-lg backdrop-blur-md lg:hidden">
+      {/* Thanh CTA cố định trên mobile (UserBottomNav ẩn trên trang chi tiết sản phẩm) */}
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-gm-outline bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(35,39,45,0.08)] backdrop-blur-md lg:hidden">
         <div>
           <p className="text-[11px] font-semibold text-gm-ink-muted">{merchantLabel}</p>
           <p className="text-lg font-extrabold text-gm-ink tabular-nums">

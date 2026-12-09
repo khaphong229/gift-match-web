@@ -57,9 +57,9 @@ const buildInitialFormData = (
 
 const getSwitchTrackClassName = (props: { checked: boolean; disabled?: boolean }) => {
   if (props.disabled) {
-    return 'cursor-not-allowed bg-[#FDE8E1]/60 opacity-80';
+    return 'cursor-not-allowed bg-gm-primary-soft/60 opacity-80';
   }
-  return props.checked ? 'bg-[#EF6B5B]' : 'bg-[#ECE6DA]';
+  return props.checked ? 'bg-gm-primary' : 'bg-gm-outline';
 };
 
 const SwitchToggle = (props: {
@@ -72,23 +72,23 @@ const SwitchToggle = (props: {
   onChange?: (checked: boolean) => void;
 }) => (
   <div className="flex items-center justify-between gap-4 py-3">
-    <div className="flex-1 pr-2">
-      <div className="flex items-center gap-2">
+    <div className="min-w-0 flex-1 pr-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <label
           htmlFor={props.id}
           className={`text-sm font-bold ${
-            props.disabled ? 'text-[#23272D]' : 'cursor-pointer text-[#23272D]'
+            props.disabled ? 'text-gm-ink' : 'cursor-pointer text-gm-ink'
           }`}
         >
           {props.label}
         </label>
         {props.badge && (
-          <span className="rounded-full bg-[#FDF3D8] px-2 py-0.5 text-[10px] font-extrabold text-[#7A5300]">
+          <span className="shrink-0 rounded-full bg-gm-coin-soft px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap text-gm-coin-ink">
             {props.badge}
           </span>
         )}
       </div>
-      <p className="mt-0.5 text-xs font-medium text-[#7D828A]">{props.description}</p>
+      <p className="mt-0.5 text-xs font-medium text-gm-ink-muted">{props.description}</p>
     </div>
 
     <button
@@ -253,17 +253,17 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
       />
 
       {/* Modal Dialog Content */}
-      <div className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[28px] border border-[#ECE6DA] bg-[#FCF9F2] p-6 shadow-2xl sm:p-8">
+      <div className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[28px] border border-gm-outline bg-gm-canvas p-5 shadow-2xl sm:p-8">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-4">
-          <div>
+        <div className="flex items-start justify-between gap-3 border-b border-gm-outline pb-4">
+          <div className="min-w-0 flex-1">
             <h2
               id="notification-settings-title"
-              className="text-xl font-bold tracking-tight text-[#23272D]"
+              className="text-xl font-bold tracking-tight text-gm-ink"
             >
               Cấu hình thông báo
             </h2>
-            <p className="mt-1 text-xs font-semibold text-[#7D828A]">
+            <p className="mt-1 text-xs font-semibold text-gm-ink-muted">
               Tùy chỉnh các thông báo GiGi gửi đến bạn và các kênh nhận tin.
             </p>
           </div>
@@ -271,7 +271,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng popup"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DA] bg-white text-[#7D828A] transition-colors hover:bg-[#F3EFE6] hover:text-[#23272D]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gm-outline bg-gm-surface text-gm-ink-muted transition-colors hover:bg-gm-surface-muted hover:text-gm-ink"
           >
             <svg
               width="18"
@@ -292,12 +292,12 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
         {/* Content Body */}
         <div className="mt-6 flex flex-col gap-6">
           {/* Section 1: Thông báo bảo mật (BẮT BUỘC) */}
-          <div className="rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-2xs">
-            <div className="flex items-center justify-between border-b border-[#ECE6DA] pb-2.5">
-              <span className="text-xs font-black tracking-wider text-[#23272D] uppercase">
+          <div className="rounded-2xl border border-gm-outline bg-gm-surface p-4 shadow-2xs sm:p-5">
+            <div className="flex items-center justify-between gap-2 border-b border-gm-outline pb-2.5">
+              <span className="text-xs font-black tracking-wider text-gm-ink uppercase">
                 1. Thông báo an toàn & bảo mật
               </span>
-              <span className="rounded-full bg-[#FDE8E1] px-2.5 py-0.5 text-[11px] font-bold text-[#EF6B5B]">
+              <span className="shrink-0 rounded-full bg-gm-primary-soft px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap text-gm-primary-ink">
                 Bắt buộc
               </span>
             </div>
@@ -404,7 +404,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                       onChange={(e) => {
                         void handleChange('dailyCheckinRemindTime', e.target.value);
                       }}
-                      className="rounded-lg border border-[#ECE6DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#23272D] shadow-2xs outline-none focus:border-[#EF6B5B]"
+                      className="min-h-10 rounded-lg border border-gm-outline bg-gm-surface px-3 py-1.5 text-base font-semibold text-gm-ink shadow-2xs outline-none focus:border-gm-primary sm:min-h-8 sm:py-1 sm:text-xs"
                     >
                       {[
                         ...new Set([
@@ -460,7 +460,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                           onChange={(e) => {
                             void handleChange('specialHolidayDaysBefore', Number(e.target.value));
                           }}
-                          className="rounded-lg border border-[#ECE6DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#23272D] shadow-2xs outline-none focus:border-[#EF6B5B]"
+                          className="min-h-10 rounded-lg border border-gm-outline bg-gm-surface px-3 py-1.5 text-base font-semibold text-gm-ink shadow-2xs outline-none focus:border-gm-primary sm:min-h-8 sm:py-1 sm:text-xs"
                         >
                           <option value={0}>Đúng ngày diễn ra</option>
                           <option value={1}>Trước 1 ngày</option>
@@ -483,7 +483,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                           onChange={(e) => {
                             void handleChange('specialHolidayRemindTime', e.target.value);
                           }}
-                          className="rounded-lg border border-[#ECE6DA] bg-white px-2.5 py-1 text-xs font-semibold text-[#23272D] shadow-2xs outline-none focus:border-[#EF6B5B]"
+                          className="min-h-10 rounded-lg border border-gm-outline bg-gm-surface px-3 py-1.5 text-base font-semibold text-gm-ink shadow-2xs outline-none focus:border-gm-primary sm:min-h-8 sm:py-1 sm:text-xs"
                         >
                           <option value="07:00">07:00</option>
                           <option value="08:00">08:00 (Mặc định)</option>
