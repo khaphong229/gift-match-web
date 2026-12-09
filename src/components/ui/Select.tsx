@@ -57,14 +57,14 @@ const resolveSelectTriggerStyle = (options: {
   isCanvas: boolean;
 }) => {
   let triggerBaseClass =
-    'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] bg-gm-surface font-semibold text-gm-ink transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink';
+    'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] bg-gm-surface font-sans font-semibold text-gm-ink transition-all outline-none focus-visible:border-gm-primary focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink';
 
   if (options.isNavy) {
     triggerBaseClass =
-      'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] font-semibold text-white transition-all outline-none focus-visible:border-gm-coin focus-visible:ring-4 focus-visible:ring-gm-coin/15 disabled:cursor-not-allowed disabled:opacity-50';
+      'inline-flex cursor-pointer items-center gap-1.5 border-[1.5px] font-sans font-semibold text-white transition-all outline-none focus-visible:border-gm-coin focus-visible:ring-4 focus-visible:ring-gm-coin/15 disabled:cursor-not-allowed disabled:opacity-50';
   } else if (options.isCanvas) {
     triggerBaseClass =
-      'inline-flex cursor-pointer items-center gap-1.5 border bg-gm-canvas font-bold text-gm-ink transition-all outline-none focus-visible:border-gm-primary focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink';
+      'inline-flex cursor-pointer items-center gap-1.5 border bg-gm-canvas font-sans font-bold text-gm-ink transition-all outline-none focus-visible:border-gm-primary focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-gm-primary/10 disabled:cursor-not-allowed disabled:bg-gm-disabled disabled:text-gm-disabled-ink';
   }
 
   if (options.isInvalid) {
@@ -278,7 +278,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 onKeyDown={(event) => {
                   handleOptionKeyDown(event, index);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] leading-5 whitespace-nowrap transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-45 ${hasVisibleLimit ? 'h-9 shrink-0 snap-center' : ''} ${optionClass}`}
+                className={`flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left font-sans text-[13px] leading-5 whitespace-nowrap transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-45 ${hasVisibleLimit ? 'h-9 shrink-0 snap-center' : ''} ${optionClass}`}
               >
                 <span className={props.fullWidth ? 'truncate' : ''}>{option.label}</span>
                 <CheckIcon

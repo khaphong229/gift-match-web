@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
+import { Select } from '@/components/ui';
 import { subscribeToPushNotifications } from '../services/pushNotification';
 import type { NotificationSettings } from '../types';
 
@@ -253,9 +254,9 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
       />
 
       {/* Modal Dialog Content */}
-      <div className="relative z-10 max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[28px] border border-gm-outline bg-gm-canvas p-5 shadow-2xl sm:p-8">
+      <div className="relative z-10 flex max-h-[90vh] min-h-0 w-full max-w-xl flex-col overflow-hidden rounded-[28px] border border-gm-outline bg-gm-canvas p-5 shadow-2xl sm:p-8">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-gm-outline pb-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gm-outline pb-4">
           <div className="min-w-0 flex-1">
             <h2
               id="notification-settings-title"
@@ -290,7 +291,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="notification-settings-scrollbar mt-6 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pr-1">
           {/* Section 1: Thông báo bảo mật (BẮT BUỘC) */}
           <div className="rounded-2xl border border-gm-outline bg-gm-surface p-4 shadow-2xs sm:p-5">
             <div className="flex items-center justify-between gap-2 border-b border-gm-outline pb-2.5">
@@ -398,27 +399,26 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                     >
                       Giờ nhắc:
                     </label>
-                    <select
+                    <Select
                       id="checkin-remind-time"
+                      ariaLabel="Giờ nhắc điểm danh"
                       value={formData.dailyCheckinRemindTime ?? DEFAULT_CHECKIN_REMIND_TIME}
-                      onChange={(e) => {
-                        void handleChange('dailyCheckinRemindTime', e.target.value);
-                      }}
-                      className="min-h-10 rounded-lg border border-gm-outline bg-gm-surface px-3 py-1.5 text-base font-semibold text-gm-ink shadow-2xs outline-none focus:border-gm-primary sm:min-h-8 sm:py-1 sm:text-xs"
-                    >
-                      {[
+                      size="sm"
+                      options={[
                         ...new Set([
                           ...CHECKIN_REMIND_TIME_OPTIONS,
                           formData.dailyCheckinRemindTime ?? DEFAULT_CHECKIN_REMIND_TIME,
                         ]),
                       ]
                         .toSorted()
-                        .map((time) => (
-                          <option key={time} value={time}>
-                            {time === DEFAULT_CHECKIN_REMIND_TIME ? `${time} (Mặc định)` : time}
-                          </option>
-                        ))}
-                    </select>
+                        .map((time) => ({
+                          value: time,
+                          label: time === DEFAULT_CHECKIN_REMIND_TIME ? `${time} (Mặc định)` : time,
+                        }))}
+                      onChange={(value) => {
+                        void handleChange('dailyCheckinRemindTime', value);
+                      }}
+                    />
                   </div>
                 )}
               </div>
@@ -435,10 +435,9 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
               <div className="mt-3 rounded-2xl border border-[#ECE6DA] bg-[#FCF9F2] p-4.5">
                 <SwitchToggle
                   id="special-holidays-toggle"
-                  label="Nhắc nhở ngày lễ & sự kiện đặc biệt cả nước"
+                  label="Sự kiện đặc biệt"
                   description="Tự động nhắc các ngày lễ toàn quốc hàng năm (như 20/11, 20/10, 8/3, Tết...) kèm gợi ý quà phù hợp từng dịp"
                   checked={formData.remindSpecialHolidays ?? true}
-                  badge="Sự kiện đặc biệt"
                   onChange={(val) => {
                     void handleChange('remindSpecialHolidays', val);
                   }}
@@ -454,20 +453,25 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                         >
                           Nhắc trước:
                         </label>
-                        <select
+                        <Select
                           id="special-holiday-days"
-                          value={formData.specialHolidayDaysBefore ?? 3}
-                          onChange={(e) => {
-                            void handleChange('specialHolidayDaysBefore', Number(e.target.value));
+                          ariaLabel="Nhắc trước ngày lễ"
+                          value={String(formData.specialHolidayDaysBefore ?? 3)}
+                          size="sm"
+                          options={[
+                            { value: 0, label: 'Đúng ngày diễn ra' },
+                            { value: 1, label: 'Trước 1 ngày' },
+                            { value: 3, label: 'Trước 3 ngày (Mặc định)' },
+                            { value: 5, label: 'Trước 5 ngày' },
+                            { value: 7, label: 'Trước 7 ngày' },
+                          ].map((option) => ({
+                            value: String(option.value),
+                            label: option.label,
+                          }))}
+                          onChange={(value) => {
+                            void handleChange('specialHolidayDaysBefore', Number(value));
                           }}
-                          className="min-h-10 rounded-lg border border-gm-outline bg-gm-surface px-3 py-1.5 text-base font-semibold text-gm-ink shadow-2xs outline-none focus:border-gm-primary sm:min-h-8 sm:py-1 sm:text-xs"
-                        >
-                          <option value={0}>Đúng ngày diễn ra</option>
-                          <option value={1}>Trước 1 ngày</option>
-                          <option value={3}>Trước 3 ngày (Mặc định)</option>
-                          <option value={5}>Trước 5 ngày</option>
-                          <option value={7}>Trước 7 ngày</option>
-                        </select>
+                        />
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -477,26 +481,31 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
                         >
                           Khung giờ nhắc:
                         </label>
-                        <select
+                        <Select
                           id="special-holiday-time"
+                          ariaLabel="Khung giờ nhắc ngày lễ"
                           value={formData.specialHolidayRemindTime ?? '08:00'}
-                          onChange={(e) => {
-                            void handleChange('specialHolidayRemindTime', e.target.value);
+                          size="sm"
+                          options={[
+                            '07:00',
+                            '08:00',
+                            '09:00',
+                            '10:00',
+                            '11:00',
+                            '13:00',
+                            '14:00',
+                            '18:00',
+                            '19:00',
+                            '20:00',
+                            '21:00',
+                          ].map((time) => ({
+                            value: time,
+                            label: time === '08:00' ? `${time} (Mặc định)` : time,
+                          }))}
+                          onChange={(value) => {
+                            void handleChange('specialHolidayRemindTime', value);
                           }}
-                          className="min-h-10 rounded-lg border border-gm-outline bg-gm-surface px-3 py-1.5 text-base font-semibold text-gm-ink shadow-2xs outline-none focus:border-gm-primary sm:min-h-8 sm:py-1 sm:text-xs"
-                        >
-                          <option value="07:00">07:00</option>
-                          <option value="08:00">08:00 (Mặc định)</option>
-                          <option value="09:00">09:00</option>
-                          <option value="10:00">10:00</option>
-                          <option value="11:00">11:00</option>
-                          <option value="13:00">13:00</option>
-                          <option value="14:00">14:00</option>
-                          <option value="18:00">18:00</option>
-                          <option value="19:00">19:00</option>
-                          <option value="20:00">20:00</option>
-                          <option value="21:00">21:00</option>
-                        </select>
+                        />
                       </div>
                     </div>
                     <p className="mt-2 text-[11px] font-medium text-[#7D828A] italic">
@@ -556,7 +565,7 @@ export const NotificationSettingsModal: FC<NotificationSettingsModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-8 flex items-center justify-end gap-3 border-t border-[#ECE6DA] pt-5">
+        <div className="mt-4 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-[#ECE6DA] pt-5">
           {saveSuccess && (
             <span className="text-xs font-bold text-[#EF6B5B]">✓ Đã lưu cài đặt thành công!</span>
           )}
