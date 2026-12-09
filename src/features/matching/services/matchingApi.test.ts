@@ -247,4 +247,42 @@ describe('matchingApi service', () => {
       }),
     );
   });
+
+  it('should humanize technical slugs inside matchReasons for display', async () => {
+    vi.spyOn(axiosClient, 'post').mockResolvedValueOnce({
+      data: {
+        id: 'session-slug-1',
+        userId: 1,
+        recipientId: 1,
+        relationship: 'BOSS',
+        occasionSlug: 'ky-hop-dong',
+        budgetMin: 200_000,
+        budgetMax: 800_000,
+        status: 'COMPLETED',
+        recommendations: [
+          {
+            productId: 301,
+            productName: 'Bút ký Pentel',
+            price: 572_000,
+            matchScore: 10,
+            tierMatched: 1,
+            matchReasons: [
+              'Khớp sở thích của Sếp: do-cong-so',
+              'Rất phù hợp cho dịp ky-hop-dong',
+              'Truyền tải đúng thông điệp: biet-on',
+            ],
+          },
+        ],
+        createdAt: '2026-12-09T11:00:00Z',
+      },
+    });
+
+    const result = await matchingApi.getRecommendations(sampleCriteria);
+
+    expect(result.data.products[0]?.matchReasons).toStrictEqual([
+      'Khớp sở thích của Sếp: Đồ công sở & Bút ký',
+      'Rất phù hợp cho dịp Ký hợp đồng',
+      'Truyền tải đúng thông điệp: Biết ơn & Trân quý',
+    ]);
+  });
 });
