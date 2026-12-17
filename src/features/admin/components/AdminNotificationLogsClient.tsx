@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CloseIcon, RefreshIcon, SearchIcon } from '@/components/icons';
+import { Select } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
@@ -11,6 +12,7 @@ import {
   resendNotification,
   testDispatchNotification,
   triggerCronScan,
+  updateEventGiftStatus,
 } from '../services/adminNotificationApi';
 import type {
   AdminNotificationLogItem,
@@ -74,6 +76,54 @@ const formatChannelLabel = (channel: string): string => {
     return 'Trong ứng dụng';
   }
   return channel;
+};
+
+/**
+ * Nhãn của nút đánh dấu quà cho một sự kiện.
+ *
+ * @param options - Trạng thái đang lưu và trạng thái đã chuẩn bị quà.
+ * @returns Nhãn hiển thị trên nút.
+ */
+const getGiftToggleLabel = (options: { isUpdating: boolean; giftPrepared: boolean }) => {
+  if (options.isUpdating) {
+    return 'Đang lưu...';
+  }
+  return options.giftPrepared ? '×' : '0';
+};
+
+const resolveIssueType = (item: AdminNotificationLogItem): string => {
+  if (item.sendStatus === 'MISSED') {
+    return 'Nhắc trễ / quá hạn';
+  }
+  if (item.sendStatus === 'SENT_WITH_FALLBACK') {
+    if (item.fallbackReason === 'NO_GIFT_AVAILABLE') {
+      return 'Không có quà';
+    }
+    if (!item.suggestedProducts?.length) {
+      return 'Không có gợi ý quà';
+    }
+    return 'Catalog/Dịch vụ phụ trợ lỗi';
+  }
+  if (item.sendStatus === 'FAILED') {
+    const text = `${item.lastError ?? ''} ${item.fallbackReason ?? ''}`.toLowerCase();
+    if (text.includes('email') || text.includes('smtp')) {
+      return 'Lỗi Email';
+    }
+    if (text.includes('push') || text.includes('410') || text.includes('subscription')) {
+      return 'Lỗi Web Push';
+    }
+    if (text.includes('catalog')) {
+      return 'Không có quà/Catalog';
+    }
+    if (text.includes('recipient') || text.includes('người nhận')) {
+      return 'Thiếu người nhận';
+    }
+    return 'Lỗi gửi thông báo';
+  }
+  if (item.sendStatus === 'PENDING') {
+    return 'Đang chờ đến giờ';
+  }
+  return 'Không có sự cố';
 };
 
 const getChannelFilterLabel = (ch: NotificationChannel): string => {
@@ -385,8 +435,10 @@ const StatCards: React.FC<StatCardsProps> = (props) => (
 type NotificationMonthTableProps = {
   items: AdminNotificationLogItem[];
   resendingId: number | null;
+  updatingGiftId: number | null;
   onResend: (item: AdminNotificationLogItem) => void;
   onSelectLog: (item: AdminNotificationLogItem) => void;
+  onToggleGift: (item: AdminNotificationLogItem) => void;
 };
 
 const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) => (
@@ -398,7 +450,9 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
           <th className="px-5 py-3.5">Người nhận</th>
           <th className="px-5 py-3.5">Kênh gửi</th>
           <th className="px-5 py-3.5">Thời gian</th>
+          <th className="px-5 py-3.5">Quà</th>
           <th className="px-5 py-3.5">Trạng thái</th>
+          <th className="px-5 py-3.5">Loại sự cố</th>
           <th className="px-5 py-3.5 text-right">Thao tác</th>
         </tr>
       </thead>
@@ -427,6 +481,30 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
             </td>
 
             <td className="px-5 py-3.5 whitespace-nowrap">
+              {item.eventId ? (
+                <button
+                  type="button"
+                  disabled={props.updatingGiftId === item.eventId}
+                  onClick={() => {
+                    props.onToggleGift(item);
+                  }}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-50 ${
+                    item.giftPrepared
+                      ? 'bg-[#ECFDF5] text-[#15803D]'
+                      : 'bg-[#F3EFE6] text-[#7D828A] hover:bg-[#ECE6DA]'
+                  }`}
+                >
+                  {getGiftToggleLabel({
+                    isUpdating: props.updatingGiftId === item.eventId,
+                    giftPrepared: Boolean(item.giftPrepared),
+                  })}
+                </button>
+              ) : (
+                <span className="text-[#7D828A]">—</span>
+              )}
+            </td>
+
+            <td className="px-5 py-3.5 whitespace-nowrap">
               {item.sendStatus === 'SENT' && (
                 <span className="inline-block rounded-md bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-bold text-[#15803D]">
                   Đã gửi
@@ -442,6 +520,11 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
                   Thất bại
                 </span>
               )}
+              {item.sendStatus === 'MISSED' && (
+                <span className="inline-block rounded-md bg-[#F3EFE6] px-2.5 py-0.5 text-[11px] font-bold text-[#7A5300]">
+                  Đã quá giờ
+                </span>
+              )}
               {item.sendStatus === 'PENDING' && (
                 <div className="flex flex-col gap-0.5">
                   <span className="inline-block rounded-md bg-[#F3EFE6] px-2.5 py-0.5 text-[11px] font-bold text-[#4B5058]">
@@ -452,6 +535,10 @@ const NotificationMonthTable: React.FC<NotificationMonthTableProps> = (props) =>
                   </span>
                 </div>
               )}
+            </td>
+
+            <td className="max-w-[180px] px-5 py-3.5 text-[11px] font-semibold text-[#4B5058]">
+              {resolveIssueType(item)}
             </td>
 
             <td className="px-5 py-3.5 text-right whitespace-nowrap">
@@ -492,8 +579,10 @@ type NotificationTableProps = {
   fetchError: string | null;
   logs: AdminNotificationLogItem[];
   resendingId: number | null;
+  updatingGiftId: number | null;
   onResend: (item: AdminNotificationLogItem) => void;
   onSelectLog: (item: AdminNotificationLogItem) => void;
+  onToggleGift: (item: AdminNotificationLogItem) => void;
 };
 
 const NotificationTable: React.FC<NotificationTableProps> = (props) => {
@@ -529,8 +618,10 @@ const NotificationTable: React.FC<NotificationTableProps> = (props) => {
           <NotificationMonthTable
             items={group.items}
             resendingId={props.resendingId}
+            updatingGiftId={props.updatingGiftId}
             onResend={props.onResend}
             onSelectLog={props.onSelectLog}
+            onToggleGift={props.onToggleGift}
           />
         </section>
       ))}
@@ -843,6 +934,14 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
   );
 };
 
+type TestScenario =
+  | 'NORMAL'
+  | 'EMAIL_FAILURE'
+  | 'WEB_PUSH_FAILURE'
+  | 'CATALOG_FALLBACK'
+  | 'NO_GIFT'
+  | 'MISSED';
+
 type TestModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -854,6 +953,8 @@ type TestModalProps = {
   setTitle: (val: string) => void;
   body: string;
   setBody: (val: string) => void;
+  scenario: TestScenario;
+  setScenario: (val: TestScenario) => void;
   isDispatching: boolean;
   errorMessage: string | null;
   onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
@@ -957,6 +1058,28 @@ const TestModal: React.FC<TestModalProps> = (props) => {
                   {k === 'EMAIL' ? 'Hộp thư Email' : 'Thông báo đẩy (Web Push)'}
                 </button>
               ))}
+            </div>
+
+            <div className="mt-3">
+              <span className="block text-xs font-bold text-[#23272D]">Kịch bản test</span>
+              <Select
+                id="test-scenario"
+                fullWidth
+                ariaLabel="Kịch bản test"
+                value={props.scenario}
+                options={[
+                  { value: 'NORMAL', label: 'Gửi bình thường' },
+                  { value: 'EMAIL_FAILURE', label: 'Giả lập lỗi Email / SMTP' },
+                  { value: 'WEB_PUSH_FAILURE', label: 'Giả lập lỗi Web Push / hết đăng ký' },
+                  { value: 'CATALOG_FALLBACK', label: 'Giả lập Catalog lỗi, gửi dự phòng' },
+                  { value: 'NO_GIFT', label: 'Giả lập không có quà gợi ý' },
+                  { value: 'MISSED', label: 'Giả lập đã quá giờ nhắc' },
+                ]}
+                maxVisibleOptions={6}
+                onChange={(value) => {
+                  props.setScenario(value);
+                }}
+              />
             </div>
 
             {props.channel === 'WEB_PUSH' && (
@@ -1272,6 +1395,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
   const [testBody, setTestBody] = useState<string>(
     'GiGi đã gợi ý 3 món quà chuẩn gu cho Mẹ. Nhấn để chọn quà ngay!',
   );
+  const [testScenario, setTestScenario] = useState<TestScenario>('NORMAL');
   const [isDispatchingTest, setIsDispatchingTest] = useState<boolean>(false);
   const [testModalError, setTestModalError] = useState<string | null>(null);
 
@@ -1280,6 +1404,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
 
   // Resend state
   const [resendingId, setResendingId] = useState<number | null>(null);
+  const [updatingGiftId, setUpdatingGiftId] = useState<number | null>(null);
   const [activeView, setActiveView] = useState<'EVENT' | 'BROADCAST'>('EVENT');
   const [isResendingAll, setIsResendingAll] = useState<boolean>(false);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
@@ -1383,6 +1508,33 @@ export const AdminNotificationLogsClient: React.FC = () => {
     }
   };
 
+  const handleToggleGift = async (item: AdminNotificationLogItem) => {
+    if (!item.eventId) {
+      return;
+    }
+    try {
+      setUpdatingGiftId(item.eventId);
+      const nextValue = !item.giftPrepared;
+      await updateEventGiftStatus(item.eventId, nextValue);
+      setLogs((current) =>
+        current.map((log) =>
+          log.eventId === item.eventId ? { ...log, giftPrepared: nextValue } : log,
+        ),
+      );
+      setFeedback({
+        type: 'success',
+        message: nextValue ? 'Đã đánh dấu sự kiện có quà.' : 'Đã bỏ đánh dấu quà của sự kiện.',
+      });
+    } catch (error: unknown) {
+      setFeedback({
+        type: 'error',
+        message: getErrorMessage(error, 'Không thể cập nhật trạng thái quà'),
+      });
+    } finally {
+      setUpdatingGiftId(null);
+    }
+  };
+
   const safeLogs = Array.isArray(logs) ? logs : [];
   const visibleLogs = safeLogs.slice(
     (currentPage - 1) * NOTIFICATION_PAGE_SIZE,
@@ -1444,6 +1596,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
         title: testTitle,
         body: testBody,
         actionUrl: '/trang-chu',
+        scenario: testScenario,
       });
 
       if (res.success) {
@@ -1712,6 +1865,7 @@ export const AdminNotificationLogsClient: React.FC = () => {
                     { id: 'SENT_WITH_FALLBACK', label: 'Gửi dự phòng' },
                     { id: 'FAILED', label: 'Thất bại' },
                     { id: 'PENDING', label: 'Chờ gửi' },
+                    { id: 'MISSED', label: 'Đã quá giờ' },
                   ] as const
                 ).map((s) => (
                   <button
@@ -1775,11 +1929,15 @@ export const AdminNotificationLogsClient: React.FC = () => {
               fetchError={fetchError}
               logs={visibleLogs}
               resendingId={resendingId}
+              updatingGiftId={updatingGiftId}
               onResend={(item) => {
                 void handleResend(item);
               }}
               onSelectLog={(item) => {
                 setSelectedLog(item);
+              }}
+              onToggleGift={(item) => {
+                void handleToggleGift(item);
               }}
             />
           </div>
@@ -1872,6 +2030,8 @@ export const AdminNotificationLogsClient: React.FC = () => {
         setTitle={setTestTitle}
         body={testBody}
         setBody={setTestBody}
+        scenario={testScenario}
+        setScenario={setTestScenario}
         isDispatching={isDispatchingTest}
         errorMessage={testModalError}
         onSubscribeLocal={() => {

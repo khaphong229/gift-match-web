@@ -2,7 +2,13 @@ export type NotificationChannel = 'ALL' | 'WEB_PUSH' | 'EMAIL' | 'IN_APP';
 
 export type BroadcastCampaign = 'DAILY_CHECKIN' | 'NATIONAL_HOLIDAY' | 'ADMIN_CUSTOM';
 
-export type NotificationSendStatus = 'ALL' | 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED';
+export type NotificationSendStatus =
+  | 'ALL'
+  | 'PENDING'
+  | 'SENT'
+  | 'SENT_WITH_FALLBACK'
+  | 'FAILED'
+  | 'MISSED';
 
 export type AdminNotificationLogItem = {
   id: number;
@@ -17,7 +23,7 @@ export type AdminNotificationLogItem = {
   actionLabel?: string | null;
   isMandatory: boolean;
   suggestedProducts?: { id: number; name: string; price: number }[];
-  sendStatus: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED';
+  sendStatus: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED' | 'MISSED';
   channel: string;
   retryCount?: number;
   lastError?: string | null;
@@ -30,6 +36,7 @@ export type AdminNotificationLogItem = {
   remindersRemaining?: number | null;
   totalReminders?: number | null;
   nextReminderAt?: string | null;
+  giftPrepared?: boolean | null;
   occurrenceDate?: string | null;
   daysBefore?: number | null;
   sentAt?: string | null;
@@ -83,6 +90,13 @@ export type TestDispatchNotificationPayload = {
   title: string;
   body: string;
   actionUrl?: string;
+  scenario?:
+    | 'NORMAL'
+    | 'EMAIL_FAILURE'
+    | 'WEB_PUSH_FAILURE'
+    | 'CATALOG_FALLBACK'
+    | 'NO_GIFT'
+    | 'MISSED';
 };
 
 export type BroadcastDeliveryChannel = 'IN_APP' | 'EMAIL' | 'WEB_PUSH';
