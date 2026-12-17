@@ -116,7 +116,7 @@ export const matchingApi = {
   ): Promise<GiftProduct[]> {
     try {
       const sortByMap: Record<string, string> = {
-        match: 'MATCH_SCORE',
+        match: 'SCORE_DESC',
         price_asc: 'PRICE_ASC',
         price_desc: 'PRICE_DESC',
       };
@@ -125,22 +125,107 @@ export const matchingApi = {
       if (filter.budgetMin && filter.budgetMin > 0) {
         params.minPrice = filter.budgetMin;
       }
-      if (filter.budgetMax && filter.budgetMax < 2_000_000) {
+      if (filter.budgetMax && filter.budgetMax > 0 && filter.budgetMax < 5_000_000) {
         params.maxPrice = filter.budgetMax;
+      }
+      if (filter.tier === 1 || filter.tier === 2) {
+        params.tier = filter.tier;
       }
       if (filter.sortBy && sortByMap[filter.sortBy]) {
         params.sortBy = sortByMap[filter.sortBy];
       }
 
-      const response = await axiosClient.get<{
-        sessionId: string;
-        totalRecommendations: number;
-        recommendations: BackendMatchingRecommendation[];
-      }>(`/matching/sessions/${sessionId}/recommendations`, { params });
+      const response = await axiosClient.get<
+        | BackendMatchingRecommendation[]
+        | { recommendations?: BackendMatchingRecommendation[] }
+        | { data?: BackendMatchingRecommendation[] }
+      >(`/matching/sessions/${sessionId}/recommendations`, { params });
 
-      return response.data.recommendations.map(mapBackendRecommendationToGiftProduct);
+      const raw = response.data;
+      let list: BackendMatchingRecommendation[] = [];
+      if (Array.isArray(raw)) {
+        list = raw;
+      } else if (raw && typeof raw === 'object') {
+        if ('recommendations' in raw && Array.isArray(raw.recommendations)) {
+          list = raw.recommendations;
+        } else if ('data' in raw && Array.isArray(raw.data)) {
+          list = raw.data;
+        }
+      }
+
+      return list.map((rec, idx) => mapBackendRecommendationToGiftProduct(rec, idx));
     } catch {
       return [];
+    }
+  },
+
+  /**
+   * Lấy danh sách lịch sử phiên gợi ý theo userId có phân trang (SVC-3 GET /matching/sessions).
+   *
+   * @param page - Trang hiện tại.
+   * @param limit - Số phiên trên mỗi trang.
+   * @returns Danh sách phiên gợi ý và thông tin phân trang.
+   */
+  async listSessions(
+    page = 1,
+    limit = 5,
+  ): Promise<{
+    items: BackendMatchingSession[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
+    try {
+      const userId = getStoredUserId();
+      const response = await axiosClient.get<
+        | BackendMatchingSession[]
+        | { items?: BackendMatchingSession[]; total?: number; page?: number; limit?: number }
+        | {
+            data?: {
+              items?: BackendMatchingSession[];
+              total?: number;
+              page?: number;
+              limit?: number;
+            };
+          }
+      >('/matching/sessions', { params: { userId, page, limit } });
+
+      const raw = response.data;
+      if (Array.isArray(raw)) {
+        return { items: raw, total: raw.length, page, limit };
+      }
+      const payload = raw && typeof raw === 'object' && 'data' in raw && raw.data ? raw.data : raw;
+      if (
+        payload &&
+        typeof payload === 'object' &&
+        'items' in payload &&
+        Array.isArray(payload.items)
+      ) {
+        return {
+          items: payload.items,
+          total: typeof payload.total === 'number' ? payload.total : payload.items.length,
+          page: typeof payload.page === 'number' ? payload.page : page,
+          limit: typeof payload.limit === 'number' ? payload.limit : limit,
+        };
+      }
+      return { items: [], total: 0, page, limit };
+    } catch {
+      return { items: [], total: 0, page, limit };
+    }
+  },
+
+  /**
+   * Xóa một phiên gợi ý khỏi lịch sử (SVC-3 DELETE /matching/sessions/:id).
+   *
+   * @param sessionId - Mã UUID phiên cần xóa.
+   * @returns True nếu xóa thành công.
+   */
+  async deleteSession(sessionId: string): Promise<boolean> {
+    try {
+      await axiosClient.delete(`/matching/sessions/${sessionId}`);
+      return true;
+    } catch {
+      return false;
     }
   },
 
@@ -152,10 +237,10 @@ export const matchingApi = {
    */
   async getSession(sessionId: string): Promise<BackendMatchingSession | null> {
     try {
-      const response = await axiosClient.get<BackendMatchingSession>(
-        `/matching/sessions/${sessionId}`,
-      );
-      return response.data;
+      const response = await axiosClient.get<
+        { data?: BackendMatchingSession } | BackendMatchingSession
+      >(`/matching/sessions/${sessionId}`);
+      return extractSessionFromResponse(response.data) ?? null;
     } catch {
       return null;
     }
