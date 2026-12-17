@@ -67,6 +67,10 @@ describe('matching slice state', () => {
     const filteredState = matchingReducer(initialState, setFilter({ minScore: 9.3 }));
     expect(filteredState.filteredProducts.every((p) => p.matchScore >= 9.3)).toBeTruthy();
 
+    // Filter with tier
+    const tierState = matchingReducer(initialState, setFilter({ tier: 1 }));
+    expect(tierState.filteredProducts.every((p) => p.tier === 1)).toBeTruthy();
+
     // Reset filter
     const resetState = matchingReducer(filteredState, resetFilter());
     expect(resetState.filter).toStrictEqual(defaultFilter);

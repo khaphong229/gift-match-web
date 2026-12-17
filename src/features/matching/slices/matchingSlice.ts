@@ -90,7 +90,12 @@ const applyFilterToProducts = (products: GiftProduct[], filter: MatchingFilter):
     if (filter.budgetMin > 0 && item.price < filter.budgetMin) {
       return false;
     }
-    if (filter.budgetMax > 0 && filter.budgetMax < 2_000_000 && item.price > filter.budgetMax) {
+    if (filter.budgetMax > 0 && filter.budgetMax < 5_000_000 && item.price > filter.budgetMax) {
+      return false;
+    }
+
+    // Tầng khớp (Tier 1 hoặc Tier 2)
+    if (filter.tier && item.tier !== filter.tier) {
       return false;
     }
 
@@ -176,6 +181,24 @@ export const fetchRecommendations = createAsyncThunk<
     }
     return rejectWithValue('Không thể tải gợi ý quà tặng');
   }
+});
+
+/**
+ * Async Thunk: Lọc và sắp xếp kết quả phiên hiện tại qua API Backend (fallback lọc local nếu chưa có sessionId)
+ */
+export const applySessionFilter = createAsyncThunk<
+  { filter: MatchingFilter; products: GiftProduct[] },
+  Partial<MatchingFilter>,
+  { state: RootState }
+>('matching/applySessionFilter', async (partialFilter, { getState }) => {
+  const state = getState();
+  const nextFilter: MatchingFilter = { ...state.matching.filter, ...partialFilter };
+  const { sessionId, products } = state.matching;
+  if (sessionId) {
+    const remoteProducts = await matchingApi.filterRecommendations(sessionId, nextFilter);
+    return { filter: nextFilter, products: remoteProducts };
+  }
+  return { filter: nextFilter, products: applyFilterToProducts(products, nextFilter) };
 });
 
 const matchingSlice = createSlice({
@@ -303,6 +326,29 @@ const matchingSlice = createSlice({
     setSelectedProduct: (state, action: PayloadAction<GiftProduct | null>) => {
       state.selectedProduct = action.payload;
     },
+
+    hydrateSessionResults: (
+      state,
+      action: PayloadAction<{
+        sessionId: string;
+        products: GiftProduct[];
+        budgetMin?: number;
+        budgetMax?: number;
+      }>,
+    ) => {
+      state.sessionId = action.payload.sessionId;
+      state.products = action.payload.products;
+      state.filter = defaultFilter;
+      state.filteredProducts = action.payload.products;
+      if (typeof action.payload.budgetMin === 'number') {
+        state.criteria.budgetMin = action.payload.budgetMin;
+      }
+      if (typeof action.payload.budgetMax === 'number') {
+        state.criteria.budgetMax = action.payload.budgetMax;
+      }
+      state.activeStep = 'results';
+      state.status = 'succeeded';
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -323,6 +369,11 @@ const matchingSlice = createSlice({
       .addCase(fetchRecommendations.rejected, (state, action) => {
         state.status = 'failed';
         state.errorMessage = action.payload ?? 'Lỗi không xác định';
+      })
+      .addCase(applySessionFilter.fulfilled, (state, action) => {
+        state.filter = action.payload.filter;
+        state.filteredProducts = action.payload.products;
+        state.activeStep = 'results';
       });
   },
 });
@@ -341,6 +392,7 @@ export const {
   toggleWishlistProduct,
   setWaitingProgress,
   setSelectedProduct,
+  hydrateSessionResults,
 } = matchingSlice.actions;
 
 export const matchingReducer = matchingSlice.reducer;
