@@ -1,12 +1,14 @@
 'use client';
 
 import Image from 'next/image';
+import { useState } from 'react';
 import { ArrowLeftIcon, ArrowRightIcon, SparkleIcon } from '@/components/icons';
 import { Button, ProductCard, toast } from '@/components/ui';
 import { useAppDispatch, useAppSelector } from '@/stores/hooks';
 import { matchingApi } from '../services/matchingApi';
 import { humanizeMatchingText } from '../services/matchingPayloadMapper';
 import {
+  resetFilter,
   setActiveStep,
   setSelectedProduct,
   setWizardStep,
@@ -14,6 +16,8 @@ import {
 } from '../slices/matchingSlice';
 import type { GiftProduct, MatchingFilter } from '../types';
 import { MatchingProductDetailModal } from './MatchingProductDetailModal';
+import { MatchingResultsToolbar } from './MatchingResultsToolbar';
+import { MatchingSessionHistoryPanel } from './MatchingSessionHistoryPanel';
 
 const RELATIONSHIP_LABEL_MAP: Record<string, string> = {
   mother: 'Mẹ',
@@ -61,36 +65,63 @@ const buildPsychologicalChoices = (
   sortBy: MatchingFilter['sortBy'],
   recipientDisplay: string,
 ) => {
-  const [firstProduct] = orderedProducts;
+  const [firstProduct, secondProduct] = orderedProducts;
   if (!firstProduct) {
     return [];
   }
+  const isFormalRecipient = /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay);
+  const safeFallback = isFormalRecipient
+    ? `Thiết kế thanh lịch, dễ sử dụng và giữ sự chỉn chu để ${recipientDisplay} luôn thấy thoải mái khi đón nhận.`
+    : `Thiết thực, dễ dùng trong đời sống hằng ngày và vừa vặn ngân sách để ${recipientDisplay} dùng được ngay.`;
+  const uniqueFallback = isFormalRecipient
+    ? `Món quà mang nét riêng, trang trọng và sâu sắc — đủ tinh tế để lưu lại kỷ niệm đáng nhớ với ${recipientDisplay}.`
+    : `Món quà giàu dấu ấn cá nhân và tạo cảm giác bất ngờ nhẹ nhàng để ${recipientDisplay} nhớ mãi khoảnh khắc mở quà.`;
+
+  if (orderedProducts.length === 1) {
+    return [
+      {
+        role: 'unique' as const,
+        psychologyReason: firstProduct.aiReason ?? uniqueFallback,
+        product: firstProduct,
+        isHero: true,
+      },
+    ];
+  }
+
+  if (orderedProducts.length === 2 && secondProduct) {
+    return [
+      {
+        role: 'unique' as const,
+        psychologyReason: firstProduct.aiReason ?? uniqueFallback,
+        product: firstProduct,
+        isHero: true,
+      },
+      {
+        role: 'safe' as const,
+        psychologyReason: secondProduct.aiReason ?? safeFallback,
+        product: secondProduct,
+        isHero: false,
+      },
+    ];
+  }
+
   const isDefaultMatchSort = sortBy === 'match';
   const {
     left: leftProduct,
     center: centerProduct,
     right: rightProduct,
   } = resolveStratifiedTrio(firstProduct, orderedProducts, sortBy);
-  const isFormalRecipient = /cô|thầy|giáo viên|sếp|đối tác/iu.test(recipientDisplay);
 
   return [
     {
       role: 'safe' as const,
-      psychologyReason:
-        leftProduct.aiReason ??
-        (isFormalRecipient
-          ? `Thiết kế thanh lịch, dễ sử dụng và giữ sự chỉn chu để ${recipientDisplay} luôn thấy thoải mái khi đón nhận.`
-          : `Thiết thực, dễ dùng trong đời sống hằng ngày và vừa vặn ngân sách để ${recipientDisplay} dùng được ngay.`),
+      psychologyReason: leftProduct.aiReason ?? safeFallback,
       product: leftProduct,
       isHero: !isDefaultMatchSort,
     },
     {
       role: 'unique' as const,
-      psychologyReason:
-        centerProduct.aiReason ??
-        (isFormalRecipient
-          ? `Món quà mang nét riêng, trang trọng và sâu sắc — đủ tinh tế để lưu lại kỷ niệm đáng nhớ với ${recipientDisplay}.`
-          : `Món quà giàu dấu ấn cá nhân và tạo cảm giác bất ngờ nhẹ nhàng để ${recipientDisplay} nhớ mãi khoảnh khắc mở quà.`),
+      psychologyReason: centerProduct.aiReason ?? uniqueFallback,
       product: centerProduct,
       isHero: isDefaultMatchSort,
     },
@@ -105,7 +136,13 @@ const buildPsychologicalChoices = (
   ];
 };
 
-const ResultsHeroBanner = ({ recipientDisplay }: { recipientDisplay: string }) => (
+const ResultsHeroBanner = ({
+  recipientDisplay,
+  count,
+}: {
+  recipientDisplay: string;
+  count: number;
+}) => (
   <div className="flex flex-col gap-4 rounded-gm-card-lg border border-gm-outline bg-gm-primary-soft px-6 py-5 shadow-gm-card-sm sm:flex-row sm:items-center sm:justify-between">
     <div className="flex items-center gap-4 sm:gap-5">
       <div className="relative h-[72px] w-[72px] shrink-0">
@@ -118,7 +155,7 @@ const ResultsHeroBanner = ({ recipientDisplay }: { recipientDisplay: string }) =
         />
       </div>
       <h1 className="text-2xl font-extrabold tracking-tight text-gm-ink sm:text-[28px] sm:leading-[36px]">
-        3 gợi ý quà dành riêng cho {recipientDisplay}
+        {count} gợi ý quà dành riêng cho {recipientDisplay}
       </h1>
     </div>
   </div>
@@ -131,6 +168,7 @@ export const MatchingResults = () => {
   const filter = useAppSelector((state) => state.matching.filter);
   const sessionId = useAppSelector((state) => state.matching.sessionId);
   const selectedProduct = useAppSelector((state) => state.matching.selectedProduct);
+  const [showHistory, setShowHistory] = useState(false);
 
   const handleToggleWishlist = (productId: string, currentWishlisted?: boolean) => {
     const target = filteredProducts.find((p) => p.id === productId);
@@ -160,6 +198,7 @@ export const MatchingResults = () => {
   };
 
   const relationshipLabel = RELATIONSHIP_LABEL_MAP[criteria.relationship] ?? 'Người thân';
+  const toolbarKey = `${filter.budgetMin}-${filter.budgetMax}-${filter.tier ?? ''}-${filter.sortBy}`;
   const orderedProducts =
     filter.sortBy === 'match'
       ? [...filteredProducts].toSorted((a, b) => b.matchScore - a.matchScore)
@@ -167,13 +206,50 @@ export const MatchingResults = () => {
 
   if (orderedProducts.length === 0) {
     return (
-      <div className="flex w-full flex-col items-center justify-center gap-4 py-16 text-center">
-        <p className="text-base font-bold text-gm-ink">
-          Chưa tìm thấy món quà phù hợp với bộ lọc hiện tại.
-        </p>
-        <Button variant="primary" size="md" onClick={handleEditInfo}>
-          Quay lại chỉnh sửa câu trả lời
-        </Button>
+      <div className="flex w-full flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<ArrowLeftIcon size={15} strokeWidth={2.4} />}
+            onClick={handleEditInfo}
+          >
+            Sửa câu trả lời
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setShowHistory((prev) => !prev);
+            }}
+          >
+            Lịch sử phiên
+          </Button>
+        </div>
+
+        {showHistory && (
+          <MatchingSessionHistoryPanel
+            onClose={() => {
+              setShowHistory(false);
+            }}
+          />
+        )}
+
+        <MatchingResultsToolbar key={toolbarKey} />
+
+        <div className="flex w-full flex-col items-center justify-center gap-4 py-12 text-center">
+          <p className="text-base font-bold text-gm-ink">
+            Chưa tìm thấy món quà phù hợp với bộ lọc hiện tại.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button variant="secondary" size="md" onClick={() => dispatch(resetFilter())}>
+              Đặt lại bộ lọc
+            </Button>
+            <Button variant="primary" size="md" onClick={handleEditInfo}>
+              Quay lại chỉnh sửa câu trả lời
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -187,13 +263,20 @@ export const MatchingResults = () => {
     recipientDisplay,
   );
 
+  let gridClass = 'grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3';
+  if (psychologicalChoices.length === 1) {
+    gridClass = 'mx-auto grid w-full max-w-md grid-cols-1 items-stretch gap-6';
+  } else if (psychologicalChoices.length === 2) {
+    gridClass = 'mx-auto grid w-full max-w-4xl grid-cols-1 items-stretch gap-6 lg:grid-cols-2';
+  }
+
   const activePillClass =
     'inline-flex h-[34px] items-center rounded-full border border-gm-primary bg-gm-primary-soft px-3.5 text-xs font-bold text-gm-primary-ink';
 
   return (
     <div className="flex w-full flex-col gap-5">
-      {/* Top Back Button giống Figma 11:2165 */}
-      <div>
+      {/* Top Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button
           variant="secondary"
           size="sm"
@@ -202,9 +285,28 @@ export const MatchingResults = () => {
         >
           Sửa câu trả lời
         </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setShowHistory((prev) => !prev);
+          }}
+        >
+          Lịch sử phiên
+        </Button>
       </div>
 
-      <ResultsHeroBanner recipientDisplay={recipientDisplay} />
+      {showHistory && (
+        <MatchingSessionHistoryPanel
+          onClose={() => {
+            setShowHistory(false);
+          }}
+        />
+      )}
+
+      <MatchingResultsToolbar key={toolbarKey} />
+
+      <ResultsHeroBanner recipientDisplay={recipientDisplay} count={psychologicalChoices.length} />
 
       {isSparseFallback && (
         <div className="flex items-center gap-2 rounded-gm-tile border border-gm-outline bg-gm-surface px-4 py-2.5 text-xs text-gm-ink-secondary">
@@ -235,7 +337,7 @@ export const MatchingResults = () => {
 
       {/* 3 CARD SẢN PHẨM GỌN ĐẸP VỚI CARD NỔI BẬT Ở GIỮA */}
       <section className="flex flex-col gap-5 pt-3">
-        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+        <div className={gridClass}>
           {psychologicalChoices.map((choice) => (
             <div
               key={choice.role}

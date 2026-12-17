@@ -118,7 +118,7 @@ describe('matchingApi service', () => {
     expect(deleteSpy).toHaveBeenCalledWith('/wishlists/items/201');
   });
 
-  it('should query /matching/sessions/:id/recommendations with proper filter params', async () => {
+  it('should query /matching/sessions/:id/recommendations with array response and tier/sortBy params', async () => {
     const mockRecommendations = [
       {
         productId: 205,
@@ -131,27 +131,63 @@ describe('matchingApi service', () => {
     ];
 
     const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
-      data: {
-        sessionId: 'session-123',
-        totalRecommendations: 1,
-        recommendations: mockRecommendations,
-      },
+      data: mockRecommendations,
     });
 
     const products = await matchingApi.filterRecommendations('session-123', {
       budgetMin: 200_000,
       budgetMax: 500_000,
-      sortBy: 'price_asc',
+      tier: 1,
+      sortBy: 'match',
     });
 
     expect(getSpy).toHaveBeenCalledWith('/matching/sessions/session-123/recommendations', {
       params: {
         minPrice: 200_000,
         maxPrice: 500_000,
-        sortBy: 'PRICE_ASC',
+        tier: 1,
+        sortBy: 'SCORE_DESC',
       },
     });
     expect(products[0]?.id).toBe('205');
+    expect(products[0]?.tier).toBe(1);
+  });
+
+  it('should call GET /matching/sessions and DELETE /matching/sessions/:id', async () => {
+    const getSpy = vi.spyOn(axiosClient, 'get').mockResolvedValueOnce({
+      data: {
+        items: [
+          {
+            id: 'sess-1',
+            userId: 1,
+            recipientId: 1,
+            relationship: 'FRIEND',
+            occasionSlug: 'sinh-nhat',
+            budgetMin: 100_000,
+            budgetMax: 500_000,
+            status: 'COMPLETED',
+            recommendations: [],
+            createdAt: '2026-12-17T00:00:00Z',
+          },
+        ],
+        total: 1,
+        page: 1,
+        limit: 5,
+      },
+    });
+    const deleteSpy = vi
+      .spyOn(axiosClient, 'delete')
+      .mockResolvedValueOnce({ data: { deleted: true } });
+
+    const listRes = await matchingApi.listSessions(1, 5);
+    expect(getSpy).toHaveBeenCalledWith('/matching/sessions', {
+      params: { userId: 1, page: 1, limit: 5 },
+    });
+    expect(listRes.items).toHaveLength(1);
+
+    const deleted = await matchingApi.deleteSession('sess-1');
+    expect(deleteSpy).toHaveBeenCalledWith('/matching/sessions/sess-1');
+    expect(deleted).toBeTruthy();
   });
 
   it('should call POST /matching/ai/parse-intent and return parsed result', async () => {

@@ -116,6 +116,7 @@ export type MatchingFilter = {
   budgetMin: number;
   budgetMax: number;
   minScore: number;
+  tier?: 1 | 2;
   categories: string[];
   meanings: string[];
   merchants: MerchantPlatform[];
