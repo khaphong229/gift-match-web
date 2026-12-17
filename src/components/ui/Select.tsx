@@ -25,6 +25,7 @@ export type SelectProps<T extends string> = {
   size?: 'sm' | 'md';
   surface?: 'light' | 'navy';
   placement?: 'bottom' | 'top';
+  menuAlignment?: 'start' | 'end';
   maxVisibleOptions?: number;
   className?: string;
 };
@@ -71,6 +72,21 @@ const resolveSelectOptionClass = (isNavy: boolean, isSelected: boolean) => {
 };
 
 /**
+ * Giới hạn chiều cao danh sách theo số lựa chọn hiển thị tối đa.
+ *
+ * @param maxVisibleOptions - Số lựa chọn hiển thị tối đa (bỏ qua nếu không phải số dương).
+ * @returns Style giới hạn chiều cao (rỗng nếu không giới hạn).
+ */
+const getOptionsListStyle = (maxVisibleOptions: number | undefined): React.CSSProperties => {
+  if (typeof maxVisibleOptions !== 'number' || maxVisibleOptions <= 0) {
+    return {};
+  }
+  return {
+    maxHeight: `calc(${maxVisibleOptions} * 2.25rem + (${maxVisibleOptions} - 1) * 0.125rem + 0.5rem)`,
+  };
+};
+
+/**
  * Ô chọn tuỳ biến thay cho `<select>` gốc: danh sách xổ xuống có hiệu ứng,
  * hỗ trợ bàn phím (mũi tên, Enter, Esc) và tự đóng khi bấm ra ngoài.
  *
@@ -92,15 +108,9 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
   const size = props.size ?? 'md';
   const isNavy = props.surface === 'navy';
   const isDisabled = Boolean(props.disabled);
-  const maxVisibleOptions =
-    typeof props.maxVisibleOptions === 'number' && props.maxVisibleOptions > 0
-      ? props.maxVisibleOptions
-      : undefined;
-  const optionsListStyle = maxVisibleOptions
-    ? {
-        maxHeight: `calc(${maxVisibleOptions} * 2.25rem + (${maxVisibleOptions} - 1) * 0.125rem + 0.5rem)`,
-      }
-    : undefined;
+  const menuAlignment = props.menuAlignment ?? 'end';
+  const optionsListStyle = getOptionsListStyle(props.maxVisibleOptions);
+  const hasMaxVisibleOptions = optionsListStyle.maxHeight !== undefined;
 
   useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -192,13 +202,17 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
         <div
           id={panelId}
           style={optionsListStyle}
-          className={`absolute right-0 z-40 flex min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-xl border p-1 shadow-gm-modal motion-reduce:animate-none ${
+          className={`absolute z-40 flex w-max max-w-[calc(100vw-2rem)] min-w-full animate-gm-dropdown-in flex-col gap-0.5 overflow-y-auto rounded-xl border p-1 shadow-gm-modal motion-reduce:animate-none ${
             isNavy ? 'border-white/15 bg-gm-ink text-white' : 'border-gm-outline bg-gm-surface'
           } ${
             props.placement === 'top'
               ? 'bottom-full mb-1.5 origin-bottom'
               : 'top-full mt-1.5 origin-top'
-          } ${maxVisibleOptions ? 'touch-pan-y snap-y snap-mandatory overscroll-contain' : 'max-h-64'}`}
+          } ${menuAlignment === 'start' ? 'left-0 origin-left' : 'right-0 origin-right'} ${
+            hasMaxVisibleOptions
+              ? 'touch-pan-y snap-y snap-mandatory overscroll-contain'
+              : 'max-h-64'
+          }`}
         >
           {props.options.map((option, index) => {
             const isSelected = index === selectedIndex;
@@ -220,7 +234,7 @@ export const Select = <T extends string>(props: SelectProps<T>) => {
                 onKeyDown={(event) => {
                   handleOptionKeyDown(event, index);
                 }}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left font-sans text-sm whitespace-nowrap transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-45 ${maxVisibleOptions ? 'h-9 shrink-0 snap-center' : ''} ${optionClass}`}
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left font-sans text-sm whitespace-nowrap transition-colors outline-none disabled:cursor-not-allowed disabled:opacity-45 ${hasMaxVisibleOptions ? 'h-9 shrink-0 snap-center' : ''} ${optionClass}`}
               >
                 <span>{option.label}</span>
                 <CheckIcon

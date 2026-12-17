@@ -71,6 +71,9 @@ export const RecipientList = () => {
       toast.error(result.payload?.message ?? 'Không thể xoá người nhận');
       return;
     }
+    if (userId) {
+      void dispatch(fetchUpcomingEvents(Number(userId)));
+    }
     toast.success(`Đã xoá ${deleteTarget.name}`);
     setDeleteTarget(null);
   };
@@ -189,7 +192,7 @@ export const RecipientList = () => {
         title="Xoá người nhận?"
         subtitle={
           deleteTarget
-            ? `Hồ sơ ${deleteTarget.name} cùng sở thích đã lưu sẽ bị xoá và không khôi phục được.`
+            ? `Hồ sơ ${deleteTarget.name} và toàn bộ dữ liệu liên quan sẽ bị xoá.`
             : undefined
         }
         closeOnBackdrop={!isDeleting}
@@ -213,7 +216,8 @@ export const RecipientList = () => {
         }
       >
         <p className="text-sm text-gm-ink-secondary">
-          Các lịch nhắc đã tạo cho người này vẫn giữ trong Lịch nhắc.
+          Sau khi xác nhận, các sự kiện, lịch nhắc, thông báo và thiết bị liên quan tới người nhận{' '}
+          {deleteTarget?.name ?? 'này'} sẽ bị xoá khỏi hệ thống và không thể khôi phục.
         </p>
       </Modal>
     </div>

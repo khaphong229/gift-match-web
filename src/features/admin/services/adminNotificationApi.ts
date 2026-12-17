@@ -132,6 +132,34 @@ export async function fetchEventSendHistory(eventId: number): Promise<EventSendH
   return await readJsonData(res);
 }
 
+export async function updateEventGiftStatus(
+  eventId: number,
+  giftPrepared: boolean,
+): Promise<{ giftPrepared: boolean }> {
+  const res = await fetchAdminApi(`${REMINDER_API_URL}/api/v1/events/${eventId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ giftPrepared }),
+  });
+  if (!res.ok) {
+    throw new Error(
+      await readErrorMessage(res, `Không thể cập nhật trạng thái quà (#${res.status})`),
+    );
+  }
+  return await readJsonData(res);
+}
+
+export async function deleteBroadcastRun(runId: string): Promise<{ deleted: boolean }> {
+  const res = await fetchAdminApi(
+    `${REMINDER_API_URL}/api/v1/admin/broadcasts/${encodeURIComponent(runId)}`,
+    { method: 'DELETE' },
+  );
+  if (!res.ok) {
+    throw new Error(await readErrorMessage(res, `Không thể xóa đợt gửi (#${res.status})`));
+  }
+  return await readJsonData(res);
+}
+
 export async function resendNotification(
   id: number,
   customTargetEmail?: string,

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { CloseIcon, SearchIcon } from '@/components/icons';
 import {
+  deleteBroadcastRun,
   fetchBroadcastRecipients,
   fetchBroadcastRuns,
   resendNotification,
@@ -166,10 +167,43 @@ type DayNavigation = {
   handleNext: (() => void) | null;
 };
 
+/**
+ * Điều hướng ngày trước/sau giữa các đợt nhắc điểm danh.
+ *
+ * @param options - Danh sách đợt gửi, ngày đang xem và hàm đổi ngày.
+ * @returns Hàm chuyển ngày trước/sau, hoặc null nếu không còn ngày.
+ */
+const getCheckinNavigation = (options: {
+  runs: BroadcastRunItem[];
+  currentDate: string;
+  onChange: (date: string) => void;
+}): DayNavigation => {
+  const dates = options.runs
+    .filter((run) => run.campaign === 'DAILY_CHECKIN')
+    .map((run) => run.occurrenceDate)
+    .toSorted();
+  const index = dates.indexOf(options.currentDate);
+  const prevDate = index > 0 ? dates[index - 1] : undefined;
+  const nextDate = index === -1 ? undefined : dates[index + 1];
+  return {
+    handlePrev: prevDate
+      ? () => {
+          options.onChange(prevDate);
+        }
+      : null,
+    handleNext: nextDate
+      ? () => {
+          options.onChange(nextDate);
+        }
+      : null,
+  };
+};
+
 type BroadcastRunCardProps = {
   run: BroadcastRunItem;
   dayNavigation?: DayNavigation;
   onViewRecipients: () => void;
+  onDelete: () => void;
 };
 
 const DayNavButton: React.FC<{ label: string; onClick: (() => void) | null }> = (props) => (
@@ -309,13 +343,22 @@ const BroadcastRunCard: React.FC<BroadcastRunCardProps> = (props) => {
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          onClick={props.onViewRecipients}
-          className="rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
-        >
-          Xem người nhận
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={props.onDelete}
+            className="rounded-full border border-[#C83E3B]/30 px-3 py-1.5 text-xs font-semibold text-[#C83E3B] transition-colors hover:bg-[#FEF2F2]"
+          >
+            Xóa
+          </button>
+          <button
+            type="button"
+            onClick={props.onViewRecipients}
+            className="rounded-full bg-[#EF6B5B] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#D95D4C]"
+          >
+            Xem người nhận
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -709,6 +752,54 @@ const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
   { id: 'COMPLETED', label: 'Đã xong' },
 ];
 
+/**
+ * Hộp thoại xác nhận xóa một đợt gửi hàng loạt.
+ *
+ * @param props - Tiêu đề đợt gửi, trạng thái đang xóa và các hàm hủy/xác nhận.
+ * @returns Hộp thoại xác nhận xóa.
+ */
+const DeleteBroadcastDialog: React.FC<{
+  title: string;
+  isDeleting: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}> = (props) => (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#23272D]/45 p-4">
+    <dialog
+      open
+      aria-modal="true"
+      aria-labelledby="delete-broadcast-title"
+      className="relative m-0 w-full max-w-md rounded-2xl border border-[#ECE6DA] bg-white p-5 shadow-gm-modal"
+    >
+      <h2 id="delete-broadcast-title" className="text-lg font-bold text-[#23272D]">
+        Xóa đợt gửi hàng loạt?
+      </h2>
+      <p className="mt-2 text-sm text-[#7D828A]">
+        “{props.title}” sẽ bị xóa cùng toàn bộ nhật ký của đợt này. Các lịch chưa gửi sẽ không còn
+        gửi cho người dùng nữa.
+      </p>
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          disabled={props.isDeleting}
+          onClick={props.onCancel}
+          className="rounded-full border border-[#ECE6DA] px-4 py-2 text-xs font-semibold text-[#4B5058]"
+        >
+          Hủy
+        </button>
+        <button
+          type="button"
+          disabled={props.isDeleting}
+          onClick={props.onConfirm}
+          className="rounded-full bg-[#C83E3B] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+        >
+          {props.isDeleting ? 'Đang xóa...' : 'Xác nhận xóa'}
+        </button>
+      </div>
+    </dialog>
+  </div>
+);
+
 type AdminBroadcastRunsPanelProps = {
   refreshTrigger: number;
   onFeedback: FeedbackHandler;
@@ -720,6 +811,8 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
   const [campaign, setCampaign] = useState<CampaignFilter>('ALL');
   const [status, setStatus] = useState<StatusFilter>('ALL');
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
+  const [deleteRunId, setDeleteRunId] = useState<string | null>(null);
+  const [isDeletingRun, setIsDeletingRun] = useState(false);
   const [checkinDate, setCheckinDate] = useState<string>(getVnToday);
 
   // Tải tổng quan các đợt gửi và tự làm mới mỗi 10s (và khi quay lại tab)
@@ -755,25 +848,11 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
     };
   }, [props.refreshTrigger]);
 
-  const checkinDates = (data?.items ?? [])
-    .filter((run) => run.campaign === 'DAILY_CHECKIN')
-    .map((run) => run.occurrenceDate)
-    .toSorted();
-  const checkinIndex = checkinDates.indexOf(checkinDate);
-  const prevCheckinDate = checkinIndex > 0 ? checkinDates[checkinIndex - 1] : undefined;
-  const nextCheckinDate = checkinIndex === -1 ? undefined : checkinDates[checkinIndex + 1];
-  const checkinNavigation: DayNavigation = {
-    handlePrev: prevCheckinDate
-      ? () => {
-          setCheckinDate(prevCheckinDate);
-        }
-      : null,
-    handleNext: nextCheckinDate
-      ? () => {
-          setCheckinDate(nextCheckinDate);
-        }
-      : null,
-  };
+  const checkinNavigation = getCheckinNavigation({
+    runs: data?.items ?? [],
+    currentDate: checkinDate,
+    onChange: setCheckinDate,
+  });
 
   // Nhắc điểm danh chỉ hiện 1 thẻ cho ngày đang xem; thứ tự giữ theo backend (chờ gửi gần nhất trước)
   const runs = (data?.items ?? []).filter(
@@ -783,6 +862,37 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
       (status === 'ALL' || run.status === status),
   );
   const selectedRun = data?.items.find((run) => run.id === selectedRunId) ?? null;
+  const deleteRun = data?.items.find((run) => run.id === deleteRunId) ?? null;
+
+  const handleConfirmDelete = async () => {
+    if (!deleteRunId) {
+      return;
+    }
+    try {
+      setIsDeletingRun(true);
+      await deleteBroadcastRun(deleteRunId);
+      setData((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.filter((run) => run.id !== deleteRunId),
+            }
+          : current,
+      );
+      setDeleteRunId(null);
+      props.onFeedback({
+        type: 'success',
+        message: 'Đã xóa đợt gửi và hủy các lịch nhắc chưa gửi.',
+      });
+    } catch (error: unknown) {
+      props.onFeedback({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Không thể xóa đợt gửi',
+      });
+    } finally {
+      setIsDeletingRun(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -852,6 +962,9 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
               onViewRecipients={() => {
                 setSelectedRunId(run.id);
               }}
+              onDelete={() => {
+                setDeleteRunId(run.id);
+              }}
             />
           ))}
         </div>
@@ -864,6 +977,19 @@ export const AdminBroadcastRunsPanel: React.FC<AdminBroadcastRunsPanelProps> = (
             setSelectedRunId(null);
           }}
           onFeedback={props.onFeedback}
+        />
+      )}
+
+      {deleteRun && (
+        <DeleteBroadcastDialog
+          title={deleteRun.title}
+          isDeleting={isDeletingRun}
+          onCancel={() => {
+            setDeleteRunId(null);
+          }}
+          onConfirm={() => {
+            void handleConfirmDelete();
+          }}
         />
       )}
     </div>
