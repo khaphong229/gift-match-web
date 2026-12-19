@@ -81,8 +81,8 @@ export const LoginValidation = z.object({
    */
   password: z
     .string()
-    .min(8, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
-    .max(64, { message: 'Mật khẩu tối đa 64 ký tự' }),
+    .min(8, { message: 'Mật khẩu phải có tối thiểu 8 ký tự' })
+    .max(64, { message: 'Mật khẩu phải có tối thiểu 8 ký tự' }),
 });
 
 /**
@@ -90,8 +90,8 @@ export const LoginValidation = z.object({
  */
 const StrongPasswordSchema = z
   .string()
-  .min(8, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
-  .max(64, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
+  .min(8, { message: 'Mật khẩu phải có tối thiểu 8 ký tự' })
+  .max(64, { message: 'Mật khẩu phải có tối thiểu 8 ký tự' })
   .regex(/[A-Za-z]/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ cái' })
   .regex(/\d/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ số' });
 

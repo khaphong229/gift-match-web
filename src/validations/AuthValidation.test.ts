@@ -68,7 +68,7 @@ describe('LoginValidation schema', () => {
 
       expect(result.success).toBeFalsy();
       assert(!result.success);
-      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải từ 8 đến 64 ký tự');
+      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải có tối thiểu 8 ký tự');
     });
   });
 });
@@ -98,7 +98,7 @@ describe('RegisterValidation schema', () => {
 
       expect(result.success).toBeFalsy();
       assert(!result.success);
-      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải từ 8 đến 64 ký tự');
+      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải có tối thiểu 8 ký tự');
     });
 
     it('rejects password without letter', () => {
