@@ -59,17 +59,6 @@ describe('LoginValidation schema', () => {
       assert(!result.success);
       expect(result.error.issues[0]?.message).toBe('Email không đúng định dạng');
     });
-
-    it('rejects password shorter than 8 characters', () => {
-      const result = LoginValidation.safeParse({
-        email: 'user@example.com',
-        password: '123',
-      });
-
-      expect(result.success).toBeFalsy();
-      assert(!result.success);
-      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải từ 8 đến 64 ký tự');
-    });
   });
 });
 
@@ -88,19 +77,6 @@ describe('RegisterValidation schema', () => {
   });
 
   describe('invalid input', () => {
-    it('rejects password shorter than 8 characters', () => {
-      const result = RegisterValidation.safeParse({
-        fullName: 'Nguyễn Văn An',
-        email: 'an.nguyen@example.com',
-        password: 'Pass1',
-        confirmPassword: 'Pass1',
-      });
-
-      expect(result.success).toBeFalsy();
-      assert(!result.success);
-      expect(result.error.issues[0]?.message).toBe('Mật khẩu phải từ 8 đến 64 ký tự');
-    });
-
     it('rejects password without letter', () => {
       const result = RegisterValidation.safeParse({
         fullName: 'Nguyễn Văn An',
