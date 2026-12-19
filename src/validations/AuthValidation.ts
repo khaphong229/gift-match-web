@@ -17,7 +17,7 @@ export const PASSWORD_REQUIREMENTS: readonly PasswordRequirement[] = [
   {
     id: 'length',
     label: 'Tối thiểu 8 ký tự',
-    test: (pwd: string) => pwd.length >= 8 && pwd.length <= 64,
+    test: (pwd: string) => pwd.length >= 8,
   },
   {
     id: 'letter',
@@ -49,7 +49,7 @@ export const evaluatePasswordStrength = (password: string) => {
     };
   }
 
-  const isLengthMet = password.length >= 8 && password.length <= 64;
+  const isLengthMet = password.length >= 8;
   const isLetterMet = /[A-Za-z]/u.test(password);
   const isNumberMet = /\d/u.test(password);
 
@@ -77,21 +77,16 @@ export const LoginValidation = z.object({
     .pipe(z.email({ message: 'Email không đúng định dạng' })),
 
   /**
-   * Mật khẩu đăng nhập — bắt buộc, tối thiểu 8 ký tự.
+   * Mật khẩu đăng nhập — độ dài do backend kiểm tra.
    */
-  password: z
-    .string()
-    .min(8, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
-    .max(64, { message: 'Mật khẩu tối đa 64 ký tự' }),
+  password: z.string(),
 });
 
 /**
- * Mật khẩu mới khi đăng ký hoặc đổi mật khẩu: 8–64 ký tự, có chữ cái và chữ số.
+ * Mật khẩu mới khi đăng ký hoặc đổi mật khẩu: có chữ cái và chữ số (độ dài do backend kiểm tra).
  */
 const StrongPasswordSchema = z
   .string()
-  .min(8, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
-  .max(64, { message: 'Mật khẩu phải từ 8 đến 64 ký tự' })
   .regex(/[A-Za-z]/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ cái' })
   .regex(/\d/u, { message: 'Mật khẩu phải chứa ít nhất 1 chữ số' });
 
