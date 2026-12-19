@@ -101,6 +101,20 @@ describe('RegisterValidation schema', () => {
       expect(result.error.issues[0]?.message).toBe('Mật khẩu phải có tối thiểu 8 ký tự');
     });
 
+    it('rejects password longer than 64 characters', () => {
+      const password = `Pass1${'a'.repeat(60)}`;
+      const result = RegisterValidation.safeParse({
+        fullName: 'Nguyễn Văn An',
+        email: 'an.nguyen@example.com',
+        password,
+        confirmPassword: password,
+      });
+
+      expect(result.success).toBeFalsy();
+      assert(!result.success);
+      expect(result.error.issues[0]?.message).toBe('Mật khẩu không được nhập quá 64 ký tự');
+    });
+
     it('rejects password without letter', () => {
       const result = RegisterValidation.safeParse({
         fullName: 'Nguyễn Văn An',
