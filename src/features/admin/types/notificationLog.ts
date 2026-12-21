@@ -90,13 +90,6 @@ export type TestDispatchNotificationPayload = {
   title: string;
   body: string;
   actionUrl?: string;
-  scenario?:
-    | 'NORMAL'
-    | 'EMAIL_FAILURE'
-    | 'WEB_PUSH_FAILURE'
-    | 'CATALOG_FALLBACK'
-    | 'NO_GIFT'
-    | 'MISSED';
 };
 
 export type BroadcastDeliveryChannel = 'IN_APP' | 'EMAIL' | 'WEB_PUSH';

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { CloseIcon, RefreshIcon, SearchIcon } from '@/components/icons';
-import { Select } from '@/components/ui';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { subscribeToPushNotifications } from '@/features/notification/services/pushNotification';
 import {
@@ -934,14 +933,6 @@ const DetailModal: React.FC<DetailModalProps> = ({ item, onClose, onResend }) =>
   );
 };
 
-type TestScenario =
-  | 'NORMAL'
-  | 'EMAIL_FAILURE'
-  | 'WEB_PUSH_FAILURE'
-  | 'CATALOG_FALLBACK'
-  | 'NO_GIFT'
-  | 'MISSED';
-
 type TestModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -953,8 +944,6 @@ type TestModalProps = {
   setTitle: (val: string) => void;
   body: string;
   setBody: (val: string) => void;
-  scenario: TestScenario;
-  setScenario: (val: TestScenario) => void;
   isDispatching: boolean;
   errorMessage: string | null;
   onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
@@ -1058,28 +1047,6 @@ const TestModal: React.FC<TestModalProps> = (props) => {
                   {k === 'EMAIL' ? 'Hộp thư Email' : 'Thông báo đẩy (Web Push)'}
                 </button>
               ))}
-            </div>
-
-            <div className="mt-3">
-              <span className="block text-xs font-bold text-[#23272D]">Kịch bản test</span>
-              <Select
-                id="test-scenario"
-                fullWidth
-                ariaLabel="Kịch bản test"
-                value={props.scenario}
-                options={[
-                  { value: 'NORMAL', label: 'Gửi bình thường' },
-                  { value: 'EMAIL_FAILURE', label: 'Giả lập lỗi Email / SMTP' },
-                  { value: 'WEB_PUSH_FAILURE', label: 'Giả lập lỗi Web Push / hết đăng ký' },
-                  { value: 'CATALOG_FALLBACK', label: 'Giả lập Catalog lỗi, gửi dự phòng' },
-                  { value: 'NO_GIFT', label: 'Giả lập không có quà gợi ý' },
-                  { value: 'MISSED', label: 'Giả lập đã quá giờ nhắc' },
-                ]}
-                maxVisibleOptions={6}
-                onChange={(value) => {
-                  props.setScenario(value);
-                }}
-              />
             </div>
 
             {props.channel === 'WEB_PUSH' && (
@@ -1395,7 +1362,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
   const [testBody, setTestBody] = useState<string>(
     'GiGi đã gợi ý 3 món quà chuẩn gu cho Mẹ. Nhấn để chọn quà ngay!',
   );
-  const [testScenario, setTestScenario] = useState<TestScenario>('NORMAL');
   const [isDispatchingTest, setIsDispatchingTest] = useState<boolean>(false);
   const [testModalError, setTestModalError] = useState<string | null>(null);
 
@@ -1596,7 +1562,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
         title: testTitle,
         body: testBody,
         actionUrl: '/trang-chu',
-        scenario: testScenario,
       });
 
       if (res.success) {
@@ -2030,8 +1995,6 @@ export const AdminNotificationLogsClient: React.FC = () => {
         setTitle={setTestTitle}
         body={testBody}
         setBody={setTestBody}
-        scenario={testScenario}
-        setScenario={setTestScenario}
         isDispatching={isDispatchingTest}
         errorMessage={testModalError}
         onSubscribeLocal={() => {

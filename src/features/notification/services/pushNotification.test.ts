@@ -45,6 +45,14 @@ describe('browser-local push registration', () => {
       atob: globalThis.atob,
     });
     vi.stubGlobal('Notification', { permission: 'granted', requestPermission });
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn<(key: string) => string | null>((key) =>
+        key === 'token' ? 'test-access-token' : null,
+      ),
+    });
+    vi.stubGlobal('sessionStorage', {
+      getItem: vi.fn<() => string | null>(() => null),
+    });
     vi.stubGlobal('navigator', {
       serviceWorker: {
         register: vi
@@ -66,7 +74,10 @@ describe('browser-local push registration', () => {
     expect(unsubscribe).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenLastCalledWith(
       expect.stringContaining('/push/subscribe?userId=42'),
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({ Authorization: 'Bearer test-access-token' }),
+      }),
     );
   });
 });

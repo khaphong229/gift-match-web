@@ -1,5 +1,4 @@
-import { getAuthCookie } from '@/libs/AuthCookie';
-import { axiosClient } from '@/libs/AxiosClient';
+import { axiosClient, readAccessToken, renewAccessTokenOrLogout } from '@/libs/AxiosClient';
 import { resolveReminderApiUrl } from '@/libs/ReminderApiUrl';
 import type {
   AdminNotificationLogItem,
@@ -78,19 +77,29 @@ const resolveTotalCount = (rawTotal: unknown, items: AdminNotificationLogItem[])
   return items.length;
 };
 
-const fetchAdminApi = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+const withBearer = (init: RequestInit | undefined, token: string | null): RequestInit => {
   const headers = new Headers(init?.headers);
-  if (typeof window !== 'undefined' && !headers.has('Authorization')) {
-    const token =
-      localStorage.getItem('token') ??
-      localStorage.getItem('auth_token') ??
-      sessionStorage.getItem('token') ??
-      getAuthCookie();
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`);
-    }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
   }
-  return await fetch(input, { ...init, headers });
+  return { ...init, headers };
+};
+
+/**
+ * Gọi API quản trị kèm Bearer Token; bị 401 thì làm mới token và gửi lại một lần.
+ *
+ * @param input - URL cần gọi.
+ * @param init - Tùy chọn của `fetch`.
+ * @returns Response của lần gọi cuối cùng.
+ */
+const fetchAdminApi = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const token = typeof window === 'undefined' ? null : readAccessToken();
+  const res = await fetch(input, withBearer(init, token));
+  if (res.status !== 401 || !token) {
+    return res;
+  }
+  const newToken = await renewAccessTokenOrLogout();
+  return newToken ? await fetch(input, withBearer(init, newToken)) : res;
 };
 
 export async function fetchAdminNotificationLogs(

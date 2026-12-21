@@ -1,5 +1,6 @@
 // Dịch vụ Quản lý Web Push Notification Client-side (M06)
 
+import { readAccessToken } from '@/libs/AxiosClient';
 import { resolveReminderApiUrl } from '@/libs/ReminderApiUrl';
 
 const REMINDER_API_URL = resolveReminderApiUrl();
@@ -171,11 +172,15 @@ async function syncSubscription(options: {
   }
 
   const emailParam = options.email ? `&email=${encodeURIComponent(options.email)}` : '';
+  const token = readAccessToken();
   return await fetch(
     `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${options.userId}${emailParam}`,
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify({
         endpoint: subJson.endpoint,
         keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
