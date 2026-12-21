@@ -179,8 +179,8 @@ async function syncSubscription(options: {
     userAgent: navigator.userAgent,
     email: options.email,
   });
-  const post =  async (token: string | null) =>
-    fetch(url, {
+  const post = async (token: string | null) =>
+    await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
