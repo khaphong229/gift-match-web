@@ -205,7 +205,12 @@ const normalizeRequestUrl = (url?: string): string | undefined => {
 
 const LOGIN_PATH = '/dang-nhap';
 
-const readAccessToken = (): string | null =>
+/**
+ * Đọc Access Token đang lưu ở trình duyệt.
+ *
+ * @returns Access Token, hoặc `null` khi chưa đăng nhập.
+ */
+export const readAccessToken = (): string | null =>
   localStorage.getItem('token') ??
   localStorage.getItem('auth_token') ??
   sessionStorage.getItem('token') ??
@@ -280,6 +285,19 @@ const redirectToLogin = (): void => {
   if (window.location.pathname !== LOGIN_PATH) {
     window.location.assign(LOGIN_PATH);
   }
+};
+
+/**
+ * Làm mới Access Token cho request gọi bằng `fetch` bị 401; không làm mới được thì về trang đăng nhập.
+ *
+ * @returns Access Token mới, hoặc `null` khi phiên đăng nhập đã hết.
+ */
+export const renewAccessTokenOrLogout = async (): Promise<string | null> => {
+  const token = await refreshAccessToken(normalizeBaseUrl(Env.NEXT_PUBLIC_API_GATEWAY_URL));
+  if (!token) {
+    redirectToLogin();
+  }
+  return token;
 };
 
 /**

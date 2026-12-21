@@ -197,22 +197,22 @@ const maxRelationshipLength = 40;
 const reminderOptions = [
   {
     value: 7,
-    label: 'Nhắc nhở trước 7 ngày (8 lần)',
+    label: 'Nhắc nhở trước 7 ngày',
     days: [7, 6, 5, 4, 3, 2, 1, 0],
   },
   {
     value: 3,
-    label: 'Nhắc nhở trước 3 ngày (4 lần)',
+    label: 'Nhắc nhở trước 3 ngày',
     days: [3, 2, 1, 0],
   },
   {
     value: 1,
-    label: 'Nhắc nhở trước 1 ngày (2 lần)',
+    label: 'Nhắc nhở trước 1 ngày',
     days: [1, 0],
   },
   {
     value: 0,
-    label: 'Nhắc trong ngày (1 lần)',
+    label: 'Nhắc trong ngày',
     days: [0],
   },
   {
@@ -247,6 +247,49 @@ const getEventRemindOffset = (remindDaysBefore: number[] | undefined) => {
  */
 const getRemindDaysBefore = (remindOffset: number) =>
   reminderOptions.find((opt) => opt.value === remindOffset)?.days ?? [3, 1, 0];
+
+/**
+ * Mốc "Nhắc trước N ngày" bị tắt trong Cấu hình thông báo.
+ *
+ * @param settings - Cấu hình thông báo hiện tại.
+ * @param value - Mốc nhắc cần kiểm tra.
+ * @returns true nếu mốc đó đang bị tắt.
+ */
+const isReminderOptionTurnedOff = (settings: NotificationSettings, value: number): boolean => {
+  if (value === 7) {
+    return !settings.remindEvent7Days;
+  }
+  if (value === 3) {
+    return !settings.remindEvent3Days;
+  }
+  if (value === 1) {
+    return !settings.remindEvent1Day;
+  }
+  if (value === 0) {
+    return !settings.remindEventSameDay;
+  }
+  return false;
+};
+
+const getDefaultRemindOffset = (options: {
+  daysUntilEvent: number | null;
+  notificationSettings: NotificationSettings;
+  hoursLeftToday: string[];
+}) => {
+  if (options.daysUntilEvent === null || options.daysUntilEvent < 0) {
+    return -1;
+  }
+  for (const offset of [7, 3, 1, 0]) {
+    if (
+      offset <= options.daysUntilEvent &&
+      !(offset === 0 && options.daysUntilEvent === 0 && options.hoursLeftToday.length === 0) &&
+      !isReminderOptionTurnedOff(options.notificationSettings, offset)
+    ) {
+      return offset;
+    }
+  }
+  return -1;
+};
 
 const AVAILABLE_REMIND_HOURS = [
   '08:00',
@@ -424,45 +467,13 @@ const getCustomRelationship = (relation: string, customRelation: string) => {
 };
 
 /**
- * Mốc "Nhắc trước N ngày" bị tắt trong Cấu hình thông báo.
- *
- * @param settings - Cấu hình thông báo hiện tại.
- * @param value - Mốc nhắc cần kiểm tra.
- * @returns true nếu mốc đó đang bị tắt.
- */
-const isReminderOptionTurnedOff = (settings: NotificationSettings, value: number): boolean => {
-  if (value === 7) {
-    return !settings.remindEvent7Days;
-  }
-  if (value === 3) {
-    return !settings.remindEvent3Days;
-  }
-  if (value === 1) {
-    return !settings.remindEvent1Day;
-  }
-  if (value === 0) {
-    return !settings.remindEventSameDay;
-  }
-  return false;
-};
-
-/**
  * Khung giờ nhắc có thể chọn khi hôm nay là một ngày có lịch nhắc.
  *
  * @param options - Giờ nhắc gốc (khi sửa), giờ hiện tại và các khung giờ còn lại hôm nay.
  * @returns Danh sách khung giờ đã sắp xếp.
  */
-const getTodayRemindHours = (options: {
-  originalRemindTime: string | null;
-  currentTimeStr: string;
-  hoursLeftToday: string[];
-}) => {
-  const keptOriginalTime =
-    options.originalRemindTime && options.originalRemindTime <= options.currentTimeStr
-      ? [options.originalRemindTime]
-      : [];
-  return [...new Set([...keptOriginalTime, ...options.hoursLeftToday])].toSorted();
-};
+const getTodayRemindHours = (options: { currentTimeStr: string; hoursLeftToday: string[] }) =>
+  [...new Set(options.hoursLeftToday)].toSorted();
 
 /**
  * Giờ nhắc hợp lệ kế tiếp khi hôm nay có lịch nhắc mà giờ nhắc đang chọn đã qua.
@@ -521,7 +532,7 @@ const getRemindTimeHint = (options: {
     return 'Không áp dụng khi chọn Không nhắc nhở';
   }
   if (options.isFirstReminderToday && !options.hasAvailableHours) {
-    return 'Các khung giờ trong ngày hôm nay đã qua. Vui lòng chọn Không nhắc nhở hoặc chọn ngày khác.';
+    return 'Các khung giờ nhắc trong ngày hôm nay đã qua. Không gửi nhắc hôm nay; bạn có thể chọn ngày sau.';
   }
   if (options.isFirstReminderToday) {
     return 'Lần nhắc đầu tiên là hôm nay: chỉ hiển thị các khung giờ sau thời điểm hiện tại.';
@@ -750,6 +761,7 @@ const useReminderSchedule = (options: {
   calendarType: CalendarType;
   repeatYearly: boolean;
   selectedRemindOffset: number;
+  hasManuallyChosenRemindOffset: boolean;
 }) => {
   const notificationSettings = useAppSelector((state) => state.notification.settings);
   const editingEvent = useAppSelector((state) => state.calendar.editingEvent);
@@ -795,39 +807,31 @@ const useReminderSchedule = (options: {
     value !== originalRemindOffset &&
     (isReminderOptionTurnedOff(notificationSettings, value) || isReminderOptionOutOfRange(value));
 
-  // Ghi chú lý do lựa chọn bị disable, hiển thị cạnh nhãn trong dropdown
-  const getReminderOptionNote = (value: number): string => {
-    if (isReminderOptionTurnedOff(notificationSettings, value)) {
-      return ' (đã tắt trong Cấu hình thông báo)';
-    }
-    if (!isReminderOptionOutOfRange(value)) {
-      return '';
-    }
-    if (daysUntilEvent === value) {
-      return ' (đã qua khung giờ hôm nay)';
-    }
-    return ` (sự kiện chỉ còn ${daysUntilEvent} ngày)`;
-  };
-
-  // Lựa chọn đang bị disable → dùng mốc gần nhất còn hợp lệ (hoặc "Không nhắc nhở")
-  const remindOffset = isReminderOptionDisabled(options.selectedRemindOffset)
-    ? (reminderOptions.find(
-        (opt) => opt.value < options.selectedRemindOffset && !isReminderOptionDisabled(opt.value),
-      )?.value ?? -1)
-    : options.selectedRemindOffset;
+  let remindOffset: number;
+  if (editingEvent || options.hasManuallyChosenRemindOffset) {
+    // Khi sửa hoặc người dùng đã chủ động đổi mốc: giữ mốc đó trừ khi không còn hợp lệ.
+    remindOffset = isReminderOptionDisabled(options.selectedRemindOffset)
+      ? (reminderOptions.find(
+          (opt) => opt.value < options.selectedRemindOffset && !isReminderOptionDisabled(opt.value),
+        )?.value ?? -1)
+      : options.selectedRemindOffset;
+  } else {
+    // Tạo mới: mặc định mốc lớn nhất phù hợp với số ngày còn lại.
+    remindOffset = getDefaultRemindOffset({
+      daysUntilEvent,
+      notificationSettings,
+      hoursLeftToday,
+    });
+  }
   // Hôm nay là một ngày có lịch nhắc (mỗi ngày 1 lần từ N ngày trước đến đúng ngày)
   // → giờ nhắc mới chỉ được chọn sau thời điểm hiện tại
-  const isFirstReminderToday =
-    remindOffset >= 0 &&
-    daysUntilEvent !== null &&
-    daysUntilEvent >= 0 &&
-    daysUntilEvent <= remindOffset;
+  const isFirstReminderToday = remindOffset >= 0 && daysUntilEvent !== null && daysUntilEvent === 0;
   // Đang sửa và giữ nguyên giờ nhắc cũ → hợp lệ dù giờ đó hôm nay đã qua (lần nhắc hôm nay coi như đã qua)
   const isKeepingOriginalTime = (time: string): boolean =>
     originalRemindTime !== null && time === originalRemindTime;
 
   const availableRemindHours = isFirstReminderToday
-    ? getTodayRemindHours({ originalRemindTime, currentTimeStr, hoursLeftToday })
+    ? getTodayRemindHours({ currentTimeStr, hoursLeftToday })
     : AVAILABLE_REMIND_HOURS;
 
   return {
@@ -836,7 +840,6 @@ const useReminderSchedule = (options: {
     isFirstReminderToday,
     availableRemindHours,
     isReminderOptionDisabled,
-    getReminderOptionNote,
     isKeepingOriginalTime,
   };
 };
@@ -1264,7 +1267,6 @@ const ReminderSettings = (props: {
   currentTimeStr: string;
   isPastNonRecurringDate: boolean;
   isReminderOptionDisabled: (value: number) => boolean;
-  getReminderOptionNote: (value: number) => string;
   onRemindOffsetChange: (value: number) => void;
   onRemindTimeChange: (value: string) => void;
 }) => {
@@ -1283,9 +1285,10 @@ const ReminderSettings = (props: {
             ariaLabel="Nhắc trước"
             value={String(props.remindOffset)}
             disabled={props.isPastNonRecurringDate}
+            align="left"
             options={reminderOptions.map((opt) => ({
               value: String(opt.value),
-              label: `${opt.label}${props.getReminderOptionNote(opt.value)}`,
+              label: opt.label,
               disabled: props.isReminderOptionDisabled(opt.value),
             }))}
             maxVisibleOptions={5}
@@ -1316,11 +1319,7 @@ const ReminderSettings = (props: {
               hasAvailableHours
                 ? props.availableRemindHours.map((h) => ({
                     value: h,
-                    label: `${h}${
-                      props.isFirstReminderToday && h <= props.currentTimeStr
-                        ? ' (giữ nguyên — giờ nhắc hôm nay đã qua)'
-                        : ''
-                    }`,
+                    label: h,
                   }))
                 : [{ value: '', label: 'Không còn khung giờ hôm nay', disabled: true }]
             }
@@ -1572,6 +1571,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
   const [calendarType, setCalendarType] = useState<CalendarType>('SOLAR');
   const [repeatYearly, setRepeatYearly] = useState(true);
   const [selectedRemindOffset, setSelectedRemindOffset] = useState<number>(3);
+  const [hasManuallyChosenRemindOffset, setHasManuallyChosenRemindOffset] = useState(false);
   const [remindTime, setRemindTime] = useState<string>('08:00');
   const [channels, setChannels] = useState<string[]>(['EMAIL']);
   const [notesValue, setNotesValue] = useState('');
@@ -1600,7 +1600,6 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     isFirstReminderToday,
     availableRemindHours,
     isReminderOptionDisabled,
-    getReminderOptionNote,
     isKeepingOriginalTime,
   } = useReminderSchedule({
     dateStr,
@@ -1609,6 +1608,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     calendarType,
     repeatYearly,
     selectedRemindOffset,
+    hasManuallyChosenRemindOffset,
   });
 
   const validationTargetRefs: Record<ValidationField, RefObject<HTMLElement | null>> = {
@@ -1657,6 +1657,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
     setCalendarType('SOLAR');
     setRepeatYearly(true);
     setSelectedRemindOffset(3);
+    setHasManuallyChosenRemindOffset(false);
     setRemindTime('08:00');
     setChannels(['EMAIL']);
     setNotesValue('');
@@ -1681,6 +1682,7 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
 
     // Determine remind offset
     setSelectedRemindOffset(values.remindOffset);
+    setHasManuallyChosenRemindOffset(false);
     setRemindTime(values.remindTime);
 
     setChannels(values.channels);
@@ -2367,8 +2369,10 @@ export const EventFormModal = (props: { onSuccess: (message: string) => void }) 
             currentTimeStr={currentTimeStr}
             isPastNonRecurringDate={isPastNonRecurringDate}
             isReminderOptionDisabled={isReminderOptionDisabled}
-            getReminderOptionNote={getReminderOptionNote}
-            onRemindOffsetChange={setSelectedRemindOffset}
+            onRemindOffsetChange={(value) => {
+              setSelectedRemindOffset(value);
+              setHasManuallyChosenRemindOffset(true);
+            }}
             onRemindTimeChange={setRemindTime}
           />
 

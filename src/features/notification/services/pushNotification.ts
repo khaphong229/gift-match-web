@@ -1,5 +1,6 @@
 // Dịch vụ Quản lý Web Push Notification Client-side (M06)
 
+import { readAccessToken, renewAccessTokenOrLogout } from '@/libs/AxiosClient';
 import { resolveReminderApiUrl } from '@/libs/ReminderApiUrl';
 
 const REMINDER_API_URL = resolveReminderApiUrl();
@@ -171,19 +172,31 @@ async function syncSubscription(options: {
   }
 
   const emailParam = options.email ? `&email=${encodeURIComponent(options.email)}` : '';
-  return await fetch(
-    `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${options.userId}${emailParam}`,
-    {
+  const url = `${REMINDER_API_URL}/api/v1/notifications/push/subscribe?userId=${options.userId}${emailParam}`;
+  const body = JSON.stringify({
+    endpoint: subJson.endpoint,
+    keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
+    userAgent: navigator.userAgent,
+    email: options.email,
+  });
+  const post =  async (token: string | null) =>
+    fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        endpoint: subJson.endpoint,
-        keys: { p256dh: subJson.keys.p256dh, auth: subJson.keys.auth },
-        userAgent: navigator.userAgent,
-        email: options.email,
-      }),
-    },
-  );
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body,
+    });
+
+  const token = readAccessToken();
+  const res = await post(token);
+  if (res.status !== 401 || !token) {
+    return res;
+  }
+  // Access token hết hạn → làm mới rồi gửi lại một lần
+  const newToken = await renewAccessTokenOrLogout();
+  return newToken ? await post(newToken) : res;
 }
 
 // Đăng ký nhận Web Push Notification

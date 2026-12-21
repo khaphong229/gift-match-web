@@ -73,7 +73,9 @@ const formatAdminLogTime = (createdAt?: string): string => {
   return new Date(createdAt).toLocaleDateString('vi-VN');
 };
 
-const getStatusBadge = (status: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED') => {
+const getStatusBadge = (
+  status: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAILED' | 'MISSED',
+) => {
   if (status === 'SENT') {
     return {
       label: 'Thành công',
@@ -90,6 +92,12 @@ const getStatusBadge = (status: 'PENDING' | 'SENT' | 'SENT_WITH_FALLBACK' | 'FAI
     return {
       label: 'Thất bại',
       className: 'bg-gm-error-soft text-gm-error',
+    };
+  }
+  if (status === 'MISSED') {
+    return {
+      label: 'Đã quá giờ',
+      className: 'bg-[#F3EFE6] text-[#7A5300]',
     };
   }
   return {
